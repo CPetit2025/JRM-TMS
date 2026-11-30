@@ -153,5 +153,19 @@ const fs=require('fs'); const path=require('node:path');
  const whole=await consolidate([res.paquete,res.saldo],10);
  if(whole.saldo!==null) throw Error('Using the whole total must not create a balance package');
  console.log('PASS: consolidar paquetes del mismo ítem (total o con saldo), originales anulados, cantidades conservadas.');
+ // Rótulo antiguo: solo se etiqueta el saldo sin etiqueta del ERP (stock 50, ya etiquetado 0)
+ await db.exec(`RESET ROLE; INSERT INTO public.erp_imports(id,kind,status,applied_at,file_name,expected) VALUES ('00000000-0000-0000-0000-00000000aa01','STOCK','ACTIVA',now(),'s.xlsm',1),('00000000-0000-0000-0000-00000000aa02','CONTRATOS','ACTIVA',now(),'c.xlsm',1);
+   INSERT INTO public.erp_stock_lots(import_id,linea,bodega,cod_producto,producto,unidad,lote_raw,lote,ot,stock,peso_unitario) VALUES ('00000000-0000-0000-0000-00000000aa01',1,'647-04 ALM PT','OLD-1','Poste antiguo','UND','99001-S001','99001-S001','99001',50,2);
+   INSERT INTO public.erp_contract_lines(import_id,linea,nro_documento,secuencia,ot,cod_producto,producto,unidad,cant_contrato,cant_pendiente) VALUES ('00000000-0000-0000-0000-00000000aa02',1,'99001-S001',7,'99001','OLD-1','Poste antiguo','UND',80,50);
+   SET ROLE authenticated; SET request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';`);
+ const found=(await db.query("SELECT public.wh_old_label_search('99001') AS r")).rows[0].r.rows;
+ if(found.length!==1||Number(found[0].saldo)!==50||found[0].items[0].item!=='99001-S001-007') throw Error('Old label search must show ERP balance and item: '+JSON.stringify(found));
+ const oldLabel=async(q,n,confirm=false)=>(await db.query('SELECT public.wh_label_old_rotulo($1,$2,$3,$4,$5,$6,$7) AS r',['99001-S001','OLD-1',null,q,n,'Rótulo de papel sin código',confirm])).rows[0].r;
+ const lab=await oldLabel(20,2);
+ if(lab.codes.length!==2||lab.item!=='99001-S001-007'||Number(lab.saldo_restante)!==10) throw Error('Old label must create 2 x 20 with item and leave 10: '+JSON.stringify(lab));
+ rejected=false;try{await oldLabel(20,1)}catch(e){rejected=/SUPERA_STOCK/.test(e.message)}if(!rejected)throw Error('Labeling over the ERP balance must be blocked');
+ const over=await oldLabel(20,1,true); // el Administrador cuenta como supervisión
+ if(over.codes.length!==1) throw Error('Supervision may label over the ERP balance');
+ console.log('PASS: rótulo antiguo: busca saldo ERP sin etiqueta, etiqueta con ítem y bloquea el exceso salvo supervisión.');
  await db.close();
 })().catch(e=>{console.error(e.message);process.exit(1)});
