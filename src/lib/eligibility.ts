@@ -57,3 +57,19 @@ export async function checkDispatchEligibility(
   if (error) throw new Error(error.message)
   return data as DispatchEligibilityResult
 }
+
+// Liberación operativa (release_unit_for_operation): cancela OT sin iniciar y cierra fallas que bloquean la unidad.
+// Devuelve true si se liberó; avisa los motivos que aún impiden programarla.
+export async function releaseUnitForOperation(plate: string): Promise<boolean> {
+  const { toast } = await import('sonner')
+  const reason = prompt(`Motivo para liberar ${plate} para operar.\nSe cancelan las OT sin iniciar y se cierran las fallas que la bloquean; las OT ya iniciadas se cierran en el Gestor de OT.`)
+  if (!reason?.trim()) return false
+  const { data, error } = await createClient().rpc('release_unit_for_operation', { p_plate: plate, p_reason: reason.trim() })
+  if (error || !data?.success) {
+    toast.error(error?.message || data?.error || 'No se pudo liberar la unidad')
+    return false
+  }
+  if (data.eligibility?.status === 'NO_APTO') toast.warning(data.message, { duration: 10000 })
+  else toast.success(data.message)
+  return true
+}

@@ -16,6 +16,7 @@ import * as XLSX from 'xlsx'
 import { usePermissions } from '@/hooks/usePermissions'
 import { emptyFleetFilters, filterFleetVehicles, filterFleetDrivers, type FleetFilters } from '@/lib/fleet-filters'
 import { limaDay } from '@/lib/preuse'
+import { releaseUnitForOperation } from '@/lib/eligibility'
 
 // Estados y tipos canónicos de activos (migraciones 20260924133100 y 20260926200000).
 // El estado solo cambia vía transition_vehicle_status: la BD rechaza updates directos.
@@ -42,7 +43,8 @@ function normalizeVehicleType(raw: unknown): string {
 export default function FlotaPage() {
   const supabase = createClient()
   const router = useRouter()
-  const { role } = usePermissions()
+  const { role, hasAccess } = usePermissions()
+  const canRelease = hasAccess('mantenimiento-liberacion')
   const [activeTab, setActiveTab] = useState<'vehicles' | 'drivers'>('vehicles')
   
   // Data states
@@ -715,7 +717,8 @@ export default function FlotaPage() {
                               <button type="button" onClick={e => { e.stopPropagation(); router.push(`/mantenimiento/flota/${v.plate}`) }} className="min-h-11 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#002855] hover:bg-slate-50">Ver ficha</button>
                               <TableActions label={`Más acciones de ${v.plate}`} actions={[
                                 { id: 'edit', label: 'Editar vehículo', icon: <Edit2 className="h-4 w-4" />, onSelect: () => handleEditVehicle(v) },
-                                ...(v.status !== 'DISPONIBLE' ? [{ id: 'release', label: 'Liberar unidad', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => handleTransitionVehicle(v.plate, 'DISPONIBLE', `¿Liberar ${v.plate}? Se validará su elegibilidad.`) }] : []),
+                                ...(canRelease ? [{ id: 'release-op', label: 'Liberar para operar', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => void releaseUnitForOperation(v.plate).then(ok => { if (ok) fetchData() }) }] : []),
+                                ...(!canRelease && v.status !== 'DISPONIBLE' ? [{ id: 'release', label: 'Liberar unidad', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => handleTransitionVehicle(v.plate, 'DISPONIBLE', `¿Liberar ${v.plate}? Se validará su elegibilidad.`) }] : []),
                                 ...(!['MANTENIMIENTO', 'FUERA_DE_SERVICIO'].includes(v.status) ? [{ id: 'maintenance', label: 'Enviar a mantenimiento', icon: <Wrench className="h-4 w-4" />, onSelect: () => handleTransitionVehicle(v.plate, 'MANTENIMIENTO', `¿Enviar ${v.plate} a MANTENIMIENTO?`) }] : []),
                                 { id: 'block', label: v.is_blocked ? 'Quitar bloqueo admin.' : 'Bloqueo administrativo', icon: <Lock className="h-4 w-4" />, tone: 'danger', onSelect: () => handleAdministrativeBlock(v.plate, !v.is_blocked) },
                                 ...(v.status !== 'FUERA_DE_SERVICIO' ? [{ id: 'retire', label: 'Fuera de servicio', icon: <Ban className="h-4 w-4" />, onSelect: () => handleTransitionVehicle(v.plate, 'FUERA_DE_SERVICIO', `¿Dar de baja ${v.plate} (FUERA DE SERVICIO)?`) }] : []),
