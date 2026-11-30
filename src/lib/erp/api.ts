@@ -8,7 +8,7 @@ const supabase = createClient()
 
 async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args)
-  if (error) throw Object.assign(new Error(error.message), { retryable: error.code === '57014' || error.code?.startsWith('08') || /fetch|network|timeout/i.test(error.message) })
+  if (error) throw Object.assign(new Error(error.message), { retryable: error.code === '57014' || error.code === '55P03' || error.code === '40P01' || error.code?.startsWith('08') || /fetch|network|timeout|deadlock/i.test(error.message) })
   const out = data as { success?: boolean; error?: string; partial?: boolean } | null
   if (!out || out.success === false) throw Object.assign(new Error(out?.error || 'No se pudo consultar los datos del ERP'), { partial: !!out?.partial })
   return out as T
@@ -55,13 +55,16 @@ export async function erpLogError(kind: ErpLogKind, file_name: string, error: st
 const CHUNK = 1000
 const uploads = new WeakMap<ErpParsedFile, { id: string; next: number }>()
 
-async function retry<T>(work: () => Promise<T>, progress?: (m: string) => void): Promise<T> {
+// Errores pasajeros de la base: bloqueo ocupado por otra tarea (despliegue, recálculo), deadlock o tiempo agotado
+const BLOQUEO = /lock timeout|deadlock|statement timeout|canceling statement/i
+
+async function retry<T>(work: () => Promise<T>, progress?: (m: string) => void, waitMs = 700, intentos = 3): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try { return await work() } catch (e) {
       const transient = e instanceof TypeError || (e as { retryable?: boolean }).retryable
-      if (!transient || attempt >= 2) throw e
-      progress?.(`Recuperando la conexión, intento ${attempt + 2} de 3…`)
-      await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)))
+      if (!transient || attempt >= intentos - 1) throw e
+      progress?.(`La base está ocupada o se cortó la conexión; reintento ${attempt + 2} de ${intentos}…`)
+      await new Promise(resolve => setTimeout(resolve, waitMs * (attempt + 1)))
     }
   }
 }
@@ -97,7 +100,9 @@ async function uploadErpFileCore(file: ErpParsedFile, onProgress?: (m: string) =
     state.next = end
   }
   onProgress?.('Aplicando y cruzando con el TMS…')
-  const out = await applyOnServer(state.id) ?? await retry(() => call<Applied>('erp_upload_apply', { p_upload_id: state!.id }), onProgress)
+  // Si la base está ocupada (otra tarea tiene las tablas), se espera y se reintenta: aplicar dos veces no duplica
+  const out = await retry(() => applyOnServer(state!.id), onProgress, 20_000, 4)
+    ?? await retry(() => call<Applied>('erp_upload_apply', { p_upload_id: state!.id }), onProgress)
   uploads.delete(file)
   return { ...out, upload_id: state.id }
 }
@@ -141,6 +146,6 @@ async function applyOnServer(id: string): Promise<Applied | null> {
   let out: { success?: boolean; error?: string; partial?: boolean; fallback?: boolean } & Partial<Applied>
   try { out = await res.json() } catch { return null }
   if (out.fallback) return null
-  if (!out.success) throw Object.assign(new Error(out.error || 'No se pudo aplicar la carga'), { partial: !!out.partial })
+  if (!out.success) throw Object.assign(new Error(out.error || 'No se pudo aplicar la carga'), { partial: !!out.partial, retryable: BLOQUEO.test(out.error || '') })
   return out as Applied
 }

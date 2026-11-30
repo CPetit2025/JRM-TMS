@@ -107,6 +107,27 @@ jobs:
             exit 1
           fi
 
+      # Las migraciones y las pruebas SQL toman las tablas del ERP y del inventario por minutos: si coinciden con la
+      # carga automática del ERP (07, 10, 13, 16 y 19 h de Lima, ~25 min) o con una carga en curso, esa carga falla por
+      # bloqueo y queda sin terminar. Se espera a que termine (máx. 35 min) y luego se despliega igual.
+      - name: Esperar a que no haya una carga del ERP en curso
+        run: |
+          for i in $(seq 1 35); do
+            hm=$(TZ=America/Lima date +%H%M); h=${hm:0:2}; m=${hm:2:2}
+            motivo=""
+            case "$h" in 07|10|13|16|19) [ "$((10#$m))" -lt 25 ] && motivo="horario de la carga automática del ERP ($h:00–$h:25)";; esac
+            if [ -z "$motivo" ]; then
+              out=$(supabase db query --linked "SELECT CASE
+                  WHEN EXISTS (SELECT 1 FROM public.erp_robot_runs WHERE status = 'RUNNING' AND started_at > now() - interval '60 min') THEN 'OCUPADO robot'
+                  WHEN EXISTS (SELECT 1 FROM public.erp_load_log WHERE finished_at IS NULL AND started_at > now() - interval '45 min') THEN 'OCUPADO carga'
+                  ELSE 'LIBRE' END AS estado" 2>&1 || true)
+              echo "$out" | grep -q 'OCUPADO' && motivo="carga del ERP en curso"
+            fi
+            [ -z "$motivo" ] && { echo "Sin carga del ERP en curso"; exit 0; }
+            echo "Esperando ($i/35): $motivo"; sleep 60
+          done
+          echo "::warning::Se despliega aunque la carga del ERP podría seguir en curso"
+
       - name: Apply migrations
         run: supabase db push --password "$SUPABASE_DB_PASSWORD"
 
