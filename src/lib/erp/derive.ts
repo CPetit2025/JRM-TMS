@@ -23,7 +23,16 @@ export interface DeriveResumen {
 }
 type DeriveOut = { success?: boolean; error?: string; retry?: boolean; fallback?: boolean; resumen?: DeriveResumen; filas?: Array<Record<string, unknown>> }
 
+// Si la base está ocupada por otra tarea (bloqueo, deadlock, tiempo agotado), se espera y se reintenta (20, 40, 60 s)
 async function derive(commit: boolean, resumen?: DeriveResumen): Promise<DeriveOut> {
+  for (let i = 0; ; i++) {
+    const out = await deriveOnce(commit, resumen)
+    if (out.success || i >= 3 || !/lock timeout|deadlock|statement timeout|canceling statement/i.test(out.error || '')) return out
+    await new Promise(r => setTimeout(r, 20_000 * (i + 1)))
+  }
+}
+
+async function deriveOnce(commit: boolean, resumen?: DeriveResumen): Promise<DeriveOut> {
   try {
     const res = await fetch('/api/erp/aplicar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'derivar', commit, resumen: resumen ?? null }) })
     const out = await res.json() as DeriveOut
