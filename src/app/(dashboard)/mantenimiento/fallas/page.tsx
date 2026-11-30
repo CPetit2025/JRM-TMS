@@ -14,6 +14,8 @@ import { format } from 'date-fns'
 import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock3, Hand, Loader2, Plus, RefreshCw, Search, ShieldAlert, Stethoscope, Wrench, XCircle } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { usePermissions } from '@/hooks/usePermissions'
+import { releaseUnitForOperation } from '@/lib/eligibility'
 
 const supabase = createClient()
 type Severity = 'CRITICA' | 'ALTA' | 'MEDIA' | 'BAJA'
@@ -60,6 +62,7 @@ export default function FallasBacklogPage() {
   const [people, setPeople] = useState<Person[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
+  const canRelease = usePermissions().hasAccess('mantenimiento-liberacion')
   const [search, setSearch] = useState('')
   const [severityFilter, setSeverityFilter] = useState('TODAS')
   const [statusFilter, setStatusFilter] = useState('TODOS')
@@ -298,6 +301,7 @@ export default function FallasBacklogPage() {
         <div className="flex flex-wrap items-center gap-2"><Badge className={severityStyle[openItem.severity]}>{openItem.severity}</Badge><Badge className={statusStyle[openItem.status]}>{openItem.status.replace(/_/g, ' ')}</Badge><span className="text-xs text-slate-500">Reportada {safeDate(openItem.reported_at)} · {sources[openItem.source] || openItem.source}</span>
           {openItem.impact === 'BLOQUEA_ACTIVO' && <span className="rounded-full bg-red-50 px-2 py-1 text-xs font-medium text-red-700">Unidad {openItem.vehicle_status}</span>}
           {openItem.work_order_code && <span className="rounded-full bg-blue-50 px-2 py-1 text-xs text-blue-800">OT {openItem.work_order_code} · {openItem.work_order_status}</span>}
+          {canRelease && <Button className="ml-auto" onClick={() => void releaseUnitForOperation(openItem.vehicle_plate).then(ok => { if (ok) { closeModal(); void refresh() } })}><CheckCircle2 className="mr-1 h-4 w-4" />Liberar unidad para operar</Button>}
         </div>
         <div className="flex flex-wrap gap-1 border-b">
           {([['resumen', 'Resumen'], ['evaluacion', 'Evaluación técnica'], ['evidencias', 'Evidencias'], ['accion', 'Plan de acción'], ['historial', 'Historial']] as [Tab, string][]).map(([key, text]) => <button key={key} onClick={() => setTab(key)} className={`border-b-2 px-3 py-2 text-sm ${tab === key ? 'border-blue-800 font-semibold text-blue-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{text}{key === 'historial' ? ` (${events.length})` : ''}</button>)}
