@@ -84,7 +84,7 @@ export default function ConsolidarPaquetesPage() {
       <h1 className="flex items-center gap-2 text-lg font-black text-[#002855]"><Merge size={20} /> Consolidar paquetes</h1>
       <p className="mt-1 text-sm text-slate-500">Escanee bultos del mismo ítem (OT, código y unidad). Se genera un bulto nuevo por lo que usará y otro por el saldo; los originales quedan anulados.</p>
       {/* Lector de pistola (teclado) o cámara del celular, el mismo de Picking y Auditoría */}
-      <div className="mt-3"><ScanInput onCode={scan} placeholder="Escanee con la pistola o la cámara, o escriba el código del paquete" disabled={busy} /></div>
+      <div className="mt-3"><ScanInput onCode={scan} placeholder="Escanee con la pistola o la cámara, o escriba el código del paquete" disabled={busy} autoFocus /></div>
       {error && <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
       {done && <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
         {done.origen.length} paquetes ({n(done.total)}) consolidados en <b>{done.paquete}</b> por {n(done.usado)}{done.saldo && <> y saldo <b>{done.saldo}</b> por {n(done.total - done.usado)}</>}. Etiquetas enviadas a imprimir.</p>}

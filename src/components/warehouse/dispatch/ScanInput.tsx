@@ -11,8 +11,11 @@ type BarcodeDetectorConstructor = new (options: { formats: string[] }) => Barcod
 /** Identificación por lector de teclado, ingreso manual o cámara (a pedido, trasera, sin audio; se apaga tras leer, al cerrar
  * o al pasar a segundo plano; no graba ni envía video). Escanear solo identifica: no aprueba nada. */
 // shortcut: copia la lógica de cámara de TaskWorkspace; unificar ambos cuando se toque el escaneo de picking.
-export function ScanInput({ onCode, placeholder, disabled }: { onCode: (code: string) => void | Promise<void>; placeholder: string; disabled?: boolean }) {
+export function ScanInput({ onCode, placeholder, disabled, autoFocus }: { onCode: (code: string) => void | Promise<void>; placeholder: string; disabled?: boolean; autoFocus?: boolean }) {
   const [code, setCode] = useState('')
+  const field = useRef<HTMLInputElement>(null)
+  // Con pistola lectora (teclado) el foco debe volver al campo para la siguiente lectura, también al terminar un proceso
+  useEffect(() => { if (autoFocus && !disabled) field.current?.focus() }, [autoFocus, disabled])
   const [camera, setCamera] = useState(false)
   const [error, setError] = useState('')
   const video = useRef<HTMLVideoElement>(null)
@@ -30,6 +33,7 @@ export function ScanInput({ onCode, placeholder, disabled }: { onCode: (code: st
     const value = raw.trim(); const now = Date.now()
     if (!value || (last.current.code === value && now - last.current.at < 2000)) return
     last.current = { code: value, at: now }; setCode(''); await onCode(value)
+    if (autoFocus) field.current?.focus()
   }
   const submit = (e: FormEvent) => { e.preventDefault(); void emit(code) }
   const start = async () => {
@@ -68,7 +72,7 @@ export function ScanInput({ onCode, placeholder, disabled }: { onCode: (code: st
   }
   return <div className="space-y-2">
     <form onSubmit={submit} className="flex gap-2">
-      <input value={code} onChange={e => setCode(e.target.value)} disabled={disabled} inputMode="text" autoComplete="off" placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-base"/>
+      <input ref={field} value={code} onChange={e => setCode(e.target.value)} disabled={disabled} inputMode="text" autoComplete="off" placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-base"/>
       <button disabled={disabled || !code.trim()} className="inline-flex items-center gap-1.5 rounded-lg bg-[#002855] px-3 py-2 text-sm font-bold text-white disabled:opacity-50"><ScanLine size={16}/><span className="hidden sm:inline">Buscar</span></button>
       <button type="button" disabled={disabled} aria-label={camera ? 'Cerrar cámara' : 'Escanear con cámara'} onClick={() => camera ? stop() : void start()} className="rounded-lg border border-slate-300 px-3 py-2"><Camera size={16}/></button>
     </form>
