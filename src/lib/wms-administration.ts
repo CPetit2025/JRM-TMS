@@ -16,6 +16,7 @@ export const WMS_SCREENS: ReadonlyArray<readonly [string, readonly string[]]> = 
   ['01 · Recepción por IPT', ['almacen-etiquetado']],
   ['02 · Control de recepción', ['almacen-lectura', 'almacen-supervisor', 'almacen-etiquetado', 'almacen-picking', 'almacen-packing', 'almacen-carga']],
   ['Consolidar paquetes', ['almacen-picking', 'almacen-supervisor']],
+  ['Etiquetar rótulo antiguo', ['almacen-picking', 'almacen-etiquetado', 'almacen-supervisor']],
   ['Picking', ['almacen-lectura', 'almacen-picking', 'almacen-packing', 'almacen-supervisor']],
   ['Auditoría', ['almacen-auditoria', 'almacen-supervisor']],
   ['Packing List', ['almacen-lectura', 'almacen-picking', 'almacen-packing', 'almacen-carga', 'almacen-auditoria', 'almacen-supervisor']],
