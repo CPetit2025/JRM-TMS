@@ -23,16 +23,17 @@ const previousErpSlot = (now: Date) => [...erpSlots(now)].reverse().filter(s => 
 const date = (v: string | null | undefined) => (v ? new Date(v) : null)
 
 /** ERP: la carga más antigua de las dos (stock y contratos) es la que define si está al día. */
-export function erpState(e: { stock_at?: string | null; contratos_at?: string | null; loading_since?: string | null; request?: RequestInfo } | null, now: Date): SourceState {
+export function erpState(e: { stock_at?: string | null; contratos_at?: string | null; movimientos_at?: string | null; loading_since?: string | null; request?: RequestInfo } | null, now: Date): SourceState {
   const next = nextErpRun(now)
   if (!e) return { level: 'unknown', lastAt: null, nextAt: next, detail: 'Sin datos' }
   const stock = date(e.stock_at), contratos = date(e.contratos_at)
   const lastAt = stock && contratos ? (stock < contratos ? stock : contratos) : stock || contratos
   const loading = date(e.loading_since)
-  // Una solicitud iniciada antes de la última carga correcta ya quedó atendida por esa carga (p. ej. el robot se cortó y
-  // la tarea la repitió): su error o su «en curso» vencido no deben marcar error con los datos ya al día.
-  const reqDesde = date(e.request?.started_at) || date(e.request?.requested_at)
-  const req = e.request && !(lastAt && reqDesde && reqDesde < lastAt) ? e.request : undefined
+  // Una solicitud iniciada antes de la última carga completa (hasta «Movimientos del día») ya quedó atendida por esa carga
+  // (p. ej. el robot se cortó y la tarea la repitió): su error o su «en curso» vencido no marcan error. Si la carga aplicó
+  // los archivos pero falló en los movimientos, no hay carga completa posterior y el error se muestra.
+  const reqDesde = date(e.request?.started_at) || date(e.request?.requested_at), completa = date(e.movimientos_at)
+  const req = e.request && !(completa && reqDesde && reqDesde < completa) ? e.request : undefined
   // La carga dura ~15 min: 40 min después de la hora programada ya debería estar aplicada.
   const slot = lastErpSlot(now), before = previousErpSlot(now)
   const overdue = !lastAt || lastAt < new Date(before.getTime() - 5 * MIN) || (now.getTime() - slot.getTime() > 40 * MIN && lastAt < new Date(slot.getTime() - 5 * MIN))
