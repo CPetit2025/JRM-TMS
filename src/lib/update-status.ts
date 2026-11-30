@@ -28,7 +28,11 @@ export function erpState(e: { stock_at?: string | null; contratos_at?: string | 
   if (!e) return { level: 'unknown', lastAt: null, nextAt: next, detail: 'Sin datos' }
   const stock = date(e.stock_at), contratos = date(e.contratos_at)
   const lastAt = stock && contratos ? (stock < contratos ? stock : contratos) : stock || contratos
-  const loading = date(e.loading_since), req = e.request
+  const loading = date(e.loading_since)
+  // Una solicitud iniciada antes de la última carga correcta ya quedó atendida por esa carga (p. ej. el robot se cortó y
+  // la tarea la repitió): su error o su «en curso» vencido no deben marcar error con los datos ya al día.
+  const reqDesde = date(e.request?.started_at) || date(e.request?.requested_at)
+  const req = e.request && !(lastAt && reqDesde && reqDesde < lastAt) ? e.request : undefined
   // La carga dura ~15 min: 40 min después de la hora programada ya debería estar aplicada.
   const slot = lastErpSlot(now), before = previousErpSlot(now)
   const overdue = !lastAt || lastAt < new Date(before.getTime() - 5 * MIN) || (now.getTime() - slot.getTime() > 40 * MIN && lastAt < new Date(slot.getTime() - 5 * MIN))

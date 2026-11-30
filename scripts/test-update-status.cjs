@@ -19,7 +19,9 @@ assert.equal(erpState({ stock_at: iso('2026-11-10T07:10'), contratos_at: iso('20
 assert.equal(erpState({ stock_at: iso('2026-11-10T07:10'), contratos_at: iso('2026-11-10T07:06'), loading_since: iso('2026-11-10T10:17') }, now).level, 'error', 'carga trabada más de 30 min')
 assert.equal(erpState({ stock_at: iso('2026-11-10T10:10'), contratos_at: iso('2026-11-10T10:06'), request: { status: 'PENDING' } }, now).detail, 'Solicitud en cola')
 assert.equal(erpState({ stock_at: iso('2026-11-10T10:10'), contratos_at: iso('2026-11-10T10:06'), request: { status: 'ERROR', finished_at: iso('2026-11-10T10:40'), message: 'Excel no respondió' } }, now).level, 'error')
-assert.equal(erpState({ stock_at: iso('2026-11-10T10:10'), contratos_at: iso('2026-11-10T10:06'), request: { status: 'RUNNING', started_at: iso('2026-11-10T09:30') } }, now).level, 'error', 'solicitud trabada no queda en curso para siempre')
+assert.equal(erpState({ stock_at: iso('2026-11-10T10:10'), contratos_at: iso('2026-11-10T10:06'), request: { status: 'RUNNING', started_at: iso('2026-11-10T10:20') } }, lima('2026-11-10T11:30')).level, 'error', 'solicitud trabada no queda en curso para siempre')
+assert.equal(erpState({ stock_at: iso('2026-11-10T10:10'), contratos_at: iso('2026-11-10T10:06'), request: { status: 'RUNNING', started_at: iso('2026-11-10T09:30') } }, now).level, 'ok', 'solicitud trabada pero ya atendida por una carga posterior')
+assert.equal(erpState({ stock_at: iso('2026-11-10T10:10'), contratos_at: iso('2026-11-10T10:06'), request: { status: 'ERROR', started_at: iso('2026-11-10T09:13'), finished_at: iso('2026-11-10T10:29'), message: 'El robot no informó' } }, now).level, 'ok', 'error cerrado después pero la carga posterior ya trajo los datos')
 assert.equal(erpState({ stock_at: iso('2026-11-10T10:10'), contratos_at: iso('2026-11-10T10:06'), request: { status: 'PENDING', requested_at: iso('2026-11-10T10:45') } }, now).level, 'error', 'solicitud que el robot no toma en 10 min')
 // Ingresos
 assert.equal(ingresosState({ last_ok_at: iso('2026-11-10T10:57'), last_auto_at: iso('2026-11-10T10:57') }, now).level, 'ok')
