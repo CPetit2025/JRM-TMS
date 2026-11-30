@@ -15,6 +15,7 @@ import { AmbitoSwitch } from '@/components/inventario/ambito'
 const TABS = [
   { href: '/apt', label: 'Resumen' },
   { href: '/apt/contratos', label: 'Contratos / OT' },
+  { href: '/apt/recepcion-despacho', label: 'Recepción y despacho' },
   { href: '/apt/stock', label: 'Stock disponible' },
   { href: '/apt/estadia', label: 'Estadía' },
   { href: '/apt/trazabilidad', label: 'Trazabilidad' },
