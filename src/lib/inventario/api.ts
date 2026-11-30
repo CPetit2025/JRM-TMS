@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/client'
 import type { InvParsedPart } from './parse'
-import type { InvAptResumen, InvContrato, InvContratoLineas, InvContratos, InvContratosProducto, InvDwellDim, InvDwellDimResult, InvEstadiaContratos, InvKardex, InvOcultos, InvSincList, InvSincPropuesta, InvSincTransferencia, SincMotivo, InvVerify, InvCatalogs, InvDwell, InvFlow, InvOverview, InvStatus, InvStock, InvStockFilters, InvTrace } from './types'
+import type { InvAptResumen, InvContrato, InvContratoLineas, InvContratos, InvContratosProducto, InvDwellDim, InvDwellDimResult, InvEstadiaContratos, InvKardex, InvOcultos, InvSincList, InvSincPropuesta, InvSincTransferencia, SincMotivo, InvVerify, InvCatalogs, InvDwell, InvFlow, InvOverview, InvReporteTn, InvStatus, InvStock, InvStockFilters, InvTrace } from './types'
 
 // Acceso a las funciones public.inv_* (inventario multi-almacén). Todas devuelven { success, error?, ... }.
 const supabase = createClient()
@@ -30,6 +30,7 @@ export const invApi = {
   contrato: (q: string) => call<InvContrato>('inv_contrato', { p_q: q }),
   contratoLineas: (q: string) => call<InvContratoLineas>('inv_contrato_lineas', { p_q: q }),
   aptResumen: () => call<InvAptResumen>('inv_apt_resumen'),
+  reporteTn: (desde: string, hasta: string, almacen?: string) => call<InvReporteTn>('inv_reporte_tn', { p_desde: desde, p_hasta: hasta, p_almacen: almacen || null }),
   dwellDim: (f: { dim: InvDwellDim; ambito?: 'apt'; desde?: string; hasta?: string; ot?: string; q?: string; limit?: number }) =>
     call<InvDwellDimResult>('inv_dwell_dim', { p: f }),
   estadiaContratos: () => call<InvEstadiaContratos>('inv_estadia_contratos'),

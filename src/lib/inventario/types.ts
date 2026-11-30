@@ -217,3 +217,17 @@ export interface InvSincTransferencia { success: true; bloque: string | null; di
   actas: Array<{ id: number; numero: string; ot: string; estado: SincEstado; lotes: number; kg: number }> }
 export type InvSincPropuesta = { ot: string; cliente?: string | null; motivo: SincMotivo; observacion: string
   lineas: Array<{ bodega: string; producto: string; glosa: string | null; lote: string; unidad: string | null; cantidad: number; peso_unit: number | null }> }
+
+// Reporte de toneladas recepcionadas y despachadas del APT por período (inv_reporte_tn); pesos en kg
+export interface InvReporteTnContrato {
+  ot: string | null; contrato: string | null; documentos: number | null; fecha_contrato: string | null; cliente: string | null
+  rec_kg: number; prod_kg: number; tras_kg: number; dev_kg: number; otros_kg: number; desp_kg: number; guias: number; sin_peso: number
+  ingresado_total_kg: number | null; despachado_total_kg: number | null; stock_kg: number | null; avance_pct: number | null; fecha_entrega: string | null
+}
+export interface InvReporteTn {
+  desde: string; hasta: string; almacen: string | null; corte: string | null
+  totales: { rec_kg: number; prod_kg: number; tras_kg: number; dev_kg: number; otros_kg: number; desp_kg: number; guias: number
+    ots_rec: number; ots_desp: number; sin_peso_rec: number; sin_peso_desp: number }
+  dias: Array<{ fecha: string; rec_kg: number; desp_kg: number }>
+  contratos: InvReporteTnContrato[]
+}
