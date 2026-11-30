@@ -1,7 +1,8 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { Merge, Printer, ScanLine, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Merge, Printer, Trash2 } from 'lucide-react'
+import { ScanInput } from '@/components/warehouse/dispatch/ScanInput'
 import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useLabelFormat } from '@/lib/warehouse/label-format'
@@ -31,13 +32,11 @@ function problem(p: Pkg, first?: Pkg) {
 export default function ConsolidarPaquetesPage() {
   const { hasAccess } = usePermissions()
   const labelFormat = useLabelFormat('PAQUETE')
-  const [code, setCode] = useState('')
   const [pkgs, setPkgs] = useState<Pkg[]>([])
   const [useQty, setUseQty] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState<Result | null>(null)
-  const input = useRef<HTMLInputElement>(null)
   const total = pkgs.reduce((s, p) => s + Number(p.quantity), 0)
   const qty = useQty === '' ? total : Number(useQty)
   const saldo = Math.round((total - qty) * 1000) / 1000
@@ -45,7 +44,7 @@ export default function ConsolidarPaquetesPage() {
 
   const scan = async (raw: string) => {
     const c = raw.trim().toUpperCase()
-    setCode(''); setError(''); setDone(null)
+    setError(''); setDone(null)
     if (!c) return
     if (pkgs.some(p => p.package_code.toUpperCase() === c)) { setError(`${c} ya fue leído`); return }
     const { data, error: e } = await createClient().from('wh_packages')
@@ -56,7 +55,6 @@ export default function ConsolidarPaquetesPage() {
     const why = problem(data as Pkg, pkgs[0])
     if (why) { setError(`${data.package_code} ${why}`); return }
     setPkgs(cur => [...cur, data as Pkg]); setUseQty('')
-    input.current?.focus()
   }
 
   const consolidate = async () => {
@@ -76,7 +74,7 @@ export default function ConsolidarPaquetesPage() {
       await printPackageLabels(await loadPackageLabels(db, codes), labelFormat)
     } catch (err) {
       setError(`Consolidado, pero no se pudo imprimir: ${err instanceof Error ? err.message : String(err)}. Reimprima desde el paquete.`)
-    } finally { setBusy(false); input.current?.focus() }
+    } finally { setBusy(false) }
   }
 
   if (!allowed) return <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Necesita permiso de picking o supervisor para consolidar paquetes.</p>
@@ -85,11 +83,8 @@ export default function ConsolidarPaquetesPage() {
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <h1 className="flex items-center gap-2 text-lg font-black text-[#002855]"><Merge size={20} /> Consolidar paquetes</h1>
       <p className="mt-1 text-sm text-slate-500">Escanee bultos del mismo ítem (OT, código y unidad). Se genera un bulto nuevo por lo que usará y otro por el saldo; los originales quedan anulados.</p>
-      <form onSubmit={e => { e.preventDefault(); void scan(code) }} className="mt-3 flex flex-wrap gap-2">
-        <label className="flex min-h-11 flex-1 items-center gap-2 rounded-lg border border-slate-300 px-3"><ScanLine size={18} className="text-slate-400" />
-          <input ref={input} autoFocus value={code} onChange={e => setCode(e.target.value)} placeholder="Escanee o escriba el código del paquete" className="w-full outline-none" aria-label="Código del paquete" /></label>
-        <button type="submit" className="min-h-11 rounded-lg bg-[#002855] px-4 font-semibold text-white">Agregar</button>
-      </form>
+      {/* Lector de pistola (teclado) o cámara del celular, el mismo de Picking y Auditoría */}
+      <div className="mt-3"><ScanInput onCode={scan} placeholder="Escanee con la pistola o la cámara, o escriba el código del paquete" disabled={busy} /></div>
       {error && <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
       {done && <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
         {done.origen.length} paquetes ({n(done.total)}) consolidados en <b>{done.paquete}</b> por {n(done.usado)}{done.saldo && <> y saldo <b>{done.saldo}</b> por {n(done.total - done.usado)}</>}. Etiquetas enviadas a imprimir.</p>}
