@@ -134,5 +134,24 @@ const fs=require('fs'); const path=require('node:path');
  let blocked=false;try{await db.query('SELECT * FROM public.wh_package_label_responsibles($1::text[])',[codes])}catch{blocked=true}if(!blocked)throw Error('Inactive user may read responsible');
  await db.exec('RESET ROLE; SET ROLE anon');await expectCustomerDenied(['local-receipt']);blocked=false;try{await db.query('SELECT * FROM public.wh_package_label_responsibles($1::text[])',[codes])}catch{blocked=true}if(!blocked)throw Error('Anonymous user may read responsible');
  console.log('PASS: original responsible survives another user; site, profile RLS, inactive and anonymous access respected.');
+ // Consolidar paquetes del mismo ítem: un bulto por lo usado y otro por el saldo; los originales quedan anulados
+ await db.exec("RESET ROLE; SET ROLE authenticated; SET request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';");
+ await db.query('SELECT public.wh_import_receipt_snapshot($1,$2,$3::jsonb)',['cons.xlsx','b'.repeat(64),JSON.stringify([{...data[0],source_key:'cons-receipt',lot:'CONS-LOT',contract_code:'CONS-OT-001'}])]);
+ await db.query('SELECT public.wh_validate_receipt($1,$2,$3,$4)',['cons-receipt',10,null,null]);
+ const cons=(await db.query('SELECT public.wh_label_package($1,$2,$3) AS l',['cons-receipt',2,5])).rows[0].l.package_codes;
+ const consolidate=async(c,q)=>(await db.query('SELECT public.wh_package_consolidate($1::text[],$2) AS r',[c,q])).rows[0].r;
+ let rejected=false;try{await consolidate([cons[0]],1)}catch{rejected=true}if(!rejected)throw Error('Consolidating a single package must fail');
+ rejected=false;try{await consolidate(cons,11)}catch{rejected=true}if(!rejected)throw Error('Using more than the total must fail');
+ const res=await consolidate(cons,7);
+ if(Number(res.total)!==10||!res.paquete||!res.saldo) throw Error('Consolidation must return the new package and the balance: '+JSON.stringify(res));
+ const after=(await db.query("SELECT package_code,status,quantity::float q FROM public.wh_packages WHERE source_contract_code='CONS-OT-001' ORDER BY package_code")).rows;
+ const live=after.filter(p=>p.status!=='VOID'), voided=after.filter(p=>cons.includes(p.package_code));
+ if(voided.some(p=>p.status!=='VOID')) throw Error('Original packages must be voided');
+ if(live.length!==2||live.reduce((s,p)=>s+p.q,0)!==10||!live.some(p=>p.package_code===res.paquete&&p.q===7)||!live.some(p=>p.package_code===res.saldo&&p.q===3)) throw Error('Expected 7 + 3 after consolidation: '+JSON.stringify(after));
+ rejected=false;try{await consolidate(cons,5)}catch{rejected=true}if(!rejected)throw Error('Voided packages cannot be consolidated again');
+ await db.query('SELECT public.wh_print_labels($1::text[])',[[res.paquete,res.saldo]]); // la etiqueta nueva se registra como primera impresión
+ const whole=await consolidate([res.paquete,res.saldo],10);
+ if(whole.saldo!==null) throw Error('Using the whole total must not create a balance package');
+ console.log('PASS: consolidar paquetes del mismo ítem (total o con saldo), originales anulados, cantidades conservadas.');
  await db.close();
 })().catch(e=>{console.error(e.message);process.exit(1)});

@@ -17,6 +17,7 @@ const links = [
   { href: '/almacen', label: 'Centro WMS', icon: Boxes, permission: 'almacen-lectura', group: 'Inicio' },
   { href: '/almacen/etiquetado', label: '01 · Recepción por IPT', icon: ScanLine, permission: 'almacen-etiquetado', group: 'Recepción' },
   { href: '/almacen/apt/etiquetas-impresas', label: '02 · Control de recepción', icon: PackageCheck, permission: 'almacen-etiquetado', group: 'Recepción' },
+  { href: '/almacen/consolidar', label: 'Consolidar paquetes', icon: PackageCheck, permission: 'almacen-picking', group: 'Despacho' },
   ...Object.values(DISPATCH_STAGES).map(stage => ({ href: stage.path, label: stage.title === 'Auditoría' ? 'Auditoría · en paralelo' : stage.title, icon: stage.title === 'Auditoría' ? ShieldCheck : ClipboardList, permission: stage.permissions[0], group: 'Despacho' })),
   { href: '/almacen/hallazgos', label: 'Hallazgos', icon: ShieldCheck, permission: 'almacen-auditoria', group: 'Despacho' },
   { href: '/almacen/indicadores', label: 'Indicadores', icon: ShieldCheck, permission: 'almacen-lectura', group: 'Despacho' },
@@ -53,6 +54,8 @@ export default function WarehouseLayout({ children }: { children: React.ReactNod
       ? ['almacen-lectura', 'almacen-carga', 'almacen-supervisor'].some(hasAccess)
       : x.href === '/almacen/conciliacion'
       ? ['almacen-carga', 'almacen-supervisor', 'apt-carga'].some(hasAccess)
+      : x.href === '/almacen/consolidar'
+        ? ['almacen-picking', 'almacen-supervisor'].some(hasAccess)
       : x.href === '/almacen/auditoria'
         ? ['almacen-auditoria', 'almacen-supervisor'].some(hasAccess)
       : x.href === '/almacen/hallazgos'
