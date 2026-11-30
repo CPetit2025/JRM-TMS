@@ -9,7 +9,7 @@ function fixture(rpcHandler, serverHandler = () => ({ success: true })) {
   vm.runInNewContext(source, {
     exports, require: () => ({ createClient: () => ({ rpc: async (fn, args) => { calls.push({ fn, args }); return rpcHandler(fn, args) } }) }),
     fetch: async (_, init) => { const body = JSON.parse(init.body); server.push(body); return { json: async () => serverHandler(body) } },
-    setTimeout: fn => fn(), TypeError, Error, window: { dispatchEvent() {} }, Event: class {},
+    setTimeout: fn => fn(), TypeError, Error, AbortSignal, DOMException, window: { dispatchEvent() {} }, Event: class {},
   })
   return { api: exports, calls, server }
 }

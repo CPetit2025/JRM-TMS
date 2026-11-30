@@ -69,7 +69,8 @@ async function retry<T>(work: () => Promise<T>, progress?: (m: string) => void):
 type ServerStep = { success?: boolean; error?: string; partial?: boolean; fallback?: boolean; timeout?: boolean; busy?: boolean; pending?: boolean } & Record<string, unknown>
 
 async function server(body: Record<string, unknown>): Promise<ServerStep> {
-  const res = await fetch('/api/inventario/procesar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  // La ruta tiene 180 s; si en 200 s no responde, la petición quedó colgada: se corta para no detener la carga completa
+  const res = await fetch('/api/inventario/procesar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(200_000) })
   let out: ServerStep = {}
   // Sin JSON = la plataforma cortó la petición (tiempo agotado); el trabajo puede seguir en la base
   try { out = await res.json() } catch { out = { success: false, error: `El servidor respondió ${res.status}`, timeout: true } }
@@ -117,7 +118,8 @@ export async function recalcular(onProgress?: (m: string) => void): Promise<{ pe
   try {
     out = await server({ accion: 'recalcular' })
   } catch (e) {
-    if (e instanceof TypeError) { notifyInvUpdated(); return { pending: true } }
+    // Sin respuesta (red o petición colgada): el recálculo programado lo completa
+    if (e instanceof TypeError || (e instanceof DOMException && e.name === 'TimeoutError')) { notifyInvUpdated(); return { pending: true } }
     throw e
   }
   if (out.fallback) out = await call<ServerStep>('inv_recalcular')
