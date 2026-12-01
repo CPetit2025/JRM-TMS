@@ -33,7 +33,7 @@ export function porCorte(p: Periodo, dias: InvReporteTn['dias']) {
 export type Ver = 'ambos' | 'rec' | 'desp'
 export const VER: Array<{ k: Ver; l: string }> = [{ k: 'ambos', l: 'Ambos' }, { k: 'rec', l: 'Recepción' }, { k: 'desp', l: 'Despacho' }]
 /** La OT tuvo movimiento del lado que se muestra */
-export const delLado = (c: InvReporteTnContrato, ver: Ver) => ver === 'ambos' || (ver === 'rec' ? c.rec_kg > 0 : c.desp_kg > 0 || c.guias > 0)
+export const delLado = (c: InvReporteTnContrato, ver: Ver) => ver === 'ambos' || (ver === 'rec' ? (c.rec_lineas ?? 0) > 0 || c.rec_kg > 0 : c.desp_kg > 0 || c.guias > 0)
 const COLS_REC = [3, 4, 5, 6], COLS_DESP = [7, 8]
 /** Columnas de HEAD visibles según lo que se muestra */
 const columnas = (ver: Ver) => HEAD.map((_, i) => i).filter(i => !(ver === 'rec' && COLS_DESP.includes(i)) && !(ver === 'desp' && COLS_REC.includes(i)))
