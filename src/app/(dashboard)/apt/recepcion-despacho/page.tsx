@@ -32,7 +32,12 @@ export default function RecepcionDespachoPage() {
   const p = useMemo(() => tipo !== 'rango' ? periodo(tipo, ref) : errRango ? (valido ?? periodo('mensual', hoyStr)) : rango(rDesde, rHasta),
     [tipo, ref, rDesde, rHasta, errRango, valido, hoyStr])
   if (tipo === 'rango' && !errRango && (valido?.desde !== p.desde || valido?.hasta !== p.hasta)) setValido(p)
-  const opciones = useMemo(() => tipo === 'rango' ? [] : lista(tipo, hoyStr, CUANTOS[tipo]), [tipo, hoyStr])
+  // el período elegido siempre está en la lista, aunque al cambiar de tipo quede fuera de los dos años
+  const opciones = useMemo(() => {
+    if (tipo === 'rango') return []
+    const l = lista(tipo, hoyStr, CUANTOS[tipo])
+    return l.some(o => o.desde === p.desde) ? l : [...l, p].sort((x, y) => y.desde.localeCompare(x.desde))
+  }, [tipo, hoyStr, p])
   const ant = useMemo(() => anterior(p, hoyStr), [p, hoyStr])
   const prev = mover(p, -1), sig = mover(p, 1)
   const irA = (x: Periodo) => { if (x.tipo === 'rango') { setRDesde(x.desde); setRHasta(x.hasta) } else setRef(x.desde) }
