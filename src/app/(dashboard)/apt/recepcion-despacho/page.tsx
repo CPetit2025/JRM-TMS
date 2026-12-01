@@ -40,7 +40,9 @@ export default function RecepcionDespachoPage() {
   }, [tipo, hoyStr, p])
   const ant = useMemo(() => anterior(p, hoyStr), [p, hoyStr])
   const prev = mover(p, -1), sig = mover(p, 1)
-  const irA = (x: Periodo) => { if (x.tipo === 'rango') { setRDesde(x.desde); setRHasta(x.hasta) } else setRef(x.desde) }
+  // el rango libre parte del período que se estaba viendo (hasta hoy)
+  const elegirTipo = (k: TipoPeriodo) => { if (k === 'rango' && tipo !== 'rango') { setRDesde(p.desde); setRHasta(p.hasta < hoyStr ? p.hasta : hoyStr) } setTipo(k) }
+  const irA =(x: Periodo) => { if (x.tipo === 'rango') { setRDesde(x.desde); setRHasta(x.hasta) } else setRef(x.desde) }
   const q = useInvQuery(`reporte_tn|${p.desde}|${p.hasta}|${alm}`, () => invApi.reporteTn(p.desde, p.hasta, alm))
   const qa = useInvQuery(`reporte_tn|${ant.desde}|${ant.hasta}|${alm}`, () => invApi.reporteTn(ant.desde, ant.hasta, alm))
   const d = q.data
@@ -55,7 +57,7 @@ export default function RecepcionDespachoPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <div role="group" aria-label="Tipo de reporte" className="flex rounded-lg border border-slate-300 p-0.5">
-          {TIPOS.map(t => <button key={t.k} type="button" aria-pressed={tipo === t.k} onClick={() => setTipo(t.k)}
+          {TIPOS.map(t => <button key={t.k} type="button" aria-pressed={tipo === t.k} onClick={() => elegirTipo(t.k)}
             className={`min-h-9 rounded-md px-3 text-sm font-semibold ${tipo === t.k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{t.l}</button>)}
         </div>
         <div className="flex items-end gap-1">

@@ -57,3 +57,7 @@ test('comparación pareja con el período en curso', () => {
   const b = anterior(periodo('mensual', '2026-11-10'), '2026-12-01')
   assert.deepEqual([b.desde, b.hasta], ['2026-10-01', '2026-10-31'])
 })
+
+test('el rango anterior se nombra por sus fechas', () => {
+  assert.equal(anterior(rango('2026-11-05', '2026-11-14'), '2026-12-01').nombre, '26/10 al 04/11/2026')
+})

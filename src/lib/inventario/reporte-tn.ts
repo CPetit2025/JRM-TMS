@@ -49,7 +49,9 @@ export const etiqueta = (p: Periodo) => p.tipo === 'semanal' ? p.nombre : `${p.n
 
 /** Período con que se compara: el anterior; si el actual sigue en curso, solo sus mismos primeros días, para comparar parejo */
 export function anterior(p: Periodo, hoy: string): Periodo {
-  const a = mover(p, -1)
+  const m = mover(p, -1)
+  // un rango se nombra por sus fechas, para que la comparación diga contra qué días compara
+  const a = m.tipo === 'rango' ? { ...m, nombre: `${ddmm(m.desde).slice(0, 5)} al ${ddmm(m.hasta)}` } : m
   if (p.hasta <= hoy || hoy < p.desde) return a
   const hasta = masDias(a.desde, dias(p.desde, hoy) - 1)
   return hasta >= a.hasta ? a : { ...a, hasta, nombre: `${a.nombre} (al ${ddmm(hasta).slice(0, 5)})` }
