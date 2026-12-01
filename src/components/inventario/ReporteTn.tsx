@@ -5,19 +5,19 @@ import { Download, Loader2, Printer } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import { fmtN } from '@/lib/inventario/format'
 import { fecha } from '@/lib/inventario/avance-contrato-excel'
-import { cortes, ddmm, type Periodo } from '@/lib/inventario/reporte-tn'
+import { cortes, ddmm, porSemana, type Periodo } from '@/lib/inventario/reporte-tn'
 import type { InvReporteTn, InvReporteTnContrato } from '@/lib/inventario/types'
 import { imprimirHoja } from './imprimir'
 
 /** kg → TN con 2 decimales */
 export const tn = (kg: number | null | undefined) => ((kg ?? 0) / 1000).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-/** Variación frente al período anterior («+12,3 % vs. anterior») */
-export function variacion(act: number, ant: number | undefined) {
+/** Variación frente al período con que se compara («+12,3 % vs. Octubre 2026 (455,05 TN)») */
+export function variacion(act: number, ant: number | undefined, nombre = 'anterior') {
   if (ant === undefined) return 'Período anterior: calculando…'
-  if (!ant) return `Período anterior: ${tn(ant)} TN`
+  if (!ant) return `${nombre}: ${tn(ant)} TN`
   const v = ((act - ant) / ant) * 100
-  return `${v >= 0 ? '+' : ''}${v.toLocaleString('es-PE', { maximumFractionDigits: 1 })} % vs. anterior (${tn(ant)} TN)`
+  return `${v >= 0 ? '+' : ''}${v.toLocaleString('es-PE', { maximumFractionDigits: 1 })} % vs. ${nombre} (${tn(ant)} TN)`
 }
 
 /** Recepción y despacho por corte del período (día o semana), en TN para el gráfico y en kg para la tabla */
@@ -29,7 +29,7 @@ export function porCorte(p: Periodo, dias: InvReporteTn['dias']) {
   })
 }
 
-const TITULO = { semanal: 'REPORTE SEMANAL', quincenal: 'REPORTE QUINCENAL', mensual: 'REPORTE MENSUAL' }
+const TITULO = { semanal: 'REPORTE SEMANAL', quincenal: 'REPORTE QUINCENAL', mensual: 'REPORTE MENSUAL', rango: 'REPORTE' }
 const HEAD = ['OT', 'CONTRATO ERP', 'CLIENTE', 'RECEP. TN', 'PRODUCCIÓN', 'TRASPASOS', 'DEVOL. / OTROS', 'DESP. TN', 'GUÍAS', 'AVANCE ACUM.', 'STOCK TN']
 const NUM = new Set([3, 4, 5, 6, 7, 8, 9, 10])
 const celdas = (c: InvReporteTnContrato): Array<string | number | null> => [c.ot ?? 'Sin OT',
@@ -40,10 +40,10 @@ const ver = (v: string | number | null, i: number) => v === null || v === '' ? '
   : i === 9 ? `${((v as number) * 100).toLocaleString('es-PE', { maximumFractionDigits: 1 })} %`
   : i === 8 ? fmtN(v as number) : typeof v === 'number' ? v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v
 
-interface Props { data: InvReporteTn; anterior: InvReporteTn | null; periodo: Periodo; filas: InvReporteTnContrato[]; filtros: string[]; onClose: () => void }
+interface Props { data: InvReporteTn; anterior: InvReporteTn | null; anteriorNombre: string; periodo: Periodo; filas: InvReporteTnContrato[]; filtros: string[]; onClose: () => void }
 
 /** Vista previa con la plantilla corporativa horizontal; imprime lo que se ve (A4) o lo descarga en Excel */
-export function ReporteTnVista({ data, anterior, periodo, filas, filtros, onClose }: Props) {
+export function ReporteTnVista({ data, anterior, anteriorNombre, periodo, filas, filtros, onClose }: Props) {
   const hoja = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const generado = new Date()
@@ -53,8 +53,8 @@ export function ReporteTnVista({ data, anterior, periodo, filas, filtros, onClos
     { rec: 0, prod: 0, tras: 0, otros: 0, desp: 0, guias: 0 })
   const titulo = `${TITULO[periodo.tipo]} DE TONELADAS · APT`
   const resumen: Array<[string, string, string]> = [
-    ['TN recepcionadas', tn(t.rec_kg), variacion(t.rec_kg, anterior?.totales.rec_kg)],
-    ['TN despachadas', tn(t.desp_kg), variacion(t.desp_kg, anterior?.totales.desp_kg)],
+    ['TN recepcionadas', tn(t.rec_kg), variacion(t.rec_kg, anterior?.totales.rec_kg, anteriorNombre)],
+    ['TN despachadas', tn(t.desp_kg), variacion(t.desp_kg, anterior?.totales.desp_kg, anteriorNombre)],
     ['Recepción por origen', `${tn(t.prod_kg)} prod.`, `Traspasos ${tn(t.tras_kg)} · Devol. ${tn(t.dev_kg)} · Otros ${tn(t.otros_kg)} TN`],
     ['Guías / OT', `${fmtN(t.guias)} guías`, `${fmtN(t.ots_desp)} OT despachadas · ${fmtN(t.ots_rec)} con recepción`],
   ]
@@ -92,7 +92,7 @@ export function ReporteTnVista({ data, anterior, periodo, filas, filtros, onClos
             <p className="font-bold uppercase text-slate-500">{k}</p><p className="text-base font-bold text-[#002855]">{v}{k.startsWith('TN') ? ' TN' : ''}</p><p className="text-slate-600">{h}</p></div>)}
         </div>
         <table className="mb-3 border-collapse text-[10px] text-slate-900">
-          <thead><tr><th className="border border-slate-200 bg-[#002855] px-1.5 py-1 text-left text-white">{periodo.tipo === 'mensual' ? 'SEMANA' : 'DÍA'}</th>
+          <thead><tr><th className="border border-slate-200 bg-[#002855] px-1.5 py-1 text-left text-white">{porSemana(periodo) ? 'SEMANA' : 'DÍA'}</th>
             {serie.map(s => <th key={s.nombre} className="border border-slate-200 bg-[#002855] px-1.5 py-1 text-right text-white">{s.nombre}</th>)}
             <th className="border border-slate-200 bg-[#002855] px-1.5 py-1 text-right text-white">TOTAL</th></tr></thead>
           <tbody>{([['Recepcionado TN', 'rec_kg', t.rec_kg], ['Despachado TN', 'desp_kg', t.desp_kg]] as const).map(([l, k, total]) =>
@@ -153,7 +153,7 @@ async function descargarExcel(filas: InvReporteTnContrato[], meta: Meta) {
   ws.addRow([])
   const head = (vals: Array<string>) => { const r = ws.addRow(vals); r.height = 18
     r.eachCell(c => { c.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = azul; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true } }) }
-  head([meta.periodo.tipo === 'mensual' ? 'SEMANA' : 'DÍA', '', 'RECEPCIONADO TN', 'DESPACHADO TN'])
+  head([porSemana(meta.periodo) ? 'SEMANA' : 'DÍA', '', 'RECEPCIONADO TN', 'DESPACHADO TN'])
   meta.serie.forEach(x => { const r = ws.addRow([x.nombre, '', x.rec_kg / 1000, x.desp_kg / 1000]); r.font = { size: 9 }; [3, 4].forEach(i => { r.getCell(i).numFmt = '#,##0.00' }) })
   // Por contrato
   ws.addRow([])
