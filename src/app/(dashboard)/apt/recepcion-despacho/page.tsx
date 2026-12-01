@@ -6,7 +6,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { ChartCard, ErrorBlock, KpiCard, LoadingBlock } from '@/components/apt/ui'
 import { Table, td, tdNum, th } from '@/components/inventario/parts'
 import { useInvQuery } from '@/components/inventario/useInvQuery'
-import { ReporteTnVista, porCorte, tn, variacion } from '@/components/inventario/ReporteTn'
+import { ReporteTnVista, VER, delLado, porCorte, sinPeso, tn, variacion, type Ver } from '@/components/inventario/ReporteTn'
 import { invApi } from '@/lib/inventario/api'
 import { fmtN } from '@/lib/inventario/format'
 import { anterior, ddmm, etiqueta, lista, mover, periodo, porSemana, rango, rangoInvalido, type Periodo, type TipoPeriodo } from '@/lib/inventario/reporte-tn'
@@ -23,6 +23,8 @@ export default function RecepcionDespachoPage() {
   const [ref, setRef] = useState(hoy)
   const [rDesde, setRDesde] = useState(() => `${hoy().slice(0, 8)}01`), [rHasta, setRHasta] = useState(hoy)
   const [alm, setAlm] = useState('')
+  const [ver, setVer] = useState<Ver>('ambos')
+  const rec = ver !== 'desp', desp = ver !== 'rec'
   const [texto, setTexto] = useState('')
   const [reporte, setReporte] = useState(false)
   const hoyStr = hoy()
@@ -48,10 +50,10 @@ export default function RecepcionDespachoPage() {
   const d = q.data
   const filas = useMemo(() => {
     const t = texto.trim().toLowerCase()
-    return (d?.contratos ?? []).filter(c => !t || [c.ot, c.contrato, c.cliente].some(v => v?.toLowerCase().includes(t)))
-  }, [d, texto])
+    return (d?.contratos ?? []).filter(c => delLado(c, ver) && (!t || [c.ot, c.contrato, c.cliente].some(v => v?.toLowerCase().includes(t))))
+  }, [d, texto, ver])
   const serie = useMemo(() => (d ? porCorte(p, d.dias) : []), [d, p])
-  const filtros = [ALMACENES.find(a => a.k === alm)!.l, ...(texto.trim() ? [`Búsqueda: ${texto.trim()}`] : [])]
+  const filtros = [ALMACENES.find(a => a.k === alm)!.l, ...(ver !== 'ambos' ? [`Solo ${VER.find(v => v.k === ver)!.l.toLowerCase()}`] : []), ...(texto.trim() ? [`Búsqueda: ${texto.trim()}`] : [])]
 
   return (
     <div className="space-y-4">
@@ -74,6 +76,11 @@ export default function RecepcionDespachoPage() {
           <button type="button" aria-label={`Período siguiente: ${etiqueta(sig)}`} title={`Siguiente: ${etiqueta(sig)}`} onClick={() => irA(sig)} disabled={sig.desde > hoyStr}
             className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
         </div>
+        <div className="text-xs font-semibold text-slate-600">Mostrar
+          <div role="group" aria-label="Mostrar" className="mt-1 flex rounded-lg border border-slate-300 p-0.5">
+            {VER.map(v => <button key={v.k} type="button" aria-pressed={ver === v.k} onClick={() => setVer(v.k)}
+              className={`min-h-9 rounded-md px-3 text-sm font-semibold ${ver === v.k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{v.l}</button>)}
+          </div></div>
         <label className="text-xs font-semibold text-slate-600">Bodega
           <select value={alm} onChange={e => setAlm(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-2 text-sm">
             {ALMACENES.map(a => <option key={a.k} value={a.k}>{a.l}</option>)}</select></label>
@@ -89,15 +96,15 @@ export default function RecepcionDespachoPage() {
       {q.loading && !d ? <LoadingBlock label="Calculando las toneladas del período…" className="h-72" />
         : q.error ? <ErrorBlock message={q.error} onRetry={q.reload} />
         : d && <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <KpiCard label="TN recepcionadas" tone="navy" value={tn(d.totales.rec_kg)} unit="TN" hint={variacion(d.totales.rec_kg, qa.data?.totales.rec_kg, ant.nombre)} />
-            <KpiCard label="TN despachadas" tone="ok" value={tn(d.totales.desp_kg)} unit="TN" hint={variacion(d.totales.desp_kg, qa.data?.totales.desp_kg, ant.nombre)} />
-            <KpiCard label="Guías de despacho" value={fmtN(d.totales.guias)} hint={`${fmtN(d.totales.ots_desp)} OT despachadas · ${fmtN(d.totales.ots_rec)} con recepción`} />
-            <KpiCard label="Recepción por origen" value={tn(d.totales.prod_kg)} unit="TN prod." tone="default"
-              hint={`Traspasos ${tn(d.totales.tras_kg)} · Devoluciones ${tn(d.totales.dev_kg)} · Otros ${tn(d.totales.otros_kg)} TN`} />
+          <div className={`grid grid-cols-2 gap-3 ${ver === 'ambos' ? 'lg:grid-cols-4' : ''}`}>
+            {rec && <KpiCard label="TN recepcionadas" tone="navy" value={tn(d.totales.rec_kg)} unit="TN" hint={variacion(d.totales.rec_kg, qa.data?.totales.rec_kg, ant.nombre)} />}
+            {desp && <KpiCard label="TN despachadas" tone="ok" value={tn(d.totales.desp_kg)} unit="TN" hint={variacion(d.totales.desp_kg, qa.data?.totales.desp_kg, ant.nombre)} />}
+            {desp && <KpiCard label="Guías de despacho" value={fmtN(d.totales.guias)} hint={`${fmtN(d.totales.ots_desp)} OT despachadas · ${fmtN(d.totales.ots_rec)} con recepción`} />}
+            {rec && <KpiCard label="Recepción por origen" value={tn(d.totales.prod_kg)} unit="TN prod." tone="default"
+              hint={`Traspasos ${tn(d.totales.tras_kg)} · Devoluciones ${tn(d.totales.dev_kg)} · Otros ${tn(d.totales.otros_kg)} TN`} />}
           </div>
-          {(d.totales.sin_peso_rec > 0 || d.totales.sin_peso_desp > 0) && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            Sin peso en el ERP (no suman TN): {fmtN(d.totales.sin_peso_rec)} líneas de recepción y {fmtN(d.totales.sin_peso_desp)} de despacho.</p>}
+          {((rec && d.totales.sin_peso_rec > 0) || (desp && d.totales.sin_peso_desp > 0)) && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Sin peso en el ERP (no suman TN): {sinPeso(ver, d.totales)}.</p>}
 
           <ChartCard title={porSemana(p) ? 'Toneladas por semana' : 'Toneladas por día'} subtitle={`${p.nombre} · corte del inventario ${d.corte ? d.corte.split('-').reverse().join('/') : '—'}`}>
             <div className="h-64">
@@ -107,33 +114,33 @@ export default function RecepcionDespachoPage() {
                   <XAxis dataKey="nombre" tick={tick} /><YAxis tick={tick} width={48} />
                   <Tooltip formatter={(v) => `${tn(Number(v) * 1000)} TN`} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="rec_tn" name="Recepcionado" fill="#002855" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="desp_tn" name="Despachado" fill="#d71920" radius={[3, 3, 0, 0]} />
+                  {rec && <Bar dataKey="rec_tn" name="Recepcionado" fill="#002855" radius={[3, 3, 0, 0]} />}
+                  {desp && <Bar dataKey="desp_tn" name="Despachado" fill="#d71920" radius={[3, 3, 0, 0]} />}
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </ChartCard>
 
-          <ChartCard title="Por contrato" subtitle={`${fmtN(filas.length)} OT con movimiento en el período`}
+          <ChartCard title="Por contrato" subtitle={`${fmtN(filas.length)} OT con ${ver === 'rec' ? 'recepción' : ver === 'desp' ? 'despacho' : 'movimiento'} en el período`}
             actions={<label className="relative"><Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-slate-400" aria-hidden />
               <span className="sr-only">Buscar OT, contrato o cliente</span>
               <input value={texto} onChange={e => setTexto(e.target.value)} placeholder="OT, contrato o cliente" className="min-h-9 rounded-lg border border-slate-300 pl-8 pr-2 text-sm" /></label>}>
             <Table empty={!filas.length} head={<tr>
               <th className={th}>OT</th><th className={th}>Contrato ERP</th><th className={th}>Cliente</th>
-              <th className={`${th} text-right`}>Recep. TN</th><th className={`${th} text-right`}>Producción</th><th className={`${th} text-right`}>Traspasos</th>
-              <th className={`${th} text-right`}>Devol. / otros</th><th className={`${th} text-right`}>Desp. TN</th><th className={`${th} text-right`}>Guías</th>
+              {rec && <><th className={`${th} text-right`}>Recep. TN</th><th className={`${th} text-right`}>Producción</th><th className={`${th} text-right`}>Traspasos</th>
+              <th className={`${th} text-right`}>Devol. / otros</th></>}{desp && <><th className={`${th} text-right`}>Desp. TN</th><th className={`${th} text-right`}>Guías</th></>}
               <th className={`${th} text-right`}>Avance acum.</th><th className={`${th} text-right`}>Stock TN</th></tr>}>
               {filas.map(c => <tr key={c.ot ?? 'sin-ot'} className="hover:bg-slate-50">
                 <td className={`${td} font-bold text-[#002855]`}>{c.ot ?? 'Sin OT'}</td>
                 <td className={td}>{c.contrato ?? '—'}{c.documentos && c.documentos > 1 ? <span className="ml-1 text-[10px] text-slate-500">+{c.documentos - 1} doc.</span> : null}</td>
                 <td className={`${td} max-w-64 truncate`} title={c.cliente ?? ''}>{c.cliente ?? '—'}</td>
-                <td className={`${tdNum} font-semibold`}>{tn(c.rec_kg)}</td><td className={tdNum}>{tn(c.prod_kg)}</td><td className={tdNum}>{tn(c.tras_kg)}</td>
-                <td className={tdNum}>{tn(c.dev_kg + c.otros_kg)}</td><td className={`${tdNum} font-semibold`}>{tn(c.desp_kg)}</td><td className={tdNum}>{fmtN(c.guias)}</td>
+                {rec && <><td className={`${tdNum} font-semibold`}>{tn(c.rec_kg)}</td><td className={tdNum}>{tn(c.prod_kg)}</td><td className={tdNum}>{tn(c.tras_kg)}</td>
+                <td className={tdNum}>{tn(c.dev_kg + c.otros_kg)}</td></>}{desp && <><td className={`${tdNum} font-semibold`}>{tn(c.desp_kg)}</td><td className={tdNum}>{fmtN(c.guias)}</td></>}
                 <td className={tdNum}>{c.avance_pct === null ? '—' : `${c.avance_pct.toLocaleString('es-PE')} %`}</td><td className={tdNum}>{c.stock_kg === null ? '—' : tn(c.stock_kg)}</td>
               </tr>)}
             </Table>
           </ChartCard>
-          {reporte && <ReporteTnVista data={d} anterior={qa.data} anteriorNombre={ant.nombre} periodo={p} filas={filas} filtros={filtros} onClose={() => setReporte(false)} />}
+          {reporte && <ReporteTnVista data={d} anterior={qa.data} anteriorNombre={ant.nombre} periodo={p} ver={ver} filas={filas} filtros={filtros} onClose={() => setReporte(false)} />}
         </>}
     </div>
   )
