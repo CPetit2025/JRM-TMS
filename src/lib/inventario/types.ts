@@ -221,7 +221,7 @@ export type InvSincPropuesta = { ot: string; cliente?: string | null; motivo: Si
 // Reporte de toneladas recepcionadas y despachadas del APT por período (inv_reporte_tn); pesos en kg
 export interface InvReporteTnContrato {
   ot: string | null; contrato: string | null; documentos: number | null; fecha_contrato: string | null; cliente: string | null
-  rec_kg: number; prod_kg: number; tras_kg: number; dev_kg: number; otros_kg: number; desp_kg: number; guias: number; sin_peso: number
+  rec_kg: number; prod_kg: number; tras_kg: number; dev_kg: number; otros_kg: number; desp_kg: number; guias: number; sin_peso: number; rec_lineas?: number
   ingresado_total_kg: number | null; despachado_total_kg: number | null; stock_kg: number | null; avance_pct: number | null; fecha_entrega: string | null
 }
 export interface InvReporteTn {
