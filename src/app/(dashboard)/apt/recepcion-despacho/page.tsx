@@ -9,9 +9,10 @@ import { useInvQuery } from '@/components/inventario/useInvQuery'
 import { ReporteTnVista, porCorte, tn, variacion } from '@/components/inventario/ReporteTn'
 import { invApi } from '@/lib/inventario/api'
 import { fmtN } from '@/lib/inventario/format'
-import { mover, periodo, type TipoPeriodo } from '@/lib/inventario/reporte-tn'
+import { anterior, ddmm, etiqueta, lista, mover, periodo, porSemana, rango, rangoInvalido, type Periodo, type TipoPeriodo } from '@/lib/inventario/reporte-tn'
 
-const TIPOS: Array<{ k: TipoPeriodo; l: string }> = [{ k: 'semanal', l: 'Semanal' }, { k: 'quincenal', l: 'Quincenal' }, { k: 'mensual', l: 'Mensual' }]
+const TIPOS: Array<{ k: TipoPeriodo; l: string }> = [{ k: 'semanal', l: 'Semanal' }, { k: 'quincenal', l: 'Quincenal' }, { k: 'mensual', l: 'Mensual' }, { k: 'rango', l: 'Rango de fechas' }]
+const CUANTOS = { semanal: 104, quincenal: 48, mensual: 24 }  // dos años hacia atrás
 const ALMACENES = [{ k: '', l: 'Todo el APT' }, { k: '647', l: '647 ALM PT' }, { k: '540', l: '540 APT LB' }, { k: 'ST', l: 'ST Ventas' }]
 const hoy = () => new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10)  // Lima (UTC-5)
 const tick = { fontSize: 11, fill: '#64748b' }
@@ -20,11 +21,26 @@ const tick = { fontSize: 11, fill: '#64748b' }
 export default function RecepcionDespachoPage() {
   const [tipo, setTipo] = useState<TipoPeriodo>('mensual')
   const [ref, setRef] = useState(hoy)
+  const [rDesde, setRDesde] = useState(() => `${hoy().slice(0, 8)}01`), [rHasta, setRHasta] = useState(hoy)
   const [alm, setAlm] = useState('')
   const [texto, setTexto] = useState('')
   const [reporte, setReporte] = useState(false)
-  const p = useMemo(() => periodo(tipo, ref), [tipo, ref])
-  const ant = useMemo(() => mover(p, -1), [p])
+  const hoyStr = hoy()
+  const errRango = tipo === 'rango' ? rangoInvalido(rDesde, rHasta) : ''
+  // con un rango inválido se sigue mostrando el último rango válido
+  const [valido, setValido] = useState<Periodo | null>(null)
+  const p = useMemo(() => tipo !== 'rango' ? periodo(tipo, ref) : errRango ? (valido ?? periodo('mensual', hoyStr)) : rango(rDesde, rHasta),
+    [tipo, ref, rDesde, rHasta, errRango, valido, hoyStr])
+  if (tipo === 'rango' && !errRango && (valido?.desde !== p.desde || valido?.hasta !== p.hasta)) setValido(p)
+  // el período elegido siempre está en la lista, aunque al cambiar de tipo quede fuera de los dos años
+  const opciones = useMemo(() => {
+    if (tipo === 'rango') return []
+    const l = lista(tipo, hoyStr, CUANTOS[tipo])
+    return l.some(o => o.desde === p.desde) ? l : [...l, p].sort((x, y) => y.desde.localeCompare(x.desde))
+  }, [tipo, hoyStr, p])
+  const ant = useMemo(() => anterior(p, hoyStr), [p, hoyStr])
+  const prev = mover(p, -1), sig = mover(p, 1)
+  const irA = (x: Periodo) => { if (x.tipo === 'rango') { setRDesde(x.desde); setRHasta(x.hasta) } else setRef(x.desde) }
   const q = useInvQuery(`reporte_tn|${p.desde}|${p.hasta}|${alm}`, () => invApi.reporteTn(p.desde, p.hasta, alm))
   const qa = useInvQuery(`reporte_tn|${ant.desde}|${ant.hasta}|${alm}`, () => invApi.reporteTn(ant.desde, ant.hasta, alm))
   const d = q.data
@@ -42,28 +58,38 @@ export default function RecepcionDespachoPage() {
           {TIPOS.map(t => <button key={t.k} type="button" aria-pressed={tipo === t.k} onClick={() => setTipo(t.k)}
             className={`min-h-9 rounded-md px-3 text-sm font-semibold ${tipo === t.k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{t.l}</button>)}
         </div>
-        <div className="flex items-center gap-1">
-          <button type="button" aria-label="Período anterior" onClick={() => setRef(ant.desde)} className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-50"><ChevronLeft className="h-4 w-4" /></button>
-          <label className="text-xs font-semibold text-slate-600"><span className="sr-only">Fecha del período</span>
-            <input type="date" value={ref} onChange={e => e.target.value && setRef(e.target.value)} className="block min-h-10 rounded-lg border border-slate-300 px-2 text-sm" /></label>
-          <button type="button" aria-label="Período siguiente" onClick={() => setRef(mover(p, 1).desde)} className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-50"><ChevronRight className="h-4 w-4" /></button>
+        <div className="flex items-end gap-1">
+          <button type="button" aria-label={`Período anterior: ${etiqueta(prev)}`} title={`Anterior: ${etiqueta(prev)}`} onClick={() => irA(prev)}
+            disabled={tipo !== 'rango' && p.desde <= (opciones[opciones.length - 1]?.desde ?? '')} className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+          {tipo === 'rango' ? <>
+            <label className="text-xs font-semibold text-slate-600">Desde
+              <input type="date" value={rDesde} max={rHasta || undefined} onChange={e => setRDesde(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-2 text-sm" /></label>
+            <label className="text-xs font-semibold text-slate-600">Hasta
+              <input type="date" value={rHasta} min={rDesde || undefined} onChange={e => setRHasta(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-2 text-sm" /></label>
+          </> : <label className="text-xs font-semibold text-slate-600">{tipo === 'semanal' ? 'Semana (lunes a domingo)' : tipo === 'quincenal' ? 'Quincena (1–15 o 16–fin de mes)' : 'Mes'}
+            <select value={p.desde} onChange={e => setRef(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-2 text-sm">
+              {opciones.map(o => <option key={o.desde} value={o.desde}>{etiqueta(o)}{o.desde <= hoyStr && o.hasta >= hoyStr ? ' (en curso)' : ''}</option>)}</select></label>}
+          <button type="button" aria-label={`Período siguiente: ${etiqueta(sig)}`} title={`Siguiente: ${etiqueta(sig)}`} onClick={() => irA(sig)} disabled={sig.desde > hoyStr}
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
         </div>
         <label className="text-xs font-semibold text-slate-600">Bodega
           <select value={alm} onChange={e => setAlm(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-2 text-sm">
             {ALMACENES.map(a => <option key={a.k} value={a.k}>{a.l}</option>)}</select></label>
         <div className="ml-auto flex items-center gap-2">
-          <p className="text-sm font-bold text-[#002855]">{p.nombre}</p>
+          <div className="text-right"><p className="text-sm font-bold text-[#002855]">{p.nombre}</p>
+            <p className="text-xs text-slate-600">Del {ddmm(p.desde)} al {ddmm(p.hasta)}{p.desde <= hoyStr && p.hasta > hoyStr ? ` · en curso, datos al ${ddmm(hoyStr)}` : ''}</p></div>
           <button type="button" onClick={() => setReporte(true)} disabled={!d} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">
             <Printer className="h-4 w-4" aria-hidden /> Reporte (vista previa)</button>
         </div>
       </div>
 
+      {errRango && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{errRango} Se muestra el último rango válido.</p>}
       {q.loading && !d ? <LoadingBlock label="Calculando las toneladas del período…" className="h-72" />
         : q.error ? <ErrorBlock message={q.error} onRetry={q.reload} />
         : d && <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <KpiCard label="TN recepcionadas" tone="navy" value={tn(d.totales.rec_kg)} unit="TN" hint={variacion(d.totales.rec_kg, qa.data?.totales.rec_kg)} />
-            <KpiCard label="TN despachadas" tone="ok" value={tn(d.totales.desp_kg)} unit="TN" hint={variacion(d.totales.desp_kg, qa.data?.totales.desp_kg)} />
+            <KpiCard label="TN recepcionadas" tone="navy" value={tn(d.totales.rec_kg)} unit="TN" hint={variacion(d.totales.rec_kg, qa.data?.totales.rec_kg, ant.nombre)} />
+            <KpiCard label="TN despachadas" tone="ok" value={tn(d.totales.desp_kg)} unit="TN" hint={variacion(d.totales.desp_kg, qa.data?.totales.desp_kg, ant.nombre)} />
             <KpiCard label="Guías de despacho" value={fmtN(d.totales.guias)} hint={`${fmtN(d.totales.ots_desp)} OT despachadas · ${fmtN(d.totales.ots_rec)} con recepción`} />
             <KpiCard label="Recepción por origen" value={tn(d.totales.prod_kg)} unit="TN prod." tone="default"
               hint={`Traspasos ${tn(d.totales.tras_kg)} · Devoluciones ${tn(d.totales.dev_kg)} · Otros ${tn(d.totales.otros_kg)} TN`} />
@@ -71,7 +97,7 @@ export default function RecepcionDespachoPage() {
           {(d.totales.sin_peso_rec > 0 || d.totales.sin_peso_desp > 0) && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
             Sin peso en el ERP (no suman TN): {fmtN(d.totales.sin_peso_rec)} líneas de recepción y {fmtN(d.totales.sin_peso_desp)} de despacho.</p>}
 
-          <ChartCard title={tipo === 'mensual' ? 'Toneladas por semana' : 'Toneladas por día'} subtitle={`${p.nombre} · corte del inventario ${d.corte ? d.corte.split('-').reverse().join('/') : '—'}`}>
+          <ChartCard title={porSemana(p) ? 'Toneladas por semana' : 'Toneladas por día'} subtitle={`${p.nombre} · corte del inventario ${d.corte ? d.corte.split('-').reverse().join('/') : '—'}`}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={serie} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -105,7 +131,7 @@ export default function RecepcionDespachoPage() {
               </tr>)}
             </Table>
           </ChartCard>
-          {reporte && <ReporteTnVista data={d} anterior={qa.data} periodo={p} filas={filas} filtros={filtros} onClose={() => setReporte(false)} />}
+          {reporte && <ReporteTnVista data={d} anterior={qa.data} anteriorNombre={ant.nombre} periodo={p} filas={filas} filtros={filtros} onClose={() => setReporte(false)} />}
         </>}
     </div>
   )
