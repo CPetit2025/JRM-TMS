@@ -29,8 +29,9 @@ BEGIN
     RAISE EXCEPTION 'CAJA C243 FAIL: recojo con OC % no sale como RECOJO DE ORDENES DE COMPRA', r.request_number; END IF;
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(rep) y JOIN public.transport_requests t ON t.request_number = y->>'solicitud'
              JOIN public.dispatch_requests dr ON dr.transport_request_id = t.id AND dr.stop_odometer > 0
-             WHERE y->>'km_cliente_fuente' IS DISTINCT FROM 'ODOMETRO' AND (SELECT dd.dispatch_number FROM public.dispatches dd WHERE dd.id = dr.dispatch_id)::text = y->>'viaje') THEN
-    RAISE EXCEPTION 'CAJA C243 FAIL: con odómetro de parada no se usa el odómetro'; END IF;
+             -- Odómetro manual se informa como ODOMETRO; el calculado por GPS al cerrar el viaje, como GPS
+             WHERE y->>'km_cliente_fuente' IS DISTINCT FROM CASE WHEN dr.stop_odometer_source = 'GPS' THEN 'GPS' ELSE 'ODOMETRO' END AND (SELECT dd.dispatch_number FROM public.dispatches dd WHERE dd.id = dr.dispatch_id)::text = y->>'viaje') THEN
+    RAISE EXCEPTION 'CAJA C243 FAIL: con odómetro de parada no se usa el odómetro con su fuente'; END IF;
 
   -- Filtrar por placa no cambia los datos de las filas que quedan
   SELECT y->>'placa' p INTO r FROM jsonb_array_elements(rep) y WHERE y->>'placa' IS NOT NULL AND y->>'modalidad' = 'PROPIA' LIMIT 1;
