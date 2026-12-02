@@ -12,7 +12,7 @@ BEGIN
 END $$;
 GRANT EXECUTE ON FUNCTION pg_temp.c233_set(uuid, text, numeric, numeric) TO authenticated;
 DO $test$
-DECLARE drv record; did uuid; ok boolean; msg text; ph1 text; ph2 text; d record; m uuid; t record; r jsonb; p record;
+DECLARE b numeric; drv record; did uuid; ok boolean; msg text; ph1 text; ph2 text; d record; m uuid; t record; r jsonb; p record;
 BEGIN
   SELECT v.id, v.profile_id INTO drv FROM public.drivers v JOIN public.profiles pr ON pr.id = v.profile_id
   WHERE v.is_active AND pr.is_active AND NOT EXISTS (SELECT 1 FROM public.dispatches x WHERE x.driver_id = v.id
@@ -20,6 +20,8 @@ BEGIN
   IF drv.id IS NULL THEN RAISE EXCEPTION 'CAJA C233 PASS: sin conductor libre para probar (funciones instaladas)'; END IF;
   INSERT INTO public.dispatches(driver_id, vehicle_plate, status, modalidad, scheduled_departure)
   VALUES (drv.id, coalesce((SELECT plate FROM public.vehicles WHERE assigned_driver_id = drv.id LIMIT 1), 'C233-TEST'), 'PROGRAMADO', 'PROPIA', now()) RETURNING id INTO did;
+  -- Lecturas relativas a la última llegada de la unidad (real): la salida no puede retroceder
+  b := coalesce((SELECT max(x.end_odometer) FROM public.dispatches x WHERE x.vehicle_plate = (SELECT y.vehicle_plate FROM public.dispatches y WHERE y.id = did) AND x.id <> did), 0);
   ph1 := drv.profile_id || '/c233/salida.jpg'; ph2 := drv.profile_id || '/c233/llegada.jpg';
   INSERT INTO storage.objects(bucket_id, name, owner) VALUES ('driver_evidence', ph1, drv.profile_id), ('driver_evidence', ph2, drv.profile_id);
 
@@ -28,18 +30,18 @@ BEGIN
   PERFORM set_config('role', 'authenticated', true);
   BEGIN PERFORM pg_temp.c233_set(did, 'EN RUTA'); ok := true; EXCEPTION WHEN OTHERS THEN ok := false; msg := SQLERRM; END;
   IF ok OR msg NOT ILIKE '%odómetro de salida%' THEN RAISE EXCEPTION 'CAJA C233 FAIL: inició la ruta sin odómetro de salida (%)', msg; END IF;
-  BEGIN PERFORM public.dispatch_record_odometer(did, 'SALIDA', 1000, drv.profile_id || '/c233/no-existe.jpg'); ok := true; EXCEPTION WHEN OTHERS THEN ok := false; END;
+  BEGIN PERFORM public.dispatch_record_odometer(did, 'SALIDA', b + 1000, drv.profile_id || '/c233/no-existe.jpg'); ok := true; EXCEPTION WHEN OTHERS THEN ok := false; END;
   IF ok THEN RAISE EXCEPTION 'CAJA C233 FAIL: aceptó una foto que no existe'; END IF;
-  PERFORM public.dispatch_record_odometer(did, 'SALIDA', 1000, ph1);
+  PERFORM public.dispatch_record_odometer(did, 'SALIDA', b + 1000, ph1);
   PERFORM pg_temp.c233_set(did, 'EN RUTA');
-  PERFORM pg_temp.c233_set(did, NULL, 80, 900);  -- inicio de ruta con la lectura del preuso + GPS acumulado
-  IF (SELECT start_odometer FROM public.dispatches WHERE id = did) <> 1000 THEN RAISE EXCEPTION 'CAJA C233 FAIL: se reemplazó la lectura de salida con foto'; END IF;
+  PERFORM pg_temp.c233_set(did, NULL, 80, b + 900);  -- inicio de ruta con la lectura del preuso + GPS acumulado
+  IF (SELECT start_odometer FROM public.dispatches WHERE id = did) <> b + 1000 THEN RAISE EXCEPTION 'CAJA C233 FAIL: se reemplazó la lectura de salida con foto'; END IF;
   PERFORM pg_temp.c233_set(did, 'RETORNO');
   BEGIN PERFORM pg_temp.c233_set(did, 'RETORNO_COMPLETADO'); ok := true; EXCEPTION WHEN OTHERS THEN ok := false; msg := SQLERRM; END;
   IF ok OR msg NOT ILIKE '%odómetro de llegada%' THEN RAISE EXCEPTION 'CAJA C233 FAIL: confirmó la llegada sin odómetro (%)', msg; END IF;
-  BEGIN PERFORM public.dispatch_record_odometer(did, 'LLEGADA', 999, ph2); ok := true; EXCEPTION WHEN OTHERS THEN ok := false; END;
+  BEGIN PERFORM public.dispatch_record_odometer(did, 'LLEGADA', b + 999, ph2); ok := true; EXCEPTION WHEN OTHERS THEN ok := false; END;
   IF ok THEN RAISE EXCEPTION 'CAJA C233 FAIL: aceptó una llegada menor a la salida'; END IF;
-  PERFORM public.dispatch_record_odometer(did, 'LLEGADA', 1100, NULL);  -- sin foto (cámara averiada)
+  PERFORM public.dispatch_record_odometer(did, 'LLEGADA', b + 1100, NULL);  -- sin foto (cámara averiada)
   SELECT * INTO d FROM public.dispatches WHERE id = did;
   IF d.actual_distance_km <> 100 OR d.actual_distance_source <> 'ODOMETRO' OR d.gps_distance_km <> 80 OR d.km_check <> 'OBSERVADO' THEN
     RAISE EXCEPTION 'CAJA C233 FAIL: km % fuente % gps % control %', d.actual_distance_km, d.actual_distance_source, d.gps_distance_km, d.km_check; END IF;
