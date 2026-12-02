@@ -19,6 +19,7 @@ export type TripStop = {
   document_type: string | null
   leg_actual_km: number | null
   leg_gps_complete: boolean | null
+  stop_odometer?: number | null
   // Por parada: OT (u OC/OS/RQ sin OT) y cliente o proveedor
   ot_code?: string | null
   reference?: string | null

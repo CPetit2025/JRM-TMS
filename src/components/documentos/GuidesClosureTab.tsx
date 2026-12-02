@@ -194,9 +194,14 @@ export function GuidesClosureTab(p: Props) {
   const pendingDocs = mandatory.length - done
   const incomplete = p.stops.filter(s => s.checklist && !s.checklist.complete)
 
-  const uploadFiles = async (u: NonNullable<typeof upload>, number: string, files: File[]) => {
+  const uploadFiles = async (u: NonNullable<typeof upload>, number: string, files: File[], odometer?: number) => {
     const { data: auth } = await supabase.auth.getUser()
     if (!auth.user) throw new Error('Sesión vencida: vuelva a ingresar')
+    // Odómetro de la parada ingresado en oficina (solo se usa si no hay lectura del conductor ni GPS)
+    if (u.kind === 'GUIA' && odometer) {
+      const { error } = await supabase.rpc('dispatch_office_odometer', { p_dispatch: p.dispatchId, p_request: u.requestId, p_value: odometer })
+      if (error) throw error
+    }
     if (u.kind === 'EVIDENCIA' || u.kind === 'CONFORMIDAD') {
       // Otro documento del servicio con su categoría (permitido también después de la salida)
       for (const file of files) {
@@ -374,7 +379,7 @@ export function GuidesClosureTab(p: Props) {
       </div>
     </section>
 
-    {upload && <UploadDialog upload={upload} stops={p.stops} onClose={() => setUpload(null)} onSubmit={async (u, number, files) => { await uploadFiles(u, number, files); await p.onChanged() }} />}
+    {upload && <UploadDialog upload={upload} stops={p.stops} onClose={() => setUpload(null)} onSubmit={async (u, number, files, odometer) => { await uploadFiles(u, number, files, odometer); await p.onChanged() }} />}
     {reasonFor && <Modal isOpen onClose={() => setReasonFor(null)} title={reasonFor.action === 'manual' ? 'Cerrar manualmente el cierre documentario' : reasonFor.action === 'undo' ? 'Deshacer cierre manual' : 'Reabrir cierre documentario'} maxWidth="max-w-lg"
       footer={<div className="flex justify-end gap-2"><button type="button" onClick={() => setReasonFor(null)} className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold">Cancelar</button>
         <button type="button" onClick={() => void submitReason()} disabled={busy || reason.trim().length < 10} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white disabled:opacity-40">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Confirmar</button></div>}>
@@ -390,12 +395,13 @@ export function GuidesClosureTab(p: Props) {
 
 function UploadDialog({ upload, stops, onClose, onSubmit }: {
   upload: { kind: UploadKind; requestId: string; number?: string }; stops: StopInfo[]; onClose: () => void
-  onSubmit: (u: { kind: UploadKind; requestId: string }, number: string, files: File[]) => Promise<void>
+  onSubmit: (u: { kind: UploadKind; requestId: string }, number: string, files: File[], odometer?: number) => Promise<void>
 }) {
   const [kind, setKind] = useState(upload.kind)
   const [requestId, setRequestId] = useState(upload.requestId)
   const [number, setNumber] = useState(upload.number || '')
   const [files, setFiles] = useState<File[]>([])
+  const [odometer, setOdometer] = useState('')
   const [busy, setBusy] = useState(false)
   const rule = NUMBER_RULE[kind]
   const normalized = number.trim().toUpperCase()
@@ -406,7 +412,7 @@ function UploadDialog({ upload, stops, onClose, onSubmit }: {
     const big = files.find(f => f.size > 10 * 1024 * 1024)
     if (big) { toast.error(`${big.name} supera 10 MB`); return }
     setBusy(true)
-    try { await onSubmit({ kind, requestId }, normalized, files); toast.success(`${UPLOAD_LABEL[kind]} cargada${kind === 'GUIA' ? ': pasa a validación del Supervisor de Transporte' : ''}`); onClose() }
+    try { await onSubmit({ kind, requestId }, normalized, files, odometer ? Number(odometer.replace(',', '.')) : undefined); toast.success(`${UPLOAD_LABEL[kind]} cargada${kind === 'GUIA' ? ': pasa a validación del Supervisor de Transporte' : ''}`); onClose() }
     catch (e) { toast.error(errorMessage(e)) } finally { setBusy(false) }
   }
   return <Modal isOpen onClose={onClose} title={`Subir ${UPLOAD_LABEL[kind]}`} maxWidth="max-w-lg"
@@ -424,6 +430,8 @@ function UploadDialog({ upload, stops, onClose, onSubmit }: {
         <input type="file" multiple accept={accept} onChange={e => { setFiles(Array.from(e.target.files || []).slice(0, 5)); e.target.value = '' }} className="mt-1 block w-full text-xs" /></label>
       {files.length > 0 && <ul className="space-y-1 text-xs">{files.map(f => <li key={f.name + f.size} className="flex items-center gap-2"><FileText className="h-3.5 w-3.5 text-slate-500" /><span className="flex-1 truncate">{f.name}</span>
         <button type="button" onClick={() => setFiles(fs => fs.filter(x => x !== f))} aria-label={`Quitar ${f.name}`} className="text-slate-500 hover:text-red-700"><Trash2 className="h-3.5 w-3.5" /></button></li>)}</ul>}
+      {kind === 'GUIA' && <label className="block text-slate-700">Odómetro en el cliente (km)<input inputMode="decimal" value={odometer} onChange={e => setOdometer(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="Ej.: 125520" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+        <span className="text-xs text-slate-500">Unidad propia: obligatorio solo si el conductor no lo registró y el GPS no permite calcularlo.</span></label>}
       {kind === 'GUIA' && <p className="text-xs text-slate-500">La GR cuenta para el cierre cuando el Supervisor de Transporte la valida en Conformidad.</p>}
     </div>
   </Modal>

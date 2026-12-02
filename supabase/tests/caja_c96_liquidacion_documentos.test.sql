@@ -63,6 +63,12 @@ BEGIN
   BEGIN PERFORM public.settlement_upload_document(closed[1], closed[2], 'GUIA', '6591', ARRAY[actor || '/tercero/' || closed[1] || '/gr.pdf']);
   EXCEPTION WHEN raise_exception THEN bad := SQLERRM; END;
   IF bad IS NULL OR bad NOT LIKE '%serie y correlativo%' THEN RAISE EXCEPTION 'CAJA C96 FAIL: guía sin correlativo aceptada (T1) %', bad; END IF;
+  -- T1b: unidad propia sin odómetro del conductor ni GPS: la guía exige el odómetro de la parada (lo ingresa la oficina)
+  bad := NULL;
+  BEGIN PERFORM public.settlement_upload_document(closed[1], closed[2], 'GUIA', lower(gr), ARRAY[actor || '/tercero/' || closed[1] || '/gr.pdf']);
+  EXCEPTION WHEN raise_exception THEN bad := SQLERRM; END;
+  IF bad IS NULL OR bad NOT LIKE '%odómetro en el cliente%' THEN RAISE EXCEPTION 'CAJA C96 FAIL: guía sin odómetro de la parada aceptada (T1b) %', bad; END IF;
+  PERFORM public.dispatch_office_odometer(closed[1], closed[2], 100);
   -- T2: con número válido entra a conformidad RECIBIDA y el número queda vinculado
   r := public.settlement_upload_document(closed[1], closed[2], 'GUIA', lower(gr), ARRAY[actor || '/tercero/' || closed[1] || '/gr.pdf']);
   PERFORM pg_temp.c96_user(NULL);
