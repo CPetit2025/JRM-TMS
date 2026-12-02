@@ -4,7 +4,7 @@
 BEGIN;
 SET LOCAL statement_timeout = '60s';
 DO $test$
-DECLARE drv record; adm uuid; v_site uuid; r1 uuid; r2 uuid; d1 uuid; d2 uuid; cum1 numeric; cumx numeric; rw record; r jsonb; ok boolean; msg text;
+DECLARE drv record; adm uuid; v_site uuid; r1 uuid; r2 uuid; d1 uuid; d2 uuid; d3 uuid; cum1 numeric; cumx numeric; rw record; r jsonb; ok boolean; msg text;
 BEGIN
   SELECT v.id, v.profile_id INTO drv FROM public.drivers v WHERE v.is_active AND v.profile_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.vehicles w WHERE w.assigned_driver_id = v.id) AND NOT EXISTS (SELECT 1 FROM public.dispatches x WHERE x.driver_id = v.id
     AND x.status NOT IN ('CIERRE_OPERATIVO','RETORNO_COMPLETADO','CANCELADO','ENTREGADO','LIQUIDADO','CERRADO')) ORDER BY v.id LIMIT 1;
@@ -54,6 +54,12 @@ BEGIN
     RAISE EXCEPTION 'CAJA C247 FAIL: parada 1 GPS % (%), esperada %', rw.stop_odometer, rw.stop_odometer_source, 1000 + round(cum1 / 1000.0, 1); END IF;
   IF (SELECT stop_odometer FROM public.dispatch_requests WHERE dispatch_id = d1 AND transport_request_id = r2) IS NOT NULL THEN
     RAISE EXCEPTION 'CAJA C247 FAIL: completó una parada sin llegada'; END IF;
+
+  -- El viaje siguiente de la unidad parte de esa llegada (sin hora propia cuenta desde el cierre)
+  INSERT INTO public.dispatches (dispatch_number, vehicle_plate, status, site_id, modalidad, scheduled_departure)
+  VALUES ('ZZ-C247-D3', 'ZZC247A', 'PROGRAMADO', v_site, 'PROPIA', now() + interval '1 hour') RETURNING id INTO d3;
+  IF public.dispatch_odometer_base(d3) IS DISTINCT FROM 1000 + round(cumx / 1000.0, 1) THEN
+    RAISE EXCEPTION 'CAJA C247 FAIL: el viaje siguiente no parte de la llegada GPS (%)', public.dispatch_odometer_base(d3); END IF;
 
   -- Oficina (Administrador): la parada 2 sin GPS se ingresa a mano, no menor a la anterior; la llegada GPS se mantiene
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role', 'authenticated')::text, true);

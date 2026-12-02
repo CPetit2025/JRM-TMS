@@ -28,8 +28,9 @@ RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, p
       SELECT u.odometer v, u.captured_at t FROM public.unit_odometer_readings u
       WHERE upper(replace(u.vehicle_plate, ' ', '')) = upper(replace(d.vehicle_plate, ' ', '')) AND u.captured_at <= s.t0
       UNION ALL
-      SELECT p.end_odometer, coalesce(p.end_odometer_at, p.returned_at) FROM public.dispatches p
-      WHERE p.vehicle_plate = d.vehicle_plate AND p.id <> d.id AND p.end_odometer > 0 AND coalesce(p.end_odometer_at, p.returned_at) <= s.t0
+      -- Llegadas manuales, de oficina o GPS: sin hora propia cuentan desde el retorno o el cierre del viaje
+      SELECT p.end_odometer, coalesce(p.end_odometer_at, p.returned_at, p.gps_plant_return_at, p.operational_closed_at) FROM public.dispatches p
+      WHERE p.vehicle_plate = d.vehicle_plate AND p.id <> d.id AND p.end_odometer > 0 AND coalesce(p.end_odometer_at, p.returned_at, p.gps_plant_return_at, p.operational_closed_at) <= s.t0
     ) x WHERE x.v > 0 ORDER BY x.t DESC LIMIT 1) END
   FROM public.dispatches d,
     LATERAL (SELECT coalesce((SELECT min(p.recorded_at) FROM public.route_track_points p WHERE p.dispatch_id = d.id), d.departure_time, d.scheduled_departure, now()) t0) s
@@ -148,6 +149,11 @@ SELECT pg_temp.jrm_patch('public.settlement_upload_document(uuid,uuid,text,text,
              WHERE x.id = p_dispatch AND public.dispatch_is_own_unit(x) AND r.stop_odometer IS NULL AND x.created_at >= ''2026-11-21'') THEN
    RAISE EXCEPTION ''Ingrese el odómetro en el cliente (km): el conductor no lo registró y el GPS no permite calcularlo''; END IF;
   -- Mismo circuito que el app: la guía queda RECIBIDA y la valida el Supervisor de Transporte.');
+
+-- La salida del conductor tampoco retrocede respecto de una llegada de oficina o GPS (sin hora propia)
+SELECT pg_temp.jrm_patch('public.dispatch_record_odometer(uuid,text,numeric,text,timestamptz)'::regprocedure,
+  'AND x.end_odometer_at IS NOT NULL AND x.end_odometer_at <= v_at ORDER BY x.end_odometer_at DESC LIMIT 1;',
+  'AND x.end_odometer > 0 AND coalesce(x.end_odometer_at, x.returned_at, x.gps_plant_return_at, x.operational_closed_at) <= v_at ORDER BY coalesce(x.end_odometer_at, x.returned_at, x.gps_plant_return_at, x.operational_closed_at) DESC LIMIT 1;');
 
 -- Conductor: la lectura de llegada se puede registrar con el viaje cerrado; vale la primera (la otra queda de control)
 -- y no puede superar la salida del viaje siguiente de la misma unidad.
