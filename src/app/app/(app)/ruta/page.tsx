@@ -15,6 +15,7 @@ import { TripDocuments } from '@/components/evidence/TripDocuments'
 import { WmsDepartureNotice } from '@/components/despacho/WmsRelease'
 
 type RouteStop = TripStop & { transport_requests: Pick<TripStop, 'request_number' | 'request_type' | 'pickup_address' | 'delivery_address'> }
+const ignoreReady = () => {}  // con el viaje cerrado la lectura de llegada no bloquea nada
 type RouteDispatch = ActiveTrip & { contract_id?: string; dispatch_requests: RouteStop[]; start_lat?: number; start_lon?: number; return_actual_km?: number | null }
 const message = (err: unknown) => err && typeof err === 'object' && 'message' in err ? String(err.message) : 'Error de conexión'
 
@@ -330,7 +331,7 @@ export default function RutaActivaPage() {
                   <h3 className={`mt-1 text-xs font-semibold ${isActive ? 'text-blue-800' : 'text-slate-500'}`}>Solicitud {ot.request_number}</h3>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">{ot.delivery_address || ot.pickup_address}</p>
 
-                  {(['CIERRE_OPERATIVO','RETORNO_COMPLETADO'].includes(dispatch.status) || isActive || (isPast && ['EN RUTA','EN_CURSO','ESPERANDO_AUTORIZACION','RETORNO','RETORNO_COMPLETADO','ENTREGADO','CIERRE_OPERATIVO'].includes(dispatch.status))) && user && driver && <div className="mt-4 border-t pt-4"><DriverDelivery dispatchId={dispatch.id} requestId={req.transport_request_id} driverId={driver.id} userId={user.id} guide={req.document_number || ''} documentaryOnly={['CIERRE_OPERATIVO','RETORNO_COMPLETADO'].includes(dispatch.status)} requireOdometer={dispatch.modalidad !== 'TERCERO' && dispatch.vehicle_plate !== 'EXTERNO' && !['CIERRE_OPERATIVO','RETORNO_COMPLETADO'].includes(dispatch.status)} onChanged={refresh} /></div>}
+                  {(['CIERRE_OPERATIVO','RETORNO_COMPLETADO'].includes(dispatch.status) || isActive || (isPast && ['EN RUTA','EN_CURSO','ESPERANDO_AUTORIZACION','RETORNO','RETORNO_COMPLETADO','ENTREGADO','CIERRE_OPERATIVO'].includes(dispatch.status))) && user && driver && <div className="mt-4 border-t pt-4"><DriverDelivery dispatchId={dispatch.id} requestId={req.transport_request_id} driverId={driver.id} userId={user.id} guide={req.document_number || ''} documentaryOnly={['CIERRE_OPERATIVO','RETORNO_COMPLETADO'].includes(dispatch.status)} requireOdometer={dispatch.modalidad !== 'TERCERO' && dispatch.vehicle_plate !== 'EXTERNO' && (!['CIERRE_OPERATIVO','RETORNO_COMPLETADO'].includes(dispatch.status) || req.stop_odometer == null)} onChanged={refresh} /></div>}
                 </div>
               </div>
             )
@@ -398,6 +399,7 @@ export default function RutaActivaPage() {
         </div>
       )}
 
+      {dispatch.status === 'CIERRE_OPERATIVO' && user && <div className="mb-3"><TripOdometer dispatchId={dispatch.id} userId={user.id} kind="LLEGADA" onReady={ignoreReady} /></div>}
       {dispatch.status === 'CIERRE_OPERATIVO' && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Cierre operativo a las 00:00 de Lima</strong><p className="mt-1">Unidad y conductor liberados. Las guías pendientes se cargan en los servicios de esta ruta y siguen sujetas a validación del Supervisor de Transporte. Este corte no confirma entrega ni retorno.</p></div>}
 
       {dispatch.status === 'RETORNO_COMPLETADO' && (() => {

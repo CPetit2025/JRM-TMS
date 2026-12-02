@@ -17,6 +17,7 @@ export function ManualOperationalCloseButton({ dispatchId, onClosed, status, dis
   const { canWrite } = usePermissions()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [endKm, setEndKm] = useState(''), [startKm, setStartKm] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const pending = useRef(false)
@@ -27,10 +28,11 @@ export function ManualOperationalCloseButton({ dispatchId, onClosed, status, dis
     if (pending.current || trimmed.length < 10 || trimmed.length > 500) return
     pending.current = true; setBusy(true); setError('')
     try {
-      const { data, error: failure } = await createClient().rpc('manual_close_dispatch_operations', { p_dispatch: dispatchId, p_reason: trimmed })
+      const { data, error: failure } = await createClient().rpc('manual_close_dispatch_operations', { p_dispatch: dispatchId, p_reason: trimmed,
+        p_end_odometer: endKm ? Number(endKm.replace(',', '.')) : null, p_start_odometer: startKm ? Number(startKm.replace(',', '.')) : null })
       if (failure) throw failure
       if (!data?.success) throw new Error(data?.error || 'No se pudo cerrar la operación.')
-      setOpen(false); setReason(''); onClosed()
+      setOpen(false); setReason(''); setEndKm(''); setStartKm(''); onClosed()
     } catch (failure) {
       setError((failure as { message?: string }).message || 'No se pudo cerrar la operación. Reintenta la acción.')
     } finally { pending.current = false; setBusy(false) }
@@ -43,6 +45,11 @@ export function ManualOperationalCloseButton({ dispatchId, onClosed, status, dis
         <p className="text-sm text-slate-700">Se finalizará la operación de esta ruta y se liberarán sus recursos cuando corresponda. Las guías, conformidades y el cierre económico mantendrán su estado actual.</p>
         {status === 'PROGRAMADO' && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">La ruta figura sin salida. Si el servicio <b>no se realizó</b>, use «Cancelar ruta»: libera la reserva y devuelve las solicitudes a programación. Cierre aquí solo si se ejecutó sin registrar la salida; su costo quedará pendiente en Cierre económico.</p>}
         <label className="block space-y-1 text-sm font-medium text-slate-800"><span>Explicación del cierre *</span><textarea aria-label="Explicación del cierre operativo" value={reason} onChange={event => setReason(event.target.value)} disabled={busy} minLength={10} maxLength={500} rows={4} className="w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder="Describe brevemente por qué corresponde cerrar esta operación." /><span className="block text-xs font-normal text-slate-500">De 10 a 500 caracteres. Se guardará en la bitácora con responsable, fecha y estado anterior.</span></label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block space-y-1 text-sm font-medium text-slate-800"><span>Odómetro de llegada (km)</span><input inputMode="decimal" value={endKm} onChange={e => setEndKm(e.target.value.replace(/[^0-9.,]/g, ''))} disabled={busy} className="w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder="Ej.: 125610" /></label>
+          <label className="block space-y-1 text-sm font-medium text-slate-800"><span>Odómetro de salida (km), si falta</span><input inputMode="decimal" value={startKm} onChange={e => setStartKm(e.target.value.replace(/[^0-9.,]/g, ''))} disabled={busy} className="w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder="Ej.: 125430" /></label>
+        </div>
+        <p className="text-xs text-slate-500">Unidad propia: si el conductor no registró el odómetro y el GPS no permite calcularlo, el cierre lo exige. Si ya hay lectura, vale la primera y la que ingrese queda como control.</p>
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       </div>
     </Modal>
