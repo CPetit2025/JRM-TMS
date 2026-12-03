@@ -263,13 +263,13 @@ export function LiquidacionDocumento({ d }: { d: Doc }) {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 24, marginTop: 28 }}>
           {[
             ['Elaborado por', d.created_by_name || '', fechaHora(s.created_at), null],
-            ['Aprobado por', s.status === 'APROBADA' ? d.approved_by_name || '' : 'Pendiente de aprobación', s.approved_at ? fechaHora(s.approved_at) : '', s.status === 'APROBADA' ? d.signature_url : null],
+            ['Aprobado por', s.status === 'APROBADA' ? d.approved_by_name || '' : 'Pendiente de aprobación', s.approved_at ? fechaHora(s.approved_at) : '', s.status === 'APROBADA' && d.signature_url ? `/api/flota/liquidacion-firma?id=${s.id}` : null],
             ['Conformidad del arrendador', d.lessor.name || '', 'Firma, nombre y fecha', null],
           ].map(([k, nombre, sub, firma]) => (
             <div key={k as string} style={{ textAlign: 'center' }}>
               <div style={{ height: 46, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {firma ? <img src={firma as string} alt="Firma" crossOrigin="anonymous" style={{ maxHeight: 46, maxWidth: 160, objectFit: 'contain' }} /> : null}
+                {firma ? <img src={firma as string} alt="Firma" style={{ maxHeight: 46, maxWidth: 160, objectFit: 'contain' }} /> : null}
               </div>
               <div style={{ borderTop: `1px solid ${INK}`, paddingTop: 4, fontSize: 10, fontWeight: 700 }}>{k}</div>
               <div style={{ fontSize: 9.5 }}>{nombre}</div>
@@ -323,10 +323,16 @@ async function buildPdf(root: HTMLElement): Promise<Blob> {
   const [{ toJpeg }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')])
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   const pages = Array.from(root.querySelectorAll<HTMLElement>('[data-page]'))
+  // Una imagen que no carga (firma o logo) deja colgado html-to-image: se espera cada una hasta 8 s y las que no cargaron
+  // se excluyen solo de la captura (filter); el documento en pantalla no se toca
+  await Promise.all(Array.from(root.querySelectorAll('img')).map(im => im.complete ? null : new Promise(r => {
+    im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); setTimeout(r, 8000)
+  })))
+  const sinCargar = (n: Node) => !(n instanceof HTMLImageElement && !n.naturalWidth)
   for (let i = 0; i < pages.length; i++) {
     const el = pages[i]
     const img = await toJpeg(el, { pixelRatio: 2, quality: 0.92, backgroundColor: '#ffffff', skipFonts: true, cacheBust: false,
-      imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' })
+      imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', filter: sinCargar })
     if (i > 0) pdf.addPage()
     let w = 210, h = (210 * el.offsetHeight) / el.offsetWidth
     if (h > 297) { w = (w * 297) / h; h = 297 }
