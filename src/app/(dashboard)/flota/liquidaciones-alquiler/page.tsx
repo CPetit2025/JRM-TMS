@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { Calculator, Loader2, FileText, Check, X, RefreshCw, Mail, BellRing, FileSpreadsheet } from 'lucide-react'
-import { descargarLiquidacionExcel, FUENTE_KM as FUENTE } from '@/lib/flota/liquidacion-alquiler-excel'
+import { descargarLiquidacionExcel, observacionesLiquidacion, FUENTE_KM as FUENTE } from '@/lib/flota/liquidacion-alquiler-excel'
 import { LiquidacionAlquilerView, mesDe } from '@/components/flota/LiquidacionAlquilerDoc'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
@@ -154,7 +154,7 @@ export default function LiquidacionesAlquilerPage() {
           <button disabled={busy} onClick={calculate} className="px-4 py-2 border rounded-lg flex items-center gap-2">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}Calcular</button>
           {preview && <button disabled={busy} onClick={register} className="px-4 py-2 bg-[#002855] text-white rounded-lg">Registrar liquidación</button>}
           {preview && <button onClick={() => { const k = contracts.find(c => c.id === form.contract_id); void descargarLiquidacionExcel(preview, { plate: preview.vehicle_plate, arrendador: k?.carriers?.business_name, contrato: k?.contract_code, estado: 'Cálculo sin registrar' }).catch(e => toast.error(String(e?.message || e))) }}
-            className="px-4 py-2 border rounded-lg flex items-center gap-2"><FileSpreadsheet className="w-4 h-4" />Exportar Excel</button>}
+            className="px-4 py-2 border rounded-lg flex items-center gap-2"><FileSpreadsheet className="w-4 h-4" />Exportar preliquidación</button>}
         </div>
         {preview && <Breakdown s={preview} />}
       </div>
@@ -247,6 +247,7 @@ function Valorizacion({ s }: { s: Row }) {
         </div>
       )}
       {s.viajes_sin_km > 0 && <p className="text-xs text-amber-700">{s.viajes_sin_km} servicios caen en días sin odómetro ni GPS: registre el odómetro de inicio y cierre en el checklist diario para que sumen.</p>}
+      <Observaciones s={s} />
       <p className="text-xs text-slate-500">Los fletes facturados al cliente no forman parte del alquiler.</p>
       {viajes.length > 0 && (
         <details className="rounded-lg border">
@@ -269,5 +270,24 @@ function Valorizacion({ s }: { s: Row }) {
         </details>
       )}
     </div>
+  )
+}
+
+// Preliquidación: lo que hay que revisar y resolver antes de registrar la liquidación (mismo listado que la hoja Observaciones del Excel)
+function Observaciones({ s }: { s: Row }) {
+  const obs = observacionesLiquidacion(s)
+  if (!obs.length) return <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-800">Preliquidación sin observaciones.</p>
+  return (
+    <details open className="rounded-lg border border-amber-200 bg-amber-50/40">
+      <summary className="cursor-pointer p-2 font-medium text-amber-900">Observaciones de la preliquidación ({obs.length}) · revisar antes de registrar</summary>
+      <ol className="space-y-1 px-3 pb-3 text-xs text-slate-700">
+        {obs.map((o, i) => (
+          <li key={i} className="border-t border-amber-100 pt-1">
+            <b className="text-slate-800">{i + 1}. {o.tipo}</b> · {o.fecha}{o.km != null ? ` · ${km(o.km)} km` : ''}
+            <div>{o.detalle}</div><div className="text-amber-800">→ {o.accion}</div>
+          </li>
+        ))}
+      </ol>
+    </details>
   )
 }

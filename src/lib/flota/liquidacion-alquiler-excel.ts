@@ -35,12 +35,50 @@ const BD: { h: string; w: number; v: (r: Row) => string | number | null; fmt?: s
   { h: 'OBSERVACIONES', w: 44, v: r => r.observaciones || '' },
 ]
 
+export type Observacion = { tipo: string; fecha: string; detalle: string; accion: string; km?: number | null }
+const kmTxt = (v: number) => `${v.toLocaleString('es-PE', { maximumFractionDigits: 2 })} km`
+/** Observaciones a revisar antes de registrar la liquidación (preliquidación), desde las filas del cálculo */
+export function observacionesLiquidacion(s: Row): Observacion[] {
+  const v: Row[] = Array.isArray(s.viajes) ? s.viajes : [], out: Observacion[] = []
+  if (s.km_fuente !== 'RUTA') return out
+  const dias = [...new Set(v.map(x => String(x.fecha)))].sort()
+  const dia = (f: string) => v.find(x => String(x.fecha) === f) as Row
+  // Tramos del odómetro sin servicio: del cierre de un día al inicio del siguiente día con servicios
+  dias.forEach((f, i) => {
+    const a = dia(f), b = i + 1 < dias.length ? dia(dias[i + 1]) : null
+    if (b && a.km_fuente === 'ODOMETRO' && a.odo_llegada != null && b.odo_partida != null && Number(b.odo_partida) > Number(a.odo_llegada))
+      out.push({ tipo: 'Km sin servicio registrado', fecha: `${dmy(f)} → ${dmy(dias[i + 1])}`, km: Number(b.odo_partida) - Number(a.odo_llegada),
+        detalle: `Cierre ${Number(a.odo_llegada).toLocaleString('es-PE')} → inicio siguiente ${Number(b.odo_partida).toLocaleString('es-PE')}: ${kmTxt(Number(b.odo_partida) - Number(a.odo_llegada))} no se cobran`,
+        accion: 'Confirmar con el arrendador o el conductor el uso de la unidad en ese tramo' })
+  })
+  if (Number(s.km_fuera_de_ruta) > 0 && !out.length) out.push({ tipo: 'Km sin servicio registrado', fecha: 'Periodo', km: Number(s.km_fuera_de_ruta),
+    detalle: `Control ${kmTxt(Number(s.km_odometro ?? s.km_gps))} vs. ${kmTxt(Number(s.km_used))} liquidados`, accion: 'Revisar con el arrendador' })
+  dias.filter(f => dia(f).km_fuente === 'ODOMETRO_INFERIDO').forEach(f => out.push({ tipo: 'Cierre inferido', fecha: dmy(f), km: Number(dia(f).km_dia),
+    detalle: `Sin odómetro de cierre: se usó el inicio siguiente (${Number(dia(f).odo_partida).toLocaleString('es-PE')} → ${Number(dia(f).odo_llegada).toLocaleString('es-PE')})`,
+    accion: 'Validar el km del día; el conductor debe registrar el cierre en el checklist' }))
+  dias.filter(f => dia(f).km_fuente === 'GPS_APP').forEach(f => out.push({ tipo: 'Km por GPS', fecha: dmy(f), km: Number(dia(f).km_dia),
+    detalle: 'Sin odómetro del día: se usó el GPS de la app (puede quedar corto)', accion: 'Registrar el odómetro del día o validar el GPS' }))
+  v.filter(x => x.km == null).forEach(x => out.push({ tipo: 'Sin km', fecha: dmy(x.fecha), detalle: `Viaje ${x.viaje || x.ref} sin odómetro ni GPS`, accion: 'Registrar el odómetro de inicio y cierre del día' }))
+  v.filter(x => !x.guia).forEach(x => out.push({ tipo: 'Sin guía', fecha: dmy(x.fecha), detalle: `Viaje ${x.viaje || x.ref} · ${x.tipo || ''} · ${x.cliente || ''}`, accion: 'Adjuntar la guía de remisión en la conformidad' }))
+  v.filter(x => !x.ot_oc && x.tipo !== 'TRASLADO INTERNO DE JRM').forEach(x => out.push({ tipo: 'Sin OT/OC', fecha: dmy(x.fecha), detalle: `Viaje ${x.viaje || x.ref} · ${x.cliente || ''}`, accion: 'Completar la OT u OC en la solicitud' }))
+  if (s.period_start && s.period_end) {
+    const sin: string[] = []
+    for (let d = new Date(`${String(s.period_start).slice(0, 10)}T12:00:00`); d <= new Date(`${String(s.period_end).slice(0, 10)}T12:00:00`); d.setDate(d.getDate() + 1)) {
+      const iso = d.toISOString().slice(0, 10); if (!dias.includes(iso) && d.getDay() !== 0) sin.push(dmy(iso).slice(0, 5))
+    }
+    if (sin.length) out.push({ tipo: 'Días sin operación', fecha: sin.join(', '), detalle: `${sin.length} días hábiles sin servicios; el alquiler mensual se cobra completo (base ${s.dias_base ?? 26} días)`,
+      accion: 'Confirmar si la unidad estuvo disponible; si estuvo fuera de servicio, registrar la OT para el descuento' })
+  }
+  return out
+}
+
 export async function buildLiquidacionWorkbook(ExcelJS: typeof ExcelJSType, s: Row, meta: LiqMeta, logo?: Uint8Array) {
   const wb = new ExcelJS.Workbook(); wb.creator = 'JRM TMS'; wb.created = new Date()
   const logoId = logo ? wb.addImage({ buffer: logo.buffer as ArrayBuffer, extension: 'png' }) : null
   const mes = MESES[Number(String(s.period_start).slice(5, 7)) - 1] || ''
   const periodo = `${mes.toUpperCase()} ${String(s.period_start).slice(0, 4)}`
   const viajes: Row[] = (Array.isArray(s.viajes) ? s.viajes : []).map(v => ({ placa: meta.plate, ...v }))
+  const doc = meta.estado === 'APROBADA' ? 'LIQUIDACIÓN' : 'PRELIQUIDACIÓN'
 
   const sheet = (name: string, ncol: number, titulo: string, landscape: boolean) => {
     const ws = wb.addWorksheet(name, { views: [{ showGridLines: false }] })
@@ -79,7 +117,7 @@ export async function buildLiquidacionWorkbook(ExcelJS: typeof ExcelJSType, s: R
   }
 
   // ---- Hoja «Liquidación» ----
-  const w1 = sheet('Liquidación', 4, `LIQUIDACIÓN DE ALQUILER · ${periodo}`, false)
+  const w1 = sheet('Liquidación', 4, `${doc} DE ALQUILER · ${periodo}`, false)
   ;[30, 44, 16, 30].forEach((w, i) => { w1.getColumn(i + 1).width = w })
   const incl = n(s.included_km), rate = n(s.excess_km_rate)
   let r = 7
@@ -123,6 +161,14 @@ export async function buildLiquidacionWorkbook(ExcelJS: typeof ExcelJSType, s: R
   sust.push(['Nota', 'Los fletes facturados al cliente no forman parte del alquiler. Los costos de la hoja BD son informativos.'])
   sust.forEach(([k, v]) => { w1.mergeCells(r, 2, r, 4); line(w1, r, [k, v]); w1.getRow(r).height = 28; r++ })
 
+  // ---- Hoja «Observaciones» (lo que hay que revisar antes de registrar o aprobar) ----
+  const obs = observacionesLiquidacion(s)
+  const w3 = sheet('Observaciones', 6, `OBSERVACIONES A REVISAR · ${meta.plate} · ${periodo}`, true)
+  ;[5, 24, 22, 12, 60, 52].forEach((w, i) => { w3.getColumn(i + 1).width = w })
+  head(w3, 7, ['#', 'Observación', 'Fecha', 'Km', 'Detalle', 'Acción para resolver'])
+  obs.forEach((o, i) => { line(w3, 8 + i, [i + 1, o.tipo, o.fecha, o.km ?? null, o.detalle, o.accion], [undefined, undefined, undefined, KM]); w3.getRow(8 + i).height = 30 })
+  if (!obs.length) line(w3, 8, [null, 'Sin observaciones'])
+
   // ---- Hoja «BD <placa>» ----
   const w2 = sheet(`BD ${meta.plate}`.slice(0, 31), BD.length, `BASE DE SERVICIOS · ${meta.plate} · ${periodo}`, true)
   BD.forEach((c, i) => { w2.getColumn(i + 1).width = c.w })
@@ -139,5 +185,5 @@ export async function descargarLiquidacionExcel(s: Row, meta: LiqMeta) {
   const logo = await fetch('/logo-jrm-sia.png').then(r => (r.ok ? r.arrayBuffer() : null)).then(b => (b ? new Uint8Array(b) : undefined), () => undefined)
   const wb = await buildLiquidacionWorkbook(ExcelJS, s, meta, logo)
   const url = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
-  const a = document.createElement('a'); a.href = url; a.download = `Liquidacion_alquiler_${meta.plate}_${String(s.period_start).slice(0, 7)}.xlsx`; a.click(); URL.revokeObjectURL(url)
+  const a = document.createElement('a'); a.href = url; a.download = `${meta.estado === 'APROBADA' ? 'Liquidacion' : 'Preliquidacion'}_alquiler_${meta.plate}_${String(s.period_start).slice(0, 7)}.xlsx`; a.click(); URL.revokeObjectURL(url)
 }
