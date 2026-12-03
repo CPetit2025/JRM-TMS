@@ -5,7 +5,8 @@ import { DataTable } from '@/components/ui/data-table'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
-import { Calculator, Loader2, FileText, Check, X, RefreshCw, Mail, BellRing } from 'lucide-react'
+import { Calculator, Loader2, FileText, Check, X, RefreshCw, Mail, BellRing, FileSpreadsheet } from 'lucide-react'
+import { descargarLiquidacionExcel, FUENTE_KM as FUENTE } from '@/lib/flota/liquidacion-alquiler-excel'
 import { LiquidacionAlquilerView, mesDe } from '@/components/flota/LiquidacionAlquilerDoc'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
@@ -152,6 +153,8 @@ export default function LiquidacionesAlquilerPage() {
         <div className="flex gap-2">
           <button disabled={busy} onClick={calculate} className="px-4 py-2 border rounded-lg flex items-center gap-2">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}Calcular</button>
           {preview && <button disabled={busy} onClick={register} className="px-4 py-2 bg-[#002855] text-white rounded-lg">Registrar liquidación</button>}
+          {preview && <button onClick={() => { const k = contracts.find(c => c.id === form.contract_id); void descargarLiquidacionExcel(preview, { plate: preview.vehicle_plate, arrendador: k?.carriers?.business_name, contrato: k?.contract_code, estado: 'Cálculo sin registrar' }).catch(e => toast.error(String(e?.message || e))) }}
+            className="px-4 py-2 border rounded-lg flex items-center gap-2"><FileSpreadsheet className="w-4 h-4" />Exportar Excel</button>}
         </div>
         {preview && <Breakdown s={preview} />}
       </div>
@@ -192,11 +195,7 @@ export default function LiquidacionesAlquilerPage() {
   )
 }
 
-const FUENTE: Record<string, string> = {
-  VALORIZACION: 'Valorización del arrendador (agosto y setiembre 2026, importada del Excel)',
-  RUTA: 'Rutas del sistema: odómetro del checklist o GPS de la app por cada viaje',
-  ODOMETRO: 'Lecturas de odómetro del periodo',
-}
+const KM_FUENTE: Record<string, string> = { ODOMETRO: 'Odómetro', ODOMETRO_INFERIDO: 'Odómetro (cierre inferido)', GPS_APP: 'GPS app', SIN_KM: 'Sin km' }
 const km = (n: unknown) => Number(n || 0).toLocaleString('es-PE', { maximumFractionDigits: 2 })
 
 function Breakdown({ s }: { s: Row }) {
@@ -225,11 +224,12 @@ function Breakdown({ s }: { s: Row }) {
 function Valorizacion({ s }: { s: Row }) {
   const viajes: Row[] = Array.isArray(s.viajes) ? s.viajes : []
   const control = s.km_gps != null ? Number(s.km_gps) : Number(s.km_odometro || 0) || null
+  const inferidos = new Set(viajes.filter(v => v.km_fuente === 'ODOMETRO_INFERIDO').map(v => v.fecha)).size
   const items: [string, string][] = [
-    ['Días laborados', `${s.dias_laborados ?? 0} de ${s.days}`],
+    ['Días con operación', `${s.dias_laborados ?? 0} de ${s.days}${s.dias_base ? ` · contrato ${s.dias_base} días` : ''}`],
     ['Costo diario', s.costo_diario ? `${money(s.costo_diario)}${s.dias_base ? ` (base ${s.dias_base} días)` : ''}` : '—'],
     ['Garantía', s.garantia ? money(s.garantia) : '—'],
-    ['Viajes', `${viajes.length}${s.viajes_sin_km ? ` · ${s.viajes_sin_km} sin km` : ''}`],
+    [s.km_fuente === 'RUTA' ? 'Servicios' : 'Viajes', `${viajes.length}${s.viajes_sin_km ? ` · ${s.viajes_sin_km} sin km` : ''}${inferidos ? ` · ${inferidos} días con cierre inferido` : ''}`],
   ]
   return (
     <div className="max-w-3xl space-y-2 text-sm">
@@ -246,21 +246,22 @@ function Valorizacion({ s }: { s: Row }) {
           {Number(s.km_fuera_de_ruta) > 0 && <> · <b>{km(s.km_fuera_de_ruta)} km recorridos sin viaje registrado</b> (no se cobran; revisar con el arrendador)</>}
         </div>
       )}
-      {s.viajes_sin_km > 0 && <p className="text-xs text-amber-700">{s.viajes_sin_km} viajes no tienen odómetro de cierre ni km de GPS: complete el checklist de retorno para que sumen.</p>}
+      {s.viajes_sin_km > 0 && <p className="text-xs text-amber-700">{s.viajes_sin_km} servicios caen en días sin odómetro ni GPS: registre el odómetro de inicio y cierre en el checklist diario para que sumen.</p>}
       <p className="text-xs text-slate-500">Los fletes facturados al cliente no forman parte del alquiler.</p>
       {viajes.length > 0 && (
         <details className="rounded-lg border">
-          <summary className="cursor-pointer p-2 font-medium text-slate-700">Detalle de viajes ({viajes.length})</summary>
+          <summary className="cursor-pointer p-2 font-medium text-slate-700">Detalle de {s.km_fuente === 'RUTA' ? 'servicios' : 'viajes'} ({viajes.length})</summary>
           <div className="max-h-80 overflow-auto print:max-h-none">
             <DataTable className="w-full text-xs">
               <thead className="sticky top-0 bg-slate-50 text-slate-500"><tr>
-                <th className="p-2 text-left">Fecha</th><th className="p-2 text-left">Guía / viaje · OT/OC</th><th className="p-2 text-left">Cliente / destino</th><th className="p-2 text-right">Km</th><th className="p-2 text-left">Fuente</th>
+                <th className="p-2 text-left">Fecha</th><th className="p-2 text-left">Guía / viaje · OT/OC</th><th className="p-2 text-left">Tipo</th><th className="p-2 text-left">Cliente</th><th className="p-2 text-left">Zona / destino</th><th className="p-2 text-right">Odómetro</th><th className="p-2 text-right">Km</th><th className="p-2 text-left">Fuente</th>
               </tr></thead>
               <tbody className="divide-y">{viajes.map((v, i) => (
                 <tr key={i}>
-                  <td className="p-2 whitespace-nowrap">{v.fecha}</td><td className="p-2"><div>{v.guia || v.ref || '—'}</div>{v.ot_oc && <div className="text-xs text-slate-500">OT/OC: {v.ot_oc}</div>}</td>
-                  <td className="p-2">{[v.cliente, v.destino].filter(Boolean).join(' · ') || '—'}</td>
-                  <td className="p-2 text-right">{v.km != null ? km(v.km) : '—'}</td><td className="p-2">{v.km_fuente}</td>
+                  <td className="p-2 whitespace-nowrap">{v.fecha}</td><td className="p-2"><div>{v.guia || v.ref || '—'}</div><div className="text-xs text-slate-500">{[v.viaje && v.viaje !== v.guia && `Viaje ${v.viaje}`, v.ot_oc && `OT/OC: ${v.ot_oc}`].filter(Boolean).join(' · ')}</div></td>
+                  <td className="p-2">{v.tipo || '—'}</td><td className="p-2">{v.cliente || '—'}</td><td className="p-2">{[v.zona, v.destino].filter(Boolean).join(' · ') || '—'}</td>
+                  <td className="p-2 text-right whitespace-nowrap">{v.odo_partida != null ? `${km(v.odo_partida)} → ${v.odo_llegada != null ? km(v.odo_llegada) : '—'}` : '—'}</td>
+                  <td className="p-2 text-right" title={v.km_dia != null ? `Km del día: ${km(v.km_dia)}` : undefined}>{v.km != null ? km(v.km) : '—'}</td><td className="p-2" title={v.observaciones || undefined}>{KM_FUENTE[v.km_fuente] || v.km_fuente}</td>
                 </tr>))}
               </tbody>
             </DataTable>
