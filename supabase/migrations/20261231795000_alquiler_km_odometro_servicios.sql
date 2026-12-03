@@ -29,7 +29,8 @@ RETURNS TABLE (fecha date, orden bigint, km numeric, km_fuente text, fila jsonb)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   WITH rd AS (
     SELECT u.operation_date, u.kind, u.odometer, u.captured_at FROM public.unit_odometer_readings u
-    WHERE public.fe_code(u.vehicle_plate) = public.fe_code(p_plate) AND u.operation_date BETWEEN p_desde AND p_hasta + 7 AND u.odometer > 0),
+    WHERE public.fe_code(u.vehicle_plate) = public.fe_code(p_plate) AND u.operation_date BETWEEN p_desde AND p_hasta + 7 AND u.odometer > 0
+      AND u.flag IS NULL),  -- lecturas observadas (SALTO, RETROCESO) no se cobran
   d AS (
     SELECT x.id, x.dispatch_number, x.driver_id, x.driver_name, NULLIF(x.freight_cost, 0) AS flete,
       (COALESCE(x.scheduled_departure, x.departure_time, x.created_at) AT TIME ZONE 'America/Lima')::date AS fecha,
