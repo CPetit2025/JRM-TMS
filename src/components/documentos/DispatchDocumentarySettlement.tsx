@@ -15,7 +15,7 @@ import { GuidesClosureTab, NOT_SETTLEABLE, knownNumbers, settlementKind, type Ch
 // las mismas consultas y permisos que la bandeja de Documentos de Despacho, para un solo viaje.
 
 type Stop = { request_id: string; request_number: string; ot_code: string | null; client: string | null; delivery: string; sequence: number | null }
-type Item = { id: string; status: string; is_pickup: boolean; stops: Stop[]; documents: DocInfo[]; number_references?: { request_id: string; doc_type: string; document_number: string }[] }
+type Item = { id: string; status: string; is_pickup: boolean; modalidad?: string; vehicle_plate?: string | null; stops: Stop[]; documents: DocInfo[]; number_references?: { request_id: string; doc_type: string; document_number: string }[] }
 type Data = { item: Item; types: Awaited<ReturnType<typeof fetchServiceTypes>>; deliveries: DeliveryRow[]; checklists: Map<string, Checklist> }
 
 const limaDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
@@ -66,7 +66,7 @@ export function DispatchDocumentarySettlement({ dispatchId, finalClosed = false,
     else toast.error('No se pudo abrir el documento')
   }
   return <>
-    <GuidesClosureTab dispatchId={item.id} executed={!['PROGRAMADO', 'CANCELADO'].includes(item.status)} canUpload={canNumbers && canSettle} canManual={canManual && canSettle}
+    <GuidesClosureTab dispatchId={item.id} ownUnit={!item.is_pickup && item.modalidad !== 'TERCERO' && !!item.vehicle_plate && item.vehicle_plate !== 'EXTERNO'} executed={!['PROGRAMADO', 'CANCELADO'].includes(item.status)} canUpload={canNumbers && canSettle} canManual={canManual && canSettle}
       // shortcut: anular un documento sigue en la bandeja de Documentos (pide la causa); traerlo si se retira la bandeja
       canVoid={false} onVoid={() => undefined}
       stops={item.stops.map(s => ({ request_id: s.request_id, ot: s.ot_code ? `OT ${s.ot_code}` : referenceLabel(types.get(s.request_id)) || 'Sin referencia',
