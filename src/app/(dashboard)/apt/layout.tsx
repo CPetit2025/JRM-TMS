@@ -71,7 +71,11 @@ export default function AptLayout({ children }: { children: React.ReactNode }) {
             )
           })}
         </nav>
-        <div className="py-1.5 pl-2"><AmbitoSwitch /></div>
+        <div className="flex items-center gap-3 py-1.5 pl-2">
+          {/* El APT clásico salió del menú lateral (lo cubren estas pestañas); se conserva aquí para consultas puntuales */}
+          <Link href="/apt/clasico" className="whitespace-nowrap text-xs font-semibold text-slate-500 hover:text-[#002855] hover:underline">APT clásico (anterior)</Link>
+          <AmbitoSwitch />
+        </div>
         </div>
       </div>
       <Suspense fallback={<LoadingBlock />}>{children}</Suspense>
