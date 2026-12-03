@@ -21,7 +21,8 @@ const MUTED = '#64748b'
 const LINE = '#e2e8f0'
 const SOFT = '#f1f5f9'
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre']
-const VIAJES_POR_PAGINA = 32
+// Filas de dos líneas (OT/OC, zona) miden 35 px y el A4 deja 912 px: 24 filas + total caben. shortcut: cupo fijo; si una página se pasa, buildPdf la reduce
+const VIAJES_POR_PAGINA = 24
 
 const num = (n: unknown, d = 2) => Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d })
 const soles = (n: unknown) => `S/ ${num(n)}`
@@ -132,6 +133,8 @@ export function LiquidacionDocumento({ d }: { d: Doc }) {
   const pagesAnexo: Row[][] = []
   for (let i = 0; i < viajes.length; i += VIAJES_POR_PAGINA) pagesAnexo.push(viajes.slice(i, i + VIAJES_POR_PAGINA))
   const total = 1 + pagesAnexo.length
+  // Única firma registrada: la del jefe que aprueba; también va en «Elaborado por» si él mismo la elaboró
+  const firma = s.status === 'APROBADA' && d.signature_url ? `/api/flota/liquidacion-firma?id=${s.id}` : null
   const incl = Number(c.included_km || 0), used = Number(c.km_used || 0)
   const pct = incl ? Math.min(used / incl, 1.25) : 0
   const rate = Number(c.excess_km_rate || 0)
@@ -262,8 +265,8 @@ export function LiquidacionDocumento({ d }: { d: Doc }) {
         {/* Firmas */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 24, marginTop: 28 }}>
           {[
-            ['Elaborado por', d.created_by_name || '', fechaHora(s.created_at), null],
-            ['Aprobado por', s.status === 'APROBADA' ? d.approved_by_name || '' : 'Pendiente de aprobación', s.approved_at ? fechaHora(s.approved_at) : '', s.status === 'APROBADA' && d.signature_url ? `/api/flota/liquidacion-firma?id=${s.id}` : null],
+            ['Elaborado por', d.created_by_name || '', fechaHora(s.created_at), s.created_by && s.created_by === s.approved_by ? firma : null],
+            ['Aprobado por', s.status === 'APROBADA' ? d.approved_by_name || '' : 'Pendiente de aprobación', s.approved_at ? fechaHora(s.approved_at) : '', firma],
             ['Conformidad del arrendador', d.lessor.name || '', 'Firma, nombre y fecha', null],
           ].map(([k, nombre, sub, firma]) => (
             <div key={k as string} style={{ textAlign: 'center' }}>
