@@ -638,7 +638,7 @@ function DispatchCard({ item, onClose, footerConfirm, canEdit, canPacking, canAt
     </section>}
 
     {tab === 'guias' && <section id="dispatch-doc-panel-guias" role="tabpanel" aria-labelledby="dispatch-doc-tab-guias">
-      <GuidesClosureTab dispatchId={item.id} executed={!['PROGRAMADO', 'CANCELADO'].includes(item.status)} canUpload={canUpload && canSettle} canManual={canManual && canSettle} canVoid={canEdit}
+      <GuidesClosureTab dispatchId={item.id} ownUnit={!item.is_pickup && item.modalidad !== 'TERCERO' && !!item.vehicle_plate && item.vehicle_plate !== 'EXTERNO'} executed={!['PROGRAMADO', 'CANCELADO'].includes(item.status)} canUpload={canUpload && canSettle} canManual={canManual && canSettle} canVoid={canEdit}
         stops={item.stops.map(s => ({ request_id: s.request_id, ot: stopLabel(s.request_id).ot, request_number: s.request_number, client: s.client,
           kind: checklists?.get(`${item.id}/${s.request_id}`)?.kind || settlementKind(serviceTypes.get(s.request_id), item.is_pickup), checklist: checklists?.get(`${item.id}/${s.request_id}`) }))}
         documents={item.documents.map(d => ({ ...d, category: docMeta.get(d.id)?.category ?? null, size: docMeta.get(d.id)?.size_bytes ?? null }))}

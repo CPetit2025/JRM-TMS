@@ -51,6 +51,8 @@ type Props = {
   dispatchId: string; stops: StopInfo[]; documents: DocInfo[]; numberRefs: { request_id: string; doc_type: string; document_number: string }[]
   deliveries: DeliveryRow[]; executed: boolean; canUpload: boolean; canManual: boolean; canVoid: boolean; linking: React.ReactNode
   showLinking: boolean; onToggleLinking: () => void
+  // false en terceros, unidad externa o recojo del cliente: el odómetro solo se registra en unidades propias o alquiladas
+  ownUnit?: boolean
   onOpen: (path: string) => void; onEvidence: (row: DeliveryRow) => void; onVoid: (docId: string) => void; onChanged: () => Promise<void>
 }
 
@@ -379,7 +381,7 @@ export function GuidesClosureTab(p: Props) {
       </div>
     </section>
 
-    {upload && <UploadDialog upload={upload} stops={p.stops} onClose={() => setUpload(null)} onSubmit={async (u, number, files, odometer) => { await uploadFiles(u, number, files, odometer); await p.onChanged() }} />}
+    {upload && <UploadDialog upload={upload} stops={p.stops} ownUnit={p.ownUnit !== false} onClose={() => setUpload(null)} onSubmit={async (u, number, files, odometer) => { await uploadFiles(u, number, files, odometer); await p.onChanged() }} />}
     {reasonFor && <Modal isOpen onClose={() => setReasonFor(null)} title={reasonFor.action === 'manual' ? 'Cerrar manualmente el cierre documentario' : reasonFor.action === 'undo' ? 'Deshacer cierre manual' : 'Reabrir cierre documentario'} maxWidth="max-w-lg"
       footer={<div className="flex justify-end gap-2"><button type="button" onClick={() => setReasonFor(null)} className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold">Cancelar</button>
         <button type="button" onClick={() => void submitReason()} disabled={busy || reason.trim().length < 10} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white disabled:opacity-40">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Confirmar</button></div>}>
@@ -393,8 +395,8 @@ export function GuidesClosureTab(p: Props) {
   </div>
 }
 
-function UploadDialog({ upload, stops, onClose, onSubmit }: {
-  upload: { kind: UploadKind; requestId: string; number?: string }; stops: StopInfo[]; onClose: () => void
+function UploadDialog({ upload, stops, ownUnit, onClose, onSubmit }: {
+  upload: { kind: UploadKind; requestId: string; number?: string }; stops: StopInfo[]; ownUnit: boolean; onClose: () => void
   onSubmit: (u: { kind: UploadKind; requestId: string }, number: string, files: File[], odometer?: number) => Promise<void>
 }) {
   const [kind, setKind] = useState(upload.kind)
@@ -430,7 +432,7 @@ function UploadDialog({ upload, stops, onClose, onSubmit }: {
         <input type="file" multiple accept={accept} onChange={e => { setFiles(Array.from(e.target.files || []).slice(0, 5)); e.target.value = '' }} className="mt-1 block w-full text-xs" /></label>
       {files.length > 0 && <ul className="space-y-1 text-xs">{files.map(f => <li key={f.name + f.size} className="flex items-center gap-2"><FileText className="h-3.5 w-3.5 text-slate-500" /><span className="flex-1 truncate">{f.name}</span>
         <button type="button" onClick={() => setFiles(fs => fs.filter(x => x !== f))} aria-label={`Quitar ${f.name}`} className="text-slate-500 hover:text-red-700"><Trash2 className="h-3.5 w-3.5" /></button></li>)}</ul>}
-      {kind === 'GUIA' && <label className="block text-slate-700">Odómetro en el cliente (km)<input inputMode="decimal" value={odometer} onChange={e => setOdometer(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="Ej.: 125520" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+      {kind === 'GUIA' && ownUnit && <label className="block text-slate-700">Odómetro en el cliente (km)<input inputMode="decimal" value={odometer} onChange={e => setOdometer(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="Ej.: 125520" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
         <span className="text-xs text-slate-500">Unidad propia: obligatorio solo si el conductor no lo registró y el GPS no permite calcularlo.</span></label>}
       {kind === 'GUIA' && <p className="text-xs text-slate-500">La GR cuenta para el cierre cuando el Supervisor de Transporte la valida en Conformidad.</p>}
     </div>
