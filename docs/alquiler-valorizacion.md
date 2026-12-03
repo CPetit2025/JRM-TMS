@@ -47,17 +47,32 @@ a 1,9428 (S/ 483,56), alquiler mensual S/ 3.676,92, subtotal S/ 4.160,48 e IGV S
 Los 17 kilometrajes vacíos permanecen faltantes y los fletes al cliente no se cargan al alquiler. El anexo PDF enumera los 56 viajes
 en páginas continuas e incluye guía y OT/OC por fila, además del cliente, destino, conductor y km disponibles en la fuente.
 
-## Desde noviembre: km por rutas del sistema
+## Desde noviembre: km por odómetro diario y una fila por servicio
 
 El contrato tiene `km_source = 'RUTA'`. `calculate_lease_settlement` toma los km así:
 
 1. Valorización importada, si existe en el periodo (agosto, setiembre y octubre 2026).
-2. Rutas del sistema (`lease_route_trips`): por cada despacho de la placa en el periodo (sin cancelados), toma odómetro
-   de cierre − odómetro de salida del checklist. Si falta, usa el km de GPS de la app (`actual_distance_km`). Si no hay
-   ninguno, el viaje figura como "sin km" para completar el checklist de retorno.
+2. Rutas del sistema (`lease_route_services`, migración `20261231795000_alquiler_km_odometro_servicios.sql`, prueba C254):
+   - **Km del día** = odómetro de CIERRE − odómetro de INICIO del checklist diario (`unit_odometer_readings`), con la misma
+     lógica que Control de Jornada: si falta el cierre, se usa el INICIO siguiente (`ODOMETRO_INFERIDO`). Si el día no tiene
+     odómetro, se usa el GPS de la app (`GPS_APP`); si no hay ninguno, `SIN_KM`.
+   - **Una fila por servicio** (parada) con las columnas del Excel: tipo de operación, guía, OT/OC, área, conductor, licencia,
+     cliente (o proveedor en los recojos de OC), zona (`lease_zona`, como la hoja «Datos Homologados»), destino (distrito),
+     odómetros de partida, entrega y llegada, costos asignados al viaje (informativos) y observaciones.
+   - El km del día se reparte por igual entre los servicios del día; la última fila lleva el redondeo, así la suma de las filas
+     es el total liquidado.
+   - Control: recorrido del odómetro del periodo (máximo − mínimo de las lecturas sin observación). La diferencia con lo liquidado
+     se muestra como «km fuera de ruta» y no se cobra.
 3. Odómetro del periodo (comportamiento anterior, por defecto en los demás contratos).
 
-El GPS del arrendador o las lecturas de odómetro quedan como control (km fuera de ruta).
+Antes (`lease_route_trips`, eliminada) se usaba el odómetro de cierre del despacho, que nunca se llena, y columnas de destino
+que no existen en producción: en noviembre 2026, 21 de 31 viajes salían sin km y ninguno tenía cliente ni destino.
+
+**Noviembre 2026 (CJS716):** 48 servicios en 18 días, 3.455 km (10 días con cierre y 8 con cierre inferido), control 3.496 km
+(41 km fuera de ruta), sin exceso sobre 3.900 km: subtotal S/ 3.676,92, IGV S/ 661,85, total S/ 4.338,77.
+
+**Exportar Excel** (en el cálculo y en el Documento): plantilla corporativa con la hoja «Liquidación» (supuestos, cálculo y
+sustento) y la hoja «BD <placa>» con las 24 columnas del Excel de valorización.
 
 ## Pendientes
 

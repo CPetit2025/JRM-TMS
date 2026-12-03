@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowLeft, Check, Copy, Download, Loader2, Mail, Printer, Send, Share2 } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Download, FileSpreadsheet, Loader2, Mail, Printer, Send, Share2 } from 'lucide-react'
+import { descargarLiquidacionExcel, FUENTE_KM as FUENTE } from '@/lib/flota/liquidacion-alquiler-excel'
 import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 
@@ -63,11 +64,6 @@ export function enLetras(monto: number): string {
 // ------------------------------------------------------------
 type Doc = { settlement: Row; calc: Row; contract: Row; vehicle: Row; lessor: Row; company: Row; created_by_name?: string; approved_by_name?: string; signature_url?: string; sends: Row[] }
 
-const FUENTE: Record<string, string> = {
-  VALORIZACION: 'Valorización del arrendador (registro de viajes del mes)',
-  RUTA: 'Rutas del sistema: odómetro del checklist o GPS de la app por viaje',
-  ODOMETRO: 'Lecturas de odómetro del periodo',
-}
 
 function Th({ children, right, w }: { children: React.ReactNode; right?: boolean; w?: number }) {
   return <th style={{ textAlign: right ? 'right' : 'left', padding: '6px 8px', fontWeight: 600, fontSize: 10, color: '#fff', background: NAVY, width: w }}>{children}</th>
@@ -161,7 +157,7 @@ export function LiquidacionDocumento({ d }: { d: Doc }) {
   const kpis: Array<[string, string, string]> = [
     ['Km recorridos', km(used), incl ? `de ${km(incl)} incluidos` : FUENTE[c.km_fuente] ? 'en el periodo' : ''],
     ['Km adicionales', km(c.excess_km), rate ? `a S/ ${num(rate, 4)} c/u` : '—'],
-    ['Días con viajes', String(c.dias_laborados ?? '—'), `${viajes.length} viajes · ${s.days} días del periodo`],
+    ['Días con operación', String(c.dias_laborados ?? '—'), `${viajes.length} ${c.km_fuente === 'RUTA' ? 'servicios' : 'viajes'} · ${s.days} días del periodo${c.dias_base ? ` · contrato ${c.dias_base} días` : ''}`],
   ]
 
   return (
@@ -245,7 +241,7 @@ export function LiquidacionDocumento({ d }: { d: Doc }) {
             <div style={{ border: `1px solid ${LINE}`, borderRadius: 4, padding: '7px 10px', fontSize: 10 }}>
               <div style={{ color: MUTED, fontSize: 9, textTransform: 'uppercase' }}>Fuente de los km</div>
               <div style={{ fontWeight: 600, marginTop: 1 }}>{FUENTE[c.km_fuente] || 'Lecturas de odómetro del periodo'}</div>
-              <div style={{ color: MUTED, marginTop: 1 }}>{viajes.length ? `${viajes.length} viajes en ${c.dias_laborados ?? '—'} días · detalle en el anexo` : 'Sin viajes registrados en el periodo'}{c.viajes_sin_km ? ` · ${c.viajes_sin_km} sin km` : ''}</div>
+              <div style={{ color: MUTED, marginTop: 1 }}>{viajes.length ? `${viajes.length} ${c.km_fuente === 'RUTA' ? 'servicios' : 'viajes'} en ${c.dias_laborados ?? '—'} días · detalle en el anexo` : 'Sin viajes registrados en el periodo'}{c.viajes_sin_km ? ` · ${c.viajes_sin_km} sin km` : ''}</div>
             </div>
             {control != null && c.km_fuente !== 'ODOMETRO' && (
               <div style={{ border: `1px solid ${Number(c.km_fuera_de_ruta) > 0 ? '#fcd34d' : LINE}`, background: Number(c.km_fuera_de_ruta) > 0 ? '#fffbeb' : '#fff', borderRadius: 4, padding: '7px 10px', fontSize: 10 }}>
@@ -289,7 +285,7 @@ export function LiquidacionDocumento({ d }: { d: Doc }) {
           <Page key={i} n={i + 2} total={total} docNo={docNo} draft={draft}>
             <Header d={d} docNo={docNo} small />
             <div style={{ margin: '10px 0 6px', fontSize: 10, color: MUTED }}>
-              {d.vehicle.plate} · {cap(mesDe(s.period_start))} ({periodo}) · {FUENTE[c.km_fuente] || ''} · km ida y vuelta por viaje
+              {d.vehicle.plate} · {cap(mesDe(s.period_start))} ({periodo}) · {FUENTE[c.km_fuente] || ''}{c.km_fuente === 'RUTA' ? '' : ' · km ida y vuelta por viaje'}
             </div>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 9.5, tableLayout: 'fixed' }}>
               <thead><tr><Th w={28}>#</Th><Th w={68}>Fecha</Th><Th w={92}>Guía / viaje</Th><Th>Cliente</Th><Th w={118}>Destino</Th><Th w={140}>Conductor</Th><Th right w={44}>Km</Th></tr></thead>
@@ -301,7 +297,7 @@ export function LiquidacionDocumento({ d }: { d: Doc }) {
                       <div>{v.guia || (v.ref && v.ref !== v.tipo ? v.ref : /RECOJO/i.test(v.tipo || '') ? 'Recojo OC' : v.ref) || '—'}</div>
                       {v.ot_oc && <div style={{ color: MUTED, fontSize: 8.5 }}>OT/OC: {v.ot_oc}</div>}
                     </Td>
-                    <Td clip>{v.cliente || (v.tipo ? cap(String(v.tipo).toLowerCase()) : '—')}</Td><Td clip>{v.destino ? titulo(String(v.destino)) : '—'}</Td>
+                    <Td clip>{v.cliente || (v.tipo ? cap(String(v.tipo).toLowerCase()) : '—')}</Td><Td clip>{v.destino ? titulo(String(v.destino)) : '—'}{v.zona && <div style={{ color: MUTED, fontSize: 8.5 }}>{titulo(String(v.zona))}</div>}</Td>
                     <Td muted clip>{v.conductor ? titulo(String(v.conductor)) : '—'}</Td><Td right>{v.km != null ? km(v.km) : '—'}</Td>
                   </tr>
                 ))}
@@ -396,6 +392,8 @@ export function LiquidacionAlquilerView({ settlementId, onBack, onChanged }: { s
         <div className="flex flex-wrap gap-2">
           <button onClick={() => window.print()} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><Printer className="h-4 w-4" />Imprimir</button>
           <button disabled={busy} onClick={downloadPdf} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Descargar PDF</button>
+          <button onClick={() => void descargarLiquidacionExcel({ ...d.settlement, ...(d.calc || {}) }, { plate: d.vehicle.plate, arrendador: d.lessor.name, contrato: d.contract.code, estado: d.settlement.status }).catch(e => toast.error('No se pudo generar el Excel: ' + (e as Error).message))}
+            className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><FileSpreadsheet className="h-4 w-4" />Exportar Excel</button>
           <button onClick={() => setSending(true)} className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 text-sm font-semibold text-white"><Mail className="h-4 w-4" />Enviar por correo</button>
         </div>
       </div>
