@@ -56,7 +56,8 @@ try {
   const hoja = XLSX.utils.json_to_sheet(filas, { header: columnas, cellDates: true, dateNF: 'yyyy-mm-dd hh:mm:ss' })
   const libro = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(libro, hoja, CONSULTAS[tipo].hoja)
-  XLSX.writeFile(libro, resolve(salida), { cellDates: true, compression: true })
+  // El build ESM de SheetJS no trae fs: writeFile falla («cannot save file»), se escribe el buffer
+  writeFileSync(resolve(salida), XLSX.write(libro, { type: 'buffer', bookType: 'xlsx', cellDates: true, compression: true }))
   console.log(`OK ${tipo}: ${filas.length} filas desde el ERP`)
 } catch (e) {
   console.error(`ERROR ${tipo}: ${e instanceof Error ? e.message : e}`)
