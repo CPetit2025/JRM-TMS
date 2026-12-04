@@ -29,6 +29,32 @@ Después de cargar el TMS, el robot sube los mismos dos archivos a **Configuraci
 necesita permiso `almacen-carga`. Si esa cuenta no está instalada, el log dice `AVISO Sin cuenta del robot WMS` y solo
 se carga el TMS. Si la carga del WMS falla, la del TMS ya quedó aplicada y la tarea termina con resultado `1`.
 
+## Lectura directa del ERP por SQL (sin Excel)
+
+Si existe `%LOCALAPPDATA%JRM-TMSlexline.xml` (cuenta de solo lectura de `DATAFLEXFLEXLINE`, cifrada para el usuario
+de Windows), los robots no abren Excel: `erp-sql.mjs` ejecuta los mismos procedimientos de las consultas de los libros
+y escribe los Excel que luego se suben igual que antes.
+
+| Libro | Procedimiento |
+|---|---|
+| Actualizable Despacho | `dbo.usp_Rpt_ChecklistContratosListado '2024-01-01'` |
+| Stock Bodega Despacho | `despacho.usp_Rpt_StockBodegasListado` |
+| entrada (robot WMS) | `despacho.usp_Rpt_EntradasBodegaListado` + columna Z «Cliente» |
+| traspaso (robot WMS) | `despacho.usp_Rpt_TraspasosAPTListado` |
+
+Las columnas que Excel calculaba (medidas, m³, pallets) no las usa la web y se omiten. El «Cliente» de entrada (antes
+BUSCARX del Lote en el Actualizable) sale de `erp-autoclientes.json`, que deja cada carga del ERP. Sin
+`flexline.xml` todo sigue como antes, con Excel.
+
+Instalar los dos robots en una PC nueva (Node.js LTS y las carpetas `erp-auto` y `wms-auto` lado a lado):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .erp-autoinstalar-pc.ps1
+```
+
+Pide las cuentas del ERP, del TMS y del WMS, instala las tareas y hace una prueba sin cargar nada. Las tareas de la PC
+anterior se deshabilitan para que no carguen dos veces.
+
 ## Instalar (una vez)
 
 En PowerShell, desde la carpeta del repositorio:
