@@ -18,8 +18,12 @@ $nombreTarea = 'JRM WMS ingresos para etiquetas'
 $node = (Get-Command node -ErrorAction SilentlyContinue).Source
 if (-not $node) { $node = Join-Path $env:LOCALAPPDATA 'Programs\nodejs\node.exe' }
 
+# Cuenta de solo lectura del ERP (FLEXLINE), la misma del robot del ERP: con ella se lee por SQL y no se usa Excel
+$credSql = Join-Path (Split-Path $destino) 'flexline.xml'
+$erpSql = Join-Path (Split-Path $destino) 'erp-auto\erp-sql.mjs'
+
 if ($Instalar) {
-  if (-not (Test-Path -LiteralPath $Entrada -PathType Leaf)) { throw "No existe $Entrada" }
+  if (-not (Test-Path $credSql) -and -not (Test-Path -LiteralPath $Entrada -PathType Leaf)) { throw "No existe $Entrada (o instale antes el robot del ERP con la cuenta de FLEXLINE)" }
   if (-not $SupabaseUrl -or -not $SupabaseAnon) { throw 'Indique -SupabaseUrl y -SupabaseAnon (URL y clave pública de la base WMS).' }
   if ($SupabaseUrl -match 'eojfsbogysifxrlrnjvx') { throw 'Esa es la base del TMS; el robot WMS no puede usarla.' }
   if (-not (Test-Path $node)) { throw 'Instale Node.js LTS y vuelva a ejecutar.' }
@@ -30,7 +34,7 @@ if ($Instalar) {
     & (Join-Path (Split-Path $node) 'npm.cmd') install --omit=dev --no-audit --no-fund
     if ($LASTEXITCODE) { throw 'npm install falló.' }
   } finally { Pop-Location }
-  @{ entrada = (Resolve-Path -LiteralPath $Entrada).Path; traspaso = $(if (Test-Path -LiteralPath $Traspaso -PathType Leaf) { (Resolve-Path -LiteralPath $Traspaso).Path } else { $null }); url = $Url.TrimEnd('/'); supabaseUrl = $SupabaseUrl.TrimEnd('/'); supabaseAnon = $SupabaseAnon } |
+  @{ entrada = $(if (Test-Path -LiteralPath $Entrada -PathType Leaf) { (Resolve-Path -LiteralPath $Entrada).Path }); traspaso = $(if (Test-Path -LiteralPath $Traspaso -PathType Leaf) { (Resolve-Path -LiteralPath $Traspaso).Path } else { $null }); url = $Url.TrimEnd('/'); supabaseUrl = $SupabaseUrl.TrimEnd('/'); supabaseAnon = $SupabaseAnon } |
     ConvertTo-Json | Set-Content (Join-Path $destino 'config.json') -Encoding UTF8
   # Cuenta WMS del robot (permiso almacen-carga): queda cifrada con DPAPI, solo este usuario de Windows en este equipo la lee
   $cred = Get-Credential -Message 'Cuenta WMS con permiso de carga para el robot de ingresos'
@@ -87,11 +91,27 @@ try {
   $trabajo = Join-Path $destino 'trabajo'
   New-Item -ItemType Directory -Force $trabajo | Out-Null
   # Libros a cargar: entradas (obligatorio) y traspasos de pernería (si está configurado y existe)
-  $libros = @(@{ nombre = 'entrada'; origen = $cfg.entrada })
-  if ($cfg.traspaso -and (Test-Path -LiteralPath $cfg.traspaso -PathType Leaf)) { $libros += @{ nombre = 'traspaso'; origen = $cfg.traspaso } }
-  foreach ($l in $libros) { $l.archivo = Join-Path $trabajo "$($l.nombre).xlsx"; Copy-Item -LiteralPath $l.origen -Destination $l.archivo -Force }
-  & (Join-Path $destino 'refrescar.ps1') -Archivos ($libros | ForEach-Object { $_.archivo })
-  if ($LASTEXITCODE) { throw 'No se actualizó el Excel desde el ERP; no se cargó nada.' }
+  if ((Test-Path $credSql) -and (Test-Path $erpSql)) {
+    # Lectura directa del ERP por SQL (script del robot del ERP), sin Excel
+    $libros = @(@{ nombre = 'entrada' }, @{ nombre = 'traspaso' })
+    $cs = Import-Clixml $credSql
+    $env:ERP_SQL_USUARIO = $cs.UserName
+    $env:ERP_SQL_CLAVE = $cs.GetNetworkCredential().Password
+    foreach ($l in $libros) {
+      $l.archivo = Join-Path $trabajo "$($l.nombre).xlsx"
+      $ErrorActionPreference = 'Continue'
+      & $node $erpSql $l.nombre $l.archivo 2>&1 | ForEach-Object { "$_" }
+      $ErrorActionPreference = 'Stop'
+      if ($LASTEXITCODE) { throw "No se pudo leer el ERP ($($l.nombre)); no se cargó nada." }
+    }
+    Remove-Item Env:ERP_SQL_CLAVE -ErrorAction SilentlyContinue
+  } else {
+    $libros = @(@{ nombre = 'entrada'; origen = $cfg.entrada })
+    if ($cfg.traspaso -and (Test-Path -LiteralPath $cfg.traspaso -PathType Leaf)) { $libros += @{ nombre = 'traspaso'; origen = $cfg.traspaso } }
+    foreach ($l in $libros) { $l.archivo = Join-Path $trabajo "$($l.nombre).xlsx"; Copy-Item -LiteralPath $l.origen -Destination $l.archivo -Force }
+    & (Join-Path $destino 'refrescar.ps1') -Archivos ($libros | ForEach-Object { $_.archivo })
+    if ($LASTEXITCODE) { throw 'No se actualizó el Excel desde el ERP; no se cargó nada.' }
+  }
   $extra = @(); if ($Revisar) { $extra = @('--revisar') }
   $resumen = @()
   foreach ($l in $libros) {
@@ -118,7 +138,7 @@ try {
     & $node (Join-Path $destino 'robot.mjs') fin $run.id $resultado ($mensaje -replace '"', "'") 2>&1 | ForEach-Object { "$_" }
     $ErrorActionPreference = 'Stop'
   }
-  Remove-Item Env:WMS_CLAVE, Env:WMS_USUARIO -ErrorAction SilentlyContinue
+  Remove-Item Env:WMS_CLAVE, Env:WMS_USUARIO, Env:ERP_SQL_CLAVE -ErrorAction SilentlyContinue
   Stop-Transcript | Out-Null
 }
 exit $codigo
