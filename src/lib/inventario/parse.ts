@@ -54,6 +54,7 @@ export function isErpExport(aoa: unknown[][]) {
     const k = new Set((r || []).map(normKey))
     return (k.has('nrodocumento') && k.has('cantpendiente'))
       || (k.has('codproducto') && k.has('stock') && k.has('lote') && (k.has('stockcomprometido') || k.has('fechaactualizacion')))
+      || (k.has('nrodocumento') && k.has('docorigen') && k.has('pesototal'))  // Salidas de bodega del ERP
   })
 }
 
