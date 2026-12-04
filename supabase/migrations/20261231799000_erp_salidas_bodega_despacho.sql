@@ -90,11 +90,12 @@ SELECT pg_temp.jrm_patch('public.erp_derive_core(boolean,uuid,jsonb)'::regproced
 ');
 SELECT pg_temp.jrm_patch('public.erp_derive_core(boolean,uuid,jsonb)'::regprocedure,
   '  SELECT ''DESPACHO'', ''DESPACHO VENTAS'', bodega, guia, fecha, producto, lote, -(cant_und / factor), documento, tipo_documento, ruc, cliente FROM d_g;',
-  '  SELECT ''TRASPASO_S'', ''TRASPASO DE ALMACEN APT'', bodega, ''ERP-T-'' || v_tag || ''-G'' || row_number() OVER (ORDER BY guia, producto, lote),
-    fecha, producto, lote, -(cant_und / factor), NULLIF(lote, ''''), NULL, NULL, NULL FROM d_g WHERE destino IS NOT NULL AND destino <> bodega
+  '  -- Un número por fila, calculado una vez para las dos mitades del traspaso (el CTE se materializa)
+  WITH t AS MATERIALIZED (SELECT *, ''ERP-T-'' || v_tag || ''-G'' || row_number() OVER (ORDER BY guia, producto, lote, documento, cant_und, fecha) AS tnum
+    FROM d_g WHERE destino IS NOT NULL AND destino <> bodega)
+  SELECT ''TRASPASO_S'', ''TRASPASO DE ALMACEN APT'', bodega, tnum, fecha, producto, lote, -(cant_und / factor), NULLIF(lote, ''''), NULL, NULL, NULL FROM t
   UNION ALL
-  SELECT ''TRASPASO_E'', ''TRASPASO DE ALMACEN APT'', destino, ''ERP-T-'' || v_tag || ''-G'' || row_number() OVER (ORDER BY guia, producto, lote),
-    fecha, producto, lote, cant_und / factor, NULLIF(lote, ''''), NULL, NULL, NULL FROM d_g WHERE destino IS NOT NULL AND destino <> bodega
+  SELECT ''TRASPASO_E'', ''TRASPASO DE ALMACEN APT'', destino, tnum, fecha, producto, lote, cant_und / factor, NULLIF(lote, ''''), NULL, NULL, NULL FROM t
   UNION ALL
   SELECT ''DESPACHO'', ''DESPACHO VENTAS'', COALESCE(destino, bodega), guia, fecha, producto, lote, -(cant_und / factor), documento, tipo_documento, ruc, cliente FROM d_g;');
 

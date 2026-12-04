@@ -54,6 +54,10 @@ BEGIN
   in_con := coalesce((SELECT sum((f->>'Cantidad')::numeric) FROM jsonb_array_elements(con->'filas') f WHERE f->>'TipoDocto' = 'INGRESO ERP (DERIVADO)'), 0);
   IF n_st + n_otro <> n_base OR n_otro > 0 THEN
     RAISE EXCEPTION 'CAJA C257 FAIL: despachos % → ST % / otra bodega %', n_base, n_st, n_otro; END IF;
+  -- Cada traspaso hacia ST tiene sus dos mitades con el mismo número y la misma cantidad
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(con->'filas') f WHERE f->>'Numero' LIKE 'ERP-T-%-G%'
+             GROUP BY f->>'Numero', f->>'Producto' HAVING count(*) <> 2 OR abs(sum((f->>'Cantidad')::numeric)) > 0.000001) THEN
+    RAISE EXCEPTION 'CAJA C257 FAIL: traspaso hacia ST sin sus dos mitades'; END IF;
   -- La producción y los ingresos no cambian; lo que salía de 647/540 entra a ST como traspaso
   IF abs(pr_con - pr_base) > 0.001 OR abs(in_con - in_base) > 0.001 OR abs(tr_con - tr_base - mov) > 0.001 THEN
     RAISE EXCEPTION 'CAJA C257 FAIL: producción % → %, ingresos % → %, traspaso a ST % → % (movido %)', pr_base, pr_con, in_base, in_con, tr_base, tr_con, mov; END IF;
