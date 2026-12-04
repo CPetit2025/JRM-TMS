@@ -17,7 +17,8 @@ const CONSULTAS = {
   traspaso: { query: 'EXEC despacho.usp_Rpt_TraspasosAPTListado', hoja: 'Consulta1' },
 }
 const clientesJson = join(dirname(fileURLToPath(import.meta.url)), 'clientes.json')
-const clave = v => (v === null || v === undefined ? '' : String(v).trim())
+// En mayúsculas: BUSCARX de Excel no distingue mayúsculas (el Lote trae «16571-s001» y el contrato «16571-S001»)
+const clave = v => (v === null || v === undefined ? '' : String(v).trim().toUpperCase())
 
 const [tipo, salida] = process.argv.slice(2)
 const { ERP_SQL_USUARIO: user, ERP_SQL_CLAVE: password } = process.env
