@@ -19,13 +19,20 @@ $destino = Join-Path $env:LOCALAPPDATA 'JRM-TMS\erp-auto'
 $node = (Get-Command node -ErrorAction SilentlyContinue).Source
 if (-not $node) { $node = Join-Path $env:LOCALAPPDATA 'Programs\nodejs\node.exe' }
 
+# Cuenta de solo lectura del ERP (FLEXLINE): con ella se lee por SQL y no se usa Excel. La comparte el robot WMS.
+$credSql = Join-Path (Split-Path $destino) 'flexline.xml'
+
 if ($Instalar) {
-  if (-not $Actualizable -or -not $Stock) { throw 'Indique -Actualizable y -Stock (rutas de los dos Excel)' }
+  if (-not ($Actualizable -and $Stock) -and -not (Test-Path $credSql)) {
+    # Sin rutas de Excel: lectura directa por SQL, se pide la cuenta del ERP
+    New-Item -ItemType Directory -Force (Split-Path $credSql) | Out-Null
+    Get-Credential -UserName ReportesDespachoFlex -Message 'Cuenta de solo lectura del ERP (FLEXLINE)' | Export-Clixml $credSql
+  }
   New-Item -ItemType Directory -Force (Join-Path $destino 'logs') | Out-Null
   Copy-Item (Join-Path $PSScriptRoot '*') $destino -Force
   Push-Location $destino
   try { & (Join-Path (Split-Path $node) 'npm.cmd') install --omit=dev --no-audit --no-fund; if ($LASTEXITCODE) { throw 'npm install falló' } } finally { Pop-Location }
-  @{ actualizable = (Resolve-Path $Actualizable).Path; stock = (Resolve-Path $Stock).Path } | ConvertTo-Json | Set-Content (Join-Path $destino 'config.json') -Encoding UTF8
+  @{ actualizable = $(if ($Actualizable) { (Resolve-Path $Actualizable).Path }); stock = $(if ($Stock) { (Resolve-Path $Stock).Path }) } | ConvertTo-Json | Set-Content (Join-Path $destino 'config.json') -Encoding UTF8
   # Usuario del TMS para el robot: queda cifrado con DPAPI (solo este usuario de Windows en este equipo puede leerlo)
   Get-Credential -Message 'Usuario y contraseña del TMS para la carga automática del ERP' | Export-Clixml (Join-Path $destino 'credencial.xml')
   $accion = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$destino\ejecutar.ps1`""
@@ -111,19 +118,35 @@ try {
   # Se trabaja sobre una copia: los originales pueden estar abiertos por el usuario (con cambios) y no se tocan
   $trabajo = Join-Path $PSScriptRoot 'trabajo'
   New-Item -ItemType Directory -Force $trabajo | Out-Null
-  $stock = Join-Path $trabajo (Split-Path $cfg.stock -Leaf)
-  $actualizable = Join-Path $trabajo (Split-Path $cfg.actualizable -Leaf)
-  Copy-Item $cfg.stock $stock -Force
-  Copy-Item $cfg.actualizable $actualizable -Force
-  & (Join-Path $PSScriptRoot 'refrescar.ps1') -Archivos $stock, $actualizable
-  if ($LASTEXITCODE) { throw 'No se refrescaron los Excel; no se cargó nada' }
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8  # Node escribe UTF-8; sin esto los acentos salen rotos en el log
+  if (Test-Path $credSql) {
+    # Lectura directa del ERP por SQL, sin Excel: más rápida y no depende de la memoria de la PC ni de libros abiertos
+    $cs = Import-Clixml $credSql
+    $env:ERP_SQL_USUARIO = $cs.UserName
+    $env:ERP_SQL_CLAVE = $cs.GetNetworkCredential().Password
+    $stock = Join-Path $trabajo 'StockBodegaDespacho.xlsx'
+    $actualizable = Join-Path $trabajo 'Actualizable Despacho.xlsx'
+    foreach ($p in @(@('stock', $stock), @('contratos', $actualizable))) {
+      $ErrorActionPreference = 'Continue'
+      & $node (Join-Path $PSScriptRoot 'erp-sql.mjs') $p[0] $p[1] 2>&1 | ForEach-Object { "$_" }
+      $ErrorActionPreference = 'Stop'
+      if ($LASTEXITCODE) { throw "No se pudo leer el ERP ($($p[0])); no se cargó nada" }
+    }
+    Remove-Item Env:ERP_SQL_CLAVE -ErrorAction SilentlyContinue
+  } else {
+    $stock = Join-Path $trabajo (Split-Path $cfg.stock -Leaf)
+    $actualizable = Join-Path $trabajo (Split-Path $cfg.actualizable -Leaf)
+    Copy-Item $cfg.stock $stock -Force
+    Copy-Item $cfg.actualizable $actualizable -Force
+    & (Join-Path $PSScriptRoot 'refrescar.ps1') -Archivos $stock, $actualizable
+    if ($LASTEXITCODE) { throw 'No se refrescaron los Excel; no se cargó nada' }
+  }
   $credencial = Join-Path $PSScriptRoot 'credencial.xml'
   if (-not (Test-Path $credencial)) { throw 'Falta el usuario del TMS del robot: repita la instalación (-Instalar)' }
   $cred = Import-Clixml $credencial
   $env:TMS_USUARIO = $cred.UserName
   $env:TMS_CLAVE = $cred.GetNetworkCredential().Password
   $extra = @(); if ($Revisar) { $extra = @('--revisar') }
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8  # Node escribe UTF-8; sin esto los acentos salen rotos en el log
   # Lo que Node escribe en stderr es parte del log, no un error de PowerShell (con Stop cortaba la salida)
   $ErrorActionPreference = 'Continue'
   & $node (Join-Path $PSScriptRoot 'cargar.mjs') @extra $actualizable $stock 2>&1 | ForEach-Object { "$_" }
@@ -146,7 +169,7 @@ try {
   Write-Output "ERROR $($_.Exception.Message)"
   $codigo = 1
 } finally {
-  Remove-Item Env:TMS_CLAVE -ErrorAction SilentlyContinue
+  Remove-Item Env:TMS_CLAVE, Env:ERP_SQL_CLAVE -ErrorAction SilentlyContinue
   Stop-Transcript | Out-Null
   $candado.Dispose()
 }

@@ -4,6 +4,8 @@
   "type": "module",
   "description": "Carga automática de los Excel del ERP a /apt/datos (ver docs/carga-erp-automatica.md)",
   "dependencies": {
-    "playwright-core": "1.56.1"
+    "playwright-core": "1.56.1",
+    "mssql": "12.8.4",
+    "xlsx": "npm:@e965/xlsx@0.20.3"
   }
 }
