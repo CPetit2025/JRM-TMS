@@ -23,7 +23,7 @@ $credSql = Join-Path (Split-Path $destino) 'flexline.xml'
 $erpSql = Join-Path (Split-Path $destino) 'erp-auto\erp-sql.mjs'
 
 if ($Instalar) {
-  if (-not (Test-Path $credSql) -and -not (Test-Path -LiteralPath $Entrada -PathType Leaf)) { throw "No existe $Entrada (o instale antes el robot del ERP con la cuenta de FLEXLINE)" }
+  if (-not ((Test-Path $credSql) -and (Test-Path $erpSql)) -and -not (Test-Path -LiteralPath $Entrada -PathType Leaf)) { throw "No existe $Entrada (o instale antes el robot del ERP con la cuenta de FLEXLINE)" }
   if (-not $SupabaseUrl -or -not $SupabaseAnon) { throw 'Indique -SupabaseUrl y -SupabaseAnon (URL y clave pública de la base WMS).' }
   if ($SupabaseUrl -match 'eojfsbogysifxrlrnjvx') { throw 'Esa es la base del TMS; el robot WMS no puede usarla.' }
   if (-not (Test-Path $node)) { throw 'Instale Node.js LTS y vuelva a ejecutar.' }
