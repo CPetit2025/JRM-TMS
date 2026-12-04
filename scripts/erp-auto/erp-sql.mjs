@@ -29,13 +29,26 @@ if (!CONSULTAS[tipo] || !salida || !user || !password) {
 const [server, instanceName] = (process.env.ERP_SQL_SERVIDOR || 'dataflex\\flexline').split('\\')
 
 try {
-  const pool = await sql.connect({
-    server, database: 'BDFLEXLINE', user, password, requestTimeout: 10 * 60_000, connectionTimeout: 30_000,
-    // useUTC false: las fechas del ERP son hora de Lima, igual que las mostraba Excel
-    options: { instanceName, encrypt: false, trustServerCertificate: true, useUTC: false },
-  })
-  const res = await pool.request().query(CONSULTAS[tipo].query)
-  await pool.close()
+  // El servidor del ERP a veces corta la conexión (ECONNRESET, 04-12 16:00): se reintenta hasta 3 veces
+  let res
+  for (let intento = 1; ; intento++) {
+    const pool = new sql.ConnectionPool({
+      server, database: 'BDFLEXLINE', user, password, requestTimeout: 10 * 60_000, connectionTimeout: 30_000,
+      // useUTC false: las fechas del ERP son hora de Lima, igual que las mostraba Excel
+      options: { instanceName, encrypt: false, trustServerCertificate: true, useUTC: false },
+    })
+    try {
+      await pool.connect()
+      res = await pool.request().query(CONSULTAS[tipo].query)
+      break
+    } catch (e) {
+      if (intento >= 3) throw e
+      console.log(`AVISO ${tipo}: intento ${intento} falló (${e instanceof Error ? e.message : e}); reintento en 30 s`)
+      await new Promise(r => setTimeout(r, 30_000))
+    } finally {
+      await pool.close().catch(() => {})
+    }
+  }
   const filas = res.recordset
   const columnas = Object.keys(res.recordset.columns).sort((a, b) => res.recordset.columns[a].index - res.recordset.columns[b].index)
   if (!filas.length) throw new Error('la consulta no trajo filas')
