@@ -78,6 +78,12 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
     ? alms.reduce((t, a) => t + (c[QTY[a as AptAlmacen]] ?? 0), 0) : c.stock_qty, [alms])
   const hay = useMemo(() => (c: Fila) => sk(c) > 0 || su(c) > 0, [sk, su])
   const ver1 = (a: AptAlmacen) => !alms.length || alms.includes(a)
+  // Cant_Contrato del ERP (vista por OT): lo contratado y lo que falta fabricar (contratado − ingresado al APT)
+  const ct = useInvQuery('contratado', () => invApi.contratado())
+  const ctDe = useMemo(() => { const m = new Map((ct.data?.ots ?? []).map(o => [o.ot, o])); return (c: Fila) => esProducto(c) ? undefined : m.get(c.ot) }, [ct.data])
+  const ctKg = useMemo(() => (c: Fila) => ctDe(c)?.kg || null, [ctDe])
+  const pf = useMemo(() => (c: Fila) => { const k = ctKg(c); return k === null ? null : Math.max(k - c.ingresado_kg, 0) }, [ctKg])
+  const pct = (kg: number, c: Fila) => { const k = ctKg(c); return k ? <p className="text-[10px] font-normal text-slate-500">{fmtN(Math.min(kg / k * 100, 999))} % del contrato</p> : null }
   // Columna nueva: texto de A a Z, números de mayor a menor; misma columna: invierte
   const onSort = (k: string) => setSort(s => ({ k, desc: s.k === k ? !s.desc : !TEXTO.includes(k) }))
   const opts = useMemo(() => {
@@ -103,7 +109,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
     const out = base.filter(c => pick(c) && (!f || c.ot.includes(f) || (c.cliente ?? '').toUpperCase().includes(f)
         || (esProducto(c) && (c.producto.toUpperCase().includes(f) || (c.glosa ?? '').toUpperCase().includes(f))))
       && (estado === '' || (estado === 'sincerar' ? motivosSincerar(c, sk(c), q.data?.corte).length > 0 : estado === 'stock' ? hay(c) : estado === 'curso' ? hay(c) || (c.avance_pct ?? 0) < 100 : !hay(c))))
-    const val = (c: Fila) => sort.k === 'stock_kg' ? sk(c) : sort.k === 'stock_und' ? su(c) : (c as unknown as Record<string, string | number | null>)[sort.k] ?? null
+    const val = (c: Fila) => sort.k === 'stock_kg' ? sk(c) : sort.k === 'contratado_kg' ? ctKg(c) : sort.k === 'por_fabricar_kg' ? pf(c) : sort.k === 'stock_und' ? su(c) : (c as unknown as Record<string, string | number | null>)[sort.k] ?? null
     // Vacíos siempre al final; empate por stock
     return out.sort((a, b) => {
       const x = val(a), y = val(b)
@@ -113,7 +119,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
       const d = typeof x === 'number' && typeof y === 'number' ? x - y : cmpTxt(String(x), String(y))
       return sort.desc ? -d : d
     })
-  }, [q.data, pq.data, ver, filtro, estado, sort, pick, sk, su, hay])
+  }, [q.data, pq.data, ver, filtro, estado, sort, pick, sk, su, hay, ctKg, pf])
   if (q.loading) return <LoadingBlock label="Cargando contratos…" />
   if (q.error) return <ErrorBlock message={q.error} onRetry={q.reload} />
   if (!q.data?.contratos.length) return <EmptyState title="Sin contratos en el APT">Aún no hay movimientos con lote de OT en los almacenes 647, 540 y ST.</EmptyState>
@@ -125,7 +131,8 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
   const conFecha = all.filter(c => c.a_tiempo_pct !== null)
   const exportar = () => exportAptXlsx(`contratos-${ver === 'producto' ? 'producto-' : ''}apt-${q.data?.corte ?? ''}`, { [ver === 'producto' ? 'Por producto' : 'Contratos']: rows.map(c => ({
     OT: c.ot, Cliente: c.cliente ?? '',
-    ...(esProducto(c) ? { 'Código producto': c.producto, Glosa: c.glosa ?? '', Unidad: c.unidad ?? '' } : { Productos: c.productos }), Lotes: c.lotes, Guías: c.guias, 'Ingresado kg': c.ingresado_kg, 'Despachado kg': c.despachado_kg,
+    ...(esProducto(c) ? { 'Código producto': c.producto, Glosa: c.glosa ?? '', Unidad: c.unidad ?? '' } : { Productos: c.productos }), Lotes: c.lotes, Guías: c.guias,
+    ...(esProducto(c) ? {} : { 'Contratado kg': ctKg(c) ?? '', 'Líneas contratadas sin peso': ctDe(c)?.sin_peso ?? '' }), 'Ingresado kg': c.ingresado_kg, ...(esProducto(c) ? {} : { 'Por fabricar kg': pf(c) ?? '' }), 'Despachado kg': c.despachado_kg,
     'Avance %': c.avance_pct ?? '', 'Stock kg': sk(c), ...(esProducto(c) ? { 'Stock cantidad': su(c) } : {}), ...(ver1('647') ? { 'Stock 647 kg': c.stock_647_kg } : {}), ...(ver1('540') ? { 'Stock 540 kg': c.stock_540_kg } : {}), ...(ver1('ST') ? { 'Stock ST kg': c.stock_st_kg } : {}),
     'Días en stock': c.dias_stock ?? '', 'Entrega comprometida': c.fecha_entrega ?? '', 'A tiempo %': c.a_tiempo_pct ?? '',
     'Primer ingreso': c.primer_ingreso ?? '', 'Último ingreso': c.ultimo_ingreso ?? '', 'Última salida': c.ultima_salida ?? '', 'Candidato a sincerar': motivosSincerar(c, sk(c), q.data?.corte).join(' · '),
@@ -139,7 +146,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
         hint="Promedio por OT · guía con fecha ≤ entrega comprometida" />
     </div>
     <ChartCard title={ver === 'producto' ? 'Contratos / OT por producto' : 'Contratos / OT'} subtitle={ver === 'producto' ? `${fmtN(rows.length)} filas OT · producto` : `${fmtN(rows.length)} OT`}
-      info="Avance = kg despachados / kg ingresados al APT (sin contar dos veces el traspaso 647 → ST de la misma OT). Días en stock: desde el ingreso más antiguo que aún tiene saldo."
+      info="Contratado = Cant_Contrato × peso unitario del Actualizable Despacho (última carga de contratos del ERP). Por fabricar = contratado − ingresado al APT. Avance = kg despachados / kg ingresados al APT (sin contar dos veces el traspaso 647 → ST de la misma OT). Días en stock: desde el ingreso más antiguo que aún tiene saldo."
       actions={<div className="flex flex-wrap gap-2">
         {puedeSinc && <button type="button" onClick={() => setBloque(true)} disabled={!selSinc.size} title={ver === 'producto' ? 'Marque los productos de OT que físicamente ya no tienen stock' : 'Marque las OT que físicamente ya no tienen stock'}
           className="flex min-h-9 items-center rounded-lg border border-red-300 bg-white px-3 text-xs font-semibold text-[#cf152d] disabled:opacity-50">{autoriza ? 'Sincerar a SF' : 'Proponer sinceramiento'}{selSinc.size ? ` (${fmtN(selSinc.size)} ${ver === 'producto' ? 'productos' : 'OT'})` : ''}</button>}
@@ -171,7 +178,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
       {ver === 'producto' && pq.loading && <LoadingBlock label="Cargando el detalle por producto…" />}
       {ver === 'producto' && pq.error && <ErrorBlock message={pq.error} onRetry={pq.reload} />}
       {!(ver === 'producto' && (pq.loading || pq.error)) && <Table empty={!rows.length} head={<tr>{puedeSinc && <th className={th}><input type="checkbox" aria-label="Elegir todas las filas visibles para sincerar" className="h-4 w-4"
-          checked={rows.length > 0 && rows.every(c => selSinc.has(kSel(c)))} onChange={e => setSelSinc(e.target.checked ? new Set(rows.map(kSel)) : new Set())} /></th>}{H('ot', 'OT', true)}{H('cliente', 'Cliente', true)}{ver === 'producto' && <>{H('producto', 'Código', true)}{H('glosa', 'Glosa', true)}</>}{H('ingresado_kg', 'Ingresado')}{H('despachado_kg', 'Despachado')}{H('avance_pct', 'Avance', true)}
+          checked={rows.length > 0 && rows.every(c => selSinc.has(kSel(c)))} onChange={e => setSelSinc(e.target.checked ? new Set(rows.map(kSel)) : new Set())} /></th>}{H('ot', 'OT', true)}{H('cliente', 'Cliente', true)}{ver === 'producto' && <>{H('producto', 'Código', true)}{H('glosa', 'Glosa', true)}</>}{ver === 'ot' && H('contratado_kg', 'Contratado')}{H('ingresado_kg', 'Ingresado')}{ver === 'ot' && H('por_fabricar_kg', 'Por fabricar')}{H('despachado_kg', 'Despachado')}{H('avance_pct', 'Avance', true)}
         {H('stock_kg', 'Stock')}{ver === 'producto' && H('stock_und', 'Cantidad')}{ver1('647') && H('stock_647_kg', '647')}{ver1('540') && H('stock_540_kg', '540')}{ver1('ST') && H('stock_st_kg', 'ST')}{H('dias_stock', 'Días', true)}
         {H('fecha_entrega', 'Entrega', true)}{H('a_tiempo_pct', 'A tiempo')}{H('ultimo_ingreso', 'Último ingreso', true)}{H('ultima_salida', 'Última salida', true)}{estado === 'sincerar' && <th className={th}>Por qué</th>}</tr>}>
         {rows.map(c => <tr key={esProducto(c) ? `${c.ot}|${c.producto}` : c.ot} className="hover:bg-slate-50">
@@ -181,7 +188,10 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
           <td className={td}><p className="max-w-56 truncate" title={c.cliente ?? ''}>{c.cliente ?? '—'}</p></td>
           {esProducto(c) && <><td className={`${td} whitespace-nowrap font-semibold`}>{c.producto}</td>
             <td className={td}><p className="max-w-64 truncate" title={c.glosa ?? ''}>{c.glosa ?? '—'}</p></td></>}
-          <td className={tdNum}>{fmtPeso(c.ingresado_kg)}</td><td className={tdNum}>{fmtPeso(c.despachado_kg)}</td>
+          {!esProducto(c) && <td className={`${tdNum} font-semibold`}>{ctKg(c) === null ? '—' : fmtPeso(ctKg(c)!)}{(ctDe(c)?.sin_peso ?? 0) > 0 && <p className="text-[10px] font-normal text-amber-700" title="Líneas del contrato en el ERP sin peso unitario: no suman al contratado en kg">{fmtN(ctDe(c)!.sin_peso)} de {fmtN(ctDe(c)!.lineas)} líneas sin peso</p>}</td>}
+          <td className={tdNum}>{fmtPeso(c.ingresado_kg)}{pct(c.ingresado_kg, c)}</td>
+          {!esProducto(c) && <td className={`${tdNum} font-semibold`}>{pf(c) === null ? '—' : pf(c)! > 0 ? fmtPeso(pf(c)!) : <span className="text-teal-700">Completo</span>}</td>}
+          <td className={tdNum}>{fmtPeso(c.despachado_kg)}{pct(c.despachado_kg, c)}</td>
           <td className={`${td} min-w-28`}><div className="flex items-center gap-2"><InlineBar value={c.avance_pct ?? 0} max={100} color={(c.avance_pct ?? 0) >= 100 ? '#0d9488' : '#002855'} /><span className="tabular-nums">{c.avance_pct === null ? '—' : `${fmtN(c.avance_pct)} %`}</span></div></td>
           <td className={`${tdNum} font-semibold`}>{sk(c) > 0 ? fmtPeso(sk(c)) : '—'}</td>
           {esProducto(c) && <td className={`${tdNum} font-semibold`}>{su(c) > 0 ? <>{fmtQty(su(c))} <span className="text-[10px] font-normal text-slate-500">{c.unidad ?? 'und'}</span></> : '—'}</td>}
