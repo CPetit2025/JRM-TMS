@@ -121,8 +121,8 @@ export interface InvContratoFila {
   primer_ingreso: string | null; ultimo_ingreso: string | null; ultima_salida: string | null; fecha_entrega: string | null
 }
 export interface InvContratos { corte: string | null; cache?: InvCacheInfo; contratos: InvContratoFila[] }
-// Cant_Contrato del ERP por OT raíz en kg (sin_peso: líneas contratadas sin peso unitario, no suman kg)
-export interface InvContratado { corte: string | null; ots: { ot: string; kg: number; lineas: number; sin_peso: number }[] }
+// Cant_Contrato del ERP por OT raíz en kg (sin_peso: líneas sin peso unitario; sin_cantidad: Cant_Contrato vacío en el ERP; ninguna suma kg)
+export interface InvContratado { corte: string | null; ots: { ot: string; kg: number; lineas: number; sin_peso: number; sin_cantidad?: number }[] }
 // La misma fila desglosada por OT + producto (código y glosa)
 export type InvContratoProductoFila = Omit<InvContratoFila, 'productos'> & { producto: string; glosa: string | null; unidad: string | null
   // Unidades por bodega (cachés anteriores no las traen: entonces se usa stock_qty)

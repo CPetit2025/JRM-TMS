@@ -132,7 +132,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
   const exportar = () => exportAptXlsx(`contratos-${ver === 'producto' ? 'producto-' : ''}apt-${q.data?.corte ?? ''}`, { [ver === 'producto' ? 'Por producto' : 'Contratos']: rows.map(c => ({
     OT: c.ot, Cliente: c.cliente ?? '',
     ...(esProducto(c) ? { 'Código producto': c.producto, Glosa: c.glosa ?? '', Unidad: c.unidad ?? '' } : { Productos: c.productos }), Lotes: c.lotes, Guías: c.guias,
-    ...(esProducto(c) ? {} : { 'Contratado kg': ctKg(c) ?? '', 'Líneas contratadas sin peso': ctDe(c)?.sin_peso ?? '' }), 'Ingresado kg': c.ingresado_kg, ...(esProducto(c) ? {} : { 'Por fabricar kg': pf(c) ?? '' }), 'Despachado kg': c.despachado_kg,
+    ...(esProducto(c) ? {} : { 'Contratado kg': ctKg(c) ?? '', 'Líneas contratadas sin peso': ctDe(c)?.sin_peso ?? '', 'Líneas sin Cant_Contrato': ctDe(c)?.sin_cantidad ?? '' }), 'Ingresado kg': c.ingresado_kg, ...(esProducto(c) ? {} : { 'Por fabricar kg': pf(c) ?? '' }), 'Despachado kg': c.despachado_kg,
     'Avance %': c.avance_pct ?? '', 'Stock kg': sk(c), ...(esProducto(c) ? { 'Stock cantidad': su(c) } : {}), ...(ver1('647') ? { 'Stock 647 kg': c.stock_647_kg } : {}), ...(ver1('540') ? { 'Stock 540 kg': c.stock_540_kg } : {}), ...(ver1('ST') ? { 'Stock ST kg': c.stock_st_kg } : {}),
     'Días en stock': c.dias_stock ?? '', 'Entrega comprometida': c.fecha_entrega ?? '', 'A tiempo %': c.a_tiempo_pct ?? '',
     'Primer ingreso': c.primer_ingreso ?? '', 'Último ingreso': c.ultimo_ingreso ?? '', 'Última salida': c.ultima_salida ?? '', 'Candidato a sincerar': motivosSincerar(c, sk(c), q.data?.corte).join(' · '),
@@ -188,7 +188,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
           <td className={td}><p className="max-w-56 truncate" title={c.cliente ?? ''}>{c.cliente ?? '—'}</p></td>
           {esProducto(c) && <><td className={`${td} whitespace-nowrap font-semibold`}>{c.producto}</td>
             <td className={td}><p className="max-w-64 truncate" title={c.glosa ?? ''}>{c.glosa ?? '—'}</p></td></>}
-          {!esProducto(c) && <td className={`${tdNum} font-semibold`}>{ctKg(c) === null ? '—' : fmtPeso(ctKg(c)!)}{(ctDe(c)?.sin_peso ?? 0) > 0 && <p className="text-[10px] font-normal text-amber-700" title="Líneas del contrato en el ERP sin peso unitario: no suman al contratado en kg">{fmtN(ctDe(c)!.sin_peso)} de {fmtN(ctDe(c)!.lineas)} líneas sin peso</p>}</td>}
+          {!esProducto(c) && <td className={`${tdNum} font-semibold`}>{ctKg(c) === null ? '—' : fmtPeso(ctKg(c)!)}{(ctDe(c)?.sin_peso ?? 0) > 0 && <p className="text-[10px] font-normal text-amber-700" title="Líneas del contrato en el ERP sin peso unitario: no suman al contratado en kg">{fmtN(ctDe(c)!.sin_peso)} de {fmtN(ctDe(c)!.lineas)} líneas sin peso</p>}{(ctDe(c)?.sin_cantidad ?? 0) > 0 && <p className="text-[10px] font-normal text-amber-700" title="Líneas del contrato con Cant_Contrato vacío en el ERP: el contratado puede estar incompleto">{fmtN(ctDe(c)!.sin_cantidad!)} líneas sin cantidad</p>}</td>}
           <td className={tdNum}>{fmtPeso(c.ingresado_kg)}{pct(c.ingresado_kg, c)}</td>
           {!esProducto(c) && <td className={`${tdNum} font-semibold`}>{pf(c) === null ? '—' : pf(c)! > 0 ? fmtPeso(pf(c)!) : <span className="text-teal-700">Completo</span>}</td>}
           <td className={tdNum}>{fmtPeso(c.despachado_kg)}{pct(c.despachado_kg, c)}</td>
