@@ -1,6 +1,6 @@
 // Robot de carga del ERP: entra al TMS con un usuario, abre /apt/datos, selecciona los dos Excel y pulsa «Aplicar carga y
 // recalcular», igual que una persona (se reusan la lectura, las validaciones y todos los pasos de la pantalla).
-// Uso: node cargar.mjs [--revisar] <Actualizable.xlsm> <StockBodega.xlsm>
+// Uso: node cargar.mjs [--revisar] <Actualizable.xlsm> <StockBodega.xlsm> [SalidasBodega.xlsx]
 //   Variables: TMS_URL (por defecto https://jrm-tms.vercel.app), TMS_USUARIO, TMS_CLAVE.
 //   --revisar: lee los archivos en la pantalla y se detiene antes de aplicar (prueba sin cambiar datos).
 import { chromium } from 'playwright-core'
@@ -11,8 +11,8 @@ const revisar = args.includes('--revisar')
 const archivos = args.filter(a => a !== '--revisar').map(a => resolve(a))
 const url = (process.env.TMS_URL || 'https://jrm-tms.vercel.app').replace(/\/$/, '')
 const { TMS_USUARIO: usuario, TMS_CLAVE: clave } = process.env
-if (archivos.length !== 2 || !usuario || !clave) {
-  console.error('Uso: node cargar.mjs [--revisar] <Actualizable> <StockBodega> (con TMS_USUARIO y TMS_CLAVE)')
+if (archivos.length < 2 || archivos.length > 3 || !usuario || !clave) {
+  console.error('Uso: node cargar.mjs [--revisar] <Actualizable> <StockBodega> [Salidas] (con TMS_USUARIO y TMS_CLAVE)')
   process.exit(2)
 }
 
@@ -42,7 +42,7 @@ try {
   await boton.or(error).first().waitFor({ timeout: 10 * MIN })
   if (await error.isVisible()) throw new Error(`Lectura: ${await error.innerText()}`)
   const filas = await card.locator('tr', { hasText: 'ERP' }).allInnerTexts()
-  if (filas.length !== 2) throw new Error(`Se esperaban los dos archivos del ERP y la pantalla reconoció ${filas.length}`)
+  if (filas.length !== archivos.length) throw new Error(`Se esperaban ${archivos.length} archivos del ERP y la pantalla reconoció ${filas.length}`)
   console.log(filas.map(f => `Leído: ${f.replace(/\s+/g, ' ').slice(0, 160)}`).join('\n'))
   if (revisar) { console.log('Revisión OK (no se aplicó nada)'); process.exit(0) }
 

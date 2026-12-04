@@ -1,5 +1,5 @@
 // Lee el ERP (FLEXLINE) directo por SQL y escribe el mismo Excel que antes dejaba Power Query, sin abrir Excel.
-// Uso: node erp-sql.mjs <contratos|stock|entrada|traspaso> <salida.xlsx>
+// Uso: node erp-sql.mjs <contratos|stock|entrada|traspaso|salida> <salida.xlsx>
 //   Variables: ERP_SQL_USUARIO, ERP_SQL_CLAVE (cuenta de solo lectura) y opcional ERP_SQL_SERVIDOR (dataflex\flexline).
 // Las consultas son las mismas de los libros (Datos > Consultas). Las columnas calculadas de Excel que la web no usa se
 // omiten; «Cliente» de entrada (antes BUSCARX del Lote en el Actualizable) sale de clientes.json, que deja «contratos».
@@ -15,6 +15,8 @@ const CONSULTAS = {
   // La web toma el cliente de la columna Z de la hoja «Entrada ALM PT»
   entrada: { query: 'EXEC despacho.usp_Rpt_EntradasBodegaListado', hoja: 'Entrada ALM PT' },
   traspaso: { query: 'EXEC despacho.usp_Rpt_TraspasosAPTListado', hoja: 'Consulta1' },
+  // Salidas de bodega (despachos por guía con su bodega real: ST Ventas es la única salida comercial)
+  salida: { query: 'EXEC despacho.usp_Rpt_SalidasBodegaListado', hoja: 'Salida ST' },
 }
 const clientesJson = join(dirname(fileURLToPath(import.meta.url)), 'clientes.json')
 // En mayúsculas: BUSCARX de Excel no distingue mayúsculas (el Lote trae «16571-s001» y el contrato «16571-S001»)
@@ -23,7 +25,7 @@ const clave = v => (v === null || v === undefined ? '' : String(v).trim().toUppe
 const [tipo, salida] = process.argv.slice(2)
 const { ERP_SQL_USUARIO: user, ERP_SQL_CLAVE: password } = process.env
 if (!CONSULTAS[tipo] || !salida || !user || !password) {
-  console.error('Uso: node erp-sql.mjs <contratos|stock|entrada|traspaso> <salida.xlsx> (con ERP_SQL_USUARIO y ERP_SQL_CLAVE)')
+  console.error('Uso: node erp-sql.mjs <contratos|stock|entrada|traspaso|salida> <salida.xlsx> (con ERP_SQL_USUARIO y ERP_SQL_CLAVE)')
   process.exit(2)
 }
 const [server, instanceName] = (process.env.ERP_SQL_SERVIDOR || 'dataflex\\flexline').split('\\')

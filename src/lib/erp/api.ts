@@ -36,7 +36,7 @@ export const erpApi = {
 
 // Registro de cada intento de carga (también los fallidos). Si el registro no está disponible, la carga sigue igual;
 // solo una carga del mismo archivo en curso de otro usuario la detiene.
-export type ErpLogKind = 'CONTRATOS' | 'STOCK' | 'MOVIMIENTOS' | 'LECTURA'
+export type ErpLogKind = 'CONTRATOS' | 'STOCK' | 'SALIDAS' | 'MOVIMIENTOS' | 'LECTURA'
 export async function erpLogStart(p: { kind: ErpLogKind; file_name?: string; cut_at?: string | null; rows_expected?: number; detalle?: Record<string, unknown> }): Promise<string | null> {
   const { data, error } = await supabase.rpc('erp_log_start', { p })
   if (error) return null

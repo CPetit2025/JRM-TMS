@@ -7,8 +7,8 @@ import * as XLSX from 'xlsx'
 //  * Stock Bodega Despacho (usp_Rpt_StockBodegasListado): stock por bodega, producto y lote (el lote es la OT o el
 //    subcontrato).
 
-export type ErpKind = 'CONTRATOS' | 'STOCK'
-export const ERP_KIND_LABEL: Record<ErpKind, string> = { CONTRATOS: 'Actualizable Despacho (contratos y guías)', STOCK: 'Stock Bodega Despacho' }
+export type ErpKind = 'CONTRATOS' | 'STOCK' | 'SALIDAS'
+export const ERP_KIND_LABEL: Record<ErpKind, string> = { CONTRATOS: 'Actualizable Despacho (contratos y guías)', STOCK: 'Stock Bodega Despacho', SALIDAS: 'Salidas de bodega (despachos)' }
 
 export interface ErpGuia { g: string; c: number; p: number }
 export type ErpRow = Record<string, string | number | null | ErpGuia[]>
@@ -85,6 +85,11 @@ const STOCK_COLS = {
   orden_compra: 'ordencompra', peso_unitario: 'pesounitario', peso_total: 'pesototal', familia: 'familia', subfamilia: 'subfamilia',
   fecha_actualizacion: 'fechaactualizacion',
 } as const
+// Salidas de bodega (usp_Rpt_SalidasBodegaListado, hoja «Salida ST»): bodega real de cada línea de guía
+const SALIDA_COLS = {
+  guia: 'nrodocumento', fecha: 'fecha', bodega: 'bodega', cod_producto: 'codproducto', lote: 'lote', cantidad: 'cantidad',
+  peso_unitario: 'pesounitario', fecha_actualizacion: 'fechaactualizacion',
+} as const
 const CONTRATO_DATES = new Set(['fecha_contrato', 'fecha_vcto', 'fecha_ult_despacho'])
 const CONTRATO_NUMS = new Set(['secuencia', 'correlativo', 'cant_contrato', 'cant_despachada', 'cant_reemplazada', 'cant_pendiente', 'nro_guias'])
 const STOCK_NUMS = new Set(['stock', 'stock_falla', 'stock_comprometido', 'requerimiento', 'orden_compra', 'peso_unitario', 'peso_total'])
@@ -107,6 +112,7 @@ function headerIndex(head: unknown[]) {
 function detect(idx: Map<string, number>): ErpKind | null {
   if (idx.has('nrodocumento') && idx.has('cantpendiente') && idx.has('codproducto')) return 'CONTRATOS'
   if (idx.has('bodega') && idx.has('stock') && idx.has('lote') && idx.has('codproducto')) return 'STOCK'
+  if (idx.has('nrodocumento') && idx.has('bodega') && idx.has('codproducto') && idx.has('docorigen') && idx.has('pesototal')) return 'SALIDAS'
   return null
 }
 
@@ -124,7 +130,7 @@ export function parseErpSheet(fileName: string, sheetName: string, aoa: unknown[
   if (hi < 0) return null
   const idx = headerIndex(aoa[hi])
   const kind = detect(idx)!
-  const cols = kind === 'CONTRATOS' ? CONTRATO_COLS : STOCK_COLS
+  const cols = kind === 'CONTRATOS' ? CONTRATO_COLS : kind === 'SALIDAS' ? SALIDA_COLS : STOCK_COLS
   const at = (r: unknown[], key: string) => { const i = idx.get((cols as Record<string, string>)[key]); return i === undefined ? null : r[i] }
   const rows: ErpRow[] = []
   const warnings: string[] = []
@@ -169,6 +175,12 @@ export function parseErpSheet(fileName: string, sheetName: string, aoa: unknown[
       if (['cant_contrato', 'cant_despachada', 'cant_reemplazada', 'cant_pendiente'].some(k => row[k] === null)) { bump('cantidades_ausentes'); row.cantidades_ausentes = 1 }
       bump('lineas'); bump('despachos', row.guias.length)
       rows.push(row)
+    } else if (kind === 'SALIDAS') {
+      const row: ErpRow = { linea: i + 1, guia: text(at(r, 'guia')), fecha: isoDate(at(r, 'fecha')), bodega: text(at(r, 'bodega')),
+        cod_producto: text(at(r, 'cod_producto')), lote: text(at(r, 'lote')), cantidad: num(at(r, 'cantidad')), peso_unitario: num(at(r, 'peso_unitario')) }
+      if (!row.guia || !row.bodega || !row.cod_producto) { bump('descartadas'); continue }
+      bump('lineas')
+      rows.push(row)
     } else {
       const row: ErpRow = { linea: i + 1 }
       for (const key of Object.keys(STOCK_COLS) as Array<keyof typeof STOCK_COLS>) {
@@ -207,9 +219,9 @@ export function parseErpWorkbooks(files: ErpInputFile[], onProgress?: (m: string
       const part = parseErpSheet(f.name, sheetName, aoa)
       if (part) { out.push(part); found = true }
     }
-    if (!found) errors.push(`${f.name}: no se reconoce como Actualizable Despacho ni como Stock Bodega Despacho (faltan columnas Nro_Documento/Cant_Pendiente o Bodega/Stock/Lote).`)
+    if (!found) errors.push(`${f.name}: no se reconoce como Actualizable Despacho, Stock Bodega Despacho ni Salidas de bodega (faltan columnas Nro_Documento/Cant_Pendiente, Bodega/Stock/Lote o Nro_Documento/Doc_Origen/Peso_Total).`)
   }
-  for (const kind of ['CONTRATOS', 'STOCK'] as const) {
+  for (const kind of ['CONTRATOS', 'STOCK', 'SALIDAS'] as const) {
     if (out.filter(p => p.kind === kind).length > 1) errors.push(`Se seleccionó más de un archivo de ${ERP_KIND_LABEL[kind]}: elija solo el más reciente.`)
   }
   return { files: out, errors }

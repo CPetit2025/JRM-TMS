@@ -41,6 +41,7 @@ y escribe los Excel que luego se suben igual que antes.
 | Stock Bodega Despacho | `despacho.usp_Rpt_StockBodegasListado` |
 | entrada (robot WMS) | `despacho.usp_Rpt_EntradasBodegaListado` + columna Z «Cliente» |
 | traspaso (robot WMS) | `despacho.usp_Rpt_TraspasosAPTListado` |
+| Salidas de bodega | `despacho.usp_Rpt_SalidasBodegaListado` (hoja «Salida ST»): se sube como tercer archivo; fija la bodega de cada despacho (ST Ventas) y la derivación agrega el traspaso desde la bodega donde estaba el lote. Si no se puede leer, se carga igual y la bodega se deduce del stock. |
 
 Las columnas que Excel calculaba (medidas, m³, pallets) no las usa la web y se omiten. El «Cliente» de entrada (antes
 BUSCARX del Lote en el Actualizable) sale de `erp-autoclientes.json`, que deja cada carga del ERP. Sin

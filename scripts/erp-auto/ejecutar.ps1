@@ -132,8 +132,15 @@ try {
       $ErrorActionPreference = 'Stop'
       if ($LASTEXITCODE) { throw "No se pudo leer el ERP ($($p[0])); no se cargó nada" }
     }
+    # Salidas de bodega: fijan la bodega real de cada despacho (ST Ventas). Si fallan, se carga igual y la bodega se deduce
+    $salidas = Join-Path $trabajo 'SalidasBodega.xlsx'
+    $ErrorActionPreference = 'Continue'
+    & $node (Join-Path $PSScriptRoot 'erp-sql.mjs') salida $salidas 2>&1 | ForEach-Object { "$_" }
+    $ErrorActionPreference = 'Stop'
+    if ($LASTEXITCODE) { Write-Output 'AVISO No se leyeron las Salidas del ERP: la bodega de los despachos se deduce del stock'; $salidas = $null }
     Remove-Item Env:ERP_SQL_CLAVE -ErrorAction SilentlyContinue
   } else {
+    $salidas = $null
     $stock = Join-Path $trabajo (Split-Path $cfg.stock -Leaf)
     $actualizable = Join-Path $trabajo (Split-Path $cfg.actualizable -Leaf)
     Copy-Item $cfg.stock $stock -Force
@@ -149,7 +156,8 @@ try {
   $extra = @(); if ($Revisar) { $extra = @('--revisar') }
   # Lo que Node escribe en stderr es parte del log, no un error de PowerShell (con Stop cortaba la salida)
   $ErrorActionPreference = 'Continue'
-  & $node (Join-Path $PSScriptRoot 'cargar.mjs') @extra $actualizable $stock 2>&1 | ForEach-Object { "$_" }
+  $archivos = @($actualizable, $stock); if ($salidas) { $archivos += $salidas }
+  & $node (Join-Path $PSScriptRoot 'cargar.mjs') @extra @archivos 2>&1 | ForEach-Object { "$_" }
   $ErrorActionPreference = 'Stop'
   if ($LASTEXITCODE) { throw 'La carga en el TMS falló' }
   # Mismos archivos al WMS (fuente del stock de referencia), con la cuenta del robot de ingresos WMS si está instalado
