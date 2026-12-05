@@ -30,7 +30,10 @@ $energia = @(
   @('/change', 'standby-timeout-ac', '0'), @('/change', 'hibernate-timeout-ac', '0'),
   @('/setacvalueindex', 'SCHEME_CURRENT', 'SUB_SLEEP', 'RTCWAKE', '1'),
   @('/setdcvalueindex', 'SCHEME_CURRENT', 'SUB_SLEEP', 'RTCWAKE', '1'), @('/setactive', 'SCHEME_CURRENT'))
-$fallas = @($energia | Where-Object { powercfg @_ | Out-Null; $LASTEXITCODE -ne 0 })
+# Con Stop, lo que powercfg escribe en stderr (política o permisos) cortaría la instalación antes del aviso
+$ErrorActionPreference = 'Continue'
+$fallas = @($energia | Where-Object { powercfg @_ 2>&1 | Out-Null; $LASTEXITCODE -ne 0 })
+$ErrorActionPreference = 'Stop'
 if ($fallas.Count) { Write-Output 'AVISO No se pudo configurar la energía: ponga la suspensión en «Nunca» y permita los temporizadores de reactivación en Opciones de energía.' }
 Get-ScheduledTask | Where-Object TaskName -like 'JRM*' | ForEach-Object {
   $s = $_.Settings
