@@ -27,6 +27,10 @@ if (-not (Test-Path $credSql)) {
 # cargar el WMS de 19:52 a 07:55) y las tareas despiertan la PC y corren aunque esté con batería.
 powercfg /change standby-timeout-ac 0
 powercfg /change hibernate-timeout-ac 0
+# WakeToRun solo despierta la PC si el plan de energía permite temporizadores de reactivación (corriente y batería)
+powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1
+powercfg /setdcvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1
+powercfg /setactive SCHEME_CURRENT
 if ($LASTEXITCODE) { Write-Output 'AVISO No se pudo desactivar la suspensión: configúrela en «Nunca» en Inicio › Energía.' }
 Get-ScheduledTask | Where-Object TaskName -like 'JRM*' | ForEach-Object {
   $s = $_.Settings
