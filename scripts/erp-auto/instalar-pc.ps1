@@ -23,6 +23,18 @@ if (-not (Test-Path $credSql)) {
 & (Join-Path $wms 'ejecutar.ps1') -Instalar -SupabaseUrl 'https://glecgvomkaqmkfkhtxhi.supabase.co' `
   -SupabaseAnon 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsZWNndm9ta2FxbWtma2h0eGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwMjg3NjYsImV4cCI6MjEwOTYwNDc2Nn0.DKdTUC8UFRGekPE7g4BngDy6YqRBLdI1W5SwsR0TDX8'
 
+# El robot de ingresos corre cada 5 minutos día y noche: la PC no debe suspenderse (el 04-12-2026 CHI-DES-004 dejó de
+# cargar el WMS de 19:52 a 07:55) y las tareas despiertan la PC y corren aunque esté con batería.
+powercfg /change standby-timeout-ac 0
+powercfg /change hibernate-timeout-ac 0
+if ($LASTEXITCODE) { Write-Output 'AVISO No se pudo desactivar la suspensión: configúrela en «Nunca» en Inicio › Energía.' }
+Get-ScheduledTask | Where-Object TaskName -like 'JRM*' | ForEach-Object {
+  $s = $_.Settings
+  $s.WakeToRun = $true; $s.DisallowStartIfOnBatteries = $false; $s.StopIfGoingOnBatteries = $false
+  Set-ScheduledTask -TaskName $_.TaskName -TaskPath $_.TaskPath -Settings $s | Out-Null
+}
+Write-Output 'IMPORTANTE: no cierre la sesión de este usuario (bloquear con Win+L sí): las tareas solo corren con la sesión abierta.'
+
 Write-Output 'Prueba sin cargar nada (lee el ERP y revisa el TMS y el WMS):'
 & (Join-Path $base 'erp-auto\ejecutar.ps1') -Revisar
 & (Join-Path $base 'wms-auto\ejecutar.ps1') -Revisar
