@@ -69,7 +69,9 @@ del TMS. Se guardan cifrados con DPAPI: solo ese usuario de Windows, en ese equi
 tarea **JRM-TMS carga ERP**: todos los días cada 3 horas desde la hora indicada, 5 veces (con 07:00: 07, 10, 13, 16 y 19 h).
 No es cada hora porque cada carga ocupa la base de producción unos 13 minutos (subida, inventario y recálculos). Cada
 ejecución tiene 55 minutos como máximo y no se superpone con la siguiente; volver a cargar el mismo día recalcula ese día sin duplicar. La tarea corre solo con la sesión de Windows
-iniciada, porque Excel la necesita; si la PC estaba apagada, corre al encenderla.
+iniciada, porque Excel la necesita; si la PC estaba apagada, corre al encenderla. `instalar-pc.ps1` además desactiva la
+suspensión con corriente y hace que las tareas `JRM*` despierten la PC: el robot de ingresos WMS corre cada 5 minutos
+también de noche (el 04-12-2026 CHI-DES-004 no cargó el WMS de 19:52 a 07:55). No cerrar la sesión del usuario del robot.
 
 Probar sin aplicar nada (refresca los Excel, entra al TMS y lee los archivos en la pantalla):
 
