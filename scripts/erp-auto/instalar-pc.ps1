@@ -25,13 +25,13 @@ if (-not (Test-Path $credSql)) {
 
 # El robot de ingresos corre cada 5 minutos día y noche: la PC no debe suspenderse (el 04-12-2026 CHI-DES-004 dejó de
 # cargar el WMS de 19:52 a 07:55) y las tareas despiertan la PC y corren aunque esté con batería.
-powercfg /change standby-timeout-ac 0
-powercfg /change hibernate-timeout-ac 0
 # WakeToRun solo despierta la PC si el plan de energía permite temporizadores de reactivación (corriente y batería)
-powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1
-powercfg /setdcvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1
-powercfg /setactive SCHEME_CURRENT
-if ($LASTEXITCODE) { Write-Output 'AVISO No se pudo desactivar la suspensión: configúrela en «Nunca» en Inicio › Energía.' }
+$energia = @(
+  @('/change', 'standby-timeout-ac', '0'), @('/change', 'hibernate-timeout-ac', '0'),
+  @('/setacvalueindex', 'SCHEME_CURRENT', 'SUB_SLEEP', 'RTCWAKE', '1'),
+  @('/setdcvalueindex', 'SCHEME_CURRENT', 'SUB_SLEEP', 'RTCWAKE', '1'), @('/setactive', 'SCHEME_CURRENT'))
+$fallas = @($energia | Where-Object { powercfg @_ | Out-Null; $LASTEXITCODE -ne 0 })
+if ($fallas.Count) { Write-Output 'AVISO No se pudo configurar la energía: ponga la suspensión en «Nunca» y permita los temporizadores de reactivación en Opciones de energía.' }
 Get-ScheduledTask | Where-Object TaskName -like 'JRM*' | ForEach-Object {
   $s = $_.Settings
   $s.WakeToRun = $true; $s.DisallowStartIfOnBatteries = $false; $s.StopIfGoingOnBatteries = $false
