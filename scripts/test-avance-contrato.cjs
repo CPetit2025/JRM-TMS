@@ -93,3 +93,26 @@ test('motivosSincerar: sin stock no es candidato; señales de despachado, avance
   assert.deepEqual(motivosSincerar({ ...c, dias_stock: 400 }, 5, corte), ['Stock > 1 año'])
   assert.deepEqual(motivosSincerar({ ...c, ultimo_ingreso: null }, 5, corte), ['Sin movimientos registrados'])
 })
+
+test('familia y subfamilia: filtran el avance; sin familia en el ERP queda como «Sin familia»', () => {
+  const rows = buildAvance([linea('16101-001', 'P', 100, 0, { familia: 'PERNERIA', subfamilia: 'PERNOS', peso_unit: 0.05 }),
+    linea('16101-002', 'R', 10, 0, { familia: 'RACK', subfamilia: 'POSTES', peso_unit: 20 }), linea('16101-003', 'X', 1, 0)], [])
+  assert.equal(rows[2].familia, 'Sin familia')
+  assert.deepEqual(filtrarAvance(rows, { ...FILTRO_INICIAL, familias: ['PERNERIA'] }).map(r => r.item), ['16101-001'])
+  assert.deepEqual(filtrarAvance(rows, { ...FILTRO_INICIAL, familias: ['RACK', 'Sin familia'] }).map(r => r.item), ['16101-002', '16101-003'])
+  assert.deepEqual(filtrarAvance(rows, { ...FILTRO_INICIAL, subfamilia: 'POSTES' }).map(r => r.item), ['16101-002'])
+})
+
+test('pernería con peso del ERP por ciento (UND, 5,6 kg) se lleva a kg por unidad; el resto no cambia', () => {
+  const rows = buildAvance([linea('16543-001', 'PERNO', 10864, 10864, { familia: 'PERNERIA', peso_unit: 5.6 }),
+    linea('16543-002', 'ARAND', 1000, 0, { familia: 'PERNERIA', peso_unit: 0.0198 }), linea('16543-003', 'POSTE', 10, 0, { familia: 'RACK', peso_unit: 43.7 })], [])
+  assert.ok(Math.abs(rows[0].peso - 0.056) < 1e-9); assert.equal(rows[0].pesoFuente, 'ERP/100')
+  assert.equal(rows[1].peso, 0.0198); assert.equal(rows[1].pesoFuente, 'ERP')
+  assert.equal(rows[2].peso, 43.7)
+  assert.ok(Math.abs(totalAvance([rows[0]]).tContratado - 0.608) < 0.001) // antes 60,84 TN
+})
+
+test('pernería en CIEN no se divide: el peso ya está en la unidad del contrato', () => {
+  const [r] = buildAvance([linea('16543-004', 'ARAND', 10, 0, { familia: 'PERNERIA', unidad: 'CIEN', peso_unit: 1.2 })], [])
+  assert.equal(r.peso, 1.2); assert.equal(r.pesoFuente, 'ERP')
+})

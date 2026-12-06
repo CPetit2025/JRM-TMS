@@ -10,7 +10,7 @@ import { fmtN } from '@/lib/inventario/format'
 import { fmtDate } from '@/lib/apt/format'
 import { buildHoja } from '@/lib/inventario/avance-contrato-excel'
 import { AvanceExcelPreview } from '@/components/inventario/AvanceExcelPreview'
-import { BODEGAS, FILTRO_INICIAL, buildAvance, filtrarAvance, tn, totalAvance, type AvanceFila, type AvanceFiltro, type AvanceTotal } from '@/lib/inventario/avance-contrato'
+import { BODEGAS, FILTRO_INICIAL, SIN_FAMILIA, buildAvance, filtrarAvance, tn, totalAvance, type AvanceFila, type AvanceFiltro, type AvanceTotal } from '@/lib/inventario/avance-contrato'
 import type { InvContratoProducto } from '@/lib/inventario/types'
 
 type Vista = 'both' | 'und' | 'tn'
@@ -36,16 +36,21 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
   const todas = useMemo(() => buildAvance(r.data?.lineas ?? [], productos), [r.data, productos])
   const filas = useMemo(() => filtrarAvance(todas, f), [todas, f])
   const lotes = useMemo(() => [...new Set(todas.map(x => x.lote))], [todas])
+  const familias = useMemo(() => [...new Set(todas.map(x => x.familia))].sort((a, b) => a === SIN_FAMILIA ? 1 : b === SIN_FAMILIA ? -1 : a.localeCompare(b, 'es')), [todas])
+  // Subfamilias de las familias elegidas (o de todas si no se eligió ninguna)
+  const subfamilias = useMemo(() => [...new Set(todas.filter(x => !f.familias.length || f.familias.includes(x.familia)).map(x => x.subfamilia))].sort((a, b) => a.localeCompare(b, 'es')), [todas, f.familias])
   if (r.loading) return <LoadingBlock label="Cargando ítems del contrato…" />
   if (r.error) return <ErrorBlock message={r.error} onRetry={r.reload} />
   if (!todas.length) return null
 
   const set = (p: Partial<AvanceFiltro>) => setF(x => ({ ...x, ...p }))
-  const T = totalAvance(todas), TF = totalAvance(filas)
+  // Recuadros: todo el contrato o solo la familia/subfamilia elegida (los demás filtros afectan solo la tabla)
+  const base = todas.filter(x => (!f.familias.length || f.familias.includes(x.familia)) && (!f.subfamilia || x.subfamilia === f.subfamilia))
+  const T = totalAvance(base), TF = totalAvance(filas)
   const und = vista !== 'tn', ton = vista !== 'und', span = und && ton ? 2 : 1
   const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)} %` : '—')
-  const nAvz = [f.lotes.length > 0, f.estado, f.bodega, f.situacion, f.min, f.max].filter(Boolean).length
-  const chips = [f.soloSaldo && 'Solo con saldo', ...f.lotes.map(l => `Lote ${l}`), f.estado && `Estado: ${f.estado}`,
+  const nAvz = [f.lotes.length > 0, f.familias.length > 0, f.subfamilia, f.estado, f.bodega, f.situacion, f.min, f.max].filter(Boolean).length
+  const chips = [f.soloSaldo && 'Solo con saldo', ...f.lotes.map(l => `Lote ${l}`), ...f.familias.map(x => `Familia ${x}`), f.subfamilia && `Subfamilia ${f.subfamilia}`, f.estado && `Estado: ${f.estado}`,
     f.bodega && `Bodega: ${f.bodega === 'NINGUNA' ? 'sin stock' : f.bodega}`, f.situacion && ({ LISTO: 'Listo para despachar', PRODUCIR: 'Falta producir', SIN_PESO: 'Sin peso unitario' } as Record<string, string>)[f.situacion],
     (f.min || f.max) && `Avance ${f.min || 0}–${f.max || 100} %`, f.q && `Texto: ${f.q}`].filter(Boolean) as string[]
 
@@ -66,7 +71,7 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
   const fila = (x: AvanceFila) => <tr key={x.item} className="border-b border-slate-100 align-top hover:bg-slate-50">
     {!agrupar && <td className="px-2 py-1.5 whitespace-nowrap">{x.lote}</td>}
     <td className="px-2 py-1.5 whitespace-nowrap font-semibold text-[#002855]">{x.item}</td>
-    <td className="px-2 py-1.5"><p className="font-mono text-[11px] text-slate-500">{x.producto}{x.pesoFuente === 'APT' && <span title="Peso promedio del ID en el APT (el ERP no tiene peso unitario)"> · peso APT</span>}
+    <td className="px-2 py-1.5"><p className="font-mono text-[11px] text-slate-500">{x.producto}{x.pesoFuente === 'APT' && <span title="Peso promedio del ID en el APT (el ERP no tiene peso unitario)"> · peso APT</span>}{x.pesoFuente === 'ERP/100' && <span title="El ERP da el peso por ciento con unidad UND: se usa el peso por unidad (÷100)"> · peso ERP ÷100</span>}
       {x.unidadDistinta && <span className="font-semibold text-amber-700" title="El APT lleva este ID en otra unidad: el stock no se asigna al ítem"> · otra unidad en APT</span>}</p>
       <p className="max-w-80 text-slate-800">{x.glosa ?? '—'}</p>
       {onKardex && <button type="button" onClick={() => onKardex(x.producto)} className="text-[11px] font-semibold text-[#002855] underline decoration-dotted">Kardex del ID</button>}</td>
@@ -99,9 +104,13 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
             <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filtro avanzado{nAvz ? ` (${nAvz})` : ''}</button>
           <label className="ml-auto flex items-center gap-2 text-xs font-semibold text-slate-600"><input type="checkbox" checked={agrupar} onChange={e => setAgrupar(e.target.checked)} className="h-4 w-4" /> Agrupar por lote</label>
         </div>
-        {avanzado && <div className="grid gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-5">
+        {avanzado && <div className="grid gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-7">
           <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-600">Lote (Ctrl para varios)
             <select multiple size={4} value={f.lotes} onChange={e => set({ lotes: [...e.target.selectedOptions].map(o => o.value) })} className="rounded-lg border border-slate-300 bg-white p-1 text-xs">{lotes.map(l => <option key={l}>{l}</option>)}</select></label>
+          <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-600">Familia (Ctrl para varias)
+            <select multiple size={4} value={f.familias} onChange={e => set({ familias: [...e.target.selectedOptions].map(o => o.value), subfamilia: '' })} className="rounded-lg border border-slate-300 bg-white p-1 text-xs">{familias.map(x => <option key={x}>{x}</option>)}</select></label>
+          <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-600">Subfamilia
+            <select value={f.subfamilia} onChange={e => set({ subfamilia: e.target.value })} className={field}><option value="">Todas</option>{subfamilias.map(x => <option key={x}>{x}</option>)}</select></label>
           <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-600">Estado
             <select value={f.estado} onChange={e => set({ estado: e.target.value })} className={field}><option value="">Todos</option><option>PENDIENTE</option><option>PARCIAL</option><option>COMPLETO</option></select></label>
           <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-600">Bodega con stock
@@ -117,7 +126,7 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
           {([['Contratado', `${t2.format(T.tContratado)} TN`, `${T.mixta ? 'varias unidades' : `${q0.format(T.contratado)} ${(T.unidad ?? 'und').toLowerCase()}`}${T.sinPeso ? ` · ${fmtN(T.sinPeso)} ítems sin peso` : ''}`, 'border-t-[#002855] text-[#002855]'],
             ['Despachado', `${t2.format(T.tDespachado)} TN`, `${pct(T.tDespachado, T.tContratado)} del contrato`, 'border-t-[#002855] text-[#002855]'],
-            ['Saldo por despachar', `${t2.format(T.tSaldo)} TN`, `${fmtN(todas.filter(x => x.saldo > 0).length)} ítems con saldo`, 'border-t-red-600 text-red-700'],
+            ['Saldo por despachar', `${t2.format(T.tSaldo)} TN`, `${fmtN(base.filter(x => x.saldo > 0).length)} ítems con saldo`, 'border-t-red-600 text-red-700'],
             ['En APT (listo)', `${t2.format(T.tApt[0] + T.tApt[1] + T.tApt[2])} TN`, BODEGAS.map((b, i) => `${b}: ${t2.format(T.tApt[i])}`).join(' · '), 'border-t-amber-500 text-amber-700'],
             ['Por producir', `${t2.format(T.tPorProducir)} TN`, `${pct(T.tPorProducir, T.tContratado)} del contrato`, 'border-t-slate-500 text-slate-700']] as const).map(([l, v, h, c]) =>
             <div key={l} className={`rounded-lg border border-slate-200 border-t-4 p-2.5 ${c}`}><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{l}</p><p className="text-lg font-black">{v}</p><p className="text-[11px] text-slate-500">{h}</p></div>)}
