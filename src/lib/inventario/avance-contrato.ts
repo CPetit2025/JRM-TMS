@@ -2,12 +2,14 @@ import type { InvContratoLineas, InvContratoProducto, InvStockRow } from './type
 
 // Avance del contrato por ítem: contrato, despachado, saldo, stock del APT por bodega y lo que falta producir
 export type AvanceFila = {
-  lote: string; item: string; producto: string; glosa: string | null; unidad: string | null
-  peso: number | null; pesoFuente: 'ERP' | 'APT' | null; unidadDistinta: boolean
+  lote: string; item: string; producto: string; glosa: string | null; unidad: string | null; familia: string; subfamilia: string
+  peso: number | null; pesoFuente: 'ERP' | 'ERP/100' | 'APT' | null; unidadDistinta: boolean
   contratado: number; despachado: number; saldo: number; apt: [number, number, number]; enApt: number; porProducir: number
   avance: number; estado: 'COMPLETO' | 'PARCIAL' | 'PENDIENTE'
 }
 export const BODEGAS = ['647', '540', 'ST'] as const
+export const SIN_FAMILIA = 'Sin familia'
+const PESO_MAX_PERNERIA = 0.5
 
 const same = (a: string | null, b: string | null) => (a ?? '').trim().toUpperCase() === (b ?? '').trim().toUpperCase()
 
@@ -27,10 +29,13 @@ export function buildAvance(lineas: InvContratoLineas['lineas'], productos: InvC
     const enApt = apt[0] + apt[1] + apt[2]
     // Peso: unitario del ERP; si falta, el promedio del ID en el APT (misma unidad)
     const pApt = s && !unidadDistinta ? (s.p.ingresado > 0 ? s.p.ingresado_kg / s.p.ingresado : s.p.stock > 0 ? s.p.stock_kg / s.p.stock : 0) : 0
-    const peso = l.peso_unit && l.peso_unit > 0 ? Number(l.peso_unit) : pApt > 0 ? pApt : null
+    // En pernería el ERP a veces da el peso por ciento con la unidad UND (perno 3/8" x 4": 5,6 kg): se lleva a kg por unidad
+    // shortcut: umbral fijo de 0,5 kg/und para pernería, revisar si el ERP corrige el peso o aparece pernería pesada real
+    const porCiento = (l.familia ?? '').toUpperCase() === 'PERNERIA' && !!l.peso_unit && Number(l.peso_unit) > PESO_MAX_PERNERIA
+    const peso = l.peso_unit && l.peso_unit > 0 ? Number(l.peso_unit) / (porCiento ? 100 : 1) : pApt > 0 ? pApt : null
     return {
-      lote: l.documento, item: l.item, producto: l.producto, glosa: l.glosa, unidad: l.unidad,
-      peso, pesoFuente: l.peso_unit && l.peso_unit > 0 ? 'ERP' : pApt > 0 ? 'APT' : null, unidadDistinta,
+      lote: l.documento, item: l.item, producto: l.producto, glosa: l.glosa, unidad: l.unidad, familia: l.familia || SIN_FAMILIA, subfamilia: l.subfamilia || SIN_FAMILIA,
+      peso, pesoFuente: l.peso_unit && l.peso_unit > 0 ? (porCiento ? 'ERP/100' : 'ERP') : pApt > 0 ? 'APT' : null, unidadDistinta,
       contratado: l.contratado, despachado: l.despachado, saldo, apt, enApt, porProducir: Math.max(0, saldo - enApt),
       avance: l.contratado > 0 ? Math.min(1, l.despachado / l.contratado) : 0,
       estado: saldo <= 0 ? 'COMPLETO' : l.despachado > 0 ? 'PARCIAL' : 'PENDIENTE',
@@ -55,13 +60,14 @@ export function totalAvance(rows: AvanceFila[]): AvanceTotal {
   return t
 }
 
-export type AvanceFiltro = { q: string; soloSaldo: boolean; lotes: string[]; estado: string; bodega: string; situacion: string; min: string; max: string }
-export const FILTRO_INICIAL: AvanceFiltro = { q: '', soloSaldo: true, lotes: [], estado: '', bodega: '', situacion: '', min: '', max: '' }
+export type AvanceFiltro = { q: string; soloSaldo: boolean; lotes: string[]; familias: string[]; subfamilia: string; estado: string; bodega: string; situacion: string; min: string; max: string }
+export const FILTRO_INICIAL: AvanceFiltro = { q: '', soloSaldo: true, lotes: [], familias: [], subfamilia: '', estado: '', bodega: '', situacion: '', min: '', max: '' }
 export function filtrarAvance(rows: AvanceFila[], f: AvanceFiltro): AvanceFila[] {
   const q = f.q.trim().toLowerCase()
   return rows.filter(r => (!f.soloSaldo || r.saldo > 0)
     && (!q || `${r.item} ${r.producto} ${r.glosa ?? ''}`.toLowerCase().includes(q))
     && (!f.lotes.length || f.lotes.includes(r.lote))
+    && (!f.familias.length || f.familias.includes(r.familia)) && (!f.subfamilia || r.subfamilia === f.subfamilia)
     && (!f.estado || r.estado === f.estado)
     && (!f.bodega || (f.bodega === 'NINGUNA' ? r.enApt === 0 : r.apt[BODEGAS.indexOf(f.bodega as typeof BODEGAS[number])] > 0))
     && (!f.situacion || (f.situacion === 'LISTO' ? r.saldo > 0 && r.porProducir === 0 : f.situacion === 'PRODUCIR' ? r.porProducir > 0 : !r.peso))
