@@ -44,7 +44,9 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
   if (!todas.length) return null
 
   const set = (p: Partial<AvanceFiltro>) => setF(x => ({ ...x, ...p }))
-  const T = totalAvance(todas), TF = totalAvance(filas)
+  // Recuadros: todo el contrato o solo la familia/subfamilia elegida (los demás filtros afectan solo la tabla)
+  const base = todas.filter(x => (!f.familias.length || f.familias.includes(x.familia)) && (!f.subfamilia || x.subfamilia === f.subfamilia))
+  const T = totalAvance(base), TF = totalAvance(filas)
   const und = vista !== 'tn', ton = vista !== 'und', span = und && ton ? 2 : 1
   const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)} %` : '—')
   const nAvz = [f.lotes.length > 0, f.familias.length > 0, f.subfamilia, f.estado, f.bodega, f.situacion, f.min, f.max].filter(Boolean).length
@@ -124,7 +126,7 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
           {([['Contratado', `${t2.format(T.tContratado)} TN`, `${T.mixta ? 'varias unidades' : `${q0.format(T.contratado)} ${(T.unidad ?? 'und').toLowerCase()}`}${T.sinPeso ? ` · ${fmtN(T.sinPeso)} ítems sin peso` : ''}`, 'border-t-[#002855] text-[#002855]'],
             ['Despachado', `${t2.format(T.tDespachado)} TN`, `${pct(T.tDespachado, T.tContratado)} del contrato`, 'border-t-[#002855] text-[#002855]'],
-            ['Saldo por despachar', `${t2.format(T.tSaldo)} TN`, `${fmtN(todas.filter(x => x.saldo > 0).length)} ítems con saldo`, 'border-t-red-600 text-red-700'],
+            ['Saldo por despachar', `${t2.format(T.tSaldo)} TN`, `${fmtN(base.filter(x => x.saldo > 0).length)} ítems con saldo`, 'border-t-red-600 text-red-700'],
             ['En APT (listo)', `${t2.format(T.tApt[0] + T.tApt[1] + T.tApt[2])} TN`, BODEGAS.map((b, i) => `${b}: ${t2.format(T.tApt[i])}`).join(' · '), 'border-t-amber-500 text-amber-700'],
             ['Por producir', `${t2.format(T.tPorProducir)} TN`, `${pct(T.tPorProducir, T.tContratado)} del contrato`, 'border-t-slate-500 text-slate-700']] as const).map(([l, v, h, c]) =>
             <div key={l} className={`rounded-lg border border-slate-200 border-t-4 p-2.5 ${c}`}><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{l}</p><p className="text-lg font-black">{v}</p><p className="text-[11px] text-slate-500">{h}</p></div>)}

@@ -111,3 +111,8 @@ test('pernería con peso del ERP por ciento (UND, 5,6 kg) se lleva a kg por unid
   assert.equal(rows[2].peso, 43.7)
   assert.ok(Math.abs(totalAvance([rows[0]]).tContratado - 0.608) < 0.001) // antes 60,84 TN
 })
+
+test('pernería en CIEN no se divide: el peso ya está en la unidad del contrato', () => {
+  const [r] = buildAvance([linea('16543-004', 'ARAND', 10, 0, { familia: 'PERNERIA', unidad: 'CIEN', peso_unit: 1.2 })], [])
+  assert.equal(r.peso, 1.2); assert.equal(r.pesoFuente, 'ERP')
+})

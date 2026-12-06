@@ -31,7 +31,7 @@ export function buildAvance(lineas: InvContratoLineas['lineas'], productos: InvC
     const pApt = s && !unidadDistinta ? (s.p.ingresado > 0 ? s.p.ingresado_kg / s.p.ingresado : s.p.stock > 0 ? s.p.stock_kg / s.p.stock : 0) : 0
     // En pernería el ERP a veces da el peso por ciento con la unidad UND (perno 3/8" x 4": 5,6 kg): se lleva a kg por unidad
     // shortcut: umbral fijo de 0,5 kg/und para pernería, revisar si el ERP corrige el peso o aparece pernería pesada real
-    const porCiento = (l.familia ?? '').toUpperCase() === 'PERNERIA' && !!l.peso_unit && Number(l.peso_unit) > PESO_MAX_PERNERIA
+    const porCiento = (l.familia ?? '').toUpperCase() === 'PERNERIA' && same(l.unidad, 'UND') && !!l.peso_unit && Number(l.peso_unit) > PESO_MAX_PERNERIA
     const peso = l.peso_unit && l.peso_unit > 0 ? Number(l.peso_unit) / (porCiento ? 100 : 1) : pApt > 0 ? pApt : null
     return {
       lote: l.documento, item: l.item, producto: l.producto, glosa: l.glosa, unidad: l.unidad, familia: l.familia || SIN_FAMILIA, subfamilia: l.subfamilia || SIN_FAMILIA,
