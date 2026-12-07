@@ -17,8 +17,11 @@ cuenta (por ejemplo por falta de pago), la operación debe seguir.
 2. Todo el trabajo va en la rama **`onprem/base`**, que **nunca** se mergea a `master`. Su `vercel.json` desactiva las
    vistas previas de Vercel para `onprem/*`.
 3. A las bases de la nube solo se accede **en lectura** (copia con `pg_dump` y `default_transaction_read_only=on`).
-4. En CHI-DES-004: nada de reinicios ni instalaciones sin confirmación explícita del usuario y fuera del horario de la
-   carga del ERP (corre a las horas en punto; un despliegue chocó con la de las 16:00).
+4. En CHI-DES-004 (actualizado 7-dic-2026 18:15): instalar software, crear tareas `OnPrem*`, editar `.wslconfig`,
+   abrir puertos solo a la red interna y rehacer contenedores y bases locales está autorizado. Reiniciar solo entre el
+   minuto :10 y el :50, sin tareas `JRM*` en Running y anotando antes en este archivo qué sigue (la carga del ERP corre
+   a las horas en punto; un despliegue chocó con la de las 16:00). Antes y después de cada cambio, comparar una foto de
+   las tareas `JRM*` (estado, usuario, horario, último resultado); si cambió algo, detenerse y avisar.
 5. Las tareas y carpetas de esta instalación se llaman `OnPrem*` y `C:\JRM-OnPrem`: el instalador de los robots recorre
    todas las tareas `JRM*`, así que nunca usar ese prefijo.
 
@@ -83,7 +86,77 @@ Supabase falso: un servidor Node en `127.0.0.1:54321` que responde `/auth/v1/use
 `.env.local` con `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` y la cookie `sb-127-auth-token=base64-<sesión>`.
 Con la copia local levantada, probar contra ella en vez del falso.
 
+## Plan de ejecución (modo autónomo, desde 7-dic-2026 18:15)
+
+Mandato del usuario (7-dic-2026): migrar, mejorar, probar y dejar listo para instalar, sin pedir permiso salvo
+contraseñas, riesgo para producción o robots, compras o cuentas externas, y activar la escritura de los robots o publicar
+el túnel. Reinicio de CHI-DES-004 permitido solo entre el minuto :10 y el :50, sin tareas `JRM*` en Running, dejando
+anotado aquí qué sigue y verificando después que «JRM-TMS carga ERP» esté Ready con resultado 0.
+Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al usuario).
+
+**Fase 2: servidor local**
+
+| # | Tarea | Estado | Nota |
+|---|---|---|---|
+| 2.0 | Diagnóstico, Git, WSL2, Docker Desktop, reinicio, `.wslconfig` 6 GB | ✅ | Reinicio 17:15; robots Ready res 0 |
+| 2.b1 | `instalar.ps1 -Servidor 10.30.100.13` | ✅ | INSTALAR_OK, «Robots del ERP: sin cambios», 11 contenedores healthy |
+| 2.b2 | `copiar-produccion.ps1` (TMS) | 🔄 | pg_dump en curso desde 18:06 |
+| 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ⏳ | |
+| 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | ⏳ | |
+| 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ⏳ | |
+| 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | ⏳ | |
+| 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | ⏳ | Necesita la cadena del WMS |
+| 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
+| 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | ⏳ | |
+| 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | ⏳ | |
+
+**Fase 3: interfaz Redwood sin IA** (cada módulo: tsc, `check:guards`, `next build`, lint, agente revisor, navegador
+contra la copia local con usuarios de prueba solo en local: admin, despacho, conductor)
+
+| # | Tarea | Estado |
+|---|---|---|
+| 3.1 | Flota (+ Eficiencia de flota) | ⏳ |
+| 3.2 | Mantenimiento | ⏳ |
+| 3.3 | Almacén APT | ⏳ |
+| 3.4 | Caja | ⏳ |
+| 3.5 | Comercial (clientes, contratos, proveedores) | ⏳ |
+| 3.6 | Administración (usuarios, permisos, configuración, maestros) | ⏳ |
+| 3.7 | App del conductor | ⏳ |
+| 3.8 | Login sin el azul y rojo anteriores | ⏳ |
+| 3.9 | Sonido de mixkit a archivo local; `/api/extract-invoice` oculto sin internet; otros recursos de internet a local | ⏳ |
+
+**Fase 4: publicación segura (preparar, no activar)**
+
+| # | Tarea | Estado |
+|---|---|---|
+| 4.1 | Scripts de túnel (solo `/tercero`, `/tracking`, app del conductor) | ⏳ |
+| 4.2 | APK apuntando al servidor local, sin publicar | ⏳ |
+
+**Entrega final**
+
+| # | Tarea | Estado |
+|---|---|---|
+| 5.1 | `onprem/INSTALAR.md` | ⏳ |
+| 5.2 | `onprem/instalar-todo.ps1` idempotente | ⏳ |
+| 5.3 | Prueba de punta a punta (otra PC, despacho de prueba en local, apagar y encender) | ⏳ |
+| 5.4 | Informe final (qué funciona, RAM y disco, riesgos, pendientes del usuario) | ⏳ |
+
+**Siguiente paso si la sesión se corta:** leer esta tabla, comprobar el estado real (`docker ps`, tareas `OnPrem*` y
+`JRM*`) y seguir con la primera tarea que no esté ✅.
+
 ## Bitácora
 
 - 7-dic-2026: etapa 1 completa (diseño, plan, scripts, IA fuera, Redwood en Inicio, Despachos y Torre de control).
   Instrucciones para CHI-DES-004 entregadas al usuario.
+- 7-dic-2026 17:00 · CHI-DES-004: diagnóstico (15,6 GB RAM, 6 GB libres, puertos libres, IP 10.30.100.13 por DHCP en
+  Wi-Fi). Git 2.56 instalado con winget. `.wslconfig` con `memory=6GB` creado antes de instalar WSL.
+- 7-dic-2026 17:15 · WSL2 3.0.5 y Docker Desktop 4.102 instalados; reinicio a las 17:15 (sin robots en Running).
+  Verificado: tareas `JRM*` Ready res 0 al volver, `hello-world` OK, Docker ve 5,8 GB. La virtualización funcionó sin
+  tocar la BIOS.
+- 7-dic-2026 17:30 · `instalar.ps1 -Servidor 10.30.100.13`: INSTALAR_OK y «Robots del ERP: sin cambios». Supabase
+  trae PostgreSQL 17.6 (no 15). 11 contenedores healthy; app responde en :3000 (307 al login). Firewall: solo reglas
+  para 3000 y 8000; 5432/6543 escuchan pero sin regla de entrada. RAM libre tras levantar: 2,2 GB (WSL 5,2 GB).
+- 7-dic-2026 18:00 · Primer intento de copia falló por contraseña. Se restableció la contraseña de la base TMS en la
+  nube. **Pendiente del usuario:** actualizar el secreto `SUPABASE_DB_PASSWORD` en GitHub (lo usan `deploy-production`
+  y `vigilancia-robot-erp`) y volver a rotarla, porque se pegó en el chat. Los robots no la usan (van por la API).
+- 7-dic-2026 18:15 · Mandato autónomo recibido; «Plan de ejecución» creado.
