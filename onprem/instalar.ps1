@@ -1,0 +1,70 @@
+﻿# Instala JRM local en la PC servidor: Supabase en Docker + la app web.
+# Ejecutar en PowerShell como administrador, desde la carpeta del repositorio (rama onprem/base):
+#   powershell -ExecutionPolicy Bypass -File onprem\instalar.ps1 -Servidor jrm-servidor
+# No toca producción: crea una base nueva y vacía en este equipo.
+param(
+  [string]$Servidor = $env:COMPUTERNAME.ToLower(),  # nombre o IP con que las otras PC llegan a este equipo
+  [string]$Carpeta = 'C:\JRM',
+  [switch]$SinApp                                  # solo Supabase (útil para probar la copia de datos)
+)
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot -Parent
+$url = "http://$Servidor"
+
+foreach ($cmd in 'docker', 'git', 'node', 'npm') {
+  if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "Falta '$cmd'. Vea onprem\README.md, sección Requisitos." }
+}
+docker info *> $null; if ($LASTEXITCODE) { throw 'Docker no está corriendo. Abra Docker Desktop y vuelva a intentar.' }
+
+# 1. Archivos oficiales de Supabase autoalojado (carpeta docker del repositorio supabase/supabase)
+$sb = Join-Path $Carpeta 'supabase'
+if (-not (Test-Path "$sb\docker-compose.yml")) {
+  $tmp = Join-Path $env:TEMP "supabase-src-$(Get-Random)"
+  git clone --depth 1 --filter=blob:none --sparse https://github.com/supabase/supabase $tmp
+  git -C $tmp sparse-checkout set docker
+  # shortcut: toma la versión vigente de supabase/supabase; antes de producción fijar el commit anotado aquí
+  New-Item -ItemType Directory -Force $Carpeta | Out-Null
+  git -C $tmp rev-parse HEAD | Out-File -Encoding ascii "$Carpeta\supabase-commit.txt"
+  Copy-Item -Recurse "$tmp\docker" $sb
+  Remove-Item -Recurse -Force $tmp
+}
+if (-not (Test-Path "$sb\.env")) { Copy-Item "$sb\.env.example" "$sb\.env" }
+node "$PSScriptRoot\generar-claves.mjs" "$sb\.env" $url
+if ($LASTEXITCODE) { throw 'No se pudieron generar las claves.' }
+
+# 2. Levantar Supabase
+Push-Location $sb
+docker compose -p jrm-tms up -d
+if ($LASTEXITCODE) { Pop-Location; throw 'docker compose falló. Revise: docker compose -p jrm-tms logs' }
+Pop-Location
+
+$envSb = @{}
+Get-Content "$sb\.env" | Where-Object { $_ -match '^[A-Z_]+=' } | ForEach-Object { $k, $v = $_ -split '=', 2; $envSb[$k] = $v }
+Write-Host "Supabase listo. Panel de administración: $url`:8000 (usuario $($envSb.DASHBOARD_USERNAME); clave en $sb\.env)"
+if ($SinApp) { return }
+
+# 3. Variables de la app (.env.local, fuera de git)
+@"
+JRM_APP=tms
+NEXT_PUBLIC_SUPABASE_URL=$url`:8000
+NEXT_PUBLIC_SUPABASE_ANON_KEY=$($envSb.ANON_KEY)
+SUPABASE_SERVICE_ROLE_KEY=$($envSb.SERVICE_ROLE_KEY)
+NEXT_PUBLIC_TMS_ORIGIN=$url`:3000
+NEXT_PUBLIC_WMS_ORIGIN=
+TZ=America/Lima
+"@ | ForEach-Object { [IO.File]::WriteAllText("$repo\.env.local", $_) }  # sin BOM: Next lee mal la primera variable con BOM
+
+# 4. Compilar y dejar la app arrancando sola con Windows
+Push-Location $repo
+npm ci; if ($LASTEXITCODE) { Pop-Location; throw 'npm ci falló' }
+npm run build; if ($LASTEXITCODE) { Pop-Location; throw 'npm run build falló' }
+Pop-Location
+$accion = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c npm start -- -p 3000 -H 0.0.0.0 >> `"$Carpeta\app.log`" 2>&1" -WorkingDirectory $repo
+$inicio = New-ScheduledTaskTrigger -AtStartup
+$ajustes = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
+Register-ScheduledTask -TaskName 'JRM App' -Action $accion -Trigger $inicio -Settings $ajustes -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+Start-ScheduledTask -TaskName 'JRM App'
+New-NetFirewallRule -DisplayName 'JRM App 3000' -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -ErrorAction SilentlyContinue | Out-Null
+New-NetFirewallRule -DisplayName 'JRM Supabase 8000' -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -ErrorAction SilentlyContinue | Out-Null
+Write-Host "Listo. Las demás PC entran por $url`:3000"
+Write-Host 'Siguiente paso: copiar datos de prueba con onprem\copiar-produccion.ps1'
