@@ -8,7 +8,8 @@ horario AS (
   WHERE date_trunc('day', t) + make_interval(hours => h) <= t - interval '45 min'
 ),
 ultima AS (
-  SELECT max(started_at) AS en FROM public.erp_load_log WHERE kind = 'CONTRATOS' AND status = 'OK'
+  -- MOVIMIENTOS es el último paso de una carga completa: solo corre si contratos, stock y salidas se aplicaron
+  SELECT max(started_at) AS en FROM public.erp_load_log WHERE kind = 'MOVIMIENTOS' AND status = 'OK'
 )
 SELECT CASE
   WHEN EXISTS (SELECT 1 FROM public.erp_robot_runs WHERE status = 'PENDING' AND requested_at < now() - interval '15 min')
