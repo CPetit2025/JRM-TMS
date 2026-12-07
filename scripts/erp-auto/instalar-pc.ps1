@@ -35,12 +35,32 @@ $ErrorActionPreference = 'Continue'
 $fallas = @($energia | Where-Object { powercfg @_ 2>&1 | Out-Null; $LASTEXITCODE -ne 0 })
 $ErrorActionPreference = 'Stop'
 if ($fallas.Count) { Write-Output 'AVISO No se pudo configurar la energía: ponga la suspensión en «Nunca» y permita los temporizadores de reactivación en Opciones de energía.' }
+# Las tareas corren aunque nadie haya iniciado sesión: el 04-12 y el 06-12-2026 Windows Update reinició CHI-DES-004 de
+# noche y no hubo cargas hasta que alguien entró. Sin Excel ya no necesitan la sesión abierta; con la contraseña guardada
+# en la tarea el perfil se carga completo y las cuentas cifradas (DPAPI) se siguen leyendo.
+$win = Get-Credential -UserName "$env:USERDOMAIN\$env:USERNAME" -Message 'Contraseña de Windows de este usuario: los robots corren aunque la sesión esté cerrada'
+if (-not $win) { throw 'Instalación cancelada: falta la contraseña de Windows de este usuario.' }
+$clave = $win.GetNetworkCredential().Password
 Get-ScheduledTask | Where-Object TaskName -like 'JRM*' | ForEach-Object {
-  $s = $_.Settings
+  $t = $_; $s = $t.Settings
   $s.WakeToRun = $true; $s.DisallowStartIfOnBatteries = $false; $s.StopIfGoingOnBatteries = $false
-  Set-ScheduledTask -TaskName $_.TaskName -TaskPath $_.TaskPath -Settings $s | Out-Null
+  # Si una ejecución falla (red, ERP o TMS caídos un momento) se reintenta 3 veces cada 5 minutos
+  $s.RestartCount = 3; $s.RestartInterval = 'PT5M'
+  try { Register-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Action $t.Actions -Trigger $t.Triggers -Settings $s -User $win.UserName -Password $clave -Force | Out-Null }
+  catch { throw "No se pudo programar «$($t.TaskName)» sin sesión: revise la contraseña de Windows o pida a Sistemas el derecho «Iniciar sesión como proceso por lotes» para $($win.UserName). $($_.Exception.Message)" }
 }
-Write-Output 'IMPORTANTE: no cierre la sesión de este usuario (bloquear con Win+L sí): las tareas solo corren con la sesión abierta.'
+
+# Prueba real sin sesión: la misma cuenta, en segundo plano como lo hará de noche, solo revisando (no carga nada)
+$prueba = 'JRM-prueba-sin-sesion'
+$accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$base\erp-auto\ejecutar.ps1`" -Revisar"
+Register-ScheduledTask -TaskName $prueba -Action $accion -User $win.UserName -Password $clave -Force | Out-Null
+Start-ScheduledTask -TaskName $prueba
+$fin = (Get-Date).AddMinutes(15)
+do { Start-Sleep 10 } while ((Get-ScheduledTask -TaskName $prueba).State -eq 'Running' -and (Get-Date) -lt $fin)
+$resultado = (Get-ScheduledTaskInfo -TaskName $prueba).LastTaskResult
+Unregister-ScheduledTask -TaskName $prueba -Confirm:$false
+if ($resultado) { throw "La prueba sin sesión terminó con código ${resultado}: revise el último log en $base\erp-auto\logs" }
+Write-Output 'OK Los robots corren sin sesión abierta: siguen cargando después de un reinicio de Windows.'
 
 Write-Output 'Prueba sin cargar nada (lee el ERP y revisa el TMS y el WMS):'
 & (Join-Path $base 'erp-auto\ejecutar.ps1') -Revisar
