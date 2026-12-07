@@ -11,8 +11,8 @@ export function PageHeader({ title, description, actions, showTitle = false }: {
   return <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
     {showTitle
       ? <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-0.5">
-          <h1 className="text-xl font-bold leading-tight text-slate-900 sm:text-2xl">{title}</h1>
-          {description && <p className="text-sm text-slate-500">{description}</p>}
+          <h1 className="text-xl font-semibold leading-tight text-[#1F1D1B] sm:text-[26px]">{title}</h1>
+          {description && <p className="text-sm text-[#5E5954]">{description}</p>}
         </div>
       : <><h1 className="sr-only">{title}</h1>{description && <p className="text-sm text-slate-500">{description}</p>}</>}
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

@@ -4,7 +4,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import Link from 'next/link'
 import { dispatchStatusLabel, isDispatchStatusGroup } from '@/lib/dispatch-status'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { Truck, Search, Calendar, MapPin, Share2, AlertTriangle, CheckCircle2, Route } from 'lucide-react'
+import { Truck, Search, MapPin, Share2, AlertTriangle } from 'lucide-react'
+import { FilterToolbar, FilterField, filterControl } from '@/components/ui/filter-toolbar'
 import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -288,8 +289,8 @@ export default function TorreControlPage() {
     const defaultStyle = 'bg-slate-50 text-slate-600 border-slate-200'
     const style = STATUS_BADGE[status] || defaultStyle
     return (
-      <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold tracking-wide uppercase border ${style}`}>
-        {dispatchStatusLabel(status)}
+      <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${style}`}>
+        {(l => l.charAt(0) + l.slice(1).toLowerCase())(dispatchStatusLabel(status))}
       </span>
     )
   }
@@ -495,12 +496,12 @@ export default function TorreControlPage() {
   const isThirdParty = (id: string) => { const d = dispatches.find(x => x.id === id); return d?.vehicle_plate === 'EXTERNO' || d?.modalidad === 'TERCERO' || rows.some(r => r.dispatch_id === id && r.modalidad === 'TERCERO') }
   return (
     <div className="space-y-3 w-full mx-auto pb-10">
-      <PageHeader showTitle title="Torre de Control" description="Supervisión operativa y telemetría de flota en tiempo real." actions={<>
+      <PageHeader showTitle title="Torre de control" description="Despachos programados, en ruta y por cerrar" actions={<>
 <div className="flex flex-wrap gap-2">
         <ReportarFallaButton />
         {canWrite('despacho') && <button
           onClick={() => setPortalOpen(true)}
-          className="flex items-center gap-2 bg-white text-[#1F1D1B] border border-[#1F1D1B] px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-50 transition-colors disabled:opacity-50 shadow-sm"
+          className="flex min-h-10 items-center gap-2 rounded-md border border-[#C9C4BE] bg-white px-4 text-sm font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2] disabled:opacity-50"
         >
           <Share2 className="w-4 h-4" />
           Compartir con cliente
@@ -511,112 +512,65 @@ export default function TorreControlPage() {
       <TransportWorkflow />
       {canWrite('despacho') && <TrackingPortalManager open={portalOpen} onClose={() => setPortalOpen(false)} />}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Programados</p>
-            <p className="text-3xl font-black text-slate-800 mt-1">{kpis.kpiProgramados}</p>
+      <section aria-label="Indicadores" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: 'Programados', value: kpis.kpiProgramados, note: 'Por salir' },
+          { label: 'En ruta', value: kpis.kpiEnCurso, note: 'En curso o retornando' },
+          { label: 'Entregados o cerrados', value: kpis.kpiCompletados, note: 'En la vista actual' },
+          { label: 'Alertas abiertas', value: kpis.kpiAlertas, note: kpis.kpiAlertas > 0 ? 'Requieren atención' : 'Sin alertas', alert: kpis.kpiAlertas > 0 },
+        ].map(t => (
+          <div key={t.label} className="rounded-lg border border-[#E2DED9] bg-white px-5 py-4">
+            <p className="text-[13px] text-[#5E5954]">{t.label}</p>
+            <p className={`mt-1 text-[32px] font-semibold leading-tight ${t.alert ? 'text-[#B3261E]' : 'text-[#1F1D1B]'}`}>{t.value}</p>
+            <p className={`mt-1 text-[13px] ${t.alert ? 'font-medium text-[#B3261E]' : 'text-[#6B655F]'}`}>{t.note}</p>
           </div>
-          <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center border border-slate-100">
-            <Calendar className="w-6 h-6 text-slate-400" />
-          </div>
-        </div>
-        
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-[#1F1D1B] uppercase tracking-wider">En Ruta</p>
-            <p className="text-3xl font-black text-[#1F1D1B] mt-1">{kpis.kpiEnCurso}</p>
-          </div>
-          <div className="w-12 h-12 bg-[#1F1D1B]/5 rounded-full flex items-center justify-center border border-[#1F1D1B]/10">
-            <Route className="w-6 h-6 text-[#1F1D1B]" />
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Entregados / cerrados</p>
-            <p className="text-3xl font-black text-emerald-700 mt-1">{kpis.kpiCompletados}</p>
-          </div>
-          <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center border border-emerald-100">
-            <CheckCircle2 className="w-6 h-6 text-emerald-500" />
-          </div>
-        </div>
-
-        <div className={`p-5 rounded-xl border shadow-sm flex items-center justify-between transition-colors ${kpis.kpiAlertas > 0 ? 'bg-red-50 border-red-200' : 'bg-white border-slate-200'}`}>
-          <div>
-            <p className={`text-xs font-bold uppercase tracking-wider ${kpis.kpiAlertas > 0 ? 'text-red-600' : 'text-slate-500'}`}>Alertas Activas</p>
-            <p className={`text-3xl font-black mt-1 ${kpis.kpiAlertas > 0 ? 'text-red-700' : 'text-slate-800'}`}>{kpis.kpiAlertas}</p>
-          </div>
-          <div className={`w-12 h-12 rounded-full flex items-center justify-center border ${kpis.kpiAlertas > 0 ? 'bg-red-100 border-red-200' : 'bg-slate-50 border-slate-100'}`}>
-            <AlertTriangle className={`w-6 h-6 ${kpis.kpiAlertas > 0 ? 'text-red-600' : 'text-slate-400'}`} />
-          </div>
-        </div>
-      </div>
+        ))}
+      </section>
 
       {/* Referencia del ERP (solo lectura): guías del ERP sin ruta, guías de rutas que el ERP no muestra y desfases de fecha */}
       <ErpGuiasResumenCard canOpenErp={['apt', 'apt-carga'].some(module => canRead(module))} />
 
-      {/* Advanced Filters */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-4">
-        <div className="relative flex-1 min-w-[250px]">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input 
-            type="text" 
-            placeholder="Buscar por placa, conductor o N° de despacho..." 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none transition-all bg-slate-50"
-          />
-        </div>
-        
-        <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
-          <select value={responsibleFilter} onChange={e => setResponsibleFilter(e.target.value)}
-            aria-label="Administrador de Contrato"
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50">
-            <option value="">Todos los responsables</option>
+      <FilterToolbar compact label="Búsqueda y filtros de despachos">
+        <label className="relative min-w-0 flex-1 basis-64">
+          <span className="sr-only">Buscar despachos</span>
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B655F]" aria-hidden="true" />
+          <input type="search" placeholder="Buscar por placa, conductor o N.º de despacho…" value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)} className={`${filterControl} pl-9`} />
+        </label>
+        <FilterField inline label="Responsable" className="w-64">
+          <select value={responsibleFilter} onChange={e => setResponsibleFilter(e.target.value)} className={filterControl}>
+            <option value="">Todos</option>
             {responsibles.map(person => <option key={person.user_id} value={person.user_id}>{person.full_name}</option>)}
           </select>
-          <input
-            type="date"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none text-slate-600 bg-slate-50"
-            title="Fecha Programada"
-          />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none text-slate-600 bg-slate-50 font-medium"
-          >
-            <option value="ACTIVOS">Operación Activa</option>
-            <option value="HISTORIAL">Historial (Finalizados)</option>
-            <option value="TODOS">Todos los Estados</option>
-            <option value="PROGRAMADO">Solo Programados</option>
+        </FilterField>
+        <FilterField inline label="Fecha" className="w-52">
+          <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className={filterControl} />
+        </FilterField>
+        <FilterField inline label="Estado" className="w-72">
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={filterControl}>
+            <option value="ACTIVOS">Operación activa</option>
+            <option value="HISTORIAL">Historial (finalizados)</option>
+            <option value="TODOS">Todos los estados</option>
+            <option value="PROGRAMADO">Solo programados</option>
             <option value="RUTA">En ruta</option>
             <option value="POR_CERRAR">Cierre documental y financiero pendiente</option>
           </select>
-          <select value={closureFilter} onChange={e => { setClosureFilter(e.target.value); if (e.target.value && !['HISTORIAL', 'TODOS'].includes(statusFilter)) setStatusFilter('HISTORIAL') }} aria-label="Cierre del servicio"
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 text-slate-600">
-            <option value="">Cierre del servicio: todos</option>
+        </FilterField>
+        <FilterField inline label="Cierre" className="w-72">
+          <select value={closureFilter} onChange={e => { setClosureFilter(e.target.value); if (e.target.value && !['HISTORIAL', 'TODOS'].includes(statusFilter)) setStatusFilter('HISTORIAL') }} className={filterControl}>
+            <option value="">Todos</option>
             <option value="LISTO">Listo para el cierre final</option>
             <option value="DOCUMENTARIO">Liquidación documentaria pendiente</option>
             <option value="ECONOMICO">Liquidación económica pendiente</option>
             <option value="CAJA">Gastos de Caja por revisar</option>
             <option value="CERRADO">Servicio cerrado</option>
           </select>
-          
-          <label className="flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors">
-            <input 
-              type="checkbox" 
-              className="rounded text-red-600 focus:ring-red-500 w-4 h-4 accent-red-600"
-              checked={onlyAlerts}
-              onChange={(e) => setOnlyAlerts(e.target.checked)}
-            />
-            <span className="text-sm font-semibold text-slate-700">Solo Alertas</span>
-          </label>
-        </div>
-      </div>
+        </FilterField>
+        <label className="flex h-10 cursor-pointer items-center gap-2 text-sm text-[#1F1D1B]">
+          <input type="checkbox" className="h-4 w-4 accent-[#B3261E]" checked={onlyAlerts} onChange={(e) => setOnlyAlerts(e.target.checked)} />
+          Solo alertas
+        </label>
+      </FilterToolbar>
 
       {shareRoutes.length > 0 && <RouteShareModal ids={shareRoutes} onClose={() => setShareRoutes([])} />}
       <DeliveryTable showCrewDetails renderDetail={(shown, { close, select }) => {

@@ -132,7 +132,7 @@ export default function DespachoPage() {
         let shouldAlert = false
         fetchedDispatches.forEach(d => {
           if (d.status === 'ESPERANDO_AUTORIZACION' && !alertedDispatches.current.has(d.id)) {
-            toast.error(`⚠️ ATENCIÓN: El despacho ${d.dispatch_number} espera autorización de retorno.`, { duration: 10000 })
+            toast.error(`El despacho ${d.dispatch_number} espera autorización de retorno.`, { duration: 10000 })
             alertedDispatches.current.add(d.id)
             shouldAlert = true
           }
@@ -177,7 +177,7 @@ export default function DespachoPage() {
         },
         (payload) => {
           if (payload.new.status === 'ESPERANDO_AUTORIZACION' && payload.old.status !== 'ESPERANDO_AUTORIZACION') {
-            toast.error(`⚠️ ATENCIÓN: El despacho ${payload.new.dispatch_number} espera autorización de retorno.`, { duration: 10000 })
+            toast.error(`El despacho ${payload.new.dispatch_number} espera autorización de retorno.`, { duration: 10000 })
             // Intentar reproducir sonido
             try {
               const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3')
@@ -202,19 +202,19 @@ export default function DespachoPage() {
 
   return (
     <div className="w-full mx-auto space-y-2.5">
-      <PageHeader showTitle title="Programación de Despachos y Ruteo" description="Asignación de unidades de transporte a Solicitudes" actions={<>
+      <PageHeader showTitle title="Programación de despachos" description="Asignación de unidades a las solicitudes de transporte" actions={<>
         <WmsReleaseModeControl />
         <ReportarFallaButton />
         {canWrite('despacho') && (
           <button 
             onClick={() => rb.setIsModalOpen(true)}
-            className="flex min-h-10 items-center gap-2 rounded-lg bg-jrm-navy px-4 font-medium text-white shadow-sm transition-colors hover:bg-jrm-navy-dark"
+            className="flex min-h-10 items-center gap-2 rounded-md bg-jrm-navy px-4 text-sm font-semibold text-white transition-colors hover:bg-jrm-navy-dark"
           >
             <Plus className="w-4 h-4" />
-            Armar Ruta
+            Armar ruta
           </button>
         )}
-        <Link href="/despacho/tercerizaciones" className="rounded-lg border bg-white px-3 py-2 text-sm font-semibold text-jrm-navy">Tercerizaciones · Compras</Link>
+        <Link href="/despacho/tercerizaciones" className="flex min-h-10 items-center rounded-md border border-[#C9C4BE] bg-white px-3 text-sm font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]">Tercerizaciones y compras</Link>
         <TorreControlButton />
       </>} />
       <div className="flex flex-wrap items-center gap-2">
@@ -244,13 +244,12 @@ export default function DespachoPage() {
           </FilterField>
         </FilterToolbar>
 
-        <div className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-jrm-line px-3 py-2.5">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <FileText className="h-4 w-4 text-amber-600" aria-hidden="true" />
-              Solicitudes por asignar <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">{visiblePending.length}</span>
+        <div className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[#1F1D1B]">
+              Solicitudes por asignar <span className="rounded-full bg-[#EFECE8] px-2 py-0.5 text-xs font-semibold text-[#1F1D1B]">{visiblePending.length}</span>
             </h2>
-            <p className="text-xs text-slate-500">Programados y en ruta: <Link href="/torre-control" className="font-semibold text-jrm-navy hover:underline">Torre de Control</Link> · Servicios realizados: <Link href="/contratos/servicios" className="font-semibold text-jrm-navy hover:underline">Registro de servicios</Link></p>
+            <p className="text-[13px] text-[#5E5954]">Programados y en ruta: <Link href="/torre-control" className="text-[#1F5C99] hover:underline">Torre de control</Link> · Servicios realizados: <Link href="/contratos/servicios" className="text-[#1F5C99] hover:underline">Registro de servicios</Link></p>
           </div>
           <div className="overflow-x-auto">
             <DataTable dense className="w-full border-collapse text-left" onSortChange={pendingPg.onSortChange}>
@@ -268,7 +267,7 @@ export default function DespachoPage() {
                   const selected = rb.newDispatch.selected_requests.some(r => r.id === req.id)
                   const balance = req.contracts?.contract_budgets?.[0]?.balance_pen
                   return (
-                    <tr key={req.id} className={selected ? 'bg-blue-50/50' : 'hover:bg-slate-50'}>
+                    <tr key={req.id} className={selected ? 'bg-[#E3ECF5]' : undefined}>
                       <td className="whitespace-nowrap text-sm text-slate-500" title="Fecha y hora en que se registró la solicitud">{req.created_at ? cellDateTime(req.created_at) : '—'}</td>
                       <td className="whitespace-nowrap">
                         <span className={`text-sm ${wasRescheduled(req) ? 'font-semibold text-orange-700' : 'text-slate-700'}`} title={wasRescheduled(req) ? 'Reprogramado' : undefined}>{req.required_at ? cellDateTime(req.required_at) : `${serviceDate(req.required_date).slice(0, 5)}${req.time_window ? ` ${req.time_window}` : ''}`}</span>
@@ -290,11 +289,11 @@ export default function DespachoPage() {
                             : <span className="text-slate-400">—</span>}
                       </td>
                       <td className="text-right">
-                        {canWrite('despacho') && <button type="button" onClick={() => setOutsourcingRequest(req)} className="mr-2 rounded-lg border border-jrm-navy px-3 py-2 text-xs font-semibold text-jrm-navy">Solicitar tercerización</button>}
+                        {canWrite('despacho') && <button type="button" onClick={() => setOutsourcingRequest(req)} className="mr-2 inline-flex min-h-11 items-center rounded-md border border-[#C9C4BE] bg-white px-3 text-xs font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2] lg:min-h-8">Solicitar tercerización</button>}
                         {canWrite('despacho') && (
                           <button type="button" onClick={() => { rb.setIsModalOpen(true); if (!selected) void rb.toggleRequestSelection(req.id, req.pickup_address, req.delivery_address) }}
                             aria-label={`Asignar ${req.request_number}`}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-jrm-navy px-3 text-xs font-semibold text-white hover:bg-jrm-navy-dark lg:min-h-8">
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-jrm-navy px-3 text-xs font-semibold text-white hover:bg-jrm-navy-dark lg:min-h-8">
                             <Truck className="h-4 w-4" aria-hidden="true" />{selected ? 'En la ruta' : 'Asignar'}
                           </button>
                         )}

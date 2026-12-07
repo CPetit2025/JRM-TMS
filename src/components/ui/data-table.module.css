@@ -7,23 +7,28 @@
   }
 
   .table:not(:where(:global(.caja-printable) table, :global(.liq-page) table)) > thead {
-    background-color: #f8fafc;
+    background-color: #FAF9F7;
   }
 
   .table:not(:where(:global(.caja-printable) table, :global(.liq-page) table)) > thead > tr > th {
     padding: 0.625rem 0.75rem;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid #E2DED9;
+    color: #5E5954;
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.25rem;
-    letter-spacing: normal;
-    text-transform: none;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
   .table:not(:where(:global(.caja-printable) table, :global(.liq-page) table)) > tbody > tr > :is(td, th) {
     padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid #EFECE8;
     vertical-align: middle;
+  }
+
+  .table:not(:where(:global(.caja-printable) table, :global(.liq-page) table)) > tbody > tr:hover > :is(td, th) {
+    background-color: #F7F5F2;
   }
 
   /* Loading / empty messages need space and are not ordinary compact rows. */
@@ -32,7 +37,7 @@
   }
 
   .table:not(:where(:global(.caja-printable) table, :global(.liq-page) table)) > tbody > tr:focus-within {
-    outline: 2px solid #bfdbfe;
+    outline: 2px solid #9DB8D6;
     outline-offset: -2px;
   }
 
