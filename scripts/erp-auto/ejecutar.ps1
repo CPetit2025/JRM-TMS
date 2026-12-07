@@ -26,7 +26,9 @@ if ($Instalar) {
   if (-not ($Actualizable -and $Stock) -and -not (Test-Path $credSql)) {
     # Sin rutas de Excel: lectura directa por SQL, se pide la cuenta del ERP
     New-Item -ItemType Directory -Force (Split-Path $credSql) | Out-Null
-    Get-Credential -UserName ReportesDespachoFlex -Message 'Cuenta de solo lectura del ERP (FLEXLINE)' | Export-Clixml $credSql
+    $c = Get-Credential -UserName ReportesDespachoFlex -Message 'Cuenta de solo lectura del ERP (FLEXLINE)'
+    if (-not $c) { throw 'Instalación cancelada: falta la cuenta del ERP.' }
+    $c | Export-Clixml $credSql
   }
   New-Item -ItemType Directory -Force (Join-Path $destino 'logs') | Out-Null
   Copy-Item (Join-Path $PSScriptRoot '*') $destino -Force
@@ -34,7 +36,10 @@ if ($Instalar) {
   try { & (Join-Path (Split-Path $node) 'npm.cmd') install --omit=dev --no-audit --no-fund; if ($LASTEXITCODE) { throw 'npm install falló' } } finally { Pop-Location }
   @{ actualizable = $(if ($Actualizable) { (Resolve-Path $Actualizable).Path }); stock = $(if ($Stock) { (Resolve-Path $Stock).Path }) } | ConvertTo-Json | Set-Content (Join-Path $destino 'config.json') -Encoding UTF8
   # Usuario del TMS para el robot: queda cifrado con DPAPI (solo este usuario de Windows en este equipo puede leerlo)
-  Get-Credential -Message 'Usuario y contraseña del TMS para la carga automática del ERP' | Export-Clixml (Join-Path $destino 'credencial.xml')
+  # Si se cierra la ventana, Get-Credential devuelve nada y se guardaba una cuenta vacía (07-12-2026, CHI-DES-004)
+  $c = Get-Credential -Message 'Usuario y contraseña del TMS para la carga automática del ERP'
+  if (-not $c) { throw 'Instalación cancelada: falta el usuario del TMS del robot.' }
+  $c | Export-Clixml (Join-Path $destino 'credencial.xml')
   $accion = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$destino\ejecutar.ps1`""
   # Todos los días desde -Hora, cada 3 horas durante 12 h (07, 10, 13, 16 y 19 h): cada carga ocupa la base unos 13 min
   $cuando = New-ScheduledTaskTrigger -Daily -At $Hora
@@ -151,6 +156,7 @@ try {
   $credencial = Join-Path $PSScriptRoot 'credencial.xml'
   if (-not (Test-Path $credencial)) { throw 'Falta el usuario del TMS del robot: repita la instalación (-Instalar)' }
   $cred = Import-Clixml $credencial
+  if (-not $cred) { throw 'El usuario del TMS del robot quedó vacío: repita la instalación (-Instalar)' }
   $env:TMS_USUARIO = $cred.UserName
   $env:TMS_CLAVE = $cred.GetNetworkCredential().Password
   $extra = @(); if ($Revisar) { $extra = @('--revisar') }
