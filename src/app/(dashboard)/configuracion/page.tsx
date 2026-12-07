@@ -4,7 +4,7 @@ import { TransportLeadTimeSettings } from '@/components/configuracion/TransportL
 import { RequestAutoApprovalSettings } from '@/components/configuracion/RequestAutoApprovalSettings'
 import { protectedFileHref } from '@/lib/protected-files'
 import { useState, useEffect } from 'react'
-import { Save, Building2, Truck, CreditCard, Loader2, Bot, Lock, FileSignature, Upload, FileImage, Trash2, CheckCircle2 } from 'lucide-react'
+import { Save, Building2, Truck, CreditCard, Loader2, Lock, FileSignature, Upload, FileImage, Trash2, CheckCircle2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -186,17 +186,6 @@ export default function ConfiguracionPage() {
             Facturación
           </button>
           <button 
-            onClick={() => setActiveTab('integraciones')}
-            className={`px-6 py-4 text-sm font-medium flex items-center gap-2 transition-colors ${
-              activeTab === 'integraciones' 
-                ? 'border-b-2 border-purple-600 text-purple-600 bg-white' 
-                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            <Bot className="w-4 h-4" />
-            Integraciones e IA
-          </button>
-          <button 
             onClick={() => setActiveTab('firmas')}
             className={`px-6 py-4 text-sm font-medium flex items-center gap-2 transition-colors ${
               activeTab === 'firmas' 
@@ -296,17 +285,6 @@ export default function ConfiguracionPage() {
                     className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none" 
                   />
                 </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'integraciones' && (
-            <div className="space-y-6 animate-in fade-in duration-300">
-              <div className="bg-purple-50 p-4 rounded-lg border border-purple-100 mb-6">
-                <h3 className="font-bold text-purple-900 flex items-center gap-2">
-                  <Bot className="w-5 h-5" /> Configuración de Inteligencia Artificial
-                </h3>
-                <p className="text-sm text-purple-700 mt-1">JRM IA y la extracción de comprobantes usan las credenciales configuradas de forma segura en el servidor.</p>
               </div>
             </div>
           )}

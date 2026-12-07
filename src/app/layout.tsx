@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { webBuildId, webVersion } from "@/lib/app-version";
-import { LegacyAiKeyCleanup } from "@/components/LegacyAiKeyCleanup";
 
 export const metadata: Metadata = {
   title: "Torre de Control - JRM | TMS",
@@ -19,7 +18,6 @@ export default function RootLayout({
     <html lang="es" data-build-id={webBuildId} data-app-version={webVersion}>
       <body className="font-sans antialiased min-h-dvh bg-slate-50">
         {children}
-        <LegacyAiKeyCleanup />
         <Toaster richColors position="top-right" />
       </body>
     </html>

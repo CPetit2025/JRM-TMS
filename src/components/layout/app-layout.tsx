@@ -8,16 +8,14 @@ import { NotificationBell } from './NotificationBell'
 import { usePathname } from 'next/navigation'
 import { AppUpdateNotice } from '@/components/AppUpdateNotice'
 import { AccessDeniedNotice } from '@/components/layout/AccessDeniedNotice'
-import { JrmAiAssistant } from '@/components/JrmAiAssistant'
 import { NAV_SECTIONS, SEGUIMIENTO_ITEM, activeEntry, flatEntries } from '@/lib/nav/navConfig'
 import { usePermissions } from '@/hooks/usePermissions'
-import { isDispatchAuditorRole } from '@/lib/roles'
 import { setSidebar, useSidebar } from '@/lib/nav/sidebarStore'
 import { TmsUpdateBanner } from '@/components/TmsUpdateBanner'
 import { usePageOwnsTitle } from '@/lib/nav/pageChromeStore'
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
-  const { role, permissions, isLoaded, hasAccess } = usePermissions()
+  const { role, hasAccess } = usePermissions()
   const [email, setEmail] = useState('')
   const pathname = usePathname()
 
@@ -67,7 +65,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh min-w-0 bg-slate-50">
-      {isLoaded && !isDispatchAuditorRole(role, permissions) && <JrmAiAssistant />}
       <Sidebar />
       <div className="min-w-0 flex-1 flex flex-col overflow-hidden">
         <header className="h-14 shrink-0 bg-white border-b border-slate-200 border-t-[3px] border-t-[#cf152d] flex items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 lg:px-6 z-20 relative">

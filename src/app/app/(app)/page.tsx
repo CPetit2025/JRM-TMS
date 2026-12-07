@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle, Banknote, Bot, CalendarClock, Camera, CheckCircle2, ChevronRight, ClipboardCheck, DollarSign, Forklift, Gauge, Loader2, MapPin, RefreshCw, ShieldCheck, Truck, Wrench } from 'lucide-react'
+import { AlertTriangle, Banknote, CalendarClock, Camera, CheckCircle2, ChevronRight, ClipboardCheck, DollarSign, Forklift, Gauge, Loader2, MapPin, RefreshCw, ShieldCheck, Truck, Wrench } from 'lucide-react'
 import { useActiveTrip } from '@/contexts/ActiveTripContext'
 import { DesempenoConductorCard } from '@/components/driver/DesempenoConductorCard'
 import { PhoneReadinessCard } from '@/components/driver/PhoneReadinessCard'
@@ -63,9 +63,6 @@ export default function OperationalHome() {
 
     {driver && <DesempenoConductorCard />}
 
-    <button type="button" onClick={() => window.dispatchEvent(new Event('jrm:open-ai'))} className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#002855] to-[#00509d] p-4 text-left text-white shadow-md">
-      <span className="rounded-full bg-white/15 p-2"><Bot className="h-6 w-6 text-[#f8c400]" /></span><span className="flex-1"><b className="block">Copiloto IA</b><small className="text-blue-100">Habla, consulta tu viaje o prepara una acción</small></span><ChevronRight className="h-5 w-5" />
-    </button>
 
     {driver && <Link href="/app/checklist" className="flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm font-semibold text-[#002855]"><ClipboardCheck className="h-5 w-5 shrink-0" />Inspección de pre uso · FR-DT 007<ChevronRight className="ml-auto h-5 w-5 shrink-0" /></Link>}
     {user && <HheeConductorCard />}

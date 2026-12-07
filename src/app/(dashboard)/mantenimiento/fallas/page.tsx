@@ -36,7 +36,7 @@ interface Person { id: string; first_name: string | null; last_name: string | nu
 
 const statuses: RequestStatus[] = ['REPORTADA', 'VALIDADA', 'DIAGNOSTICADA', 'PROGRAMADA', 'CONVERTIDA_OT']
 const severities: Severity[] = ['CRITICA', 'ALTA', 'MEDIA', 'BAJA']
-const sources: Record<string, string> = { APP_CONDUCTOR: 'App conductor', SUPERVISOR: 'Supervisor', INSPECCION: 'Inspección', MANTENIMIENTO: 'Mantenimiento', COPILOTO_AI: 'Copiloto IA', TORRE_CONTROL: 'Torre de Control' }
+const sources: Record<string, string> = { APP_CONDUCTOR: 'App conductor', SUPERVISOR: 'Supervisor', INSPECCION: 'Inspección', MANTENIMIENTO: 'Mantenimiento', COPILOTO_AI: 'Resumen de mantenimiento', TORRE_CONTROL: 'Torre de Control' }
 const severityStyle: Record<Severity, string> = { CRITICA: 'bg-red-100 text-red-700', ALTA: 'bg-orange-100 text-orange-700', MEDIA: 'bg-amber-100 text-amber-800', BAJA: 'bg-sky-100 text-sky-700' }
 const statusStyle: Record<RequestStatus, string> = { REPORTADA: 'bg-rose-50 text-rose-700', VALIDADA: 'bg-sky-50 text-sky-700', DIAGNOSTICADA: 'bg-violet-50 text-violet-700', PROGRAMADA: 'bg-amber-50 text-amber-800', CONVERTIDA_OT: 'bg-emerald-50 text-emerald-700' }
 const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100'

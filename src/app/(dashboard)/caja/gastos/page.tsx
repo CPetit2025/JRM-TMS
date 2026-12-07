@@ -117,7 +117,7 @@ export default function GastosPage() {
         document_type: o.document_type || prev.document_type, document_series: o.document_series || prev.document_series,
         document_number: o.document_number || prev.document_number, amount: o.amount || prev.amount,
       }))
-      toast.success('Comprobante leído con IA: verifique los datos')
+      toast.success('Comprobante leído: verifique los datos')
     } catch (e) {
       toast.warning(errorMessage(e) + '. Ingrese los datos manualmente.')
     } finally { setOcrBusy(false) }
@@ -345,7 +345,7 @@ export default function GastosPage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {preview ? <img src={preview} alt="Comprobante" className="w-full max-h-72 object-contain rounded-lg border" /> : <div className="p-6 text-center border rounded-lg bg-slate-50 text-sm"><FileText className="w-8 h-8 mx-auto text-slate-400" />{file.name}</div>}
                   <button type="button" onClick={() => { setFile(null); setPreview(null) }} className="absolute top-2 right-2 bg-slate-900/60 text-white rounded-full p-1"><X className="w-4 h-4" /></button>
-                  {ocrBusy && <div className="absolute inset-0 bg-slate-900/60 rounded-lg flex items-center justify-center text-white text-sm font-semibold gap-2"><Wand2 className="w-4 h-4 animate-pulse" />IA leyendo comprobante…</div>}
+                  {ocrBusy && <div className="absolute inset-0 bg-slate-900/60 rounded-lg flex items-center justify-center text-white text-sm font-semibold gap-2"><Wand2 className="w-4 h-4 animate-pulse" />Leyendo comprobante…</div>}
                 </div>
               ) : (
                 <button type="button" onClick={() => fileRef.current?.click()} className="w-full h-40 border-2 border-dashed border-blue-300 bg-blue-50 rounded-xl flex flex-col items-center justify-center text-blue-700 font-semibold text-sm">
@@ -353,7 +353,7 @@ export default function GastosPage() {
                 </button>
               )}
               <input ref={fileRef} type="file" className="hidden" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" onChange={e => pickFile(e.target.files?.[0])} />
-              <p className="text-xs text-slate-500">Las imágenes se leen con IA para completar RUC, serie, número e importe. El archivo se guarda en un almacenamiento privado.</p>
+              <p className="text-xs text-slate-500">Las imágenes se leen automáticamente para completar RUC, serie, número e importe. El archivo se guarda en un almacenamiento privado.</p>
             </Card>
             <button type="submit" disabled={saving || ocrBusy} className="w-full bg-[#002855] text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">
               {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}{editing ? 'Guardar corrección' : 'Registrar gasto'}

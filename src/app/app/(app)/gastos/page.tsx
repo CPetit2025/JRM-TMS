@@ -68,7 +68,7 @@ export default function GastosPage() {
       if (!res.ok) throw new Error((await res.json()).error)
       const data = await res.json()
       if (data.amount) setGastoForm(prev => ({ ...prev, monto: String(data.amount) }))
-      toast.success('Monto extraído con IA ✨')
+      toast.success('Monto leído del comprobante')
     } catch (error: any) {
       toast.error(error.message)
     } finally {
@@ -347,7 +347,7 @@ export default function GastosPage() {
                       className="w-full bg-violet-600 text-white py-2.5 rounded-xl text-sm font-bold flex justify-center items-center gap-2 hover:bg-violet-700 transition-all"
                     >
                       {isExtracting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-                      {isExtracting ? 'Analizando con IA...' : 'Escanear con IA ✨'}
+                      {isExtracting ? 'Leyendo comprobante…' : 'Leer comprobante'}
                     </button>
                   </div>
                 ) : (

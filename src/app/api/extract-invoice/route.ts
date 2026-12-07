@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   }
 
   const apiKey = process.env.GEMINI_API_KEY
-  if (!apiKey || !process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({ error: 'El servicio IA no está configurado.' }, { status: 503 })
+  if (!apiKey || !process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({ error: 'La lectura automática de comprobantes no está configurada.' }, { status: 503 })
 
   const modelName = process.env.GEMINI_OCR_MODEL || 'gemini-1.5-flash'
   let reserved = false
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Envía una imagen JPG, PNG o WebP de hasta 5 MB.' }, { status: 400 })
     }
     if (!await reserveAiRequest(identity.supabase, 'ocr')) {
-      return NextResponse.json({ error: 'Límite de consultas IA alcanzado. Intenta más tarde.' }, { status: 429 })
+      return NextResponse.json({ error: 'Límite de lecturas alcanzado. Intenta más tarde.' }, { status: 429 })
     }
     reserved = true
 
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     recorded = true
     return NextResponse.json(parsed, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
-    console.error('Error en extracción IA:', error)
+    console.error('Error al leer el comprobante:', error)
     if (reserved && !recorded) await writeAiAudit({ user_id: identity.userId, scope: 'ocr',
       model: modelName, input_tokens: inputTokens, output_tokens: outputTokens, status: 'failed' })
       .catch(auditError => console.error('No se pudo auditar OCR:', auditError))

@@ -9,7 +9,6 @@ import GPSGuard from '@/components/driver/GPSGuard'
 import NotificationProvider from '@/components/NotificationProvider'
 import { AppUpdateNotice } from '@/components/AppUpdateNotice'
 import { WorkdayReminderSync } from '@/components/driver/WorkdayReminderSync'
-import { JrmAiAssistant } from '@/components/JrmAiAssistant'
 import { ActiveTripProvider } from '@/contexts/ActiveTripContext'
 import { OperationalStatusProvider } from '@/contexts/OperationalStatusContext'
 import { OperativeHeader } from '@/components/driver/OperativeHeader'
@@ -25,7 +24,6 @@ function OperativeShell({ children, onLogout }: { children: React.ReactNode; onL
       <OperativeHeader onLogout={onLogout} />
       <main>{children}</main>
       <OperativeBottomNav />
-      <JrmAiAssistant />
     </div>
   </NotificationProvider>
 }

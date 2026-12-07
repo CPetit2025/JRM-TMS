@@ -114,7 +114,7 @@ export default function CentroControlPage() {
                   {(brief?.anomalies || []).slice(0, 8).map((a: Row, i: number) => <li key={`a-${i}`}><AlertTriangle className="w-3.5 h-3.5 inline text-amber-500 mr-1" /><b>{a.plate}</b> {a.type.replace('_', ' ').toLowerCase()}: {a.detail}</li>)}
                 </ul>
               )}
-              <Link href="/mantenimiento/copiloto" className="text-xs text-blue-600 mt-2 inline-block">Ver Copiloto →</Link>
+              <Link href="/mantenimiento/copiloto" className="text-xs text-blue-600 mt-2 inline-block">Ver resumen →</Link>
             </div>
           </div>
 

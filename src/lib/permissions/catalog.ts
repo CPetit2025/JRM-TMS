@@ -100,15 +100,6 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     { id: 'entregas-validacion', label: 'Validar conformidad de entregas', mode: 'toggle', hint: 'Revisa y valida las guías firmadas que sube el conductor.' },
     { id: 'solo-documentos', label: 'Solo documentos de despacho (auditor)', mode: 'toggle', hint: 'Entra únicamente a Documentos de Despacho y su perfil.' },
   ] },
-  { title: 'JRM IA', modules: [
-    { id: 'ia:read:distribucion', label: 'IA: distribución, despachos y documentos', mode: 'toggle' },
-    { id: 'ia:read:inventarios', label: 'IA: inventarios', mode: 'toggle' },
-    { id: 'ia:read:mantenimiento', label: 'IA: mantenimiento', mode: 'toggle' },
-    { id: 'ia:read:contratos', label: 'IA: contratos, solicitudes y tarifas', mode: 'toggle' },
-    { id: 'ia:read:gerencia', label: 'IA: gerencia', mode: 'toggle' },
-    { id: 'ia:read:caja', label: 'IA: caja', mode: 'toggle' },
-    { id: 'ia:action:mantenimiento', label: 'IA: proponer mantenimiento', mode: 'toggle' },
-  ] },
   { title: 'Permisos de datos', hint: 'No abren una pantalla propia: dan acceso a datos que usan otros módulos.', modules: [
     { id: 'flota', label: 'Unidades y conductores', hint: 'Fechas de SOAT/revisión y liquidaciones de alquiler' },
     { id: 'operaciones-live', label: 'Tareo en vivo' },

@@ -5,19 +5,14 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
-import { Loader2, RefreshCw, MessageSquare } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 
-// Copiloto CMMS (Fase 12): respuestas con datos reales (get_cmms_copilot_brief, SECURITY INVOKER) y
-// acceso a JRM IA con herramientas del CMMS. La IA es asistiva: no modifica datos; las acciones pasan
-// por las reglas del backend (migración 20260928150000). Reemplaza el copiloto simulado anterior.
+// Resumen de mantenimiento: respuestas con datos reales (get_cmms_copilot_brief, SECURITY INVOKER).
 
 const supabase = createClient()
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const money = (n: unknown) => `S/ ${Number(n || 0).toLocaleString('es-PE', { maximumFractionDigits: 0 })}`
 
-function askAi(question: string) {
-  window.dispatchEvent(new CustomEvent('jrm:open-ai', { detail: { question } }))
-}
 
 export default function CopilotoPage() {
   const [brief, setBrief] = useState<Row | null>(null)
@@ -41,12 +36,12 @@ export default function CopilotoPage() {
     { q: '¿Qué fallas son recurrentes?', key: 'recurrent_failures', render: items => items.map(r => <li key={r.plate}><b>{r.plate}</b> · {r.reports_90d} reportes en 90 días · última: {r.last}</li>) },
     { q: '¿Qué repuestos están por debajo del mínimo?', key: 'parts_below_minimum', render: items => items.map(p => <li key={p.code}><b>{p.code}</b> {p.name} · disponible {p.available} / mínimo {p.minimum}{p.replenishment ? ` · reposición ${p.replenishment}` : ''}</li>) },
     { q: '¿Qué taller presenta más retrabajos?', key: 'provider_reworks', render: items => items.map(p => <li key={p.provider}><b>{p.provider}</b> · {p.reworks} retrabajos · {p.warranty_claims} reclamos · índice de calidad {p.quality_index ?? '—'}</li>) },
-    { q: 'Anomalías detectadas (IA predictiva)', key: 'anomalies', render: items => items.map((a, i) => <li key={i}><b>{a.plate}</b> · {String(a.type).replace('_', ' ').toLowerCase()}: {a.detail}</li>) },
+    { q: 'Anomalías detectadas (detección automática)', key: 'anomalies', render: items => items.map((a, i) => <li key={i}><b>{a.plate}</b> · {String(a.type).replace('_', ' ').toLowerCase()}: {a.detail}</li>) },
   ]
 
   return (
     <div className="space-y-3">
-      <PageHeader showTitle title="Copiloto de mantenimiento" description={<>{brief?.disclaimer || 'Respuestas calculadas con datos reales del CMMS.'}</>} actions={<>
+      <PageHeader showTitle title="Resumen de mantenimiento" description={<>{brief?.disclaimer || 'Respuestas calculadas con datos reales del CMMS.'}</>} actions={<>
 <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
 </>} />
 
@@ -60,7 +55,6 @@ export default function CopilotoPage() {
               <div key={s.key} className="bg-white border rounded-xl p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-semibold text-slate-800">{s.q}</h3>
-                  <button onClick={() => askAi(s.q)} title="Preguntar a JRM IA" className="p-1.5 border rounded-lg text-slate-500 hover:text-[#002855]"><MessageSquare className="w-4 h-4" /></button>
                 </div>
                 {items.length === 0 ? <p className="text-sm text-emerald-700">Sin casos.</p> : <ul className="text-sm space-y-1.5 max-h-64 overflow-y-auto">{s.render(items)}</ul>}
               </div>

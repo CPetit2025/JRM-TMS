@@ -108,7 +108,7 @@ export const NAV_SECTIONS: NavSection[] = [
     ] },
     { title: 'Gestión', items: [
       { href: '/mantenimiento/proveedores', label: 'Proveedores de Taller', icon: Factory, show: any('mantenimiento-flota'), keywords: 'proveedor taller' },
-      { href: '/mantenimiento/copiloto', label: 'Copiloto IA', icon: Sparkles, show: any('mantenimiento-dashboard'), keywords: 'ia copiloto' },
+      { href: '/mantenimiento/copiloto', label: 'Resumen de mantenimiento', icon: Sparkles, show: any('mantenimiento-dashboard'), keywords: 'resumen copiloto alertas' },
     ] },
   ] },
   { id: 'caja', title: 'Caja de Transporte', icon: Wallet, groups: [{ items: [

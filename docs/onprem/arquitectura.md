@@ -52,6 +52,14 @@ accede en lectura para sacar copias de prueba. Producción (Vercel, Supabase en 
 
 ## Rastros de IA que se quitan (fase 3)
 
+**Hecho (8-dic-2026):** asistente, avisos, rutas `/api/jrm-ai`, botones «Copiloto IA» / «Analizar con IA» /
+«Preguntar a JRM IA», pestaña «Integraciones e IA», grupo de permisos «JRM IA» y textos «con IA ✨» de caja.
+«Copiloto IA» de mantenimiento pasa a llamarse «Resumen de mantenimiento» (misma pantalla, datos reales).
+Quedan a propósito `src/lib/ai/auth.ts` y `audit.ts` (límite y auditoría de la lectura de comprobantes) y
+comentarios internos en el código, que el usuario no ve.
+
+Inventario original:
+
 - Asistente «JRM AI»: `src/components/JrmAiAssistant.tsx`, montado en `src/app/app/(app)/layout.tsx` y
   `src/components/layout/app-layout.tsx`; rutas `src/app/api/jrm-ai/*` y `src/lib/ai/*`.
 - Avisos «nudges»: `src/components/ai/useDriverNudges.ts`, `src/components/ai/AiRichText.tsx`,

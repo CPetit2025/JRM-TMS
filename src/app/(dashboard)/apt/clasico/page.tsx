@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Bot, CalendarClock, RefreshCw, Scale } from 'lucide-react'
+import { AlertTriangle, CalendarClock, RefreshCw, Scale } from 'lucide-react'
 import { aptApi, clearAptCache } from '@/lib/apt/api'
 import { fmtDate, fmtDec1, fmtTn } from '@/lib/apt/format'
 import { useOperationalFilters } from '@/lib/apt/useOperationalFilters'
@@ -32,14 +32,10 @@ export default function AptDashboardPage() {
     const timer = window.setTimeout(() => { clearAptCache(); setNonce(n => n + 1) }, 30_000)
     return () => window.clearTimeout(timer)
   }, [awaitingModel, key])
-  const askAi = () => {
-    window.dispatchEvent(new CustomEvent('jrm:context', { detail: { aptFilters: d ? { ...filters, desde: d.meta.desde || undefined, hasta: d.meta.hasta || undefined, cutoff: d.meta.cutoff || undefined } : filters, aptContext: 'APT operativo; inventario documental reconstruido' } }))
-    window.dispatchEvent(new CustomEvent('jrm:open-ai'))
-  }
   return <div className="space-y-4">
     {legacyFilterKey && <p className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-[#002855]">Este enlace contiene filtros de cohortes FIFO. <Link href={`/apt/clasico/estadia?f=${encodeURIComponent(legacyFilterKey)}`} className="font-bold underline">Abrir la estadía con esos filtros</Link>. El panorama operativo utiliza su propio alcance.</p>}
     <OperationalFilterBar filters={filters} onApply={setFilters} cutoffLabel={d?.meta.cutoff} />
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-[#002855]">Panorama operativo APT</h2><p className="text-xs text-slate-500">Existencias reconstruidas, movimientos y calidad de información.</p></div><div className="flex flex-wrap gap-2">{d && <OperationalReportButton summary={d} filters={filters} disabled={!d.meta.model_fresh} />}<button type="button" onClick={() => { clearAptCache(); setNonce(n => n + 1) }} aria-label="Actualizar análisis APT" className="rounded-lg border border-slate-200 bg-white p-2.5 text-slate-600"><RefreshCw className="h-4 w-4" /></button><button type="button" onClick={askAi} className="flex items-center gap-2 rounded-lg bg-[#002855] px-3 py-2 text-xs font-semibold text-white"><Bot className="h-4 w-4" /> Analizar con IA</button><Link href={hrefWith('/apt/clasico/operacion')} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#002855]">Ver OT y lotes</Link></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-[#002855]">Panorama operativo APT</h2><p className="text-xs text-slate-500">Existencias reconstruidas, movimientos y calidad de información.</p></div><div className="flex flex-wrap gap-2">{d && <OperationalReportButton summary={d} filters={filters} disabled={!d.meta.model_fresh} />}<button type="button" onClick={() => { clearAptCache(); setNonce(n => n + 1) }} aria-label="Actualizar análisis APT" className="rounded-lg border border-slate-200 bg-white p-2.5 text-slate-600"><RefreshCw className="h-4 w-4" /></button><Link href={hrefWith('/apt/clasico/operacion')} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#002855]">Ver OT y lotes</Link></div></div>
     {!current ? <LoadingBlock label="Calculando el panorama operativo…" className="h-96" /> : response.error ? <ErrorBlock message={response.error} onRetry={() => setNonce(n => n + 1)} /> : !d || d.vacio ? <EmptyState title="Sin información operativa para este alcance"><Link href="/apt/clasico/cargas" className="font-semibold text-[#002855] underline">Revisar cargas y cobertura</Link></EmptyState> : <>
       <div className={`rounded-xl border p-4 text-xs leading-relaxed ${d.meta.model_fresh ? 'border-blue-100 bg-blue-50 text-[#002855]' : 'border-amber-200 bg-amber-50 text-amber-900'}`}><p className="font-bold">{d.meta.model_fresh ? 'Inventario documental reconstruido' : 'Actualización automática pendiente: las cifras pueden estar desactualizadas'}</p><p className="mt-1">Corte {fmtDate(d.meta.cutoff)} · Movimientos {fmtDate(d.meta.desde)} – {fmtDate(d.meta.hasta)}. El saldo incluye aperturas inferidas y requiere conciliación con ERP y existencia física.</p>{!d.meta.model_fresh && <p className="mt-1">El servidor reintentará el recálculo automáticamente. Esta vista se actualizará al terminar.</p>}{!d.meta.composition_available && <p className="mt-1">En este corte histórico no está disponible la composición del origen; la antigüedad se muestra como no evaluable.</p>}</div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
