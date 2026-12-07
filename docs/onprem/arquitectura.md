@@ -15,7 +15,7 @@ accede en lectura para sacar copias de prueba. Producción (Vercel, Supabase en 
 ## Arquitectura
 
 ```
- PC de oficina (navegador) ──► http://SERVIDOR:3000  App JRM (Next.js, tarea "JRM App" al iniciar Windows)
+ PC de oficina (navegador) ──► http://SERVIDOR:3000  App JRM (Next.js, tarea "OnPrem App" al iniciar Windows)
                                      │
                                      ▼
                                http://SERVIDOR:8000  Supabase en Docker (Kong → Auth, PostgREST, Storage, Realtime,

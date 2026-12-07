@@ -4,7 +4,7 @@
 # No toca producción: crea una base nueva y vacía en este equipo.
 param(
   [string]$Servidor = $env:COMPUTERNAME.ToLower(),  # nombre o IP con que las otras PC llegan a este equipo
-  [string]$Carpeta = 'C:\JRM',
+  [string]$Carpeta = 'C:\JRM-OnPrem',
   [switch]$SinApp                                  # solo Supabase (útil para probar la copia de datos)
 )
 $ErrorActionPreference = 'Stop'
@@ -15,6 +15,17 @@ foreach ($cmd in 'docker', 'git', 'node', 'npm') {
   if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "Falta '$cmd'. Vea onprem\README.md, sección Requisitos." }
 }
 docker info *> $null; if ($LASTEXITCODE) { throw 'Docker no está corriendo. Abra Docker Desktop y vuelva a intentar.' }
+
+# Robots de producción (tareas JRM*): no se tocan. Se espera a que ninguno esté corriendo y al final se
+# comprueba que siguen iguales. Las tareas de esta instalación se llaman OnPrem* para no mezclarse con ellas.
+function FotoRobots { Get-ScheduledTask -TaskName 'JRM*' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TaskPath)$($_.TaskName)|$($_.State)|$($_.Principal.UserId)|$(($_.Actions | ForEach-Object { "$($_.Execute) $($_.Arguments)" }) -join ';')" } | Sort-Object }
+$robotsAntes = FotoRobots
+while (Get-ScheduledTask -TaskName 'JRM*' -ErrorAction SilentlyContinue | Where-Object State -eq 'Running') {
+  Write-Host 'Un robot del ERP está corriendo; se espera a que termine para no competir por memoria...'
+  Start-Sleep 30
+}
+$libreGB = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
+if ($libreGB -lt 6) { Write-Warning ('Solo {0:N1} GB de RAM libres; Supabase usa 4-6 GB. Limite WSL en %UserProfile%\.wslconfig (ver README).' -f $libreGB) }
 
 # 1. Archivos oficiales de Supabase autoalojado (carpeta docker del repositorio supabase/supabase)
 $sb = Join-Path $Carpeta 'supabase'
@@ -62,9 +73,10 @@ Pop-Location
 $accion = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c npm start -- -p 3000 -H 0.0.0.0 >> `"$Carpeta\app.log`" 2>&1" -WorkingDirectory $repo
 $inicio = New-ScheduledTaskTrigger -AtStartup
 $ajustes = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
-Register-ScheduledTask -TaskName 'JRM App' -Action $accion -Trigger $inicio -Settings $ajustes -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
-Start-ScheduledTask -TaskName 'JRM App'
-New-NetFirewallRule -DisplayName 'JRM App 3000' -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -ErrorAction SilentlyContinue | Out-Null
-New-NetFirewallRule -DisplayName 'JRM Supabase 8000' -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -ErrorAction SilentlyContinue | Out-Null
+Register-ScheduledTask -TaskName 'OnPrem App' -Action $accion -Trigger $inicio -Settings $ajustes -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+Start-ScheduledTask -TaskName 'OnPrem App'
+New-NetFirewallRule -DisplayName 'OnPrem App 3000' -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -ErrorAction SilentlyContinue | Out-Null
+New-NetFirewallRule -DisplayName 'OnPrem Supabase 8000' -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -ErrorAction SilentlyContinue | Out-Null
+if (($robotsAntes -join "`n") -ne ((FotoRobots) -join "`n")) { Write-Warning 'Las tareas JRM* de los robots cambiaron durante la instalación: revíselas en el Programador de tareas.' } else { Write-Host 'Robots del ERP: sin cambios.' }
 Write-Host "Listo. Las demás PC entran por $url`:3000"
 Write-Host 'Siguiente paso: copiar datos de prueba con onprem\copiar-produccion.ps1'

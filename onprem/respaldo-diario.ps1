@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 
 if ($Registrar) {
   $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Destino `"$Destino`" -Dias $Dias"
-  Register-ScheduledTask -TaskName 'JRM Respaldo diario' -Action $accion -Trigger (New-ScheduledTaskTrigger -Daily -At 2am) -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+  Register-ScheduledTask -TaskName 'OnPrem Respaldo diario' -Action $accion -Trigger (New-ScheduledTaskTrigger -Daily -At 2am) -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
   Write-Host "Respaldo programado todos los días a las 02:00 hacia $Destino"
   return
 }
