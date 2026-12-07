@@ -71,7 +71,18 @@ No es cada hora porque cada carga ocupa la base de producción unos 13 minutos (
 ejecución tiene 55 minutos como máximo y no se superpone con la siguiente; volver a cargar el mismo día recalcula ese día sin duplicar. La tarea corre solo con la sesión de Windows
 iniciada, porque Excel la necesita; si la PC estaba apagada, corre al encenderla. `instalar-pc.ps1` además desactiva la
 suspensión con corriente y hace que las tareas `JRM*` despierten la PC: el robot de ingresos WMS corre cada 5 minutos
-también de noche (el 04-12-2026 CHI-DES-004 no cargó el WMS de 19:52 a 07:55). No cerrar la sesión del usuario del robot.
+también de noche (el 04-12-2026 CHI-DES-004 no cargó el WMS de 19:52 a 07:55).
+
+**Sin sesión abierta (desde el 07-12-2026).** Con la lectura por SQL las tareas ya no necesitan Excel: `instalar-pc.ps1`
+pide la contraseña de Windows del usuario del robot y registra todas las tareas `JRM*` para que corran aunque nadie haya
+iniciado sesión, con 3 reintentos cada 5 minutos si una ejecución falla. Así siguen cargando después de un reinicio de
+Windows Update (el 06-12-2026 CHI-DES-004 se reinició a las 23:17 y no cargó hasta que alguien entró el lunes a las 08:19).
+Al final corre una revisión real sin sesión. Si Windows rechaza la tarea, pedir a Sistemas el derecho «Iniciar sesión
+como proceso por lotes» para ese usuario. **Si cambia la contraseña de Windows del usuario, repetir la instalación.**
+
+**Alarma.** El workflow `vigilancia-robot-erp.yml` revisa cada 30 minutos desde GitHub (`scripts/erp-auto/vigilancia.sql`)
+que haya una carga completa desde el último horario (con 45 min de margen) y que ningún «Actualizar ahora» lleve más de
+15 minutos esperando. Si no, el run falla y GitHub avisa por correo: revisar que la PC del robot esté encendida y con red.
 
 Probar sin aplicar nada (refresca los Excel, entra al TMS y lee los archivos en la pantalla):
 
