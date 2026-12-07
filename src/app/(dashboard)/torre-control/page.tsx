@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Truck, Search, MapPin, Share2, AlertTriangle } from 'lucide-react'
 import { FilterToolbar, FilterField, filterControl } from '@/components/ui/filter-toolbar'
 import { createClient } from '@/lib/supabase/client'
+import { errorMessage } from '@/lib/caja'
 import { Modal } from '@/components/ui/modal'
 import { usePermissions } from '@/hooks/usePermissions'
 import { DeliveryTable } from '@/components/delivery/DeliveryTable'
@@ -191,7 +192,7 @@ export default function TorreControlPage() {
         }
       }
     } catch (err) {
-      if (version === fetchVersion.current) setLoadError('No se pudo actualizar la torre de control: ' + (err instanceof Error ? err.message : String(err)))
+      if (version === fetchVersion.current) setLoadError('No se pudo actualizar la torre de control: ' + errorMessage(err))
     } finally {
       if (version === fetchVersion.current) setLoading(false)
     }
