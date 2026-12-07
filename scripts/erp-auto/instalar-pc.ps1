@@ -41,7 +41,9 @@ if ($fallas.Count) { Write-Output 'AVISO No se pudo configurar la energía: pong
 $win = Get-Credential -UserName "$env:USERDOMAIN\$env:USERNAME" -Message 'Contraseña de Windows de este usuario: los robots corren aunque la sesión esté cerrada'
 if (-not $win) { throw 'Instalación cancelada: falta la contraseña de Windows de este usuario.' }
 $clave = $win.GetNetworkCredential().Password
-Get-ScheduledTask | Where-Object TaskName -like 'JRM*' | ForEach-Object {
+# @(): primero la lista completa; volver a registrar una tarea mientras se recorre la lista cortaba el recorrido en la
+# primera (el 07-12-2026 en CHI-DES-004 solo quedó sin sesión la tarea del WMS)
+@(Get-ScheduledTask -TaskName 'JRM*') | ForEach-Object {
   $t = $_; $s = $t.Settings
   $s.WakeToRun = $true; $s.DisallowStartIfOnBatteries = $false; $s.StopIfGoingOnBatteries = $false
   # Si una ejecución falla (red, ERP o TMS caídos un momento) se reintenta 3 veces cada 5 minutos
