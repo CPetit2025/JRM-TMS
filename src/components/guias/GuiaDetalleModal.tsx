@@ -73,7 +73,7 @@ export function GuiaDetalleModal({ guias, onClose }: { guias: string | null; onC
   const th = (k: SortKey, label: string, right = false) => (
     <th className={`px-3 py-2 ${right ? 'text-right' : 'text-left'}`}>
       <button type="button" onClick={() => setSort(s => ({ k, desc: s.k === k ? !s.desc : k === 'kg' || k === 'cantidad' }))}
-        className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider ${sort.k === k ? 'text-[#002855]' : 'text-slate-500 hover:text-slate-700'}`}>
+        className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider ${sort.k === k ? 'text-[#1F1D1B]' : 'text-slate-500 hover:text-slate-700'}`}>
         {label} <ArrowDownUp className="h-3 w-3 opacity-50" />
       </button>
     </th>
@@ -104,7 +104,7 @@ export function GuiaDetalleModal({ guias, onClose }: { guias: string | null; onC
             <div className="flex flex-wrap gap-1">
               {data.guias.map((x, i) => (
                 <button key={x.documento} type="button" onClick={() => { setTab(i); setQ('') }}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${i === tab ? 'bg-[#002855] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${i === tab ? 'bg-[#1F1D1B] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
                   {x.documento} <span className="font-normal opacity-75">· {x.lineas} ítems</span>
                 </button>
               ))}
@@ -113,7 +113,7 @@ export function GuiaDetalleModal({ guias, onClose }: { guias: string | null; onC
           {g && (
             <>
               <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr_1fr]">
-                <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-[#002855] to-[#0b3d7a] p-4 text-white">
+                <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-[#1F1D1B] to-[#0b3d7a] p-4 text-white">
                   <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/70"><FileText className="h-3.5 w-3.5" /> Guía de remisión</p>
                   <p className="mt-1 font-mono text-2xl font-black">{g.documento}</p>
                   <p className="mt-1 text-sm font-semibold">{g.cliente || 'Cliente no indicado'}</p>
@@ -158,12 +158,12 @@ export function GuiaDetalleModal({ guias, onClose }: { guias: string | null; onC
                 <div className="relative min-w-[240px] flex-1">
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                   <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar producto, glosa o lote…"
-                    className="h-9 w-full rounded-lg border border-slate-200 pl-8 pr-3 text-sm outline-none focus:border-[#002855]" />
+                    className="h-9 w-full rounded-lg border border-slate-200 pl-8 pr-3 text-sm outline-none focus:border-[#1F1D1B]" />
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {(g.lotes || []).map(l => (
                     <Link key={l} href={`/apt/trazabilidad?q=${encodeURIComponent(l)}`} title="Ver la línea de tiempo del lote"
-                      className="rounded-full border border-[#002855]/20 bg-[#002855]/5 px-2 py-1 font-mono text-[11px] font-bold text-[#002855] hover:bg-[#002855]/10">{l}</Link>
+                      className="rounded-full border border-[#1F1D1B]/20 bg-[#1F1D1B]/5 px-2 py-1 font-mono text-[11px] font-bold text-[#1F1D1B] hover:bg-[#1F1D1B]/10">{l}</Link>
                   ))}
                 </div>
                 <Link href={`/apt/trazabilidad?q=${encodeURIComponent(g.documento)}`}
@@ -201,7 +201,7 @@ export function GuiaDetalleModal({ guias, onClose }: { guias: string | null; onC
                           {i.glosa_recuperada && <span className="mt-1 block text-[10px] text-slate-500">Descripción del mismo producto en APT</span>}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2">
-                          <span className="font-mono font-semibold text-[#002855]">{i.lote || '—'}</span>
+                          <span className="font-mono font-semibold text-[#1F1D1B]">{i.lote || '—'}</span>
                           {i.numrel && i.numrel !== i.lote && <span className="ml-1 text-[10px] text-slate-400">({i.numrel})</span>}
                         </td>
                         <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{fmtQ(i.cantidad)}</td>
@@ -234,7 +234,7 @@ function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; val
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3">
       <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">{icon} {label}</p>
-      <p className="mt-1 text-xl font-black tabular-nums text-[#002855]">{value}</p>
+      <p className="mt-1 text-xl font-black tabular-nums text-[#1F1D1B]">{value}</p>
     </div>
   )
 }

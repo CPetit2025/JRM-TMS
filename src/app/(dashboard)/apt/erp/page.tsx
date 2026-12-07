@@ -47,14 +47,14 @@ export default function ErpPage() {
       <ErpVigencia estado={e} />
       <nav aria-label="Datos del ERP" className="flex flex-wrap gap-1.5">
         {SECTIONS.map(s => <button key={s.key} type="button" onClick={() => setSection(s.key)} aria-pressed={section === s.key}
-          className={`rounded-full px-3 py-1.5 text-xs font-bold ${section === s.key ? 'bg-[#002855] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>{s.label}</button>)}
+          className={`rounded-full px-3 py-1.5 text-xs font-bold ${section === s.key ? 'bg-[#1F1D1B] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>{s.label}</button>)}
       </nav>
       {empty && section !== 'carga' && section !== 'diccionario'
-        ? <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Aún no se cargan los Excel del ERP. Súbalos en <Link href="/apt/datos" className="font-semibold text-[#002855] underline">Cargar datos del ERP</Link>.</p>
+        ? <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Aún no se cargan los Excel del ERP. Súbalos en <Link href="/apt/datos" className="font-semibold text-[#1F1D1B] underline">Cargar datos del ERP</Link>.</p>
         : section === 'analisis' ? <AnalisisSection /> : section === 'ots' ? <><ReglasV1Aviso onVer={verReglas} /><OtsSection /></>
         : section === 'guias' ? <GuiasSection /> : section === 'stock' ? <><ReglasV1Aviso onVer={verReglas} /><StockSection /></>
         : section === 'calidad' ? <CalidadSection /> : section === 'reglas' ? <ReglasSection /> : section === 'diccionario' ? <DiccionarioSection /> : <>
-          {e.can_load && <Link href="/apt/datos" className="flex items-center gap-3 rounded-xl border border-[#002855]/20 bg-[#002855]/5 px-4 py-3 text-sm font-semibold text-[#002855] shadow-sm hover:bg-[#002855]/10">
+          {e.can_load && <Link href="/apt/datos" className="flex items-center gap-3 rounded-xl border border-[#1F1D1B]/20 bg-[#1F1D1B]/5 px-4 py-3 text-sm font-semibold text-[#1F1D1B] shadow-sm hover:bg-[#1F1D1B]/10">
             <FileUp className="h-5 w-5 shrink-0" />
             <span>Los dos archivos (Actualizable Despacho y Stock Bodega Despacho) se cargan juntos en «Cargar datos del ERP».</span>
           </Link>}
@@ -88,7 +88,7 @@ function OtsSection() {
     <div className="space-y-3">
       <form onSubmit={ev => { ev.preventDefault(); setApplied(q.trim()) }} className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <label className="text-xs font-semibold text-slate-600">OT, cliente o RUC<input value={q} onChange={ev => setQ(ev.target.value)} placeholder="16497 o ALICORP" className={`mt-1 block w-56 ${input}`} /></label>
-        <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Buscar</button>
+        <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Buscar</button>
         {[['Incluir OT completas', todas, setTodas], ['Incluir servicios a terceros', servicios, setServicios], ['Incluir «Error de contrato»', errores, setErrores]].map(([label, v, set]) =>
           <label key={String(label)} className="flex min-h-10 items-center gap-1.5 text-xs text-slate-700"><input type="checkbox" checked={v as boolean} onChange={ev => (set as (b: boolean) => void)(ev.target.checked)} />{label as string}</label>)}
         {res.data && <button type="button" onClick={exportXlsx} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><Download className="h-4 w-4" />Excel</button>}
@@ -99,7 +99,7 @@ function OtsSection() {
           <th className={`${th} text-right`}>Pendiente</th><th className={`${th} text-right`}>Listo en stock</th><th className={`${th} text-right`}>Líneas pend.</th><th className={th}>Último despacho</th></tr>}>
           {res.data.ots.map(o => <Fragment key={o.ot}>
             <tr className="cursor-pointer hover:bg-slate-50" onClick={() => setOpen(open === o.ot ? null : o.ot)}>
-              <td className={`${td} font-bold text-[#002855]`}>{o.ot}{!o.vigente && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] text-slate-500">no vigente</span>}</td>
+              <td className={`${td} font-bold text-[#1F1D1B]`}>{o.ot}{!o.vigente && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] text-slate-500">no vigente</span>}</td>
               <td className={`${td} max-w-64`}>{o.cliente || '—'}</td>
               <td className={td}>{fmtDate(o.fecha_contrato)}<span className="block text-[11px] text-slate-500">vence {fmtDate(o.fecha_vcto)}</span></td>
               <td className={tdNum}>{pct(o.despachado, o.contrato)}</td>
@@ -194,14 +194,14 @@ function GuiasSection() {
           </select></label>
         <label className="text-xs font-semibold text-slate-600">Tolerancia (días)<input type="number" min={0} max={30} value={tolerancia} onChange={ev => setTolerancia(Math.max(0, Number(ev.target.value) || 0))} className={`mt-1 block w-24 ${input}`} /></label>
         <label className="text-xs font-semibold text-slate-600">Guía u OT<input value={q} onChange={ev => setQ(ev.target.value)} placeholder="T001-6579 o 16497" className={`mt-1 block w-44 ${input}`} /></label>
-        <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Buscar</button>
+        <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Buscar</button>
         {res.data && <button type="button" onClick={exportXlsx} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><Download className="h-4 w-4" />Excel</button>}
       </form>
       {r && <div className="flex flex-wrap gap-1.5">
         {([['TODAS', `Todas (${fmtN(r.total)})`], ['AMBOS', `ERP y TMS (${fmtN(r.ambos)})`], ['SOLO_ERP', `Solo ERP (${fmtN(r.solo_erp)})`], ['SOLO_TMS', `Solo TMS (${fmtN(r.solo_tms)})`],
           ['DESFASE', `Desfase u OT distinta (${fmtN(r.desfase + r.ot_distinta)})`]] as const).map(([k, label]) =>
           <button key={k} type="button" onClick={() => setOrigen(k)} aria-pressed={origen === k}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${origen === k ? 'bg-[#002855] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>{label}</button>)}
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${origen === k ? 'bg-[#1F1D1B] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>{label}</button>)}
         <span className="self-center text-xs text-slate-500">Peso: {fmtPeso(r.kg)} · {fmtN(r.erp_aproximada)} fecha(s) ERP aproximada(s)</span>
       </div>}
       {res.loading ? <LoadingBlock /> : res.error ? <ErrorBlock message={res.error} onRetry={res.reload} /> : res.data && <ChartCard title="Guías"
@@ -271,7 +271,7 @@ function StockSection() {
         <label className="text-xs font-semibold text-slate-600">Bodega<select value={bodega} onChange={ev => setBodega(ev.target.value)} className={`mt-1 block ${input}`}>
           <option value="">Todas</option>{bodegas.map(b => <option key={b} value={b}>{b}</option>)}</select></label>
         <label className="text-xs font-semibold text-slate-600">Lote, SKU o producto<input value={q} onChange={ev => setQ(ev.target.value)} className={`mt-1 block w-52 ${input}`} /></label>
-        <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Buscar</button>
+        <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Buscar</button>
         {res.data && <button type="button" onClick={exportXlsx} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><Download className="h-4 w-4" />Excel</button>}
       </form>
       {res.loading ? <LoadingBlock /> : res.error ? <ErrorBlock message={res.error} onRetry={res.reload} /> : res.data && <ChartCard title={`${fmtN(res.data.lotes.length)} lote(s)`}>

@@ -24,7 +24,7 @@ const thc = 'sticky z-10 px-2 py-1.5 text-[10.5px] font-bold uppercase tracking-
 
 function Bar({ d, a, c }: { d: number; a: number; c: number }) {
   const p = (x: number) => (c > 0 ? Math.min(100, (x / c) * 100) : 0)
-  return <div className="flex h-2 w-20 overflow-hidden rounded-full bg-slate-200" aria-hidden><i className="block h-full bg-[#002855]" style={{ width: `${p(d)}%` }} /><i className="block h-full bg-amber-400" style={{ width: `${p(a)}%` }} /></div>
+  return <div className="flex h-2 w-20 overflow-hidden rounded-full bg-slate-200" aria-hidden><i className="block h-full bg-[#1F1D1B]" style={{ width: `${p(d)}%` }} /><i className="block h-full bg-amber-400" style={{ width: `${p(a)}%` }} /></div>
 }
 
 /** Reporte único de la OT: cada ítem del contrato (ERP) con su avance, el saldo en el APT por bodega y lo que falta producir. */
@@ -70,11 +70,11 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
   </>
   const fila = (x: AvanceFila) => <tr key={x.item} className="border-b border-slate-100 align-top hover:bg-slate-50">
     {!agrupar && <td className="px-2 py-1.5 whitespace-nowrap">{x.lote}</td>}
-    <td className="px-2 py-1.5 whitespace-nowrap font-semibold text-[#002855]">{x.item}</td>
+    <td className="px-2 py-1.5 whitespace-nowrap font-semibold text-[#1F1D1B]">{x.item}</td>
     <td className="px-2 py-1.5"><p className="font-mono text-[11px] text-slate-500">{x.producto}{x.pesoFuente === 'APT' && <span title="Peso promedio del ID en el APT (el ERP no tiene peso unitario)"> · peso APT</span>}{x.pesoFuente === 'ERP/100' && <span title="El ERP da el peso por ciento con unidad UND: se usa el peso por unidad (÷100)"> · peso ERP ÷100</span>}
       {x.unidadDistinta && <span className="font-semibold text-amber-700" title="El APT lleva este ID en otra unidad: el stock no se asigna al ítem"> · otra unidad en APT</span>}</p>
       <p className="max-w-80 text-slate-800">{x.glosa ?? '—'}</p>
-      {onKardex && <button type="button" onClick={() => onKardex(x.producto)} className="text-[11px] font-semibold text-[#002855] underline decoration-dotted">Kardex del ID</button>}</td>
+      {onKardex && <button type="button" onClick={() => onKardex(x.producto)} className="text-[11px] font-semibold text-[#1F1D1B] underline decoration-dotted">Kardex del ID</button>}</td>
     {pair(x.contratado, x.peso, true, x.unidad)}{pair(x.despachado, x.peso, true, x.unidad)}{pair(x.saldo, x.peso, true, x.unidad)}
     {pair(x.apt[0], x.peso, true, x.unidad)}{pair(x.apt[1], x.peso, true, x.unidad)}{pair(x.apt[2], x.peso, true, x.unidad)}{pair(x.porProducir, x.peso, true, x.unidad)}
     <td className="px-2 py-1.5"><Bar d={x.despachado} a={x.enApt} c={x.contratado} /><span className="text-[10px] text-slate-500">{Math.round(x.avance * 100)} %</span></td>
@@ -88,19 +88,19 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
     <ChartCard title="Avance del contrato por ítem"
       subtitle={`${fmtN(todas.length)} ítems · ${fmtN(lotes.length)} lotes · mostrando ${fmtN(filas.length)} · Actualizable del ERP${r.data?.corte ? ` al ${fmtDate(r.data.corte)}` : ''} + stock del APT`}
       info="Contrato, despachado y saldo vienen del Actualizable del ERP. El stock de un ID compartido por varios ítems se asigna a los ítems con saldo en su orden (primero 647, luego 540 y ST). Por producir = saldo − stock asignado. Toneladas con el peso unitario del ERP o, si falta, el promedio del ID en el APT (s/p = sin peso)."
-      actions={<button type="button" onClick={() => setPreview(true)} className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855]"><Download className="h-4 w-4" aria-hidden /> Excel (vista previa)</button>}>
+      actions={<button type="button" onClick={() => setPreview(true)} className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B]"><Download className="h-4 w-4" aria-hidden /> Excel (vista previa)</button>}>
       <div className="space-y-3 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <input value={f.q} onChange={e => set({ q: e.target.value })} placeholder="Buscar ítem, ID o glosa" aria-label="Buscar ítem, ID o glosa" className={`w-64 ${field}`} />
           <div className="inline-flex overflow-hidden rounded-lg border border-slate-300" role="group" aria-label="Saldo">
             {[[false, 'Todos'], [true, 'Solo con saldo']].map(([v, l]) => <button key={String(v)} type="button" aria-pressed={f.soloSaldo === v} onClick={() => set({ soloSaldo: v as boolean })}
-              className={`min-h-9 px-3 text-xs font-semibold ${f.soloSaldo === v ? 'bg-[#002855] text-white' : 'bg-white text-slate-700'}`}>{l as string}</button>)}
+              className={`min-h-9 px-3 text-xs font-semibold ${f.soloSaldo === v ? 'bg-[#1F1D1B] text-white' : 'bg-white text-slate-700'}`}>{l as string}</button>)}
           </div>
           <div className="inline-flex overflow-hidden rounded-lg border border-slate-300" role="group" aria-label="Unidades">
             {([['both', 'Cant. + TN'], ['und', 'Cant.'], ['tn', 'TN']] as Array<[Vista, string]>).map(([v, l]) => <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)}
-              className={`min-h-9 px-3 text-xs font-semibold ${vista === v ? 'bg-[#002855] text-white' : 'bg-white text-slate-700'}`}>{l}</button>)}
+              className={`min-h-9 px-3 text-xs font-semibold ${vista === v ? 'bg-[#1F1D1B] text-white' : 'bg-white text-slate-700'}`}>{l}</button>)}
           </div>
-          <button type="button" aria-expanded={avanzado} onClick={() => setAvanzado(v => !v)} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855]">
+          <button type="button" aria-expanded={avanzado} onClick={() => setAvanzado(v => !v)} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B]">
             <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filtro avanzado{nAvz ? ` (${nAvz})` : ''}</button>
           <label className="ml-auto flex items-center gap-2 text-xs font-semibold text-slate-600"><input type="checkbox" checked={agrupar} onChange={e => setAgrupar(e.target.checked)} className="h-4 w-4" /> Agrupar por lote</label>
         </div>
@@ -124,8 +124,8 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
         {chips.length > 0 && <div className="flex flex-wrap items-center gap-1.5">{chips.map(c => <span key={c} className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-900">{c}</span>)}
           {(nAvz > 0 || f.q) && <button type="button" onClick={() => setF({ ...FILTRO_INICIAL, soloSaldo: f.soloSaldo })} className="flex items-center gap-1 text-[11px] font-semibold text-slate-600 underline"><X className="h-3 w-3" aria-hidden /> Limpiar filtros</button>}</div>}
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-          {([['Contratado', `${t2.format(T.tContratado)} TN`, `${T.mixta ? 'varias unidades' : `${q0.format(T.contratado)} ${(T.unidad ?? 'und').toLowerCase()}`}${T.sinPeso ? ` · ${fmtN(T.sinPeso)} ítems sin peso` : ''}`, 'border-t-[#002855] text-[#002855]'],
-            ['Despachado', `${t2.format(T.tDespachado)} TN`, `${pct(T.tDespachado, T.tContratado)} del contrato`, 'border-t-[#002855] text-[#002855]'],
+          {([['Contratado', `${t2.format(T.tContratado)} TN`, `${T.mixta ? 'varias unidades' : `${q0.format(T.contratado)} ${(T.unidad ?? 'und').toLowerCase()}`}${T.sinPeso ? ` · ${fmtN(T.sinPeso)} ítems sin peso` : ''}`, 'border-t-[#1F1D1B] text-[#1F1D1B]'],
+            ['Despachado', `${t2.format(T.tDespachado)} TN`, `${pct(T.tDespachado, T.tContratado)} del contrato`, 'border-t-[#1F1D1B] text-[#1F1D1B]'],
             ['Saldo por despachar', `${t2.format(T.tSaldo)} TN`, `${fmtN(base.filter(x => x.saldo > 0).length)} ítems con saldo`, 'border-t-red-600 text-red-700'],
             ['En APT (listo)', `${t2.format(T.tApt[0] + T.tApt[1] + T.tApt[2])} TN`, BODEGAS.map((b, i) => `${b}: ${t2.format(T.tApt[i])}`).join(' · '), 'border-t-amber-500 text-amber-700'],
             ['Por producir', `${t2.format(T.tPorProducir)} TN`, `${pct(T.tPorProducir, T.tContratado)} del contrato`, 'border-t-slate-500 text-slate-700']] as const).map(([l, v, h, c]) =>
@@ -144,21 +144,21 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
             {!filas.length && <tr><td colSpan={30} className="p-6 text-center text-slate-500">Sin ítems con estos filtros</td></tr>}
             {agrupar ? lotesVista.map(l => { const g = filas.filter(x => x.lote === l), cerrado = cerrados.has(l)
               return <Fragment key={l}>
-                <tr className="cursor-pointer border-b border-slate-200 bg-slate-100 font-bold text-[#002855]" onClick={() => setCerrados(s => { const n = new Set(s); if (n.has(l)) n.delete(l); else n.add(l); return n })}>
+                <tr className="cursor-pointer border-b border-slate-200 bg-slate-100 font-bold text-[#1F1D1B]" onClick={() => setCerrados(s => { const n = new Set(s); if (n.has(l)) n.delete(l); else n.add(l); return n })}>
                   <td colSpan={2} className="px-2 py-1.5"><button type="button" aria-expanded={!cerrado} className="flex items-center gap-1">{cerrado ? <ChevronRight className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}{l} · {fmtN(g.length)} ítems</button></td>
                   {totales(totalAvance(g))}
                 </tr>
                 {!cerrado && g.map(fila)}
               </Fragment> }) : filas.map(fila)}
           </tbody>
-          <tfoot><tr className="sticky bottom-0 bg-[#002855] font-bold text-white"><td colSpan={agrupar ? 2 : 3} className="px-2 py-1.5">Total filtrado · {fmtN(TF.n)} ítems</td>{totales(TF)}</tr></tfoot>
+          <tfoot><tr className="sticky bottom-0 bg-[#1F1D1B] font-bold text-white"><td colSpan={agrupar ? 2 : 3} className="px-2 py-1.5">Total filtrado · {fmtN(TF.n)} ítems</td>{totales(TF)}</tr></tfoot>
         </DataTable>
       </div>
     </ChartCard>
     <ChartCard title="Cumplimiento por lote" subtitle="Cada barra es el 100 % del lote en toneladas (en unidades si el lote no tiene peso): despachado, listo en el APT y por producir. Lotes del filtro actual.">
       <div className="space-y-1.5 p-4">
         <div className="mb-2 flex flex-wrap gap-4 text-[11px] text-slate-600">
-          <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#002855]" />Despachado</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-amber-400" />En APT (listo)</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-slate-200" />Por producir</span></div>
+          <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#1F1D1B]" />Despachado</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-amber-400" />En APT (listo)</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-slate-200" />Por producir</span></div>
         {lotesVista.map(l => { const t = totalAvance(todas.filter(x => x.lote === l))
           // Lote sin peso en ningún ítem: el cumplimiento se mide en unidades
           const enTn = t.tContratado > 0, c = enTn ? t.tContratado : t.mixta ? 0 : t.contratado, d = enTn ? t.tDespachado : t.despachado
@@ -167,7 +167,7 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
           return <div key={l} className="grid grid-cols-[7rem_1fr_13rem] items-center gap-2 text-[11px]">
             <span className="text-right font-semibold text-slate-700">{l}</span>
             <div className="flex h-4 overflow-hidden rounded bg-slate-200" title={`Despachado ${fmt.format(d)} ${u} · En APT ${fmt.format(apt)} ${u} · Por producir ${fmt.format(enTn ? t.tPorProducir : t.porProducir)} ${u}`}>
-              <i className="block h-full bg-[#002855]" style={{ width: w(d) }} /><i className="block h-full bg-amber-400" style={{ width: w(apt) }} /></div>
+              <i className="block h-full bg-[#1F1D1B]" style={{ width: w(d) }} /><i className="block h-full bg-amber-400" style={{ width: w(apt) }} /></div>
             <span><b>{pct(d, c)}</b> <span className="text-slate-500">· {fmt.format(d)} de {fmt.format(c)} {u}{t.sinPeso ? ` · ${t.sinPeso} s/p` : ''}</span></span>
           </div> })}
       </div>

@@ -154,10 +154,10 @@ export default function FechaEntregaPage() {
         </div>
       </ChartCard>
 
-      <ChartCard title={<><CalendarCheck className="h-4 w-4 text-[#002855]" /> Saldo en APT con FechaEntrega ya pasada</>}
+      <ChartCard title={<><CalendarCheck className="h-4 w-4 text-[#1F1D1B]" /> Saldo en APT con FechaEntrega ya pasada</>}
         subtitle={`Saldo cuyo FechaEntrega es anterior al corte (${fmtDate(cutoff)})`}
         actions={detalleVencido ? (
-          <Link href={detalleVencido} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[#002855] hover:text-[#002855]">
+          <Link href={detalleVencido} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[#1F1D1B] hover:text-[#1F1D1B]">
             Ver capas en Detalle <ExternalLink className="h-3 w-3" />
           </Link>
         ) : null}>
@@ -184,7 +184,7 @@ export default function FechaEntregaPage() {
                 {top.map(r => (
                   <tr key={r.lote} className="hover:bg-slate-50">
                     <td className="px-3 py-1.5">
-                      <Link href={loteHref(r.lote, filters)} className="font-bold text-[#002855] hover:underline">{r.lote}</Link>
+                      <Link href={loteHref(r.lote, filters)} className="font-bold text-[#1F1D1B] hover:underline">{r.lote}</Link>
                     </td>
                     <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{fmtTn(r.tn)}</td>
                     <td className="w-32 px-3 py-1.5"><InlineBar value={r.tn} max={maxTop} /></td>

@@ -644,7 +644,7 @@ export default function ContratosPage() {
 <div className="flex flex-wrap items-center gap-3">
           {isContractAdmin && (
             <button type="button" onClick={() => { setClaimFirstTime(false); setClaimOpen(true) }}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#002855] px-3 text-sm font-semibold text-[#002855] hover:bg-slate-50">
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#1F1D1B] px-3 text-sm font-semibold text-[#1F1D1B] hover:bg-slate-50">
               <UserCog className="h-4 w-4" /> Mis contratos
             </button>
           )}
@@ -695,7 +695,7 @@ export default function ContratosPage() {
 
       {withoutBudget > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
         <span><b>{withoutBudget} OT activa{withoutBudget > 1 ? 's' : ''} sin partida de transporte.</b> Responsable: Contratos. Sin partida, sus servicios con costo no se pueden programar.</span>
-        <button type="button" onClick={() => setFilterBudget(v => (v === 'SIN_PARTIDA' ? 'TODOS' : 'SIN_PARTIDA'))} className="font-semibold text-[#002855] underline">{filterBudget === 'SIN_PARTIDA' ? 'Ver todas' : 'Ver solo esas'}</button>
+        <button type="button" onClick={() => setFilterBudget(v => (v === 'SIN_PARTIDA' ? 'TODOS' : 'SIN_PARTIDA'))} className="font-semibold text-[#1F1D1B] underline">{filterBudget === 'SIN_PARTIDA' ? 'Ver todas' : 'Ver solo esas'}</button>
       </div>}
 
       {/* Buscador y Filtros */}
@@ -839,7 +839,7 @@ export default function ContratosPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="truncate font-medium text-[#002855]" title={contract.clients?.business_name || ''}>
+                      <div className="truncate font-medium text-[#1F1D1B]" title={contract.clients?.business_name || ''}>
                         {contract.clients?.business_name || (
                           <button type="button" onClick={e => { e.preventDefault(); e.stopPropagation(); handleEditClick(contract) }}
                             className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-100"
@@ -888,7 +888,7 @@ export default function ContratosPage() {
                         <button
                           type="button"
                           onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleEditClick(contract); }}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-blue-50 hover:text-[#002855]"
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-blue-50 hover:text-[#1F1D1B]"
                           title="Editar contrato y partida" aria-label="Editar contrato y partida"
                         >
                           <Edit2 className="h-4 w-4" />
@@ -896,7 +896,7 @@ export default function ContratosPage() {
                         {role === 'admin' && <button
                           type="button"
                           onClick={e => { e.preventDefault(); e.stopPropagation(); openAssignment(contract) }}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-blue-50 hover:text-[#002855]"
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-blue-50 hover:text-[#1F1D1B]"
                           title="Asignar Administrador de Contrato" aria-label="Asignar Administrador de Contrato"
                         >
                           <UserCog className="h-4 w-4" />
@@ -948,7 +948,7 @@ export default function ContratosPage() {
               placeholder="Opcional" maxLength={250} />
           </label>
           <button type="button" onClick={saveAssignment} disabled={isAssigning}
-            className="bg-[#002855] text-white rounded-lg px-4 py-2 disabled:opacity-50">
+            className="bg-[#1F1D1B] text-white rounded-lg px-4 py-2 disabled:opacity-50">
             {isAssigning ? 'Guardando...' : 'Guardar responsable'}
           </button>
           <div className="border-t pt-3">
@@ -969,18 +969,18 @@ export default function ContratosPage() {
           <p className="text-xs text-slate-500"><span className="text-red-500">*</span> Obligatorio. La partida se reserva y consume al planificar rutas.</p>
           <div className="flex gap-2">
             <button type="button" onClick={() => { setIsModalOpen(false); setAddingClient(false) }} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
-            <button type="submit" form="contract-create-form" disabled={isSubmitting || addingClient} title={addingClient ? 'Termine o cierre el registro del cliente' : undefined} className="min-h-11 rounded-lg bg-[#002855] px-6 text-sm font-semibold text-white shadow-md hover:bg-[#001d3d] disabled:opacity-50">{isSubmitting ? 'Guardando…' : 'Guardar registro'}</button>
+            <button type="submit" form="contract-create-form" disabled={isSubmitting || addingClient} title={addingClient ? 'Termine o cierre el registro del cliente' : undefined} className="min-h-11 rounded-lg bg-[#1F1D1B] px-6 text-sm font-semibold text-white shadow-md hover:bg-[#45413D] disabled:opacity-50">{isSubmitting ? 'Guardando…' : 'Guardar registro'}</button>
           </div>
         </div>}>
         <form id="contract-create-form" onSubmit={handleCreateContract} className="space-y-5">
           {/* 1. Tipo, código y cliente */}
           <section className="space-y-4">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-[#002855]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#002855] text-xs text-white">1</span>Registro y cliente</h3>
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[#1F1D1B]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#1F1D1B] text-xs text-white">1</span>Registro y cliente</h3>
             <div role="radiogroup" aria-label="Tipo de registro" className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:grid-cols-4">
               {([['CONTRATO', 'OT Madre', 'Contrato principal'], ['SUBCONTRATO', 'Subcontrato', 'Hereda cliente y destino'], ['ERROR', 'Error / Reproceso', 'Hereda cliente y destino'],
                 ['GARANTIA', 'Garantía', 'Genera su Error de contrato']] as const).map(([value, label, hint]) =>
                 <button key={value} type="button" role="radio" aria-checked={newContract.type === value} onClick={() => { setNewContract({ ...newContract, type: value }); setAddingClient(false) }}
-                  className={`min-h-11 rounded-md px-2 py-1.5 text-left text-sm ${newContract.type === value ? 'bg-white font-semibold text-[#002855] shadow-sm' : 'text-slate-600 hover:text-[#002855]'}`}>
+                  className={`min-h-11 rounded-md px-2 py-1.5 text-left text-sm ${newContract.type === value ? 'bg-white font-semibold text-[#1F1D1B] shadow-sm' : 'text-slate-600 hover:text-[#1F1D1B]'}`}>
                   <span className="block">{label}</span><span className="hidden text-[11px] font-normal text-slate-500 sm:block">{hint}</span>
                 </button>)}
             </div>
@@ -1008,7 +1008,7 @@ export default function ContratosPage() {
               </div> : null}
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">{isChildType ? 'Correlativo' : 'Código de la OT'} <span className="text-red-500">*</span></label>
-                <div className="flex overflow-hidden rounded-lg border border-slate-300 bg-white transition-all focus-within:border-[#002855] focus-within:ring-2 focus-within:ring-[#002855]">
+                <div className="flex overflow-hidden rounded-lg border border-slate-300 bg-white transition-all focus-within:border-[#1F1D1B] focus-within:ring-2 focus-within:ring-[#1F1D1B]">
                   {getSelectedParentCode() && <div className="flex items-center border-r border-slate-300 bg-slate-100 px-3 text-sm font-medium text-slate-600">{getSelectedParentCode()}</div>}
                   <input type="text" required value={newContract.correlative} onChange={(e) => setNewContract({...newContract, correlative: e.target.value})}
                     className="w-full p-2.5 text-sm outline-none" placeholder={newContract.type === 'SUBCONTRATO' ? 'S001' : newContract.type === 'ERROR' ? 'E001' : newContract.type === 'GARANTIA' ? 'G01' : '16584'} />
@@ -1021,7 +1021,7 @@ export default function ContratosPage() {
                   {erpDoc.client_name ? ` · registrado en el TMS como ${erpDoc.client_name}` : erpDoc.ruc_valido ? ' · aún no está registrado: se registra al usarlo' : ''}</p>}
                 {erpTipoDistinto && <p className="mt-1 font-semibold">En el ERP es {erpDoc.tipo_erp}: revise el tipo elegido.</p>}
                 {erpDoc.en_erp && !isChildType && erpDoc.ruc_valido && !erpDoc.ya_en_tms && newContract.client_id !== erpDoc.client_id &&
-                  <button type="button" disabled={erpClientBusy} onClick={usarClienteErp} className="mt-2 min-h-9 rounded-lg bg-[#002855] px-3 text-xs font-semibold text-white disabled:opacity-50">
+                  <button type="button" disabled={erpClientBusy} onClick={usarClienteErp} className="mt-2 min-h-9 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white disabled:opacity-50">
                     {erpClientBusy ? 'Tomando…' : erpDoc.client_id ? 'Usar el cliente del ERP' : 'Registrar y usar el cliente del ERP'}</button>}
               </div>}
               {isChildType ? <div className="md:col-span-2">
@@ -1052,38 +1052,38 @@ export default function ContratosPage() {
 
           {/* 2. Destino */}
           <section className="space-y-3 border-t border-slate-100 pt-4">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-[#002855]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#002855] text-xs text-white">2</span>Destino / proyecto{isChildType && newContract.parent_contract_id ? <span className="text-xs font-normal text-slate-500">· copiado del Contrato Madre, puede ajustarlo</span> : null}</h3>
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[#1F1D1B]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#1F1D1B] text-xs text-white">2</span>Destino / proyecto{isChildType && newContract.parent_contract_id ? <span className="text-xs font-normal text-slate-500">· copiado del Contrato Madre, puede ajustarlo</span> : null}</h3>
             <label className="block text-sm font-medium text-slate-700">Dirección exacta <span className="text-red-500">*</span>
               <input type="text" required value={newContract.destination_address} onChange={(e) => setNewContract({...newContract, destination_address: e.target.value})}
-                className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]" placeholder="Ej. Av. Industrial 123" />
+                className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]" placeholder="Ej. Av. Industrial 123" />
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {([['destination_department', 'Departamento', 'LIMA'], ['destination_province', 'Provincia', 'LIMA'], ['destination_district', 'Distrito', 'ATE']] as const).map(([key, label, example]) =>
                 <label key={key} className="block text-sm font-medium text-slate-700">{label} <span className="text-red-500">*</span>
                   <input type="text" required value={newContract[key]} onChange={(e) => setNewContract({...newContract, [key]: e.target.value.toUpperCase()})}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm uppercase outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]" placeholder={`Ej. ${example}`} />
+                    className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm uppercase outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]" placeholder={`Ej. ${example}`} />
                 </label>)}
             </div>
           </section>
 
           {/* 3. Partida y carga */}
           <section className="space-y-3 border-t border-slate-100 pt-4">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-[#002855]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#002855] text-xs text-white">3</span>Partida y carga <span className="text-xs font-normal text-slate-500">· opcional</span></h3>
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[#1F1D1B]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#1F1D1B] text-xs text-white">3</span>Partida y carga <span className="text-xs font-normal text-slate-500">· opcional</span></h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {newContract.type === 'GARANTIA' ? <p className="rounded-lg border border-teal-200 bg-teal-50 p-2.5 text-xs text-teal-900">La garantía no lleva partida propia: al guardarla se genera su <strong>Error de contrato</strong> (siguiente correlativo libre), que es el que lleva el transporte y su costo con la partida de la OT madre.</p> :
               <label className="block text-sm font-medium text-slate-700">Partida propia (S/)
                 <input type="number" step="0.01" min="0" value={newContract.budget_pen} onChange={(e) => setNewContract({...newContract, budget_pen: e.target.value})}
-                  className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]" placeholder="0.00" />
+                  className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]" placeholder="0.00" />
                 <span className="mt-1 block text-xs font-normal text-slate-500">{Number(newContract.budget_pen) > 0 ? `Operación (80%): S/ ${(Number(newContract.budget_pen) * 0.8).toFixed(2)}` : '80% disponible para operación'}</span>
               </label>}
               <label className="block text-sm font-medium text-slate-700">Peso (toneladas)
                 <input type="number" step="0.01" min="0" max={MAX_TONS} value={newContract.total_weight_kg} onChange={(e) => setNewContract({...newContract, total_weight_kg: e.target.value})}
-                  className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]" placeholder="Ej. 15" />
+                  className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]" placeholder="Ej. 15" />
                 <span className="mt-1 block text-xs font-normal text-slate-500">{kgHint(newContract.total_weight_kg)}</span>
               </label>
               <label className="block text-sm font-medium text-slate-700">Volumen (m³)
                 <input type="number" step="0.01" min="0" value={newContract.total_volume_m3} onChange={(e) => setNewContract({...newContract, total_volume_m3: e.target.value})}
-                  className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]" placeholder="Ej. 35.5" />
+                  className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]" placeholder="Ej. 35.5" />
               </label>
             </div>
           </section>
@@ -1126,7 +1126,7 @@ export default function ContratosPage() {
                     step="0.01"
                     value={editFormData.budget_pen}
                     onChange={(e) => setEditFormData({...editFormData, budget_pen: e.target.value})}
-                    className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] focus:border-[#002855] transition-all text-sm"
+                    className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] transition-all text-sm"
                     placeholder="0.00"
                   />
                   <p className="text-[10px] text-slate-500 mt-1 leading-tight">
@@ -1144,7 +1144,7 @@ export default function ContratosPage() {
                       placeholder="Ej. 15"
                       value={editFormData.total_weight_kg}
                       onChange={(e) => setEditFormData({...editFormData, total_weight_kg: e.target.value})}
-                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] focus:border-[#002855] transition-all text-sm"
+                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] transition-all text-sm"
                     />
                     <p className="mt-1 text-xs text-slate-500">{kgHint(editFormData.total_weight_kg)}</p>
                   </div>
@@ -1156,7 +1156,7 @@ export default function ContratosPage() {
                       min="0"
                       value={editFormData.total_volume_m3}
                       onChange={(e) => setEditFormData({...editFormData, total_volume_m3: e.target.value})}
-                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] focus:border-[#002855] transition-all text-sm"
+                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] transition-all text-sm"
                     />
                   </div>
                 </div>
@@ -1172,7 +1172,7 @@ export default function ContratosPage() {
                     type="text"
                     value={editFormData.destination_address}
                     onChange={(e) => setEditFormData({...editFormData, destination_address: e.target.value})}
-                    className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] focus:border-[#002855] transition-all text-sm bg-slate-50"
+                    className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] transition-all text-sm bg-slate-50"
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-4">
@@ -1182,7 +1182,7 @@ export default function ContratosPage() {
                       type="text"
                       value={editFormData.destination_department}
                       onChange={(e) => setEditFormData({...editFormData, destination_department: e.target.value.toUpperCase()})}
-                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] focus:border-[#002855] transition-all text-sm bg-slate-50"
+                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] transition-all text-sm bg-slate-50"
                     />
                   </div>
 
@@ -1192,7 +1192,7 @@ export default function ContratosPage() {
                       type="text"
                       value={editFormData.destination_province}
                       onChange={(e) => setEditFormData({...editFormData, destination_province: e.target.value.toUpperCase()})}
-                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] focus:border-[#002855] transition-all text-sm bg-slate-50"
+                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] transition-all text-sm bg-slate-50"
                     />
                   </div>
                   <div>
@@ -1201,7 +1201,7 @@ export default function ContratosPage() {
                       type="text"
                       value={editFormData.destination_district}
                       onChange={(e) => setEditFormData({...editFormData, destination_district: e.target.value.toUpperCase()})}
-                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] focus:border-[#002855] transition-all text-sm bg-slate-50"
+                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] transition-all text-sm bg-slate-50"
                     />
                   </div>
                 </div>
@@ -1220,7 +1220,7 @@ export default function ContratosPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2 bg-[#002855] text-white font-medium rounded-lg hover:bg-[#001d3d] transition-colors disabled:opacity-50 shadow-md"
+              className="px-6 py-2 bg-[#1F1D1B] text-white font-medium rounded-lg hover:bg-[#45413D] transition-colors disabled:opacity-50 shadow-md"
             >
               {isSubmitting ? 'Guardando...' : editPartial ? 'Reintentar partida' : 'Guardar Cambios'}
             </button>

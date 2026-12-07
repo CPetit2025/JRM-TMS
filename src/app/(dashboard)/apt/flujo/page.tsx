@@ -92,7 +92,7 @@ export default function InventarioFlujoPage() {
       <PeriodBar desde={period.desde || d?.desde || ''} hasta={period.hasta || d?.hasta || ''} onChange={(a, b) => setPeriod({ desde: a, hasta: b })}>
         <div role="group" aria-label="Medida" className="flex rounded-lg border border-slate-300 p-0.5 text-xs font-semibold">
           {(['kg', 'lineas'] as Metric[]).map(m => <button key={m} type="button" aria-pressed={metric === m} onClick={() => setMetric(m)}
-            className={`min-h-9 rounded-md px-3 ${metric === m ? 'bg-[#002855] text-white' : 'text-slate-600'}`}>{m === 'kg' ? 'Peso (kg)' : 'Líneas'}</button>)}
+            className={`min-h-9 rounded-md px-3 ${metric === m ? 'bg-[#1F1D1B] text-white' : 'text-slate-600'}`}>{m === 'kg' ? 'Peso (kg)' : 'Líneas'}</button>)}
         </div>
         <p className="max-w-lg text-xs text-slate-500">MRO, herramientas y mantenimiento casi no traen peso: para verlos use «Líneas».</p>
       </PeriodBar>

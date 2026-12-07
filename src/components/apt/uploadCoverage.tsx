@@ -36,7 +36,7 @@ export function CoverageAlerts({ coverage, preview = false }: { coverage: AptCov
   return (
     <div className="space-y-2">
       {preview && hojas.length > 0 && (
-        <div className="rounded-lg border border-[#002855]/20 bg-[#002855]/5 px-3 py-2.5 text-xs text-[#002855]">
+        <div className="rounded-lg border border-[#1F1D1B]/20 bg-[#1F1D1B]/5 px-3 py-2.5 text-xs text-[#1F1D1B]">
           <p className="flex items-center gap-1.5 font-bold"><CalendarRange className="h-3.5 w-3.5" /> Cómo queda consolidado</p>
           {hojas.map(k => {
             const h = coverage.hojas[k] as AptCoverageSheet

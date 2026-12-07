@@ -3,8 +3,8 @@ import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 
 import { useHhee } from './provider';
 import type { Filters } from '@/lib/hhee/types';
 export const input = 'w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500';
-export const btn = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#002855] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50';
-export const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#002855] disabled:opacity-50';
+export const btn = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50';
+export const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#1F1D1B] disabled:opacity-50';
 export function Field({ label, children }: {
     label: string;
     children: ReactNode;
@@ -12,7 +12,7 @@ export function Field({ label, children }: {
 export function Panel({ title, children }: {
     title: string;
     children: ReactNode;
-}) { return <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="mb-4 font-bold text-[#002855]">{title}</h2>{children}</section>; }
+}) { return <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="mb-4 font-bold text-[#1F1D1B]">{title}</h2>{children}</section>; }
 export function Notice({ children, error = false }: {
     children: ReactNode;
     error?: boolean;
@@ -27,7 +27,7 @@ export function Shell({ title, description, children }: {
 }) {
     const { context: c, error, refresh } = useHhee();
     // La cabecera y las pestañas del módulo las pone el layout de /hhee
-    return <div className="grid gap-5"><header><h2 className="text-xl font-bold text-[#002855]">{title}</h2><p className="mt-1 text-sm text-slate-600">{description}</p></header>
+    return <div className="grid gap-5"><header><h2 className="text-xl font-bold text-[#1F1D1B]">{title}</h2><p className="mt-1 text-sm text-slate-600">{description}</p></header>
  {error ? <Notice error>{error} <button className="underline" onClick={() => void refresh()}>Reintentar</button></Notice> : !c ? <p role="status">Cargando permisos y áreas…</p> : children}
  </div>;
 }

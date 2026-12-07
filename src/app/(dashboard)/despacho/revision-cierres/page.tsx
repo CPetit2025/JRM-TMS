@@ -44,7 +44,7 @@ export default function RevisionCierresPage() {
       actions={<button type="button" onClick={() => void load()} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold"><RefreshCw className="h-4 w-4" aria-hidden />Actualizar</button>} />
     <div className="flex gap-2" role="group" aria-label="Estado">
       {(['PENDIENTE', 'RESUELTA'] as const).map(s => <button key={s} type="button" aria-pressed={status === s} onClick={() => { if (s !== status) { setLoading(true); setStatus(s) } }}
-        className={`min-h-11 rounded-full px-4 text-sm font-semibold ${status === s ? 'bg-[#002855] text-white' : 'bg-white ring-1 ring-slate-200'}`}>{s === 'PENDIENTE' ? 'Pendientes' : 'Resueltas'}</button>)}
+        className={`min-h-11 rounded-full px-4 text-sm font-semibold ${status === s ? 'bg-[#1F1D1B] text-white' : 'bg-white ring-1 ring-slate-200'}`}>{s === 'PENDIENTE' ? 'Pendientes' : 'Resueltas'}</button>)}
     </div>
     {error && <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">{error}</p>}
     {loading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /> : rows.length === 0
@@ -53,7 +53,7 @@ export default function RevisionCierresPage() {
         const d = draft[r.id]
         return <li key={r.id} className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p><b className="text-[#002855]">{r.request_number || 'Solicitud'}</b> · {r.request_type} · <span className="text-slate-600">{r.delivery_address || 'sin dirección'}</span></p>
+            <p><b className="text-[#1F1D1B]">{r.request_number || 'Solicitud'}</b> · {r.request_type} · <span className="text-slate-600">{r.delivery_address || 'sin dirección'}</span></p>
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">{r.request_status}</span>
           </div>
           <p className="mt-1 text-slate-600">Viaje {r.dispatch_number || '—'} · {r.vehicle_plate || '—'} · {r.driver_name || '—'} · cerrado {fmt(r.cerrado)}</p>
@@ -79,7 +79,7 @@ export default function RevisionCierresPage() {
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setDraft(x => { const y = { ...x }; delete y[r.id]; return y })} className="min-h-11 rounded-lg border px-3 font-semibold">Cancelar</button>
                   <button type="button" disabled={busy === r.id || d.note.trim().length < 10 || (d.res === 'REPROGRAMADA' && !d.at)} onClick={() => void resolve(r, d)}
-                    className="min-h-11 rounded-lg bg-[#002855] px-3 font-semibold text-white disabled:opacity-50">{busy === r.id ? 'Guardando…' : 'Confirmar'}</button>
+                    className="min-h-11 rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white disabled:opacity-50">{busy === r.id ? 'Guardando…' : 'Confirmar'}</button>
                 </div>
               </div>)}
         </li>

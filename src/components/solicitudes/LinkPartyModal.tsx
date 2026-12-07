@@ -59,7 +59,7 @@ export function LinkPartyModal({ request, onClose, onLinked }: Props) {
           <p>Esta solicitud toma el cliente de su OT, y la OT no tiene cliente. Asígnelo en Contratos y OTs: se aplica a toda la familia y a sus solicitudes.</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="min-h-10 rounded-lg border px-4 text-sm">Cerrar</button>
-            <Link href="/contratos" className="inline-flex min-h-10 items-center rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white">Ir a Contratos y OTs</Link>
+            <Link href="/contratos" className="inline-flex min-h-10 items-center rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white">Ir a Contratos y OTs</Link>
           </div>
         </div>
       ) : (
@@ -67,7 +67,7 @@ export function LinkPartyModal({ request, onClose, onLinked }: Props) {
           <p className="text-sm text-slate-600">
             {supplierMode ? 'Los recojos y traslados se identifican por su proveedor.' : 'La entrega sin OT se identifica por su cliente.'} Sin {party} la solicitud no se puede programar en una ruta.
           </p>
-          {loading ? <div className="grid place-items-center p-6"><Loader2 className="h-5 w-5 animate-spin text-[#002855]" /></div> : (
+          {loading ? <div className="grid place-items-center p-6"><Loader2 className="h-5 w-5 animate-spin text-[#1F1D1B]" /></div> : (
             <SearchableSelect value={value} onChange={setValue}
               options={options.map(o => ({ value: o.id, label: `${o.business_name}${o.tax_id ? ` (${o.tax_id})` : ''}` }))}
               placeholder="-- Buscar por RUC o razón social --" />
@@ -76,7 +76,7 @@ export function LinkPartyModal({ request, onClose, onLinked }: Props) {
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="min-h-10 rounded-lg border px-4 text-sm">Cancelar</button>
             <button type="button" onClick={save} disabled={saving || !value}
-              className="min-h-10 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">
+              className="min-h-10 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">
               {saving ? 'Vinculando…' : `Vincular ${party}`}
             </button>
           </div>

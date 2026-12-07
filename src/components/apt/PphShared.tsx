@@ -40,7 +40,7 @@ export function Segmented<T extends string | number>({ value, options, onChange,
         {options.map(o => (
           <button key={String(o.value)} role="tab" aria-selected={o.value === value} type="button" onClick={() => onChange(o.value)}
             className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
-              o.value === value ? 'bg-white text-[#002855] shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}>
+              o.value === value ? 'bg-white text-[#1F1D1B] shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}>
             {o.label}
           </button>
         ))}
@@ -58,7 +58,7 @@ export function SortTh({ label, k, sort, desc, onSort, align = 'right', title, c
     <th title={title} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}
       className={`sticky top-0 z-10 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 ${{ left: 'text-left', right: 'text-right', center: 'text-center' }[align]} ${className}`}>
       <button type="button" onClick={() => onSort(k)}
-        className={`inline-flex items-center gap-1 hover:text-slate-800 ${active ? 'text-[#002855]' : ''} ${align === 'right' ? 'flex-row-reverse' : ''}`}>
+        className={`inline-flex items-center gap-1 hover:text-slate-800 ${active ? 'text-[#1F1D1B]' : ''} ${align === 'right' ? 'flex-row-reverse' : ''}`}>
         {label}<Icon className={`h-3 w-3 ${active ? '' : 'opacity-40'}`} />
       </button>
     </th>

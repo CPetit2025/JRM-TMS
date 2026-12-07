@@ -101,10 +101,10 @@ export function DeliveryTable({ rows, loading, error, refreshedAt, onRefresh, on
   }
   return <section className="min-w-0 max-w-full space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-lg font-bold text-[#002855]">OT y entregas <span className="text-sm font-normal text-slate-500">({filtered.length})</span></h2>
+      <div><h2 className="text-lg font-bold text-[#1F1D1B]">OT y entregas <span className="text-sm font-normal text-slate-500">({filtered.length})</span></h2>
         <p className="text-xs text-slate-500">Una fila por entrega (OT). Última actualización: {deliveryTime(refreshedAt || null)}</p>{onShareRoutes && <p className="mt-1 text-xs text-slate-500">Seleccione las rutas que desea compartir. Cada ruta incluye todas sus entregas.</p>}</div>
       <div className="flex gap-2">
-        {onShareRoutes && <button type="button" disabled={!selected.length || !!error} onClick={() => onShareRoutes(selected)} className="min-h-10 rounded-lg bg-[#002855] px-3 text-xs font-semibold text-white disabled:opacity-50">Compartir {selected.length ? `${selected.length} ruta(s)` : 'rutas'}</button>}
+        {onShareRoutes && <button type="button" disabled={!selected.length || !!error} onClick={() => onShareRoutes(selected)} className="min-h-10 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white disabled:opacity-50">Compartir {selected.length ? `${selected.length} ruta(s)` : 'rutas'}</button>}
         {onShareRoutes && selected.length > 0 && <button type="button" onClick={() => setSelectedRoutes([])} className="min-h-10 rounded-lg border px-3 text-xs">Limpiar selección</button>}
         <button type="button" onClick={onRefresh} disabled={loading} className="flex min-h-10 items-center gap-1.5 rounded-lg border bg-white px-3 text-xs font-semibold disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         <button type="button" onClick={() => void exportRows()} disabled={exporting || !filtered.length || !!error} className="flex min-h-10 items-center gap-1.5 rounded-lg border bg-white px-3 text-xs font-semibold disabled:opacity-50"><Download className="h-4 w-4" />Excel</button>

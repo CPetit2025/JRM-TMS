@@ -77,7 +77,7 @@ export default function LiquidacionesPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         {VIEWS.map(([k, l]) => (
-          <button key={k} onClick={() => setView(k)} className={`px-3 py-1.5 rounded-full text-sm border ${view === k ? 'bg-[#002855] text-white border-[#002855]' : 'bg-white hover:bg-slate-50'} ${k === 'VENCIDAS' && counts.VENCIDAS > 0 && view !== k ? 'border-red-300 text-red-700' : ''}`}>
+          <button key={k} onClick={() => setView(k)} className={`px-3 py-1.5 rounded-full text-sm border ${view === k ? 'bg-[#1F1D1B] text-white border-[#1F1D1B]' : 'bg-white hover:bg-slate-50'} ${k === 'VENCIDAS' && counts.VENCIDAS > 0 && view !== k ? 'border-red-300 text-red-700' : ''}`}>
             {l} <span className="opacity-70">({counts[k as keyof typeof counts]})</span>
           </button>
         ))}
@@ -99,7 +99,7 @@ export default function LiquidacionesPage() {
               {visible.length === 0 && <tr><td colSpan={10} className="p-10 text-center text-slate-400">No hay viajes en esta vista</td></tr>}
               {pg.pageRows.map(r => (
                 <tr key={r.dispatch_id} className="hover:bg-slate-50">
-                  <td className="p-3"><div className="font-semibold text-[#002855]">{r.dispatch_number}</div><div className="text-xs text-slate-500">{r.vehicle_plate}</div></td>
+                  <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{r.dispatch_number}</div><div className="text-xs text-slate-500">{r.vehicle_plate}</div></td>
                   <td className="p-3">{people[r.driver_id] || '—'}</td>
                   <td className="p-3 text-xs">{dispatchStatusLabel(r.dispatch_status)}<div className="text-slate-500">{r.returned_at ? `Retorno ${fmtDate(r.returned_at)}` : fmtDate(r.departure_at)}</div></td>
                   <td className="p-3 text-right">{money(r.advances_delivered)}{r.advances_requested_count > 0 && <div className="text-[10px] text-amber-700">+{money(r.advances_requested)} por entregar</div>}</td>
@@ -342,7 +342,7 @@ function SettlementModal({ trip, driverName, canClose, isAdmin, onClose, onDone 
               </label>
               <div className="flex justify-end">
                 <button disabled={busy || (needsBox && !form.box_id) || (form.resolution === 'DESCUENTO_PLANILLA' && !form.notes.trim()) || (!!forklift && (forkliftHours.trim() === '' || Number(forkliftHours) < 0 || Number(forkliftHours) > 168 || Number(forklift.hourly_rate ?? forkliftRate) <= 0))} onClick={close}
-                  className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold flex items-center gap-2 disabled:opacity-50">
+                  className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold flex items-center gap-2 disabled:opacity-50">
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}Liquidar viaje
                 </button>
               </div>

@@ -13,7 +13,7 @@ type Origin = {
 }
 type Point = { name: string; address: string; department: string; province: string; district: string; contact_name: string; contact_phone: string }
 const EMPTY_POINT: Point = { name: '', address: '', department: '', province: '', district: '', contact_name: '', contact_phone: '' }
-const input = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855] disabled:bg-slate-100'
+const input = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B] disabled:bg-slate-100'
 
 function originFrom(point: SupplierLocation | Point, prev: Origin): Partial<Origin> {
   return { pickup_address: point.address, pickup_department: point.department || '', pickup_province: point.province || '', pickup_district: point.district || '',
@@ -89,7 +89,7 @@ export function SupplierOriginPicker({ suppliers, value, onChange, reload }: {
   </div>
   const panelActions = (onSave: () => void, label: string) => <div className="mt-3 flex justify-end gap-2">
     <button type="button" onClick={() => { setMode(''); setPoint(EMPTY_POINT) }} className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
-    <button type="button" disabled={saving} onClick={onSave} className="flex items-center gap-1.5 rounded-lg bg-[#002855] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#001d3d] disabled:opacity-50">
+    <button type="button" disabled={saving} onClick={onSave} className="flex items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#45413D] disabled:opacity-50">
       {saving && <Loader2 className="h-4 w-4 animate-spin" />}{label}</button>
   </div>
 
@@ -98,7 +98,7 @@ export function SupplierOriginPicker({ suppliers, value, onChange, reload }: {
       <div>
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="text-sm font-medium text-slate-700">Proveedor *</span>
-          <button type="button" onClick={() => setMode(mode === 'supplier' ? '' : 'supplier')} className="flex items-center gap-1 text-xs font-semibold text-[#002855] hover:underline"><Plus className="h-3.5 w-3.5" />Nuevo proveedor</button>
+          <button type="button" onClick={() => setMode(mode === 'supplier' ? '' : 'supplier')} className="flex items-center gap-1 text-xs font-semibold text-[#1F1D1B] hover:underline"><Plus className="h-3.5 w-3.5" />Nuevo proveedor</button>
         </div>
         <SearchableSelect placeholder="Buscar por razón social o RUC…" value={value.supplier_id}
           options={suppliers.map(s => ({ value: s.id, label: `${s.business_name} · ${s.tax_id}` }))} onChange={(id: string) => selectSupplier(id)} />
@@ -106,7 +106,7 @@ export function SupplierOriginPicker({ suppliers, value, onChange, reload }: {
       <div>
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="text-sm font-medium text-slate-700">Punto de recojo</span>
-          {supplier && <button type="button" onClick={() => setMode(mode === 'point' ? '' : 'point')} className="flex items-center gap-1 text-xs font-semibold text-[#002855] hover:underline"><MapPinPlus className="h-3.5 w-3.5" />Nuevo punto</button>}
+          {supplier && <button type="button" onClick={() => setMode(mode === 'point' ? '' : 'point')} className="flex items-center gap-1 text-xs font-semibold text-[#1F1D1B] hover:underline"><MapPinPlus className="h-3.5 w-3.5" />Nuevo punto</button>}
         </div>
         <select value={value.supplier_location_id} onChange={e => pickPoint(e.target.value)} disabled={!supplier} className={input}>
           <option value="">{!supplier ? 'Elija primero el proveedor' : points.length ? 'Seleccione (completa el origen)' : 'Sin puntos: registre uno o ingrese el origen'}</option>
@@ -115,7 +115,7 @@ export function SupplierOriginPicker({ suppliers, value, onChange, reload }: {
       </div>
     </div>
 
-    {mode === 'supplier' && <div className="rounded-lg border border-[#002855]/20 bg-white p-3">
+    {mode === 'supplier' && <div className="rounded-lg border border-[#1F1D1B]/20 bg-white p-3">
       <div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold text-slate-800">Registrar proveedor</p><button type="button" aria-label="Cerrar" onClick={() => setMode('')} className="text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button></div>
       <div className="grid gap-2 sm:grid-cols-6">
         <input className={`${input} sm:col-span-2`} inputMode="numeric" maxLength={11} placeholder="RUC *" value={draft.tax_id} onChange={e => setDraft({ ...draft, tax_id: e.target.value.replace(/\D/g, '') })} />
@@ -131,7 +131,7 @@ export function SupplierOriginPicker({ suppliers, value, onChange, reload }: {
       {panelActions(createSupplier, 'Registrar y seleccionar')}
     </div>}
 
-    {mode === 'point' && supplier && <div className="rounded-lg border border-[#002855]/20 bg-white p-3">
+    {mode === 'point' && supplier && <div className="rounded-lg border border-[#1F1D1B]/20 bg-white p-3">
       <div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold text-slate-800">Nuevo punto de recojo · {supplier.business_name}</p><button type="button" aria-label="Cerrar" onClick={() => { setMode(''); setPoint(EMPTY_POINT) }} className="text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button></div>
       {pointFields}
       {panelActions(() => void createPoint(point), 'Registrar y usar')}
@@ -140,6 +140,6 @@ export function SupplierOriginPicker({ suppliers, value, onChange, reload }: {
     {!suppliers.length && mode !== 'supplier' && <p className="text-xs text-slate-500">No hay proveedores activos. Use «Nuevo proveedor» para registrarlo aquí.</p>}
     {canSaveOrigin && mode === '' && <button type="button" disabled={saving}
       onClick={() => void createPoint({ name: value.pickup_district || 'Punto de recojo', address: value.pickup_address, department: value.pickup_department, province: value.pickup_province, district: value.pickup_district, contact_name: value.pickup_contact, contact_phone: value.pickup_phone })}
-      className="flex items-center gap-1.5 text-xs font-semibold text-[#002855] hover:underline disabled:opacity-50"><MapPinPlus className="h-3.5 w-3.5" />Guardar el origen ingresado como punto de recojo de {supplier?.business_name}</button>}
+      className="flex items-center gap-1.5 text-xs font-semibold text-[#1F1D1B] hover:underline disabled:opacity-50"><MapPinPlus className="h-3.5 w-3.5" />Guardar el origen ingresado como punto de recojo de {supplier?.business_name}</button>}
   </div>
 }

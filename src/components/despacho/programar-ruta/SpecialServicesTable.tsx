@@ -16,7 +16,7 @@ import {
 type Service = { id: string; request_number: string; unloading_required?: boolean | null }
 type Row = { key: string; id?: string; transport_request_id: string; concept: string; agreement: Agreement; isForklift: boolean; line?: InheritedLine; added?: AddedService }
 const money = (n: number) => n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]'
+const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]'
 const ADDABLE = ['GRUA', 'ESTIBA', 'MONTACARGAS', 'OTROS'] as const
 
 export function SpecialServicesTable({ services, stops, lines, value, onChange, forklift, onForkliftChange }: {

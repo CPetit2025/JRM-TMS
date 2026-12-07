@@ -20,7 +20,7 @@ export const fmtDateTime = (v: string | null | undefined) =>
 
 // Paleta: azul corporativo JRM para volumen, ámbar→rojo para antigüedad (prioridad)
 export const APT_COLORS = {
-  navy: '#002855',
+  navy: '#1F1D1B',
   red: '#cf152d',
   blue: '#2563eb',
   sky: '#0ea5e9',
@@ -31,7 +31,7 @@ export const APT_COLORS = {
   grid: '#e2e8f0',
   in: '#2563eb',
   out: '#0d9488',
-  stock: '#002855',
+  stock: '#1F1D1B',
 }
 
 // Color por posición del rango de aging (0 = más reciente). Escala verde → amarillo → rojo.

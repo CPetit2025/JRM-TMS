@@ -80,7 +80,7 @@ export default function JornadaPage() {
   const input = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm'
   return <div className="mx-auto max-w-lg space-y-4 p-4 pb-8">
     <header className="rounded-xl border border-slate-200 bg-white p-4">
-      <h1 className="flex items-center gap-2 text-lg font-bold text-[#002855]"><Gauge className="h-6 w-6" />Cerrar jornada</h1>
+      <h1 className="flex items-center gap-2 text-lg font-bold text-[#1F1D1B]"><Gauge className="h-6 w-6" />Cerrar jornada</h1>
       <p className="mt-1 text-sm text-slate-600">Al terminar el día registra el odómetro final que marca el tablero. Con el odómetro del checklist se calculan los km del día de la unidad.</p>
     </header>
     {pending && <form onSubmit={closePrevious} className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
@@ -96,7 +96,7 @@ export default function JornadaPage() {
       : !day?.success ? <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{day?.error || 'No se pudo cargar la jornada'}</p>
       : !day.unit ? <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <p>Hoy no tienes una unidad confirmada. Realiza primero el checklist del día.</p>
-          <Link href="/app/checklist" className="inline-flex min-h-11 items-center rounded-lg bg-[#002855] px-4 font-semibold text-white">Ir al checklist</Link>
+          <Link href="/app/checklist" className="inline-flex min-h-11 items-center rounded-lg bg-[#1F1D1B] px-4 font-semibold text-white">Ir al checklist</Link>
         </section>
       : <>
         <section className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
@@ -110,10 +110,10 @@ export default function JornadaPage() {
           <label className="block text-sm font-semibold">Odómetro final (km)
             <input required inputMode="decimal" value={odometer} onChange={e => setOdometer(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder={start != null ? `Mayor o igual a ${formatKm(start)}` : 'Ej.: 125610'} className={input} /></label>
           {start != null && km > 0 && km >= start && <p className="text-sm text-slate-600">Recorrido del día: <b>{formatKm(km - start)}</b></p>}
-          <button type="submit" disabled={busy} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#002855] px-4 text-sm font-bold text-white disabled:opacity-60">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Cerrar jornada</button>
+          <button type="submit" disabled={busy} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1F1D1B] px-4 text-sm font-bold text-white disabled:opacity-60">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Cerrar jornada</button>
         </form>}
       </>}
     <button type="button" onClick={() => void load()} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm"><RefreshCw className="h-4 w-4" />Actualizar</button>
-    <Link href="/app" className="block py-3 text-center text-sm font-semibold text-[#002855]">Volver a Inicio</Link>
+    <Link href="/app" className="block py-3 text-center text-sm font-semibold text-[#1F1D1B]">Volver a Inicio</Link>
   </div>
 }

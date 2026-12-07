@@ -12,7 +12,7 @@ import { partyMissing, requestedAttention, type TransportRequest } from './types
 import type { RouteBuilder } from './useRouteBuilder'
 import { useWmsRelease, WmsReleaseBadge } from '@/components/despacho/WmsRelease'
 
-const control = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]'
+const control = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]'
 const kg = (n: number) => `${Math.round(n).toLocaleString('es-PE')}`
 export const requestWeight = (r: TransportRequest) => Number(r.estimated_weight || 0) || (r.transport_request_items || []).reduce((t, i) => t + Number(i.weight || 0), 0)
 const clientOf = (r: TransportRequest) => partyName(r, (r.request_client?.business_name || r.contracts?.clients?.business_name), r.suppliers?.business_name)
@@ -89,7 +89,7 @@ export function StepServicios({ rb, onLink }: { rb: RouteBuilder; onLink: (reque
       <div role="tablist" className="flex gap-4 border-b border-slate-200 text-sm">
         {([['disponibles', `Servicios disponibles (${candidates.length})`], ['seleccionados', `Seleccionados para la ruta (${selectedIds.length})`]] as const).map(([key, label]) =>
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            className={`-mb-px border-b-2 px-1 pb-2 font-semibold ${tab === key ? 'border-[#002855] text-[#002855]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{label}</button>)}
+            className={`-mb-px border-b-2 px-1 pb-2 font-semibold ${tab === key ? 'border-[#1F1D1B] text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{label}</button>)}
       </div>
 
       {tab === 'disponibles' ? (
@@ -107,12 +107,12 @@ export function StepServicios({ rb, onLink }: { rb: RouteBuilder; onLink: (reque
                   const weight = requestWeight(req)
                   return <Fragment key={req.id}>
                     <tr className={stop >= 0 ? 'bg-blue-50/70' : 'hover:bg-slate-50'}>
-                      <td className="px-2 py-2"><input type="checkbox" aria-label={`Seleccionar ${req.request_number}`} className="h-4 w-4 rounded border-slate-300 text-[#002855] focus:ring-[#002855] disabled:opacity-40" checked={stop >= 0}
+                      <td className="px-2 py-2"><input type="checkbox" aria-label={`Seleccionar ${req.request_number}`} className="h-4 w-4 rounded border-slate-300 text-[#1F1D1B] focus:ring-[#1F1D1B] disabled:opacity-40" checked={stop >= 0}
                         disabled={Boolean(missing) && stop < 0} title={missing ? `Sin ${missing}: vincúlelo antes de programar` : undefined} onChange={() => toggle(req)} /></td>
                       <td className="px-2 py-2">
                         <span className="flex items-center gap-1.5">
-                          {stop >= 0 && <span className="grid h-5 w-5 place-items-center rounded-full bg-[#002855] text-[10px] font-bold text-white" title={`Parada ${stop + 1}`}>{stop + 1}</span>}
-                          <span className="font-bold text-[#002855]">{req.request_number}</span>
+                          {stop >= 0 && <span className="grid h-5 w-5 place-items-center rounded-full bg-[#1F1D1B] text-[10px] font-bold text-white" title={`Parada ${stop + 1}`}>{stop + 1}</span>}
+                          <span className="font-bold text-[#1F1D1B]">{req.request_number}</span>
                         </span>
                         <span className="block text-xs text-slate-600">{docOf(req)}</span>
                       </td>
@@ -151,8 +151,8 @@ export function StepServicios({ rb, onLink }: { rb: RouteBuilder; onLink: (reque
                         onDrop={e => { e.preventDefault(); if (dragId) rb.moveStop(dragId, i); setDragId(null) }}
                         className={dragId === req.id ? 'opacity-50' : 'bg-white'}>
                         <td className="cursor-grab px-1 text-slate-400"><GripVertical className="h-4 w-4" aria-hidden /></td>
-                        <td className="px-2 py-2"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#002855] text-[11px] font-bold text-white">{i + 1}</span></td>
-                        <td className="px-2 py-2"><b className="text-[#002855]">{req.request_number}</b><span className="block text-xs text-slate-600">{docOf(req)}</span></td>
+                        <td className="px-2 py-2"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#1F1D1B] text-[11px] font-bold text-white">{i + 1}</span></td>
+                        <td className="px-2 py-2"><b className="text-[#1F1D1B]">{req.request_number}</b><span className="block text-xs text-slate-600">{docOf(req)}</span></td>
                         <td className="max-w-40 truncate px-2 py-2 text-xs text-slate-700">{clientOf(req) || '—'}</td>
                         <td className="px-2 py-2"><ServiceTypeBadge request={req} /></td>
                         <td className="max-w-40 truncate px-2 py-2 text-xs text-slate-700">{placeOf(req)}</td>

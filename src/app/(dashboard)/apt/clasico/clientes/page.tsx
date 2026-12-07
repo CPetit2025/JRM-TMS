@@ -61,14 +61,14 @@ function Fila({ r, vista, depth, filters, alert, maxSaldo }: {
           <div className="flex items-start gap-1.5">
             {hijo ? (
               <button type="button" onClick={() => setOpen(o => !o)} aria-label={open ? 'Contraer' : 'Desplegar'}
-                className="mt-0.5 rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-[#002855]">
+                className="mt-0.5 rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-[#1F1D1B]">
                 {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
               </button>
             ) : <span className="w-5" />}
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 {vista === 'lote'
-                  ? <Link href={loteHref(r.clave, filters)} className="font-bold text-[#002855] hover:text-[#cf152d] hover:underline">{r.clave}</Link>
+                  ? <Link href={loteHref(r.clave, filters)} className="font-bold text-[#1F1D1B] hover:text-[#cf152d] hover:underline">{r.clave}</Link>
                   : <span className={`font-bold ${sinCliente ? 'italic text-slate-500' : 'text-slate-800'} ${vista === 'cliente' ? 'max-w-[300px] truncate' : ''}`} title={r.clave}>
                       {vista === 'contrato' ? `OT ${r.clave}` : r.clave}
                     </span>}
@@ -94,7 +94,7 @@ function Fila({ r, vista, depth, filters, alert, maxSaldo }: {
         <td className="px-3 py-2 text-right tabular-nums text-slate-500">{fmtPct(r.pct_despachado)}</td>
         <td className="px-3 py-2 text-right">
           <div className="flex min-w-[100px] flex-col items-end gap-1">
-            <span className={`font-bold tabular-nums ${r.tn_saldo > 0.0005 ? 'text-[#002855]' : 'text-slate-400'}`}>{fmtTn(r.tn_saldo)}</span>
+            <span className={`font-bold tabular-nums ${r.tn_saldo > 0.0005 ? 'text-[#1F1D1B]' : 'text-slate-400'}`}>{fmtTn(r.tn_saldo)}</span>
             {r.tn_saldo > 0.0005 && <InlineBar value={r.tn_saldo} max={maxSaldo} />}
           </div>
         </td>
@@ -248,7 +248,7 @@ export default function AptClientesPage() {
                     <td className="px-3 py-2 text-right tabular-nums">{fmtTn(det.totals.tn_in)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtTn(det.totals.tn_out)}</td>
                     <td />
-                    <td className="px-3 py-2 text-right tabular-nums text-[#002855]">{fmtTn(det.totals.tn_saldo)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-[#1F1D1B]">{fmtTn(det.totals.tn_saldo)}</td>
                     <td />
                     <td className="px-3 py-2 text-right tabular-nums">{fmtTn(det.totals.tn_dias)}</td>
                     <td />

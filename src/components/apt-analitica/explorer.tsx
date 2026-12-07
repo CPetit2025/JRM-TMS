@@ -88,7 +88,7 @@ export function ExplorerTab() {
   ], { filters, cutoff: analysis.cutoff, settings, lastUpdate: meta?.last_change_at ?? null, label: drill ? drill.label : q ? `Filtros globales + búsqueda «${q}»` : undefined })
 
   return <div className="space-y-3">
-    {drill && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#002855]/30 bg-[#002855]/5 px-3 py-2 text-sm">
+    {drill && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1F1D1B]/30 bg-[#1F1D1B]/5 px-3 py-2 text-sm">
       <span>Registros que sustentan: <b>{drill.label}</b> ({drill.ids.length.toLocaleString('es-PE')})</span>
       <button type="button" onClick={closeDrill} className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold"><ArrowLeft className="h-3.5 w-3.5" aria-hidden />Volver</button>
     </div>}
@@ -102,7 +102,7 @@ export function ExplorerTab() {
           {showCols && <div className="absolute right-0 z-30 mt-1 w-56 rounded-lg border border-slate-200 bg-white p-2 text-xs shadow-xl">
             {COLS.map(c => <label key={c.id} className="flex items-center gap-2 py-0.5"><input type="checkbox" checked={cols.includes(c.id)}
               onChange={() => setCols(cs => cs.includes(c.id) ? cs.filter(x => x !== c.id) : [...cs, c.id])} />{c.label}</label>)}</div>}</div>
-        <button type="button" onClick={doExport} className="flex h-8 items-center gap-1 rounded-lg bg-[#002855] px-3 text-xs font-semibold text-white"><Download className="h-3.5 w-3.5" aria-hidden />Exportar selección</button>
+        <button type="button" onClick={doExport} className="flex h-8 items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white"><Download className="h-3.5 w-3.5" aria-hidden />Exportar selección</button>
       </>}>
       {grouped && <><div className="mb-3 max-h-80 overflow-auto rounded border border-slate-200"><table className="w-full min-w-[36rem] text-xs">
         <thead className="sticky top-0 bg-slate-50"><tr className="text-left"><th className="px-2 py-1">{GROUPS.find(g => g.id === group)!.label}</th><th>Unidad</th><th className="text-right">Entradas</th><th className="text-right">Salidas</th><th className="text-right">Variación</th><th className="px-2 text-right">Líneas</th></tr></thead>
@@ -117,7 +117,7 @@ export function ExplorerTab() {
           <tbody>{pg.pageRows.map(m => <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50">
             {shown.map(c => { const v = c.get(m); return <td key={c.id} className={`max-w-[16rem] truncate px-2 py-1 ${c.num ? 'text-right tabular-nums' : ''}`} title={v === null ? '' : String(v)}>
               {v === null || v === '' ? <span className="text-slate-400">—</span> : c.num ? fmtNum(Number(v)) : c.id === 'fecha' || c.id === 'fechaEntrega' ? fmtDate(String(v)) : String(v)}</td> })}
-            <td className="px-2"><button type="button" onClick={() => setRawRow(m.id)} aria-label="Ver fila original" className="text-[#002855]"><FileSearch className="h-4 w-4" /></button></td></tr>)}</tbody>
+            <td className="px-2"><button type="button" onClick={() => setRawRow(m.id)} aria-label="Ver fila original" className="text-[#1F1D1B]"><FileSearch className="h-4 w-4" /></button></td></tr>)}</tbody>
         </table></div>
         {pg.total > 25 && <TablePagination compact total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="registros" />}
       </>}
@@ -148,7 +148,7 @@ export function CalidadTab() {
           <div className="text-right text-xs sm:w-56">
             {i.count > 0 && <p className="font-semibold tabular-nums">{i.count.toLocaleString('es-PE')} fila(s)</p>}
             {Object.entries(i.qtyByUnit).slice(0, 3).map(([u, q]) => <p key={u} className="tabular-nums text-slate-600">{fmtNum(q)} {u}</p>)}
-            {i.ids.length > 0 && <button type="button" onClick={() => openDrill(i.title, i.ids)} className="mt-1 font-semibold text-[#002855]">Ver filas →</button>}
+            {i.ids.length > 0 && <button type="button" onClick={() => openDrill(i.title, i.ids)} className="mt-1 font-semibold text-[#1F1D1B]">Ver filas →</button>}
           </div>
         </li>)}
       </ul>}

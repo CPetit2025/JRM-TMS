@@ -216,7 +216,7 @@ export function AppUpdateNotice({ placement = 'floating' }: { placement?: 'heade
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 lg:px-8">
           <span><b>Hay una nueva versión de JRM-TMS ({release.version}).</b> Guarda tu trabajo y recarga para tener las mejoras.</span>
           <span className="flex gap-2">
-            <button type="button" onClick={() => void update()} className="inline-flex items-center gap-1.5 rounded-lg bg-[#002855] px-3 py-1 text-xs font-bold text-white hover:bg-[#0b3d7a]">
+            <button type="button" onClick={() => void update()} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 py-1 text-xs font-bold text-white hover:bg-[#0b3d7a]">
               <RefreshCw className="h-3.5 w-3.5" /> {updateLabel}</button>
             <button type="button" onClick={() => setOpen(true)} className="rounded-lg px-2 py-1 text-xs font-semibold text-amber-900 underline-offset-2 hover:underline">Qué cambió</button>
             <button type="button" onClick={later} className="rounded-lg border border-amber-300 px-3 py-1 text-xs hover:bg-amber-100">Más tarde</button>
@@ -230,7 +230,7 @@ export function AppUpdateNotice({ placement = 'floating' }: { placement?: 'heade
             <p className="text-sm font-bold">Nueva versión {release.version}</p>
             <p className="text-xs text-slate-500">Actualiza para tener las últimas mejoras</p>
           </div>
-          <button type="button" onClick={() => setOpen(true)} className="shrink-0 rounded-lg bg-[#002855] px-3 py-2 text-xs font-bold text-white">Actualizar</button>
+          <button type="button" onClick={() => setOpen(true)} className="shrink-0 rounded-lg bg-[#1F1D1B] px-3 py-2 text-xs font-bold text-white">Actualizar</button>
         </div>
       )}
       {open && (
@@ -257,7 +257,7 @@ export function AppUpdateNotice({ placement = 'floating' }: { placement?: 'heade
           {updateError && <p className="mt-3 text-sm text-red-700">{updateError}</p>}
           <div className="mt-5 flex flex-wrap gap-2">
             <button type="button" onClick={() => void update()} disabled={platform === 'android' && (!installer || downloadState === 'downloading')}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              className="inline-flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
               <RefreshCw className="h-4 w-4" /> {platform === 'web' ? 'Recargar ahora' :
                 legacyInstall ? 'Abrir descarga' : downloadState === 'downloading' ? 'Descargando...' : downloadState === 'ready' ? 'Instalar ahora' : 'Descargar actualización'}
             </button>

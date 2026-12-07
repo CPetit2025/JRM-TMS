@@ -92,7 +92,7 @@ export function AlmacenLotesTable({ rows: source, view = 'lote', alertDays, cuto
         <div className="relative min-w-[12rem] flex-1 sm:max-w-xs">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input value={q} onChange={e => { setQ(e.target.value); pg.setPage(1) }} placeholder={view === 'glosa' ? 'Buscar glosa o almacén…' : 'Buscar lote, cliente o almacén…'}
-            className="h-9 w-full rounded-lg border border-slate-200 pl-8 pr-2 text-xs outline-none focus:border-[#002855]" />
+            className="h-9 w-full rounded-lg border border-slate-200 pl-8 pr-2 text-xs outline-none focus:border-[#1F1D1B]" />
         </div>
         <p className="text-xs text-slate-500">
           <b className="tabular-nums text-slate-700">{fmtInt(filtered.length)}</b> {unit} · <b className="tabular-nums text-slate-700">{fmtTn(totTn)}</b> TN
@@ -108,7 +108,7 @@ export function AlmacenLotesTable({ rows: source, view = 'lote', alertDays, cuto
             <tr className="border-y border-slate-100 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
               {cols.map(c => (
                 <th key={c.k} title={c.title} className={`px-3 py-2 font-bold ${c.num ? 'text-right' : 'text-left'}`}>
-                  <button onClick={() => toggleSort(c.k)} className={`inline-flex items-center gap-1 hover:text-slate-800 ${sort.k === c.k ? 'text-[#002855]' : ''}`}>
+                  <button onClick={() => toggleSort(c.k)} className={`inline-flex items-center gap-1 hover:text-slate-800 ${sort.k === c.k ? 'text-[#1F1D1B]' : ''}`}>
                     {c.label}{sort.k === c.k && (sort.desc ? <ArrowDown className="h-3 w-3" /> : <ArrowUp className="h-3 w-3" />)}
                   </button>
                 </th>
@@ -127,7 +127,7 @@ export function AlmacenLotesTable({ rows: source, view = 'lote', alertDays, cuto
                 <td className="max-w-[24rem] px-3 py-2">
                   {view === 'glosa'
                     ? <p className="truncate font-bold text-slate-800" title={r.nombre}>{r.nombre}</p>
-                    : <Link href={traceHref(r.nombre)} className="font-bold text-[#002855] underline decoration-[#002855]/30 underline-offset-2 hover:decoration-[#002855]"
+                    : <Link href={traceHref(r.nombre)} className="font-bold text-[#1F1D1B] underline decoration-[#1F1D1B]/30 underline-offset-2 hover:decoration-[#1F1D1B]"
                         title="Ver trazabilidad del lote">{r.nombre}</Link>}
                   <p className="text-[10px] text-slate-400">{r.detalle}</p>
                 </td>

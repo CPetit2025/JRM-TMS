@@ -31,7 +31,7 @@ function SearchBar({ initial, onSearch }: { initial: string; onSearch: (q: strin
           <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
           <input id="traza-q" value={text} onChange={e => setText(e.target.value)} autoFocus={!initial} autoComplete="off" spellCheck={false}
             placeholder="Guía (T001-00006696), OT con toda su familia (16339) o lote (16339-S001)"
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-11 pr-10 font-mono text-base text-slate-900 outline-none transition focus:border-[#002855] focus:bg-white focus:ring-4 focus:ring-[#002855]/10" />
+            className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-11 pr-10 font-mono text-base text-slate-900 outline-none transition focus:border-[#1F1D1B] focus:bg-white focus:ring-4 focus:ring-[#1F1D1B]/10" />
           {text && (
             <button type="button" aria-label="Limpiar" onClick={() => { setText(''); onSearch('') }}
               className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
@@ -40,14 +40,14 @@ function SearchBar({ initial, onSearch }: { initial: string; onSearch: (q: strin
           )}
         </div>
         <button type="submit" disabled={text.trim().length < 2}
-          className="rounded-xl bg-[#002855] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#001a3a] disabled:opacity-40">
+          className="rounded-xl bg-[#1F1D1B] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#001a3a] disabled:opacity-40">
           Trazar
         </button>
       </div>
       <p className="mt-2 text-[11px] text-slate-500">
         Ejemplos:{' '}
         {EJEMPLOS.map((x, i) => (
-          <span key={x}>{i > 0 && ' · '}<Link href={traceHref(x)} className="font-mono font-semibold text-[#002855] hover:underline">{x}</Link></span>
+          <span key={x}>{i > 0 && ' · '}<Link href={traceHref(x)} className="font-mono font-semibold text-[#1F1D1B] hover:underline">{x}</Link></span>
         ))}
         . También puede escribir parte de un lote o de una guía para ver sugerencias.
       </p>
@@ -77,7 +77,7 @@ function Sugerencias({ d, q }: { d: FlowTraceBuscar; q: string }) {
             <li key={g.documento}>
               <Link href={traceHref(g.documento)} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs hover:bg-slate-50">
                 <span className="min-w-0">
-                  <span className="block font-mono font-bold text-[#002855]">{g.documento}</span>
+                  <span className="block font-mono font-bold text-[#1F1D1B]">{g.documento}</span>
                   <span className="block truncate text-slate-500" title={g.cliente || ''}>{fmtDate(g.fecha)} · {short(g.cliente, 50)}</span>
                 </span>
                 <span className="whitespace-nowrap font-semibold tabular-nums text-slate-700">{fmtTn(g.tn)} TN</span>
@@ -85,12 +85,12 @@ function Sugerencias({ d, q }: { d: FlowTraceBuscar; q: string }) {
             </li>
           ))}
         </SugList>
-        <SugList title="Lotes" icon={<Layers className="h-4 w-4 text-[#002855]" />} n={d.lotes.length}>
+        <SugList title="Lotes" icon={<Layers className="h-4 w-4 text-[#1F1D1B]" />} n={d.lotes.length}>
           {d.lotes.map(l => (
             <li key={l.lote}>
               <Link href={traceHref(l.lote)} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs hover:bg-slate-50">
                 <span className="min-w-0">
-                  <span className="block font-mono font-bold text-[#002855]">{l.lote}</span>
+                  <span className="block font-mono font-bold text-[#1F1D1B]">{l.lote}</span>
                   <span className="block truncate text-slate-500" title={l.cliente || ''}>{short(l.cliente, 60)}</span>
                 </span>
                 <span className="whitespace-nowrap font-semibold tabular-nums text-slate-700">{fmtTn(l.tn)} TN</span>
@@ -179,7 +179,7 @@ function Trace() {
         {familia && familia.miembros.length > 1 && (
           <OtFamiliaStrip d={familia} current={current.data.lote.lote} footer={
             <div className="mt-3 border-t border-slate-200/70 pt-3 text-xs">
-              <Link href={traceHref(familia.ot)} className="font-bold text-[#002855] hover:underline">Ver la familia completa de la OT {familia.ot} →</Link>
+              <Link href={traceHref(familia.ot)} className="font-bold text-[#1F1D1B] hover:underline">Ver la familia completa de la OT {familia.ot} →</Link>
             </div>
           } />
         )}

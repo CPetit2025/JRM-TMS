@@ -329,12 +329,12 @@ export default function TendenciasPage() {
                   <Num v={fmtDec1(r.dias_prom_despacho)} />
                   <Num v={fmtTn(r.tn_in_acum)} />
                   <Num v={fmtTn(r.tn_out_acum)} />
-                  <Num v={fmtTn(r.saldo_tn)} cls="font-bold text-[#002855]" />
+                  <Num v={fmtTn(r.saldo_tn)} cls="font-bold text-[#1F1D1B]" />
                   <Num v={fmtDias(r.aging_pond)} />
                   <td className="px-2 py-1.5">
                     {r.entradas > 0 && (
                       <Link href={hrefWith('/apt/clasico/detalle', { ingreso_desde: r.periodo.slice(0, 10), ingreso_hasta: r.hasta.slice(0, 10) })}
-                        aria-label={`Ver capas ingresadas en ${periodLabel(dataGrain, r.periodo, true)}`} className="text-slate-400 hover:text-[#002855]">
+                        aria-label={`Ver capas ingresadas en ${periodLabel(dataGrain, r.periodo, true)}`} className="text-slate-400 hover:text-[#1F1D1B]">
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Link>
                     )}

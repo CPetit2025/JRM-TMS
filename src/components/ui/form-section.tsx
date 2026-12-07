@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 export function FormSection({ id, step, title, hint, aside, children }: { id: string; step: number; title: string; hint?: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return <section id={id} className="scroll-mt-2 rounded-xl border border-slate-200 bg-white p-4">
     <header className="mb-3 flex items-start gap-3">
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#002855] text-xs font-bold text-white">{step}</span>
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#1F1D1B] text-xs font-bold text-white">{step}</span>
       <div className="min-w-0 flex-1"><h3 className="text-sm font-semibold text-slate-900">{title}</h3>{hint && <p className="text-xs text-slate-500">{hint}</p>}</div>
       {aside}
     </header>

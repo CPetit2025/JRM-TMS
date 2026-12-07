@@ -126,7 +126,7 @@ export function DriverDelivery({ dispatchId, requestId, driverId, userId, guide,
     {stopTimes}
   </div>
   return <div className="space-y-3">
-    <p className="text-sm font-semibold text-[#002855]">Guía de remisión y Packing List</p>
+    <p className="text-sm font-semibold text-[#1F1D1B]">Guía de remisión y Packing List</p>
     <p className="text-xs leading-5 text-slate-600">Adjunta la guía firmada por el cliente y, si el servicio lo tiene, el Packing List. El Supervisor de Transporte aprueba la guía para habilitar la siguiente etapa.</p>
     {!documentaryOnly && requireOdometer && <OccupancyCorrection dispatchId={dispatchId} requestId={requestId} />}
     {documentaryOnly && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Ruta liberada por el corte diario. Completa el sustento pendiente; esta carga no registra una llegada ni modifica el recorrido GPS.</p>}

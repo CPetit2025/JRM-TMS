@@ -42,7 +42,7 @@ export function FreightInvoices({ dispatchId }: { dispatchId: string }) {
   const active = rows.filter(r => !r.voided_at)
   return <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
     <div className="flex items-center justify-between gap-2">
-      <p className="font-semibold text-[#002855]">Factura del transportista</p>
+      <p className="font-semibold text-[#1F1D1B]">Factura del transportista</p>
       {!open && <button type="button" onClick={() => setOpen(true)} className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold">Registrar factura</button>}
     </div>
     {rows.length === 0 && !open && <p className="mt-1 text-xs text-slate-500">Sin registros.</p>}
@@ -63,7 +63,7 @@ export function FreightInvoices({ dispatchId }: { dispatchId: string }) {
       {form.currency !== 'PEN' && <label className="text-xs">Tipo de cambio<input value={form.exchange_rate} onChange={set('exchange_rate')} inputMode="decimal" className={field} /></label>}
       <div className="col-span-2 flex gap-2">
         <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Cancelar</button>
-        <button type="button" disabled={busy} onClick={() => void save()} className="min-h-10 flex-1 rounded-lg bg-[#002855] px-3 text-xs font-semibold text-white disabled:opacity-50">{busy ? 'Guardando…' : 'Guardar factura'}</button>
+        <button type="button" disabled={busy} onClick={() => void save()} className="min-h-10 flex-1 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white disabled:opacity-50">{busy ? 'Guardando…' : 'Guardar factura'}</button>
       </div>
     </div>}
     {error && <p role="alert" className="mt-2 text-xs text-rose-700">{error}</p>}

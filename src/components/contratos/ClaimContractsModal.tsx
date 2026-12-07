@@ -58,7 +58,7 @@ export function ClaimContractsModal({ open, onClose, onClaimed, firstTime }: Pro
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar por OT o cliente" className="min-h-10 w-full bg-transparent text-sm outline-none" />
         </label>
         <div className="max-h-[50vh] overflow-auto rounded-lg border border-slate-200">
-          {loading ? <div className="grid place-items-center p-8"><Loader2 className="h-5 w-5 animate-spin text-[#002855]" /></div>
+          {loading ? <div className="grid place-items-center p-8"><Loader2 className="h-5 w-5 animate-spin text-[#1F1D1B]" /></div>
             : shown.length === 0 ? <p className="p-6 text-center text-sm text-slate-500">No hay OT disponibles sin responsable{query ? ' con ese filtro' : ''}.</p>
             : <ul className="divide-y">
               {shown.map(i => (
@@ -79,7 +79,7 @@ export function ClaimContractsModal({ open, onClose, onClaimed, firstTime }: Pro
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className="min-h-10 rounded-lg border px-4 text-sm">{firstTime ? 'Más tarde' : 'Cancelar'}</button>
             <button type="button" onClick={save} disabled={saving || selected.size === 0}
-              className="min-h-10 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">
+              className="min-h-10 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">
               {saving ? 'Asignando…' : 'Asumir como Responsable de OT'}
             </button>
           </div>

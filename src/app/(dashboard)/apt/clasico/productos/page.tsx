@@ -188,9 +188,9 @@ export default function AptProductosPage() {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {rows.map(r => (
-                        <tr key={r.clave} onClick={() => select(r.clave)} className="cursor-pointer hover:bg-[#002855]/[0.03]">
+                        <tr key={r.clave} onClick={() => select(r.clave)} className="cursor-pointer hover:bg-[#1F1D1B]/[0.03]">
                           <td className="max-w-[340px] px-3 py-2">
-                            <p className="truncate font-semibold text-[#002855]" title={r.clave}>{r.clave}</p>
+                            <p className="truncate font-semibold text-[#1F1D1B]" title={r.clave}>{r.clave}</p>
                             {vista === 'producto' && r.etiqueta && <p className="truncate text-[11px] text-slate-500" title={r.etiqueta}>{r.etiqueta}</p>}
                             {vista !== 'producto' && <p className="text-[11px] text-slate-400">{fmtInt(r.productos)} producto{r.productos === 1 ? '' : 's'}</p>}
                           </td>
@@ -213,7 +213,7 @@ export default function AptProductosPage() {
                           <td className="px-2 py-2">
                             <Link href={hrefWith('/apt/clasico/detalle', filtroDe(vista, r.clave))} onClick={e => e.stopPropagation()}
                               aria-label={`Ver capas de ${r.clave} en Detalle APT`} title="Ver capas en Detalle APT"
-                              className="inline-flex rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-[#002855]">
+                              className="inline-flex rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-[#1F1D1B]">
                               <ExternalLink className="h-3.5 w-3.5" />
                             </Link>
                           </td>

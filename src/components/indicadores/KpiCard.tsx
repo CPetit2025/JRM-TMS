@@ -32,7 +32,7 @@ export function Tendencia({ kpi, alto = 48, ejes = false }: { kpi: Pick<KpiResul
           <YAxis hide={!ejes} domain={['auto', 'auto']} tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} width={44} tickFormatter={v => num(v)} />
           {kpi.meta != null && <ReferenceLine y={kpi.meta} stroke="#94a3b8" strokeDasharray="4 4" label={ejes ? { value: 'Meta', fontSize: 11, fill: '#64748b', position: 'insideTopRight' } : undefined} />}
           <Tooltip content={<TipTendencia unidad={kpi.unidad} />} cursor={{ stroke: '#cbd5e1' }} />
-          <Line type="monotone" dataKey="valor" stroke="#002855" strokeWidth={2} connectNulls isAnimationActive={false}
+          <Line type="monotone" dataKey="valor" stroke="#1F1D1B" strokeWidth={2} connectNulls isAnimationActive={false}
             dot={(p: { cx?: number; cy?: number; payload?: PuntoTendencia; index?: number }) => p.cx == null || p.cy == null || p.payload?.valor == null ? <g key={p.index} /> :
               <circle key={p.index} cx={p.cx} cy={p.cy} r={ejes ? 4 : 3} fill={estadoInfo(p.payload.estado).dot} stroke="#fff" strokeWidth={2} />} />
         </LineChart>
@@ -46,7 +46,7 @@ export function KpiCard({ kpi, onClick }: { kpi: KpiResultado; onClick?: () => v
   const nota = estadoNota(kpi)
   const contenido = <>
     <div className="flex items-start justify-between gap-2">
-      <h3 className="text-sm font-semibold leading-snug text-[#002855]">{kpi.nombre}</h3>
+      <h3 className="text-sm font-semibold leading-snug text-[#1F1D1B]">{kpi.nombre}</h3>
       <EstadoBadge estado={kpi.estado} />
     </div>
     <div className="mt-2 flex items-baseline gap-2">
@@ -61,7 +61,7 @@ export function KpiCard({ kpi, onClick }: { kpi: KpiResultado; onClick?: () => v
   </>
   const clase = 'block w-full min-w-0 rounded-xl border bg-white p-4 text-left'
   return onClick
-    ? <button type="button" onClick={onClick} className={`${clase} transition hover:border-[#002855] hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#002855]`} aria-label={`Ver ficha de ${kpi.nombre}`}>{contenido}</button>
+    ? <button type="button" onClick={onClick} className={`${clase} transition hover:border-[#1F1D1B] hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F1D1B]`} aria-label={`Ver ficha de ${kpi.nombre}`}>{contenido}</button>
     : <div className={clase}>{contenido}</div>
 }
 
@@ -73,7 +73,7 @@ export function ResumenEquipos({ kpis, onSelect }: { kpis: KpiResultado[]; onSel
     if (!grupo.length) return null
     const evaluados = grupo.filter(k => estadoInfo(k.estado).evaluado)
     return <section key={id} aria-labelledby={`eq-${id}`} className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id={`eq-${id}`} className="text-lg font-bold text-[#002855]">{label}</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id={`eq-${id}`} className="text-lg font-bold text-[#1F1D1B]">{label}</h2>
         <p className="text-xs text-slate-500">{evaluados.filter(k => k.estado === 'CUMPLE').length} de {evaluados.length} evaluados cumplen · {grupo.length - evaluados.length} sin evaluar</p></div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{grupo.map(k => <KpiCard key={k.codigo} kpi={k} onClick={onSelect ? () => onSelect(k) : undefined} />)}</div>
     </section>

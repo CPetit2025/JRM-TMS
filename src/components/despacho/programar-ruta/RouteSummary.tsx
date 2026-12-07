@@ -15,7 +15,7 @@ const Estimated = () => <span className="ml-1 rounded bg-slate-100 px-1 text-[10
 function Block({ icon, title, step, onGo, children }: { icon: ReactNode; title: string; step?: RouteStep; onGo: (s: RouteStep) => void; children: ReactNode }) {
   return <section className="border-t border-slate-200 pt-3">
     <div className="mb-2 flex items-center justify-between gap-2">
-      <h4 className="flex items-center gap-2 text-sm font-semibold text-[#002855]">{icon}{title}</h4>
+      <h4 className="flex items-center gap-2 text-sm font-semibold text-[#1F1D1B]">{icon}{title}</h4>
       {step && <button type="button" onClick={() => onGo(step)} className="text-xs font-semibold text-blue-700 hover:underline">Editar</button>}
     </div>
     <dl className="space-y-1 text-xs">{children}</dl>
@@ -59,18 +59,18 @@ export function RouteSummary({ rb, onGo }: { rb: RouteBuilder; onGo: (s: RouteSt
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-bold text-[#002855]">Resumen de programación</h3>
+        <h3 className="text-base font-bold text-[#1F1D1B]">Resumen de programación</h3>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${blockers ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{blockers ? `${blockers} pendiente${blockers > 1 ? 's' : ''}` : 'Lista'}</span>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-lg border border-slate-200 p-2.5"><p className="text-[11px] text-slate-500">Servicios</p><p className="text-xl font-bold tabular-nums text-[#002855]">{services.length}</p><p className="text-[11px] text-slate-500">{services.length === 1 ? '1 parada' : `${services.length} paradas`}</p></div>
+        <div className="rounded-lg border border-slate-200 p-2.5"><p className="text-[11px] text-slate-500">Servicios</p><p className="text-xl font-bold tabular-nums text-[#1F1D1B]">{services.length}</p><p className="text-[11px] text-slate-500">{services.length === 1 ? '1 parada' : `${services.length} paradas`}</p></div>
         <div className="rounded-lg border border-slate-200 p-2.5"><p className="flex items-center gap-1 text-[11px] text-slate-500"><Wallet className="h-3 w-3" />Flete acordado</p>
-          <p className="text-xl font-bold tabular-nums text-[#002855]">{!gr ? '—' : rb.ownInternalOnly ? 'S/ 0' : rb.manualFreightCost.trim() ? `S/ ${money(rb.routeFreight)}` : <span className="text-base text-amber-700">Pendiente</span>}</p>
+          <p className="text-xl font-bold tabular-nums text-[#1F1D1B]">{!gr ? '—' : rb.ownInternalOnly ? 'S/ 0' : rb.manualFreightCost.trim() ? `S/ ${money(rb.routeFreight)}` : <span className="text-base text-amber-700">Pendiente</span>}</p>
           {gr && <p className="text-[11px] text-slate-500">Ref.: S/ {money(rb.referentialFreight)}{diffPct != null && Math.abs(diffPct) >= 0.05 && rb.manualFreightCost.trim() && <b className={`ml-1 ${diffPct > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>{diffPct > 0 ? '+' : ''}{diffPct.toFixed(1)}%</b>}</p>}
         </div>
       </div>
       {services.length > 0 && <ol className="space-y-1">{services.map((req, i) => <li key={req.id} className="flex items-center gap-2 text-xs">
-        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#002855] text-[10px] font-bold text-white">{i + 1}</span>
+        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#1F1D1B] text-[10px] font-bold text-white">{i + 1}</span>
         <span className="min-w-0 flex-1 truncate"><b className="text-slate-900">{req.request_number}</b> <span className="text-slate-500">· {(req.request_type === 'RECOJO' || req.attention_mode === 'RECOJO_CLIENTE' ? districtOf(req.pickup_address, req.pickup_district) : districtOf(req.delivery_address, req.delivery_district)) || 'Sin distrito'}</span></span>
       </li>)}</ol>}
       {gr && <RouteCubicaje stops={services.map(r => ({ id: r.id, ot: r.contracts?.code ?? null, estimated_weight: r.estimated_weight }))}
@@ -98,7 +98,7 @@ export function RouteSummary({ rb, onGo }: { rb: RouteBuilder; onGo: (s: RouteSt
         </Block>
       </>}
       {rb.checks.length > 0 && <section className="border-t border-slate-200 pt-3">
-        <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#002855]"><ListChecks className="h-4 w-4" />Alertas y pendientes</h4>
+        <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#1F1D1B]"><ListChecks className="h-4 w-4" />Alertas y pendientes</h4>
         <RouteAlerts checks={rb.checks} onGo={onGo} limit={6} />
       </section>}
     </div>

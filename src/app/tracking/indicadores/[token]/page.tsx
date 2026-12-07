@@ -44,7 +44,7 @@ export default function IndicadoresPublicosPage() {
   const salir = () => { acceso.current = null; setData(null); setPin('') }
 
   return <div className="min-h-screen overflow-x-hidden bg-slate-50">
-    <header className="bg-[#002855] text-white"><div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
+    <header className="bg-[#1F1D1B] text-white"><div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
       {/* eslint-disable-next-line @next/next/no-img-element -- mismo logo estático que las demás páginas públicas */}
       <img src="/logo-jrm.png" alt="JRM" className="h-8 shrink-0 rounded bg-white object-contain p-0.5" />
       <h1 className="text-lg font-bold sm:text-xl">Indicadores JRM</h1>
@@ -53,10 +53,10 @@ export default function IndicadoresPublicosPage() {
     <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
       {!data ? <form onSubmit={ingresar} className="mx-auto max-w-sm space-y-4 rounded-2xl border bg-white p-6 shadow-sm">
         <p className="text-sm text-slate-600">Ingrese su nombre y el código recibido para consultar los indicadores autorizados.</p>
-        <label className="block text-sm font-semibold text-slate-700">Nombre<input autoComplete="name" maxLength={80} value={nombre} onChange={e => setNombre(e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#002855]" /></label>
-        <label className="block text-sm font-semibold text-slate-700">Código de acceso<input type="password" inputMode="numeric" pattern="\d{8}" autoComplete="off" maxLength={8} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} className="mt-1 w-full rounded-lg border px-3 py-2 tracking-widest focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#002855]" /></label>
+        <label className="block text-sm font-semibold text-slate-700">Nombre<input autoComplete="name" maxLength={80} value={nombre} onChange={e => setNombre(e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F1D1B]" /></label>
+        <label className="block text-sm font-semibold text-slate-700">Código de acceso<input type="password" inputMode="numeric" pattern="\d{8}" autoComplete="off" maxLength={8} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} className="mt-1 w-full rounded-lg border px-3 py-2 tracking-widest focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F1D1B]" /></label>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#002855] py-2.5 font-semibold text-white disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" aria-hidden />}Ingresar</button>
+        <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1F1D1B] py-2.5 font-semibold text-white disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" aria-hidden />}Ingresar</button>
         <p className="text-center text-xs text-slate-400">Acceso de consulta protegido. Puede ser revocado por JRM.</p>
       </form> : <>
         <div className="flex flex-wrap items-end gap-3">

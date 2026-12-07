@@ -69,14 +69,14 @@ export default function PlanificacionPage() {
 
       <div className="flex flex-wrap gap-1 border-b">
         {TABS.map(([k, label, Icon]) => <button key={k} type="button" onClick={() => go(k)}
-          className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm ${tab === k ? 'border-[#002855] font-semibold text-[#002855]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+          className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm ${tab === k ? 'border-[#1F1D1B] font-semibold text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
           <Icon className="h-4 w-4" />{label}
           {k === 'calidad' && crit > 0 && <span className="rounded-full bg-[#cf152d] px-1.5 text-[10px] font-bold text-white">{crit}</span>}
           {k === 'preventivo' && (r?.vencidos || 0) > 0 && <span className="rounded-full bg-[#cf152d] px-1.5 text-[10px] font-bold text-white">{r?.vencidos}</span>}
         </button>)}
       </div>
 
-      {tab === 'presupuesto' ? <PresupuestoAnual /> : loading && !data ? <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#002855]" /></div>
+      {tab === 'presupuesto' ? <PresupuestoAnual /> : loading && !data ? <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#1F1D1B]" /></div>
         : !data || !r ? null
         : tab === 'resumen' ? <ResumenTab d={data} go={go} />
         : tab === 'preventivo' ? <PreventivoTab d={data} onDone={load} />
@@ -139,7 +139,7 @@ function ResumenTab({ d, go }: { d: Data; go: (t: Tab) => void }) {
         <tbody>{r.por_unidad.map(u => {
           const c = d.correctivo.find(x => x.plate === u.plate)
           return <tr key={u.plate} className="border-t">
-            <td className="p-2"><Link href={`/mantenimiento/flota/${encodeURIComponent(u.plate)}`} className="font-semibold text-[#002855] hover:underline">{u.plate}</Link><div className="text-[11px] text-slate-500">{u.familia}</div></td>
+            <td className="p-2"><Link href={`/mantenimiento/flota/${encodeURIComponent(u.plate)}`} className="font-semibold text-[#1F1D1B] hover:underline">{u.plate}</Link><div className="text-[11px] text-slate-500">{u.familia}</div></td>
             <td className="p-2 text-right">{soles(u.total)}</td><td className="p-2 text-right">{soles(u.correctivo)}</td>
             <td className={`p-2 text-right font-semibold ${(u.pct ?? 0) > r.meta_correctivo ? 'text-[#cf152d]' : 'text-slate-700'}`}>{u.pct != null ? `${u.pct} %` : '—'}</td>
             <td className="p-2">{c && <Nivel n={c.nivel} />}</td>
@@ -165,16 +165,16 @@ function PreventivoTab({ d, onDone }: { d: Data; onDone: () => void }) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex rounded-lg border bg-white p-1 text-sm">
         {([['todos', 'Próximos 90 días'], ['vencidos', 'Vencidos'], ['30', 'Próximos 30 días']] as const).map(([k, l]) =>
-          <button key={k} type="button" onClick={() => setFiltro(k)} className={`rounded-md px-3 py-1 ${filtro === k ? 'bg-[#002855] font-semibold text-white' : 'text-slate-600'}`}>{l}</button>)}
+          <button key={k} type="button" onClick={() => setFiltro(k)} className={`rounded-md px-3 py-1 ${filtro === k ? 'bg-[#1F1D1B] font-semibold text-white' : 'text-slate-600'}`}>{l}</button>)}
       </div>
-      <Link href="/mantenimiento/preventivos" className="text-sm font-semibold text-[#002855] hover:underline">Planes, lecturas y OT preventivas →</Link>
+      <Link href="/mantenimiento/preventivos" className="text-sm font-semibold text-[#1F1D1B] hover:underline">Planes, lecturas y OT preventivas →</Link>
     </div>
     <section className="overflow-x-auto rounded-xl border bg-white">
       <DataTable className="w-full min-w-[900px] text-sm">
         <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="p-2">Cuándo</th><th className="p-2">Unidad</th><th className="p-2">Servicio</th><th className="p-2">Al llegar a</th><th className="p-2">Qué incluye</th><th className="p-2 text-right">Costo ref.</th><th className="p-2">Plan</th></tr></thead>
         <tbody>{items.map((p, i) => <tr key={i} className={`border-t align-top ${p.vencido ? 'bg-red-50/50' : ''}`}>
           <td className="whitespace-nowrap p-2">{p.vencido ? <span className="font-bold text-[#cf152d]">Vencido</span> : <><b>{fecha(p.fecha)}</b><div className="text-[11px] text-slate-500">en {p.dias} días</div></>}</td>
-          <td className="p-2"><Link href={`/mantenimiento/flota/${encodeURIComponent(p.plate)}`} className="font-semibold text-[#002855] hover:underline">{p.plate}</Link><div className="text-[11px] text-slate-500">{p.familia}</div></td>
+          <td className="p-2"><Link href={`/mantenimiento/flota/${encodeURIComponent(p.plate)}`} className="font-semibold text-[#1F1D1B] hover:underline">{p.plate}</Link><div className="text-[11px] text-slate-500">{p.familia}</div></td>
           <td className="p-2 font-semibold text-slate-800">{p.servicio}</td>
           <td className="whitespace-nowrap p-2 text-slate-700">{p.lectura_obj ? `${fmt(p.lectura_obj)} ${p.lectura === 'HORAS' ? 'h' : 'km'}` : 'Por fecha'}
             {p.lectura_actual != null && p.lectura_obj != null && <div className="text-[11px] text-slate-500">hoy {fmt(p.lectura_actual)}</div>}</td>
@@ -213,7 +213,7 @@ function CorrectivoTab({ d, onDone }: { d: Data; onDone: () => void }) {
     <div className="grid gap-3 lg:grid-cols-2">
       {d.correctivo.map(c => <section key={c.plate} className={`rounded-xl border bg-white p-4 ${c.nivel === 'ALTO' ? 'border-red-200' : ''}`}>
         <div className="flex items-start justify-between gap-2">
-          <div><Link href={`/mantenimiento/flota/${encodeURIComponent(c.plate)}`} className="text-base font-bold text-[#002855] hover:underline">{c.plate}</Link>
+          <div><Link href={`/mantenimiento/flota/${encodeURIComponent(c.plate)}`} className="text-base font-bold text-[#1F1D1B] hover:underline">{c.plate}</Link>
             <div className="text-xs text-slate-500">{c.familia}</div></div>
           <Nivel n={c.nivel} />
         </div>
@@ -230,7 +230,7 @@ function CorrectivoTab({ d, onDone }: { d: Data; onDone: () => void }) {
             <span className="flex items-center gap-2"><Estado e={s.estado} />
               {s.inspeccion_dias && (s.tiene_inspeccion ? <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />En el plan</span>
                 : <button type="button" disabled={busy === c.plate + s.sistema} onClick={() => void agregar(c.plate, s)}
-                    className="rounded-md bg-[#002855] px-2 py-1 text-xs font-semibold text-white disabled:opacity-60">Agregar inspección</button>)}
+                    className="rounded-md bg-[#1F1D1B] px-2 py-1 text-xs font-semibold text-white disabled:opacity-60">Agregar inspección</button>)}
             </span>
           </li>)}</ul>}
       </section>)}
@@ -270,14 +270,14 @@ function ActivarBanner({ porValidar, onDone }: { porValidar: number; onDone?: ()
   }
   return <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
     <span className="flex items-center gap-2"><ClipboardCheck className="h-4 w-4 shrink-0" /><span><b>{porValidar} planes preventivos sin activar.</b> Sin activar, no se generan OT. Puede corregir la última ejecución por unidad en Presupuesto anual › Validar, o activarlos con el historial.</span></span>
-    {onDone && <button type="button" disabled={busy} onClick={() => void activar()} className="flex items-center gap-1 rounded-lg bg-[#002855] px-3 py-1.5 font-semibold text-white disabled:opacity-60">
+    {onDone && <button type="button" disabled={busy} onClick={() => void activar()} className="flex items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 py-1.5 font-semibold text-white disabled:opacity-60">
       {busy && <Loader2 className="h-4 w-4 animate-spin" />}Activar todos con el historial</button>}
   </div>
 }
 
 function Kpi({ label, value, sub, tone, onClick }: { label: string; value: string; sub?: string; tone?: 'ok' | 'bad'; onClick?: () => void }) {
   const C = onClick ? 'button' : 'div'
-  return <C type={onClick ? 'button' : undefined} onClick={onClick} className={`rounded-xl border bg-white px-4 py-3 text-left ${onClick ? 'hover:border-[#002855]' : ''}`}>
+  return <C type={onClick ? 'button' : undefined} onClick={onClick} className={`rounded-xl border bg-white px-4 py-3 text-left ${onClick ? 'hover:border-[#1F1D1B]' : ''}`}>
     <div className="text-xs text-slate-500">{label}</div>
     <div className={`text-xl font-bold ${tone === 'bad' ? 'text-[#cf152d]' : 'text-slate-900'}`}>{value}</div>
     {sub && <div className="truncate text-[11px] text-slate-400">{sub}</div>}

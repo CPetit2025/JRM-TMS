@@ -225,7 +225,7 @@ function Detalle({ a, puedeEditar, onGuardado }: { a: FeIprActivo; puedeEditar: 
               <input type="number" min={0} max={100} disabled={!puedeEditar} value={ev.adecuacion} onChange={x => setEv({ ...ev, adecuacion: x.target.value })} className="mt-1 w-full rounded border px-2 py-1" /></label>
           </div>
           <textarea disabled={!puedeEditar} rows={2} placeholder="Sustento (opcional)" value={ev.nota} onChange={x => setEv({ ...ev, nota: x.target.value })} className="mt-2 w-full rounded border px-2 py-1" />
-          {puedeEditar && <button disabled={saving} onClick={guardar} className="mt-1 flex items-center gap-1 rounded bg-[#002855] px-3 py-1 font-semibold text-white">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}Guardar</button>}
+          {puedeEditar && <button disabled={saving} onClick={guardar} className="mt-1 flex items-center gap-1 rounded bg-[#1F1D1B] px-3 py-1 font-semibold text-white">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}Guardar</button>}
           <p className="mt-1 text-[10px] text-slate-400">Cuentan en el IPR cuando su peso es mayor que 0 (panel de pesos).</p>
         </div>
       </div>
@@ -254,7 +254,7 @@ function Tabla({ A, abierto, setAbierto, puedeEditar, onGuardado }: { A: FeIprAc
               <Fragment key={a.code}>
                 <tr id={`ipr-${a.code}`} onClick={() => setAbierto(on ? null : a.code)} className={`cursor-pointer align-top hover:bg-slate-50 ${on ? 'bg-slate-50' : ''}`}>
                   <td className="p-2 text-slate-400">{on ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</td>
-                  <td className="p-2"><div className="font-bold text-[#002855]">{a.code}</div><div className="text-[11px] text-slate-500">{nombreUnidad(a)}</div></td>
+                  <td className="p-2"><div className="font-bold text-[#1F1D1B]">{a.code}</div><div className="text-[11px] text-slate-500">{nombreUnidad(a)}</div></td>
                   <td className="p-2 text-right text-lg font-black" style={{ color: CAT[a.categoria].color }}>{a.ipr != null ? fmt(a.ipr) : '—'}
                     {a.cobertura != null && <div className="text-[10px] font-normal text-slate-400">{fmt(a.cobertura)} % medido</div>}</td>
                   <td className="space-y-1 p-2"><CatPill c={a.categoria} />{a.piso_seguridad != null && <div className="flex items-center gap-1 text-[10px] font-bold text-[#cf152d]"><ShieldAlert className="h-3 w-3" />Seguridad</div>}{a.confianza && <div><ConfianzaPill c={a.confianza} /></div>}</td>
@@ -299,7 +299,7 @@ function Pesos({ d, onGuardado }: { d: FeIpr; onGuardado: () => void }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className={total === 100 ? 'text-slate-500' : 'font-semibold text-amber-700'}>Suma de pesos: {total} % {total !== 100 && '(se normaliza; se recomienda 100)'}</span>
-        {d.puede_editar && <button disabled={saving} onClick={guardar} className="flex items-center gap-1 rounded-lg bg-[#002855] px-3 py-1.5 font-semibold text-white">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}Guardar pesos</button>}
+        {d.puede_editar && <button disabled={saving} onClick={guardar} className="flex items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 py-1.5 font-semibold text-white">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}Guardar pesos</button>}
       </div>
       <p className="text-[11px] text-slate-500">
         Rangos: {IPR_CATEGORIAS.filter(c => c !== 'Datos insuficientes').map(c => `${CAT[c].rango} ${c.toLowerCase()}`).join(' · ')}. Vida esperada:{' '}
@@ -394,7 +394,7 @@ function Recambios() {
 
       <Panel title="Ranking del Índice de Prioridad de Recambio (IPR)"
         hint={<>Promedio ponderado de 9 factores técnicos, económicos y operativos. Rangos: 0–39 conservar · 40–59 monitorear · 60–79 programar recambio · 80–100 recambio prioritario.</>}
-        actions={<button onClick={() => setVerPesos(v => !v)} className="rounded-lg border px-3 py-1 text-xs font-semibold text-[#002855]">{verPesos ? 'Ocultar pesos' : 'Ver o ajustar pesos'}</button>}>
+        actions={<button onClick={() => setVerPesos(v => !v)} className="rounded-lg border px-3 py-1 text-xs font-semibold text-[#1F1D1B]">{verPesos ? 'Ocultar pesos' : 'Ver o ajustar pesos'}</button>}>
         {verPesos && <div className="mb-4 rounded-lg border bg-slate-50 p-3"><Pesos d={data} onGuardado={reload} /></div>}
         <Ranking A={A} />
       </Panel>
@@ -413,7 +413,7 @@ function Recambios() {
       </section>
 
       <p className="text-xs text-slate-500">
-        Valor de reposición, vida útil y tasas de capital se ajustan en <Link href="/eficiencia-flota/datos" className="font-semibold text-[#002855] hover:underline">Datos y parámetros</Link>.
+        Valor de reposición, vida útil y tasas de capital se ajustan en <Link href="/eficiencia-flota/datos" className="font-semibold text-[#1F1D1B] hover:underline">Datos y parámetros</Link>.
         Use cotizaciones reales en lugar de valores referenciales antes de presentar un recambio a gerencia.
       </p>
     </div>

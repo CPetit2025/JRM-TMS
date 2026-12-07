@@ -62,8 +62,8 @@ interface Dispatch {
 
 const STATUS_BADGE = {
   'PROGRAMADO': 'bg-slate-100 text-slate-700 border-slate-200',
-  'EN_CURSO': 'bg-[#002855]/10 text-[#002855] border-[#002855]/20',
-  'EN RUTA': 'bg-[#002855]/10 text-[#002855] border-[#002855]/20',
+  'EN_CURSO': 'bg-[#1F1D1B]/10 text-[#1F1D1B] border-[#1F1D1B]/20',
+  'EN RUTA': 'bg-[#1F1D1B]/10 text-[#1F1D1B] border-[#1F1D1B]/20',
   'ESPERANDO_AUTORIZACION': 'bg-orange-50 text-orange-700 border-orange-200',
   'RETORNO': 'bg-indigo-50 text-indigo-700 border-indigo-200',
   'LIQUIDADO': 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -304,7 +304,7 @@ export default function TorreControlPage() {
                 <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Unidad de Transporte</p>
                 <div className="flex items-center gap-2 mt-1">
                   <div className="p-1.5 bg-white rounded shadow-sm border border-slate-100">
-                    <Truck className="w-4 h-4 text-[#002855]" />
+                    <Truck className="w-4 h-4 text-[#1F1D1B]" />
                   </div>
                   <p className="font-bold text-slate-800 text-lg">{dispatch.vehicle_plate}</p>
                 </div>
@@ -332,8 +332,8 @@ export default function TorreControlPage() {
               {canAddService && ['PROGRAMADO', 'EN_CURSO', 'EN RUTA'].includes(dispatch.status) && dispatch.vehicle_plate !== 'EXTERNO' && <button type="button" onClick={() => setAddServiceId(dispatch.id)} className="min-h-11 rounded-lg bg-jrm-navy px-4 text-sm font-semibold text-white">Agregar servicio a la ruta</button>}
               <DispatchExecutionActions dispatch={{ ...dispatch, modalidad: rows.find(row => row.dispatch_id === dispatch.id)?.modalidad || dispatch.modalidad }} onChanged={async () => { done(); await fetchDispatches() }} />
               {canWrite('despacho') && (dispatch.modalidad === 'TERCERO' || rows.some(row => row.dispatch_id === dispatch.id && row.modalidad === 'TERCERO')) && <button onClick={() => setThirdId(dispatch.id)} className="min-h-11 rounded-lg border border-violet-200 px-4 text-sm font-semibold text-violet-700">Compartir acceso GR · tercero</button>}
-              {['documentario', 'packing-list', 'planificacion'].some(module => canRead(module)) && dispatch.status !== 'PROGRAMADO' && <button type="button" onClick={() => setRoutePanel({ id: dispatch.id, what: 'documentos' })} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-[#002855]">Documentos del servicio</button>}
-              {['documentario', 'packing-list', 'planificacion'].some(module => canRead(module)) && dispatch.status === 'PROGRAMADO' && <Link href={`/despacho/documentos?despacho=${dispatch.id}&vista=${dispatch.status === 'PROGRAMADO' ? 'salida' : 'historial'}&desde=${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(dispatch.scheduled_departure))}`} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-[#002855]">Documentos del servicio</Link>}
+              {['documentario', 'packing-list', 'planificacion'].some(module => canRead(module)) && dispatch.status !== 'PROGRAMADO' && <button type="button" onClick={() => setRoutePanel({ id: dispatch.id, what: 'documentos' })} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-[#1F1D1B]">Documentos del servicio</button>}
+              {['documentario', 'packing-list', 'planificacion'].some(module => canRead(module)) && dispatch.status === 'PROGRAMADO' && <Link href={`/despacho/documentos?despacho=${dispatch.id}&vista=${dispatch.status === 'PROGRAMADO' ? 'salida' : 'historial'}&desde=${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(dispatch.scheduled_departure))}`} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-[#1F1D1B]">Documentos del servicio</Link>}
               {canWrite('despacho') && dispatch.status === 'PROGRAMADO' && <button type="button" onClick={() => void cancelDispatch(dispatch)} className="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700 hover:bg-red-50">Cancelar despacho</button>}
               </div>
             </div>
@@ -383,9 +383,9 @@ export default function TorreControlPage() {
                             </div>
                           </div>
                           <div className="flex gap-3 items-start">
-                            <div className="mt-0.5"><MapPin className="w-4 h-4 text-[#002855]" /></div>
+                            <div className="mt-0.5"><MapPin className="w-4 h-4 text-[#1F1D1B]" /></div>
                             <div>
-                              <p className="text-[10px] uppercase font-bold text-[#002855]/70">Destino (Entrega)</p>
+                              <p className="text-[10px] uppercase font-bold text-[#1F1D1B]/70">Destino (Entrega)</p>
                               <p className="text-xs font-semibold text-slate-800 mt-0.5">{req.transport_requests.delivery_address}</p>
                             </div>
                           </div>
@@ -500,7 +500,7 @@ export default function TorreControlPage() {
         <ReportarFallaButton />
         {canWrite('despacho') && <button
           onClick={() => setPortalOpen(true)}
-          className="flex items-center gap-2 bg-white text-[#002855] border border-[#002855] px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-50 transition-colors disabled:opacity-50 shadow-sm"
+          className="flex items-center gap-2 bg-white text-[#1F1D1B] border border-[#1F1D1B] px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-50 transition-colors disabled:opacity-50 shadow-sm"
         >
           <Share2 className="w-4 h-4" />
           Compartir con cliente
@@ -525,11 +525,11 @@ export default function TorreControlPage() {
         
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold text-[#002855] uppercase tracking-wider">En Ruta</p>
-            <p className="text-3xl font-black text-[#002855] mt-1">{kpis.kpiEnCurso}</p>
+            <p className="text-xs font-bold text-[#1F1D1B] uppercase tracking-wider">En Ruta</p>
+            <p className="text-3xl font-black text-[#1F1D1B] mt-1">{kpis.kpiEnCurso}</p>
           </div>
-          <div className="w-12 h-12 bg-[#002855]/5 rounded-full flex items-center justify-center border border-[#002855]/10">
-            <Route className="w-6 h-6 text-[#002855]" />
+          <div className="w-12 h-12 bg-[#1F1D1B]/5 rounded-full flex items-center justify-center border border-[#1F1D1B]/10">
+            <Route className="w-6 h-6 text-[#1F1D1B]" />
           </div>
         </div>
 
@@ -566,7 +566,7 @@ export default function TorreControlPage() {
             placeholder="Buscar por placa, conductor o N° de despacho..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none transition-all bg-slate-50"
+            className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none transition-all bg-slate-50"
           />
         </div>
         
@@ -581,13 +581,13 @@ export default function TorreControlPage() {
             type="date"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none text-slate-600 bg-slate-50"
+            className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none text-slate-600 bg-slate-50"
             title="Fecha Programada"
           />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none text-slate-600 bg-slate-50 font-medium"
+            className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none text-slate-600 bg-slate-50 font-medium"
           >
             <option value="ACTIVOS">Operación Activa</option>
             <option value="HISTORIAL">Historial (Finalizados)</option>

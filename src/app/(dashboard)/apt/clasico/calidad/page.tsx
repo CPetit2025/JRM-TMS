@@ -107,7 +107,7 @@ const TONE_DOT: Record<Tone, string> = { ok: 'bg-emerald-500', warn: 'bg-amber-5
 
 function SheetCard({ h, cutoff }: { h: AptQualitySheet; cutoff: string | null }) {
   return (
-    <ChartCard title={<><FileSpreadsheet className="h-4 w-4 text-[#002855]" /> Hoja {h.tipo}</>}
+    <ChartCard title={<><FileSpreadsheet className="h-4 w-4 text-[#1F1D1B]" /> Hoja {h.tipo}</>}
       subtitle={h.tipo === 'ENTRADA' ? 'P/E Producción · ingresos a APT' : 'Despacho Ventas · salidas de APT'} bodyClassName="p-0">
       <dl className="divide-y divide-slate-100">
         {sheetObs(h, cutoff).map(o => (
@@ -359,7 +359,7 @@ export default function CalidadPage() {
                     <td className="px-3 py-1.5 text-slate-700">{e.motivo}</td>
                     <td className="px-3 py-1.5 text-right">
                       <button type="button" onClick={() => setRaw(e)} aria-label={`Ver fila original ${e.fila} de ${e.tipo}`}
-                        className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:border-[#002855] hover:text-[#002855]">
+                        className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:border-[#1F1D1B] hover:text-[#1F1D1B]">
                         <Eye className="h-3 w-3" /> Ver fila
                       </button>
                     </td>

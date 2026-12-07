@@ -66,9 +66,9 @@ export function StockLotesModal({ ot, cliente, producto, alms, onClose, onFicha 
   return (
     <Modal isOpen onClose={onClose} title={`Stock disponible · OT ${ot}`} maxWidth="max-w-[min(96vw,1400px)]"
       footer={<div className="flex flex-wrap justify-between gap-2">
-        <div className="flex flex-wrap gap-2"><button type="button" onClick={onFicha} className="min-h-9 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#002855]">Ver ficha de la OT</button>
+        <div className="flex flex-wrap gap-2"><button type="button" onClick={onFicha} className="min-h-9 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#1F1D1B]">Ver ficha de la OT</button>
           {puede && <button type="button" onClick={() => setProponer(true)} disabled={!elegidas.length} title="Marque los lotes que físicamente no existen" className="min-h-9 rounded-lg border border-red-300 bg-white px-4 text-sm font-semibold text-[#cf152d] disabled:opacity-50">{sinc.data?.puede_autorizar ? 'Sincerar a SF' : 'Proponer sinceramiento'}{elegidas.length ? ` (${elegidas.length})` : ''}</button>}</div>
-        <button type="button" onClick={() => setReporte(true)} disabled={!filas.length} className="flex min-h-9 items-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50"><Printer className="h-4 w-4" aria-hidden /> Reporte (vista previa)</button>
+        <button type="button" onClick={() => setReporte(true)} disabled={!filas.length} className="flex min-h-9 items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50"><Printer className="h-4 w-4" aria-hidden /> Reporte (vista previa)</button>
       </div>}>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <label className="flex min-h-9 w-72 items-center gap-2 rounded-lg border border-slate-300 px-2 text-sm"><Search className="h-4 w-4 text-slate-400" aria-hidden />
@@ -83,7 +83,7 @@ export function StockLotesModal({ ot, cliente, producto, alms, onClose, onFicha 
           {filas.map(f => <tr key={kf(f)} className={sel.has(kf(f)) ? 'bg-red-50' : 'hover:bg-slate-50'}>
             {puede && <td className={td}><input type="checkbox" checked={sel.has(kf(f))} disabled={!f.lote} onChange={() => toggle(kf(f))} aria-label={`Sincerar el lote ${f.lote ?? ''} de ${f.bodega}`} className="h-4 w-4" /></td>}
             <td className={td}><p className="font-semibold text-slate-800">{f.bodega}</p><AlmacenTag almacen={aptAlmacen(f.bodega)} /></td>
-            <td className={`${td} font-semibold text-[#002855]`}>{f.items || <span className="font-normal text-slate-400">Sin ítem</span>}</td>
+            <td className={`${td} font-semibold text-[#1F1D1B]`}>{f.items || <span className="font-normal text-slate-400">Sin ítem</span>}</td>
             <td className={td}><p className="font-mono text-[11px] text-slate-500">{f.producto}</p><p className="max-w-72 text-slate-800">{f.glosa ?? '—'}</p></td>
             <td className={td}><p className="font-semibold">{f.lote ?? '—'}</p></td>
             <td className={tdNum}>{fmtQty(f.qty)} <span className="text-slate-400">{f.unidad ?? ''}</span></td>
@@ -122,29 +122,29 @@ function ReporteStock({ filas, meta, onClose }: { filas: StockItemFila[]; meta: 
       <p className="text-xs text-slate-500">Horizontal · A4 · {fmtN(filas.length)} filas · mismo filtro y orden que la tabla</p>
       <div className="flex gap-2">{error && <p role="alert" className="self-center text-xs text-red-700">{error}</p>}
         <button type="button" onClick={onClose} className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold">Cerrar</button>
-        <button type="button" disabled={busy} onClick={() => void descargar()} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#002855] disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={() => void descargar()} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#1F1D1B] disabled:opacity-60">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />} Excel</button>
-        <button type="button" onClick={imprimir} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white"><Printer className="h-4 w-4" aria-hidden /> Imprimir</button></div>
+        <button type="button" onClick={imprimir} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white"><Printer className="h-4 w-4" aria-hidden /> Imprimir</button></div>
     </div>}>
     <div className="max-h-[70vh] overflow-auto rounded-lg bg-slate-200 p-4">
       <div ref={hoja} className="mx-auto w-max min-w-full bg-white p-5 shadow-lg" style={{ fontFamily: 'Calibri, Carlito, system-ui, sans-serif' }}>
         <div className="flex items-stretch gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-jrm-sia.png" alt="JRM" className="h-14 w-auto object-contain" />
-          <div className="flex-1"><p className="text-xl font-bold text-[#002855]">STOCK DISPONIBLE POR LOTE</p><p className="text-sm font-bold text-[#d71920]">OT {meta.ot}{meta.cliente ? ` · ${meta.cliente}` : ''}</p></div>
+          <div className="flex-1"><p className="text-xl font-bold text-[#1F1D1B]">STOCK DISPONIBLE POR LOTE</p><p className="text-sm font-bold text-[#d71920]">OT {meta.ot}{meta.cliente ? ` · ${meta.cliente}` : ''}</p></div>
           <div className="space-y-0.5 text-right text-[10px] text-slate-900">
             <p><b className="text-slate-500">Corte stock:</b> {fecha(meta.corte)}</p><p><b className="text-slate-500">Corte contrato ERP:</b> {fecha(meta.corteErp)}</p><p><b className="text-slate-500">Generado:</b> {fecha(meta.generado)}</p>
             <p className="max-w-72"><b className="text-slate-500">Filtros:</b> {meta.filtros.join(' · ') || 'Ninguno'}</p></div>
         </div>
-        <div className="mt-2 h-1 bg-[#002855]" /><div className="mb-3 h-0.5 bg-[#d71920]" />
+        <div className="mt-2 h-1 bg-[#1F1D1B]" /><div className="mb-3 h-0.5 bg-[#d71920]" />
         <table className="w-full border-collapse text-[10px] text-slate-900">
-          <thead><tr>{HEAD.map((h, i) => <th key={h} className={`border border-slate-200 bg-[#002855] px-1.5 py-1 text-white ${NUM.has(i) ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+          <thead><tr>{HEAD.map((h, i) => <th key={h} className={`border border-slate-200 bg-[#1F1D1B] px-1.5 py-1 text-white ${NUM.has(i) ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
           <tbody>
             {filas.map((f, idx) => <tr key={`${f.bodega}|${f.producto}|${f.lote}`} className={`border-b border-slate-200 align-top ${idx % 2 ? '' : 'bg-[#fbfcfe]'}`}>
-              {celdas(f).map((v, i) => <td key={i} className={`px-1.5 py-0.5 ${NUM.has(i) ? 'text-right tabular-nums' : ''} ${i === 1 ? 'font-bold text-[#002855]' : ''} ${i === 3 ? 'max-w-72' : ''}`}>
+              {celdas(f).map((v, i) => <td key={i} className={`px-1.5 py-0.5 ${NUM.has(i) ? 'text-right tabular-nums' : ''} ${i === 1 ? 'font-bold text-[#1F1D1B]' : ''} ${i === 3 ? 'max-w-72' : ''}`}>
                 {v === null || v === '' ? '—' : typeof v === 'number' ? v.toLocaleString('es-PE', { maximumFractionDigits: 3 }) : v}</td>)}
             </tr>)}
-            <tr className="border-t-2 border-[#002855] bg-[#e8eef7] font-bold text-[#002855]"><td colSpan={7} className="px-1.5 py-1">TOTAL · {fmtN(filas.length)} producto·lote</td>
+            <tr className="border-t-2 border-[#1F1D1B] bg-[#e8eef7] font-bold text-[#1F1D1B]"><td colSpan={7} className="px-1.5 py-1">TOTAL · {fmtN(filas.length)} producto·lote</td>
               <td className="px-1.5 text-right">{kg.toLocaleString('es-PE', { maximumFractionDigits: 1 })}</td><td colSpan={5} /></tr>
           </tbody>
         </table>

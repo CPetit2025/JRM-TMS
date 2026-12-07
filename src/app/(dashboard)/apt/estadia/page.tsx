@@ -109,7 +109,7 @@ function EstadiaBodegas() {
           <Table empty={!d.mas_antiguos.length} head={<tr><th className={th}>Bodega</th><th className={th}>Producto</th><th className={th}>Lote</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Peso</th><th className={th}>Ingreso</th><th className={th}>Días</th></tr>}>
             {d.mas_antiguos.map((o, i) => <tr key={i} className="hover:bg-slate-50">
               <td className={td}>{o.bodega}</td><td className={td}><ProductoCell producto={o.producto} glosa={o.glosa} /></td>
-              <td className={td}>{o.lote ? <Link href={`/apt/trazabilidad?q=${encodeURIComponent(o.lote)}`} className="text-[#002855] underline">{o.lote}</Link> : '—'}</td>
+              <td className={td}>{o.lote ? <Link href={`/apt/trazabilidad?q=${encodeURIComponent(o.lote)}`} className="text-[#1F1D1B] underline">{o.lote}</Link> : '—'}</td>
               <td className={tdNum}>{fmtQty(o.qty)}</td><td className={tdNum}>{fmtPeso(o.kg)}</td><td className={td}>{fmtDate(o.fecha_ingreso)}</td><td className={td}><DiasPill dias={o.dias} /></td>
             </tr>)}
           </Table>

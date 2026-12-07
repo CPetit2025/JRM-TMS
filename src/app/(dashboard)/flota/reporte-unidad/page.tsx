@@ -158,14 +158,14 @@ function ControlJornada() {
   const head = (label: React.ReactNode, cls = 'w-px', ...ks: string[]) => <th scope="col" aria-sort={ariaSort(...ks)}
     className={`sticky top-0 z-20 bg-slate-50 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-600 ${cls}`}>{label}</th>
   const numCell = 'w-px whitespace-nowrap px-2 text-right tabular-nums'
-  const sel = 'h-9 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-[#002855] focus:ring-1 focus:ring-[#002855]'
+  const sel = 'h-9 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-[#1F1D1B] focus:ring-1 focus:ring-[#1F1D1B]'
 
   return <div className="min-w-0 space-y-3">
     <PageHeader showTitle title="Control de Jornada de Transporte" description="Seguimiento de unidades, recorridos, carga y costos"
       actions={<>
         <div className="relative">
           <button type="button" onClick={() => setRangeOpen(o => !o)} aria-expanded={rangeOpen} className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50">
-            <CalendarDays className="h-4 w-4 text-[#002855]" />{shortLong(from)} – {shortLong(to)}<ChevronDown className="h-3.5 w-3.5 text-slate-500" /></button>
+            <CalendarDays className="h-4 w-4 text-[#1F1D1B]" />{shortLong(from)} – {shortLong(to)}<ChevronDown className="h-3.5 w-3.5 text-slate-500" /></button>
           {rangeOpen && <div className="absolute right-0 z-30 mt-2 w-80 space-y-3 rounded-lg border border-slate-200 bg-white p-3 text-slate-900 shadow-lg">
             <div className="grid grid-cols-2 gap-2">
               <label className="text-xs font-semibold text-slate-600">Desde<input type="date" value={from} max={to} onChange={e => set({ desde: e.target.value })} className={`${sel} mt-1 w-full`} /></label>
@@ -199,7 +199,7 @@ function ControlJornada() {
         <label className="text-xs font-semibold text-slate-600">Agrupar<select value={view} onChange={e => setView(e.target.value as View)} className={`${sel} mt-1 block`}>
           <option value="DIA">Por día</option><option value="SEMANA">Por semana</option><option value="MES">Por mes</option></select></label>
         <div className="inline-flex self-end overflow-hidden rounded-md border border-slate-300 bg-white">
-          <button type="button" onClick={() => setView('DIA')} aria-pressed={view === 'DIA'} className={`inline-flex h-9 items-center gap-1.5 px-3 text-sm font-medium ${view === 'DIA' ? 'bg-[#002855] text-white' : 'text-slate-700 hover:bg-slate-50'}`}><LayoutGrid className="h-4 w-4" />Tabla</button>
+          <button type="button" onClick={() => setView('DIA')} aria-pressed={view === 'DIA'} className={`inline-flex h-9 items-center gap-1.5 px-3 text-sm font-medium ${view === 'DIA' ? 'bg-[#1F1D1B] text-white' : 'text-slate-700 hover:bg-slate-50'}`}><LayoutGrid className="h-4 w-4" />Tabla</button>
           <button type="button" disabled={!rows.length} onClick={() => rows[0] && router.push(detailHref(rows[0]))} className="inline-flex h-9 items-center gap-1.5 border-l border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"><List className="h-4 w-4" />Detalle</button></div>
       </div>
     </div>
@@ -214,7 +214,7 @@ function ControlJornada() {
             <th className="px-2.5 py-2 text-right">Jornadas</th><th className="px-2.5 py-2 text-right">Rutas</th><th className="px-2.5 py-2 text-right">Servicios</th><th className="px-2.5 py-2 text-right">Peso</th>
             <th className="px-2.5 py-2">OT</th><th className="px-2.5 py-2">OS</th><th className="px-2.5 py-2">OC</th><th className="px-2.5 py-2">RQ</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{periods.map(p => <tr key={p.key} className={p.days ? 'align-top hover:bg-slate-50' : 'align-top text-slate-400'}>
-            <td className="whitespace-nowrap px-2.5 py-2 font-semibold text-[#002855]">{p.label}</td><td className="px-2.5 py-2 text-right font-semibold tabular-nums">{p.km ? formatKm(Math.round(p.km * 10) / 10) : '—'}</td>
+            <td className="whitespace-nowrap px-2.5 py-2 font-semibold text-[#1F1D1B]">{p.label}</td><td className="px-2.5 py-2 text-right font-semibold tabular-nums">{p.km ? formatKm(Math.round(p.km * 10) / 10) : '—'}</td>
             <td className="px-2.5 py-2 text-xs text-slate-600">{sourceText(p) || '—'}{p.daysNoKm > 0 && <span className="block text-amber-700">{p.daysNoKm} jornada(s) operando sin km</span>}</td>
             <td className="px-2.5 py-2 text-right tabular-nums">{p.days || '—'}</td><td className="px-2.5 py-2 text-right tabular-nums">{p.routes || '—'}</td><td className="px-2.5 py-2 text-right tabular-nums">{p.services || '—'}</td>
             <td className="whitespace-nowrap px-2.5 py-2 text-right tabular-nums">{p.tn ? tn(p.tn) : '—'}</td>
@@ -284,7 +284,7 @@ function ControlJornada() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
         <h2 className="text-sm font-semibold text-slate-800">OT, OS, OC y RQ atendidas</h2>
         <div className="flex flex-wrap gap-1">{(['TODAS', 'OT', 'OS', 'OC', 'RQ'] as const).map(k => <button key={k} type="button" onClick={() => setRefKind(k)} aria-pressed={refKind === k}
-          className={`rounded-md px-2.5 py-1 text-xs font-semibold ${refKind === k ? 'bg-[#002855] text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>{k === 'TODAS' ? `Todas (${refs.length})` : `${k} (${refs.filter(r => r.kind === k).length})`}</button>)}</div>
+          className={`rounded-md px-2.5 py-1 text-xs font-semibold ${refKind === k ? 'bg-[#1F1D1B] text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>{k === 'TODAS' ? `Todas (${refs.length})` : `${k} (${refs.filter(r => r.kind === k).length})`}</button>)}</div>
       </div>
       {refs.filter(r => refKind === 'TODAS' || r.kind === refKind).length === 0 ? <p className="p-4 text-sm text-slate-500">Sin {refKind === 'TODAS' ? 'OT ni referencias' : refKind} en el período.</p> :
         <div className="overflow-x-auto"><table className="min-w-full text-sm">

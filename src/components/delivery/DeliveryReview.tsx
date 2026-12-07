@@ -81,11 +81,11 @@ export function DeliveryReview({ row, onClose, onChanged }: { row: DeliveryRevie
           ? <p className="rounded-lg bg-white p-2">Decisión: {detail.rejection.decision === 'REPROGRAMADA' ? `reprogramada${detail.rejection.required_date ? ` para el ${detail.rejection.required_date.split('-').reverse().join('/')}` : ''}` : 'anulada'} · {detail.rejection.decision_reason}{detail.rejection.decided_by ? ` · ${detail.rejection.decided_by}` : ''}{detail.rejection.decided_at ? ` · ${deliveryTime(detail.rejection.decided_at)}` : ''}</p>
           : detail.can_decide ? <div className="space-y-2 rounded-lg bg-white p-3 text-slate-800">
             <p className="font-semibold">Decisión de Despacho</p>
-            <div className="flex flex-wrap gap-2">{(['REPROGRAMAR', 'ANULAR'] as const).map(value => <label key={value} className={`flex min-h-10 items-center gap-2 rounded-lg border px-3 ${decision === value ? 'border-[#002855] bg-blue-50 font-semibold' : ''}`}>
+            <div className="flex flex-wrap gap-2">{(['REPROGRAMAR', 'ANULAR'] as const).map(value => <label key={value} className={`flex min-h-10 items-center gap-2 rounded-lg border px-3 ${decision === value ? 'border-[#1F1D1B] bg-blue-50 font-semibold' : ''}`}>
               <input type="radio" name="rejection-decision" checked={decision === value} onChange={() => setDecision(value)} />{value === 'REPROGRAMAR' ? 'Reprogramar' : 'Anular servicio'}</label>)}</div>
             {decision === 'REPROGRAMAR' && <label className="block">Nueva fecha y hora de atención<input type="datetime-local" value={newDate} onChange={e => setNewDate(e.target.value)} className="mt-1 w-full rounded-lg border p-2" /></label>}
             <label className="block">Motivo *<textarea value={decisionReason} onChange={e => setDecisionReason(e.target.value)} maxLength={500} className="mt-1 min-h-16 w-full rounded-lg border p-2" placeholder="Obligatorio (mínimo 10 caracteres)" /></label>
-            <button type="button" disabled={busy} onClick={() => void decide()} className="min-h-11 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">Registrar decisión</button>
+            <button type="button" disabled={busy} onClick={() => void decide()} className="min-h-11 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">Registrar decisión</button>
             <p className="text-xs text-slate-500">El flete de este viaje se consume igual. Al reprogramar, la solicitud vuelve a Despacho para una nueva ruta.</p>
           </div> : <p className="text-xs">Pendiente de la decisión de Despacho o del Supervisor de Transporte (reprogramar o anular).</p>)}
       </section>}

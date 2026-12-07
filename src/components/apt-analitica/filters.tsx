@@ -64,7 +64,7 @@ export function FiltersBar() {
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />Actualizar</button>
         </div>
       </div>
-      <button type="button" onClick={() => setMore(m => !m)} aria-expanded={more} className="mt-2 text-xs font-semibold text-[#002855] lg:hidden">
+      <button type="button" onClick={() => setMore(m => !m)} aria-expanded={more} className="mt-2 text-xs font-semibold text-[#1F1D1B] lg:hidden">
         {more ? 'Ocultar filtros' : `Más filtros${dimCount ? ` (${dimCount} activos)` : ''}`}</button>
       <div className={`mt-2 ${more ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:grid-cols-3 lg:grid lg:grid-cols-5 xl:grid-cols-9`}>
         <MultiSelect label="Área" options={['APT', 'APT_LB', 'DIST']} value={filters.areas} onChange={v => set({ areas: v as Area[] })} render={v => AREA_LABEL[v as Area]} />
@@ -112,7 +112,7 @@ function SavedViews({ tab, filters, apply }: { tab: Tab; filters: Filters; apply
         <ul className="mt-1 max-h-56 space-y-1 overflow-y-auto">
           {views.length === 0 && <li className="text-slate-500">Aún no hay vistas.</li>}
           {views.map(v => <li key={v.id} className="flex items-center justify-between gap-2 rounded px-1 py-1 hover:bg-slate-50">
-            <button type="button" className="min-w-0 flex-1 truncate text-left font-semibold text-[#002855]" onClick={() => { apply({ ...EMPTY_FILTERS, ...v.state.filters }, v.state.tab); setOpen(false) }}>
+            <button type="button" className="min-w-0 flex-1 truncate text-left font-semibold text-[#1F1D1B]" onClick={() => { apply({ ...EMPTY_FILTERS, ...v.state.filters }, v.state.tab); setOpen(false) }}>
               {v.name}{v.shared && <span className="ml-1 font-normal text-slate-500">(compartida)</span>}</button>
             {v.mine && <button type="button" aria-label={`Eliminar vista ${v.name}`} onClick={() => void del(v.id)}><Trash2 className="h-3.5 w-3.5 text-slate-500" /></button>}
           </li>)}
@@ -120,7 +120,7 @@ function SavedViews({ tab, filters, apply }: { tab: Tab; filters: Filters; apply
         <div className="mt-2 border-t border-slate-100 pt-2">
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Nombre de la vista actual" aria-label="Nombre de la vista" className="h-8 w-full rounded border border-slate-300 px-2" />
           <label className="mt-1 flex items-center gap-1"><input type="checkbox" checked={shared} onChange={e => setShared(e.target.checked)} />Compartir con el equipo</label>
-          <button type="button" disabled={!name.trim()} onClick={() => void save()} className="mt-2 flex h-8 items-center gap-1 rounded bg-[#002855] px-3 font-semibold text-white disabled:opacity-50">
+          <button type="button" disabled={!name.trim()} onClick={() => void save()} className="mt-2 flex h-8 items-center gap-1 rounded bg-[#1F1D1B] px-3 font-semibold text-white disabled:opacity-50">
             <Save className="h-3.5 w-3.5" aria-hidden />Guardar filtros y pestaña</button>
         </div>
       </div>}

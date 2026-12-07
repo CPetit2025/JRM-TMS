@@ -45,12 +45,12 @@ export default function AptDashboardPage() {
   if (k.tn_ingresadas === 0) {
     return hasFilters ? (
       <EmptyState title="Sin movimientos con los filtros aplicados">
-        <button onClick={() => setFilters({})} className="mt-1 font-semibold text-[#002855] underline">Quitar filtros</button>
+        <button onClick={() => setFilters({})} className="mt-1 font-semibold text-[#1F1D1B] underline">Quitar filtros</button>
       </EmptyState>
     ) : (
       <EmptyState title="Aún no hay movimientos: cargue ENTRADA y SALIDA">
         Las cifras del dashboard se calculan desde las hojas ENTRADA (P/E Producción) y SALIDA (Despacho Ventas).{' '}
-        <Link href="/apt/clasico/cargas" className="font-semibold text-[#002855] underline">Ir a Cargas y parámetros</Link>
+        <Link href="/apt/clasico/cargas" className="font-semibold text-[#1F1D1B] underline">Ir a Cargas y parámetros</Link>
       </EmptyState>
     )
   }
@@ -67,7 +67,7 @@ export default function AptDashboardPage() {
     <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Agrupar por">
       {GRAINS.map(g => (
         <button key={g.v} onClick={() => setGrain(g.v)}
-          className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors ${grain === g.v ? 'bg-white text-[#002855] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+          className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors ${grain === g.v ? 'bg-white text-[#1F1D1B] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
           {g.label}
         </button>
       ))}
@@ -83,7 +83,7 @@ export default function AptDashboardPage() {
 
   return (
     <div className={`space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
-      <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-[#002855]"><b>Estadía de cohortes FIFO.</b> Reconstrucción de entradas de producción y salidas asignadas; no representa el saldo multi-almacén completo. <Link href="/apt/clasico" className="font-bold underline">Consultar panorama operativo</Link></div>
+      <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-[#1F1D1B]"><b>Estadía de cohortes FIFO.</b> Reconstrucción de entradas de producción y salidas asignadas; no representa el saldo multi-almacén completo. <Link href="/apt/clasico" className="font-bold underline">Consultar panorama operativo</Link></div>
       {/* KPI principales */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         <KpiCard label="Saldo de la cohorte FIFO" value={fmtTn(k.tn_saldo)} tone="navy" icon={<Scale className="h-4 w-4" />} hint={`${fmtKg(k.kg_saldo)} kg`} />
@@ -188,7 +188,7 @@ export default function AptDashboardPage() {
         </ChartCard>
         <ChartCard className="lg:col-span-6" title="Inventario acumulado y aging" actions={grainButtons}
           subtitle={<span className="flex items-center gap-3">
-            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#002855]" />Saldo TN</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#1F1D1B]" />Saldo TN</span>
             <span className="flex items-center gap-1"><span className="h-0.5 w-3 bg-[#cf152d]" />Aging ponderado (días, eje der.)</span>
           </span>}>
           <StockChart data={d.trend} grain={grain} />

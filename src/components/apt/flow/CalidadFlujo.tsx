@@ -46,7 +46,7 @@ export function CalidadFlujo() {
   const title = (
     <div className="flex flex-wrap items-end justify-between gap-2 border-t border-slate-200 pt-6">
       <div>
-        <h2 className="flex items-center gap-2 text-base font-black text-slate-900"><GitBranch className="h-5 w-5 text-[#002855]" /> Flujo multi‑almacén</h2>
+        <h2 className="flex items-center gap-2 text-base font-black text-slate-900"><GitBranch className="h-5 w-5 text-[#1F1D1B]" /> Flujo multi‑almacén</h2>
         <p className="text-xs text-slate-500">Controles del modelo 647 · 540 · ST VENTAS: traspasos, consumos y su cuadre por almacén.</p>
       </div>
       {data?.cutoff && (
@@ -63,7 +63,7 @@ export function CalidadFlujo() {
     return (
       <section className="space-y-4">{title}
         <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-          El flujo multi‑almacén aún no se ha calculado. Cargue las hojas de traspasos y consumos en <Link href="/apt/clasico/cargas" className="font-semibold text-[#002855] underline">Cargas</Link>.
+          El flujo multi‑almacén aún no se ha calculado. Cargue las hojas de traspasos y consumos en <Link href="/apt/clasico/cargas" className="font-semibold text-[#1F1D1B] underline">Cargas</Link>.
         </p>
       </section>
     )

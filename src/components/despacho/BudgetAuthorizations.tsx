@@ -24,7 +24,7 @@ const STATUS: Record<Authorization['status'], string> = {
   SOLICITADA: 'bg-amber-100 text-amber-800', RECOMENDADA: 'bg-blue-100 text-blue-800', AUTORIZADA: 'bg-emerald-100 text-emerald-800',
   RECHAZADA: 'bg-red-100 text-red-700', ANULADA: 'bg-slate-100 text-slate-600',
 }
-const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[#002855]'
+const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[#1F1D1B]'
 const fmt = (v: string | null) => (v ? new Date(v).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' }) : '')
 
 export function BudgetAuthorizations({ target, onTargetDone, onChanged }: { target: AuthorizationTarget | null; onTargetDone: () => void; onChanged: () => void }) {
@@ -68,7 +68,7 @@ export function BudgetAuthorizations({ target, onTargetDone, onChanged }: { targ
   const history = (list?.rows || []).filter(a => !open.includes(a)).slice(0, 15)
   const btn = 'rounded border px-2 py-0.5 text-xs font-semibold disabled:opacity-50'
   const row = (a: Authorization) => <li key={a.id} className="rounded-lg border border-slate-200 p-2 text-sm">
-    <div className="flex flex-wrap items-center gap-2"><b className="text-[#002855]">OT {a.code}</b><span className="tabular-nums">S/ {money(Number(a.amount_pen))} sobre el tope</span>
+    <div className="flex flex-wrap items-center gap-2"><b className="text-[#1F1D1B]">OT {a.code}</b><span className="tabular-nums">S/ {money(Number(a.amount_pen))} sobre el tope</span>
       <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATUS[a.status]}`}>{a.pending_ratification ? 'Emergencia por ratificar' : a.status.toLowerCase()}</span>
       <span className="text-xs text-slate-500">{a.requested_by} · {fmt(a.requested_at)}{a.status === 'AUTORIZADA' ? ` · vigente hasta ${a.valid_until}` : ''}</span></div>
     <p className="text-xs text-slate-700">{a.reason}{a.evidence ? ` · Evidencia: ${a.evidence}` : ''}</p>
@@ -106,7 +106,7 @@ export function BudgetAuthorizations({ target, onTargetDone, onChanged }: { targ
           <label className="flex items-start gap-2"><input type="checkbox" checked={form.emergency} onChange={e => setForm({ ...form, emergency: e.target.checked })} className="mt-1" />
             <span>Emergencia operativa: queda autorizada de inmediato y Gerencia debe ratificarla.</span></label>
           <button type="button" disabled={busy || !(Number(form.amount) > 0) || form.reason.trim().length < 10} onClick={() => void request()}
-            className="min-h-10 w-full rounded-lg bg-[#002855] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Enviando…' : 'Enviar solicitud'}</button>
+            className="min-h-10 w-full rounded-lg bg-[#1F1D1B] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Enviando…' : 'Enviar solicitud'}</button>
         </div>
       </Modal>
     </section>

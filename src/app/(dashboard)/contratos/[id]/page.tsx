@@ -409,7 +409,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
                             <button type="button" onClick={() => setBudgetToEdit({ id: child.id, code: child.code, allocated_pen: child.allocated_pen })}
                               disabled={['ANULADO', 'CANCELADO', 'CERRADO'].includes(child.status) || ['ANULADO', 'CANCELADO', 'CERRADO'].includes(contract.status)}
                               aria-label={`Editar monto de ${child.code}`}
-                              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#002855] hover:border-[#002855]/30 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40">
+                              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#1F1D1B] hover:border-[#1F1D1B]/30 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40">
                               <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Editar monto
                             </button>
                           </td>
@@ -437,7 +437,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
               <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
                 {(() => { const op = operatingFromBalance(contract.allocated_pen, contract.balance_pen, contract.family_reserved_pen ?? contract.reserved_pen, contract.family_consumed_pen ?? contract.consumed_pen); return <>
                 <span className="block text-xs text-blue-700">Disponible para operación ({op.pct}%)</span>
-                <strong className="text-xl text-[#002855]">S/ {op.operating.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</strong>
+                <strong className="text-xl text-[#1F1D1B]">S/ {op.operating.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</strong>
                 <p className="text-xs text-slate-600">{Math.round((100 - op.pct) * 100) / 100}% reservado para utilidad</p></> })()}
               </div>
               <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
@@ -463,7 +463,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
               <h3 className="text-sm font-semibold text-slate-800">Solicitud de Transporte</h3>
               <button 
                 onClick={() => router.push('/solicitudes')}
-                className="text-sm bg-[#002855] text-white px-3 py-1.5 rounded-lg font-medium hover:bg-[#001d3d]"
+                className="text-sm bg-[#1F1D1B] text-white px-3 py-1.5 rounded-lg font-medium hover:bg-[#45413D]"
               >
                 Ir a Módulo de Solicitudes
               </button>
@@ -514,7 +514,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
                 <p className="text-xs text-slate-500">Montacargas, grúa, estiba, fletes y otros. Cada gasto descuenta la partida de transporte.</p>
               </div>
               <Link href={`/contratos/servicios?contrato=${contract.id}`}
-                className="text-sm bg-[#002855] text-white px-3 py-1.5 rounded-lg font-medium hover:bg-[#001d3d]">
+                className="text-sm bg-[#1F1D1B] text-white px-3 py-1.5 rounded-lg font-medium hover:bg-[#45413D]">
                 Registrar gasto a la OT
               </Link>
             </div>
@@ -595,7 +595,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Código / Correlativo</label>
-                <div className="flex border border-slate-300 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-[#002855] transition-all bg-white">
+                <div className="flex border border-slate-300 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-[#1F1D1B] transition-all bg-white">
                   <div className="bg-slate-100 px-3 py-2.5 text-slate-600 font-medium border-r border-slate-300 text-sm flex items-center">
                     {contract.code}-
                   </div>
@@ -620,7 +620,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
                   step="0.01"
                   value={newChild.budget_pen}
                   onChange={(e) => setNewChild({...newChild, budget_pen: e.target.value})}
-                  className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] transition-all text-sm bg-white"
+                  className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] transition-all text-sm bg-white"
                   placeholder="0.00"
                 />
               </div>}
@@ -636,7 +636,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
                       max={MAX_TONS}
                       value={newChild.total_weight_kg}
                       onChange={(e) => setNewChild({...newChild, total_weight_kg: e.target.value})}
-                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] transition-all text-sm bg-white"
+                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] transition-all text-sm bg-white"
                       placeholder="Ej. 15"
                     />
                     <p className="mt-1 text-xs text-slate-500">{kgHint(newChild.total_weight_kg)}</p>
@@ -649,7 +649,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
                       min="0"
                       value={newChild.total_volume_m3}
                       onChange={(e) => setNewChild({...newChild, total_volume_m3: e.target.value})}
-                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#002855] transition-all text-sm bg-white"
+                      className="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-[#1F1D1B] transition-all text-sm bg-white"
                       placeholder="Ej. 35.5"
                     />
                   </div>

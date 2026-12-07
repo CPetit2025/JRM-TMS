@@ -35,7 +35,7 @@ export function Kardex({ ot, productos, producto, onProducto }: {
           <option value="">Todos los IDs (saldo en kg)</option>
           {productos.map(p => <option key={p.producto} value={p.producto}>{p.producto} · {p.glosa ?? ''}</option>)}
         </select>
-        <button type="button" onClick={exportar} disabled={!d?.movimientos.length} className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button>
+        <button type="button" onClick={exportar} disabled={!d?.movimientos.length} className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button>
       </div>}>
       {r.loading ? <LoadingBlock label="Cargando el kardex…" className="h-48" /> : r.error ? <ErrorBlock message={r.error} onRetry={r.reload} /> : d && <div className="space-y-4">
         {sel && <p className="text-xs text-slate-600"><span className="font-mono">{sel.producto}</span> · {sel.glosa} · stock FIFO actual {fmtQty(sel.stock)} {sel.unidad ?? ''}</p>}
@@ -57,14 +57,14 @@ export function Kardex({ ot, productos, producto, onProducto }: {
             <Legend wrapperStyle={{ fontSize: 11 }} />
             <Bar dataKey="ingreso_kg" name="Ingresó" fill="#ea580c" radius={[3, 3, 0, 0]} />
             <Bar dataKey="salida_kg" name="Salió" fill="#0d9488" radius={[3, 3, 0, 0]} />
-            <Line dataKey="saldo_kg" name="Saldo" stroke="#002855" strokeWidth={2} dot={false} type="stepAfter" />
+            <Line dataKey="saldo_kg" name="Saldo" stroke="#1F1D1B" strokeWidth={2} dot={false} type="stepAfter" />
           </ComposedChart>
         </ResponsiveContainer>}
         <Table empty={!d.movimientos.length} head={<tr><th className={th}>Fecha</th><th className={th}>Documento</th><th className={th}>Almacén</th>{!producto && <th className={th}>ID / glosa</th>}
           <th className={th}>Lote</th><th className={th}>Cliente / proveedor</th><th className={`${th} text-right`}>Entrada</th><th className={`${th} text-right`}>Salida</th><th className={`${th} text-right`}>Saldo</th></tr>}>
           {d.movimientos.map((m, i) => <tr key={i} className={m.interno ? 'bg-slate-50 text-slate-400' : 'hover:bg-slate-50'}>
             <td className={td}>{fmtDate(m.fecha)}</td>
-            <td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(m.numero)}`} className="font-semibold text-[#002855] underline">{m.numero}</Link>
+            <td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(m.numero)}`} className="font-semibold text-[#1F1D1B] underline">{m.numero}</Link>
               <p className="text-[10px] text-slate-500">{CLASE_LABEL[m.clase] ?? m.clase}{m.interno ? ' · interno' : ''}</p></td>
             <td className={td}><AlmacenTag almacen={m.almacen} /></td>
             {!producto && <td className={td}><button type="button" onClick={() => { onProducto(m.producto) }} className="text-left"><ProductoCell producto={m.producto} glosa={m.glosa} /></button></td>}

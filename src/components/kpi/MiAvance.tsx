@@ -34,7 +34,7 @@ function RolAvance({ k, data, onInforme }: { k: Row; data: Row; onInforme?: () =
   const [inf, infMes] = informeVigente(k)
   const [est, ecls] = inf ? INFORME[inf.estado] || ['—', ''] : ['', '']
   const avanceMes = data.dias_mes ? Math.round((100 * data.dias_transcurridos) / data.dias_mes) : 0
-  const color = ROL_COLOR[k.rol] || '#002855'
+  const color = ROL_COLOR[k.rol] || '#1F1D1B'
   return (
     <section className="space-y-3">
       <h2 className="flex flex-wrap items-center gap-x-2 text-lg font-semibold text-slate-800"><span className="h-3 w-3 rounded-full" style={{ background: color }} />{k.rol_nombre}<span className="text-sm font-normal capitalize text-slate-500">· {mesTxt(k.periodo)}</span></h2>
@@ -51,7 +51,7 @@ function RolAvance({ k, data, onInforme }: { k: Row; data: Row; onInforme?: () =
             <div className="text-xs text-slate-500">indicadores en su meta · {k.kpis_medidos ?? 0} con datos</div></div>
           <div>
             <div className="flex justify-between text-xs text-slate-500"><span className="flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5" />Avance del mes</span><span>día {data.dias_transcurridos} de {data.dias_mes}</span></div>
-            <div className="mt-1 h-2 rounded bg-slate-100"><div className="h-2 rounded bg-[#002855]" style={{ width: `${avanceMes}%` }} /></div>
+            <div className="mt-1 h-2 rounded bg-slate-100"><div className="h-2 rounded bg-[#1F1D1B]" style={{ width: `${avanceMes}%` }} /></div>
           </div>
           {k.cobertura != null && <div className="text-xs text-slate-500">{fmt(k.cobertura)} % del peso del índice ya tiene datos</div>}
         </div>
@@ -66,8 +66,8 @@ function RolAvance({ k, data, onInforme }: { k: Row; data: Row; onInforme?: () =
             <div className={`font-semibold ${ecls}`}>{est}</div>
             <div className="text-xs text-slate-500">Vence el {fecha(inf.vence)}{inf.dias_atraso ? ` · ${inf.dias_atraso} día(s) de atraso` : ''}</div>
             {k.rol === 'SOPORTE'
-              ? <Link href="/reportes?section=desempeno&tab=soporte&supportTab=informe" className="inline-flex items-center gap-1 text-xs font-semibold text-[#002855]">Ir al informe de Soporte <ChevronRight className="h-3.5 w-3.5" /></Link>
-              : onInforme && <button onClick={onInforme} className="inline-flex items-center gap-1 text-xs font-semibold text-[#002855]">Presentar o ver el informe <ChevronRight className="h-3.5 w-3.5" /></button>}
+              ? <Link href="/reportes?section=desempeno&tab=soporte&supportTab=informe" className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F1D1B]">Ir al informe de Soporte <ChevronRight className="h-3.5 w-3.5" /></Link>
+              : onInforme && <button onClick={onInforme} className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F1D1B]">Presentar o ver el informe <ChevronRight className="h-3.5 w-3.5" /></button>}
             <p className="text-[11px] text-slate-400">Cada día de atraso descuenta 15 puntos de puntualidad.</p>
           </> : <p className="text-slate-500">Este rol no presenta informe: el índice se calcula solo con lo registrado.</p>}
         </div>
@@ -107,8 +107,8 @@ export function MiAvanceWidget() {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-semibold text-slate-800"><Gauge className="h-5 w-5 text-[#002855]" />Mi avance del mes</h3>
-        <Link href="/reportes?section=desempeno&tab=mio" className="flex items-center gap-1 text-sm font-semibold text-[#002855]">Ver detalle <ChevronRight className="h-4 w-4" /></Link>
+        <h3 className="flex items-center gap-2 font-semibold text-slate-800"><Gauge className="h-5 w-5 text-[#1F1D1B]" />Mi avance del mes</h3>
+        <Link href="/reportes?section=desempeno&tab=mio" className="flex items-center gap-1 text-sm font-semibold text-[#1F1D1B]">Ver detalle <ChevronRight className="h-4 w-4" /></Link>
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {roles.map(k => {

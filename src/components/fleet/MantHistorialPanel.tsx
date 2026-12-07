@@ -37,7 +37,7 @@ export function MantHistorialPanel({ plate }: { plate: string }) {
     return () => { alive = false }
   }, [plate, supabase])
 
-  if (!h) return <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-[#002855]" /></div>
+  if (!h) return <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-[#1F1D1B]" /></div>
   if (!h.success) return <div className="rounded-xl border bg-white p-6 text-sm text-slate-500">{h.error === 'Sin acceso' ? 'Sin permiso para ver el gasto de mantenimiento.' : `No se pudo cargar: ${h.error}`}</div>
 
   const maxAnio = Math.max(1, ...h.por_anio.map(a => (a.preventivo || 0) + (a.correctivo || 0) + (a.mejora || 0)))
@@ -91,7 +91,7 @@ export function MantHistorialPanel({ plate }: { plate: string }) {
         {h.plan.length === 0 ? <p className="mt-2 text-sm text-slate-400">La unidad no tiene familia asignada.</p> :
           <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">{h.plan.map(p => (
             <div key={p.servicio} className="rounded-lg border border-slate-200 p-3">
-              <p className="font-semibold text-[#002855]">{p.servicio}</p>
+              <p className="font-semibold text-[#1F1D1B]">{p.servicio}</p>
               <p className="text-xs font-semibold text-slate-600">Cada {cada(p)} (lo que ocurra primero)</p>
               <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-slate-600">{p.tareas.map(t => <li key={t}>{t}</li>)}</ul>
               {p.fuente && <p className="mt-2 text-[11px] text-slate-400">{p.fuente}</p>}
@@ -121,7 +121,7 @@ export function MantHistorialPanel({ plate }: { plate: string }) {
             <td className="p-2 text-right font-semibold text-slate-800">{soles(x.monto, 2)}</td>
           </tr>)}</tbody>
         </DataTable>
-        {!todo && h.items.length > 25 && <button type="button" onClick={() => setTodo(true)} className="w-full border-t p-2 text-sm font-semibold text-[#002855] hover:bg-slate-50">Ver los {h.items.length} registros</button>}
+        {!todo && h.items.length > 25 && <button type="button" onClick={() => setTodo(true)} className="w-full border-t p-2 text-sm font-semibold text-[#1F1D1B] hover:bg-slate-50">Ver los {h.items.length} registros</button>}
       </section>
     </div>
   )

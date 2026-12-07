@@ -85,7 +85,7 @@ export default function CajaDashboardPage() {
 <div className="flex gap-2">
           <button onClick={load} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2 hover:bg-slate-50"><RefreshCw className="w-4 h-4" />Actualizar</button>
           {hasAccess('caja-gastos') && <Link href="/caja/gastos" className="px-4 py-2 border rounded-lg text-sm font-semibold flex items-center gap-2 bg-white"><FileText className="w-4 h-4" />Registrar gasto</Link>}
-          {hasAccess('caja-anticipos') && <Link href="/caja/anticipos" className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Banknote className="w-4 h-4" />Anticipos</Link>}
+          {hasAccess('caja-anticipos') && <Link href="/caja/anticipos" className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Banknote className="w-4 h-4" />Anticipos</Link>}
         </div>
 </>} />
 
@@ -117,7 +117,7 @@ export default function CajaDashboardPage() {
             {byCat.length === 0 ? <p className="text-sm text-slate-400">Sin gastos aprobados</p> : byCat.map(([c, v]) => (
               <div key={c} className="grid grid-cols-[9rem_1fr_6rem] gap-2 items-center text-xs mb-1.5">
                 <span className="truncate">{cats[c] || c}</span>
-                <div className="h-3 bg-slate-100 rounded"><div className="h-3 rounded bg-[#002855]" style={{ width: `${(v / maxCat) * 100}%` }} /></div>
+                <div className="h-3 bg-slate-100 rounded"><div className="h-3 rounded bg-[#1F1D1B]" style={{ width: `${(v / maxCat) * 100}%` }} /></div>
                 <span className="text-right font-semibold">{money(v, 0)}</span>
               </div>
             ))}

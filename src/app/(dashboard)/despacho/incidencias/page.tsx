@@ -36,7 +36,7 @@ export default function IncidenciasPage() {
       actions={<button type="button" onClick={() => void load()} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold"><RefreshCw className="h-4 w-4" aria-hidden />Actualizar</button>} />
     <div className="flex gap-2" role="group" aria-label="Estado">
       {(['ABIERTAS', 'CERRADA'] as const).map(s => <button key={s} type="button" aria-pressed={status === s} onClick={() => { if (s !== status) { setLoading(true); setStatus(s) } }}
-        className={`min-h-11 rounded-full px-4 text-sm font-semibold ${status === s ? 'bg-[#002855] text-white' : 'bg-white ring-1 ring-slate-200'}`}>{s === 'ABIERTAS' ? 'Abiertas y en atención' : 'Cerradas'}</button>)}
+        className={`min-h-11 rounded-full px-4 text-sm font-semibold ${status === s ? 'bg-[#1F1D1B] text-white' : 'bg-white ring-1 ring-slate-200'}`}>{s === 'ABIERTAS' ? 'Abiertas y en atención' : 'Cerradas'}</button>)}
     </div>
     {error && <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">{error}</p>}
     {loading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /> : rows.length === 0
@@ -45,7 +45,7 @@ export default function IncidenciasPage() {
         const d = draft[r.id]
         return <li key={r.id} className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p><b className="text-[#002855]">{INCIDENT_CATEGORIES[r.category] || r.category}</b> · viaje {r.dispatch_number || '—'} · {r.vehicle_plate || '—'} · {r.driver_name || '—'}{r.request_number ? ` · solicitud ${r.request_number}` : ''}</p>
+            <p><b className="text-[#1F1D1B]">{INCIDENT_CATEGORIES[r.category] || r.category}</b> · viaje {r.dispatch_number || '—'} · {r.vehicle_plate || '—'} · {r.driver_name || '—'}{r.request_number ? ` · solicitud ${r.request_number}` : ''}</p>
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">{INCIDENT_STATUS[r.status] || r.status}</span>
           </div>
           <p className="mt-1">{r.description}</p>
@@ -63,7 +63,7 @@ export default function IncidenciasPage() {
                   <option value="">Sin confirmar</option>{Object.entries(INCIDENT_CAUSES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
                 <div className="flex items-end gap-2">
                   <button type="button" onClick={() => setDraft(x => { const y = { ...x }; delete y[r.id]; return y })} className="min-h-11 rounded-lg border px-3 font-semibold">Cancelar</button>
-                  <button type="button" disabled={busy === r.id} onClick={() => void save(r, d)} className="min-h-11 flex-1 rounded-lg bg-[#002855] px-3 font-semibold text-white disabled:opacity-50">{busy === r.id ? 'Guardando…' : 'Guardar'}</button>
+                  <button type="button" disabled={busy === r.id} onClick={() => void save(r, d)} className="min-h-11 flex-1 rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white disabled:opacity-50">{busy === r.id ? 'Guardando…' : 'Guardar'}</button>
                 </div>
               </div>)}
         </li>

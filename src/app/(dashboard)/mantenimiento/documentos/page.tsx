@@ -106,7 +106,7 @@ export default function CumplimientoPage() {
 
       <div className="flex flex-wrap gap-1 border-b">
         {([['alertas', 'Alertas'], ['vehiculos', 'Documentos de unidades'], ['conductores', 'Documentos de conductores'], ['multas', 'Multas y papeletas'], ['siniestros', 'Siniestros e incidentes']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#002855] text-[#002855] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#1F1D1B] text-[#1F1D1B] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>
         ))}
       </div>
 
@@ -171,7 +171,7 @@ function Badge({ v }: { v: string }) {
   return <span className={`px-2 py-0.5 rounded text-xs font-semibold ${LEVEL_STYLE[v] || 'bg-slate-100 text-slate-600'}`}>{String(v).replace(/_/g, ' ')}</span>
 }
 function Section({ action, label, children }: { action: () => void; label: string; children: React.ReactNode }) {
-  return <div className="space-y-3"><button onClick={action} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />{label}</button>{children}</div>
+  return <div className="space-y-3"><button onClick={action} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />{label}</button>{children}</div>
 }
 function Table({ rows, cols, empty }: { rows: Row[]; cols: [string, (r: Row) => React.ReactNode][]; empty: string }) {
   const pg = usePagination(rows, `mantenimiento-documentos:${empty}`, (r, c) => cellValue(cols[c]?.[1](r)))
@@ -226,7 +226,7 @@ function VehicleDocModal({ vehicles, onClose, onSaved }: { vehicles: Row[]; onCl
           <label>Vencimiento<input required type="date" className={field} value={f.expiration_date} onChange={e => setF({ ...f, expiration_date: e.target.value })} /></label>
         </div>
         <FileInput url={url} onFile={async file => setUrl(await uploadFile(file, 'documentos/unidades'))} />
-        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">Guardar</button></div>
+        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">Guardar</button></div>
       </form>
     </Modal>
   )
@@ -255,7 +255,7 @@ function DriverDocModal({ drivers, onClose, onSaved }: { drivers: Row[]; onClose
           <label>Vencimiento<input required type="date" className={field} value={f.expiry_date} onChange={e => setF({ ...f, expiry_date: e.target.value })} /></label>
         </div>
         <FileInput url={url} onFile={async file => setUrl(await uploadFile(file, 'documentos/conductores'))} />
-        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">Guardar</button></div>
+        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">Guardar</button></div>
       </form>
     </Modal>
   )
@@ -290,7 +290,7 @@ function FineModal({ vehicles, drivers, onClose, onSaved }: { vehicles: Row[]; d
         <label>Responsabilidad<select className={field} value={f.responsibility} onChange={e => setF({ ...f, responsibility: e.target.value })}>{['POR_DETERMINAR', 'CONDUCTOR', 'EMPRESA', 'TERCERO'].map(r => <option key={r} value={r}>{r.replace('_', ' ')}</option>)}</select></label>
         <label className="md:col-span-2">Descripción<input className={field} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></label>
         <FileInput url={url} onFile={async file => setUrl(await uploadFile(file, 'multas'))} />
-        <div className="md:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">Registrar</button></div>
+        <div className="md:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">Registrar</button></div>
       </form>
     </Modal>
   )
@@ -333,7 +333,7 @@ function IncidentModal({ incident, vehicles, drivers, onClose, onSaved }: { inci
         <label>Responsabilidad<select className={field} value={f.responsibility} onChange={e => setF({ ...f, responsibility: e.target.value })}>{['POR_DETERMINAR', 'CONDUCTOR', 'EMPRESA', 'TERCERO'].map(r => <option key={r} value={r}>{r.replace('_', ' ')}</option>)}</select></label>
         <label>Estado<select className={field} value={f.status} onChange={e => setF({ ...f, status: e.target.value })}>{['REPORTADO', 'EN_EVALUACION', 'EN_RECLAMO', 'CERRADO'].map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</select></label>
         <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={f.vehicle_damage} onChange={e => setF({ ...f, vehicle_damage: e.target.checked })} />La unidad sufrió daños (genera una falla en el backlog de mantenimiento)</label>
-        <div className="md:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg flex items-center gap-2"><FileText className="w-4 h-4" />Guardar</button></div>
+        <div className="md:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg flex items-center gap-2"><FileText className="w-4 h-4" />Guardar</button></div>
       </form>
     </Modal>
   )

@@ -178,7 +178,7 @@ export function DispatchCrewUnloading({ dispatchId, status, stops, canEdit, onEc
         <p className="text-xs text-slate-500 mb-2">
           Lo planificado se reserva en la partida del contrato. El gasto aprobado en Caja (alquiler de equipo o cuadrilla/estiba) se
           muestra como real; el costo final de cada servicio se registra y aprueba solo en el Cierre económico.
-          {onEconomic && <> <button type="button" onClick={onEconomic} className="font-semibold text-[#002855] underline">Ir al cierre económico</button></>}
+          {onEconomic && <> <button type="button" onClick={onEconomic} className="font-semibold text-[#1F1D1B] underline">Ir al cierre económico</button></>}
         </p>
         {lines === null ? <Loader2 className="w-4 h-4 animate-spin text-slate-400" /> : (
           <div className="overflow-x-auto">

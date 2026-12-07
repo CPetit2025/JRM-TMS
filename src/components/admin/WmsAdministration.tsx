@@ -9,7 +9,7 @@ type Account = { id: string; first_name: string; last_name: string; username: st
 type TmsPerson = { id: string; first_name: string; last_name: string; username: string | null; email: string | null; document_number: string | null; phone: string | null; is_active: boolean }
 const EMPTY = { first_name: '', last_name: '', username: '', document_number: '', phone: '', role_id: '', password: '', is_active: false }
 const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 p-2 text-slate-900'
-const buttonClass = 'rounded-lg bg-[#002855] px-4 py-2 text-white disabled:opacity-50'
+const buttonClass = 'rounded-lg bg-[#1F1D1B] px-4 py-2 text-white disabled:opacity-50'
 
 export function WmsAdministration({ mode }: { mode: 'users' | 'roles' }) {
   const [users, setUsers] = useState<Account[]>([])

@@ -11,9 +11,9 @@ import { exportAptXlsx } from '@/lib/apt/export'
 // Panel gerencial: horas y costo aproximado AUTORIZADOS (antes de la ejecución): evolución, causas, recargos,
 // supervisores, trabajadores recurrentes y día de la semana. No son horas trabajadas ni costo de planilla.
 const tick = { fontSize: 11, fill: '#64748b' }
-const NAVY = '#002855'
+const NAVY = '#1F1D1B'
 const RECARGO_COLORS = { '25 %': '#2563eb', '35 %': '#f59e0b', '100 %': '#dc2626', 'Sin clasificar': '#94a3b8' }
-const CAUSE_COLORS = ['#002855', '#2563eb', '#0d9488', '#f59e0b', '#db2777', '#7c3aed', '#ea580c', '#16a34a', '#64748b']
+const CAUSE_COLORS = ['#1F1D1B', '#2563eb', '#0d9488', '#f59e0b', '#db2777', '#7c3aed', '#ea580c', '#16a34a', '#64748b']
 const DOW = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 function range(preset: string): { from: string; to: string } {
@@ -85,7 +85,7 @@ export function Panel() {
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <div role="group" aria-label="Período" className="flex flex-wrap gap-1">
           {([['month', 'Este mes'], ['prev', 'Mes anterior'], ['90', 'Últimos 90 días'], ['year', 'Este año'], ['custom', 'Personalizado']] as const).map(([v, l]) =>
-            <button key={v} type="button" aria-pressed={preset === v} onClick={() => choosePreset(v)} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${preset === v ? 'bg-[#002855] text-white' : 'border border-slate-300 text-slate-600'}`}>{l}</button>)}
+            <button key={v} type="button" aria-pressed={preset === v} onClick={() => choosePreset(v)} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${preset === v ? 'bg-[#1F1D1B] text-white' : 'border border-slate-300 text-slate-600'}`}>{l}</button>)}
         </div>
         {preset === 'custom' && <>
           <Field label="Desde"><input className={inputCls} type="date" value={f.from} onChange={e => set('from', e.target.value)} /></Field>
@@ -146,7 +146,7 @@ export function Panel() {
               </ComposedChart>
             </ResponsiveContainer> : <p className="py-10 text-center text-sm text-slate-400">Sin datos.</p>}
             {pareto.length > 0 && <table className="mt-3 w-full text-xs"><thead className="text-[10px] uppercase text-slate-500"><tr><th className="text-left">Causa</th><th className="text-right">Horas</th><th className="text-right">%</th><th className="text-right">% acum.</th><th className="text-right">Solic.</th>{d.cost_visible && <th className="text-right">Costo</th>}</tr></thead>
-              <tbody className="divide-y divide-slate-100">{pareto.map(c => <tr key={c.id}><td className="py-1">{c.name}</td><td className="text-right">{fmtNum(c.hours)}</td><td className="text-right">{c.share} %</td><td className={`text-right ${c.cum <= 80 ? 'font-semibold text-[#002855]' : ''}`}>{c.cum} %</td><td className="text-right">{c.requests}</td>{d.cost_visible && <td className="text-right">{fmtMoney(c.cost)}</td>}</tr>)}</tbody></table>}
+              <tbody className="divide-y divide-slate-100">{pareto.map(c => <tr key={c.id}><td className="py-1">{c.name}</td><td className="text-right">{fmtNum(c.hours)}</td><td className="text-right">{c.share} %</td><td className={`text-right ${c.cum <= 80 ? 'font-semibold text-[#1F1D1B]' : ''}`}>{c.cum} %</td><td className="text-right">{c.requests}</td>{d.cost_visible && <td className="text-right">{fmtMoney(c.cost)}</td>}</tr>)}</tbody></table>}
           </Card>
           <Card title="Causas por mes" subtitle="Horas autorizadas por causa (recurrencia de las causas en el tiempo)">
             {byMonth.rows.length ? <ResponsiveContainer width="100%" height={300}>

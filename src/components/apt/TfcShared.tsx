@@ -62,7 +62,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
       {options.map(o => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value}
           className={`rounded-md px-3 py-1 text-xs font-bold transition-colors ${
-            value === o.value ? 'bg-white text-[#002855] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+            value === o.value ? 'bg-white text-[#1F1D1B] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
           {o.label}
         </button>
       ))}
@@ -92,7 +92,7 @@ export function SortTh({ k, sort, onSort, children, right = true, title }: {
     <th title={title} aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : 'none'}
       className={`whitespace-nowrap px-3 py-2 font-bold ${right ? 'text-right' : 'text-left'}`}>
       <button type="button" onClick={() => onSort({ key: k, desc: active ? !sort.desc : true })}
-        className={`inline-flex items-center gap-1 hover:text-[#002855] ${active ? 'text-[#002855]' : ''}`}>
+        className={`inline-flex items-center gap-1 hover:text-[#1F1D1B] ${active ? 'text-[#1F1D1B]' : ''}`}>
         {children}<Icon className="h-3 w-3 opacity-60" />
       </button>
     </th>
@@ -102,7 +102,7 @@ export function SortTh({ k, sort, onSort, children, right = true, title }: {
 export function ExportButton({ onClick, label = 'Exportar Excel', disabled }: { onClick: () => void; label?: string; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm hover:border-[#002855] hover:text-[#002855] disabled:opacity-50">
+      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm hover:border-[#1F1D1B] hover:text-[#1F1D1B] disabled:opacity-50">
       {label}
     </button>
   )

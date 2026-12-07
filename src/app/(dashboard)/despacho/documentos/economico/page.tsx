@@ -164,7 +164,7 @@ function CierreEconomico() {
           <Link href="/despacho/documentos" className="flex h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cierre documentario</Link></>} />
       <TransportWorkflow current="economico" />
       <ControlPresupuestalTabs active="rutas" />
-      <p className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-[#002855]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+      <p className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-[#1F1D1B]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
         Solo se trabaja lo que se sale de lo acordado: «Conforme» cierra la ruta en un paso; dentro del umbral ({settings.deviation_pct}% o {money(Number(settings.deviation_pen))}) se cierra sin motivo ni aprobación; sobre el umbral pasa a «Por aprobar». Empieza al liberar la unidad.</p>
 
       <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
@@ -180,7 +180,7 @@ function CierreEconomico() {
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label="Vista" className="flex gap-1 rounded-lg bg-slate-100 p-1">
           {([['bandeja', 'Bandeja de cierre'], ['indicadores', 'Indicadores']] as const).map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
-            className={`min-h-9 rounded-md px-3 text-sm font-semibold ${view === k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:text-[#002855]'}`}>{label}</button>)}
+            className={`min-h-9 rounded-md px-3 text-sm font-semibold ${view === k ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:text-[#1F1D1B]'}`}>{label}</button>)}
         </div>
         <label className="flex items-center gap-2 text-xs text-slate-500">Desde<input type="date" value={from} max={to} onChange={e => setFrom(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" /></label>
         <label className="flex items-center gap-2 text-xs text-slate-500">Hasta<input type="date" value={to} min={from} onChange={e => setTo(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" /></label>
@@ -194,13 +194,13 @@ function CierreEconomico() {
         </div>}
         {perm.validate && <div className="flex flex-wrap items-center gap-2">
           <button type="button" disabled={bulk || picked.length === 0} onClick={() => void conform(picked)}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#002855] px-3 text-sm font-semibold text-white disabled:opacity-50">
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white disabled:opacity-50">
             {bulk ? <Loader2 className="h-4 w-4 animate-spin" /> : <ThumbsUp className="h-4 w-4" />}Marcar conforme{picked.length ? ` (${picked.length})` : ''}</button>
           <span className="text-xs text-slate-500">Seleccione rutas «Por cerrar»: se cierran con lo acordado; las que superen el umbral quedan por aprobar.</span>
         </div>}
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2">
           <label className="relative min-w-0 flex-1 basis-56"><span className="sr-only">Buscar ruta, cliente, OT, solicitud, orden o placa</span><Search aria-hidden className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input value={f.q} onChange={e => setFilter({ q: e.target.value })} placeholder="Ruta, cliente, OT, solicitud, OC o placa…" className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-[#002855]" /></label>
+            <input value={f.q} onChange={e => setFilter({ q: e.target.value })} placeholder="Ruta, cliente, OT, solicitud, OC o placa…" className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-[#1F1D1B]" /></label>
           <select aria-label="Cliente" value={f.client} onChange={e => setFilter({ client: e.target.value })} className={`${select} max-w-48`}>
             <option value="">Cliente: todos</option>{options.clients.map(c => <option key={c} value={c}>{c}</option>)}</select>
           <select aria-label="Unidad" value={f.unit} onChange={e => setFilter({ unit: e.target.value })} className={select}>
@@ -247,7 +247,7 @@ function CierreEconomico() {
                       <td className="px-3 py-2" onClick={e => e.stopPropagation()}>{canConform(r, key) && <input type="checkbox" aria-label={`Seleccionar la ruta ${r.dispatch_number}`}
                         checked={selected.has(r.dispatch_id)} onChange={() => toggle(r.dispatch_id)} />}</td>
                       <td className="whitespace-nowrap px-3 py-2">{fmtDate(r.departure)}<span className="block text-[11px] text-slate-400">Ruta {r.dispatch_number}</span></td>
-                      <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#002855]">{r.plate || '—'}<span className="block text-[11px] font-normal text-slate-500">{r.modalidad === 'TERCERO' ? 'Tercero' : 'Propia'}</span></td>
+                      <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#1F1D1B]">{r.plate || '—'}<span className="block text-[11px] font-normal text-slate-500">{r.modalidad === 'TERCERO' ? 'Tercero' : 'Propia'}</span></td>
                       <td className="max-w-48 px-3 py-2 text-xs">{r.clients || '—'}</td>
                       <td className="px-3 py-2 text-xs">{[r.contracts || 'Sin OT', r.references].filter(Boolean).join(' · ')}<span className="block text-slate-500">{r.requests}</span></td>
                       <td className="px-3 py-2 text-xs">{serviceText(r)}</td>

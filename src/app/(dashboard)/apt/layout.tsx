@@ -48,7 +48,7 @@ export default function AptLayout({ children }: { children: React.ReactNode }) {
     return (
       <div className="space-y-3 pb-10">
         <nav aria-label="Almacén APT" className="flex flex-wrap items-center gap-2 text-xs">
-          <Link href="/apt" className="font-semibold text-[#002855] hover:underline">← Inventario multi‑almacén</Link>
+          <Link href="/apt" className="font-semibold text-[#1F1D1B] hover:underline">← Inventario multi‑almacén</Link>
         </nav>
         <Suspense fallback={<LoadingBlock />}>{children}</Suspense>
       </div>
@@ -65,7 +65,7 @@ export default function AptLayout({ children }: { children: React.ReactNode }) {
             return (
               <Link key={t.href} href={t.href} aria-current={active ? 'page' : undefined}
                 className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-bold uppercase tracking-wide transition-colors ${
-                  active ? 'border-[#cf152d] text-[#002855]' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'}`}>
+                  active ? 'border-[#cf152d] text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'}`}>
                 {t.label}
               </Link>
             )
@@ -73,7 +73,7 @@ export default function AptLayout({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="flex items-center gap-3 py-1.5 pl-2">
           {/* El APT clásico salió del menú lateral (lo cubren estas pestañas); se conserva aquí para consultas puntuales */}
-          <Link href="/apt/clasico" className="whitespace-nowrap text-xs font-semibold text-slate-500 hover:text-[#002855] hover:underline">APT clásico (anterior)</Link>
+          <Link href="/apt/clasico" className="whitespace-nowrap text-xs font-semibold text-slate-500 hover:text-[#1F1D1B] hover:underline">APT clásico (anterior)</Link>
           <AmbitoSwitch />
         </div>
         </div>

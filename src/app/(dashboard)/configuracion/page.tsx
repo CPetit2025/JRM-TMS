@@ -150,13 +150,13 @@ export default function ConfiguracionPage() {
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         {/* Tabs */}
         <div className="flex overflow-x-auto border-b border-slate-200 bg-slate-50">
-          <button onClick={() => setActiveTab('plazos')} className={`shrink-0 px-6 py-4 text-sm font-medium ${activeTab === 'plazos' ? 'border-b-2 border-[#002855] bg-white text-[#002855]' : 'text-slate-500 hover:bg-slate-100'}`}>Planificación y plazos</button>
-          <button onClick={() => setActiveTab('aprobacion')} className={`shrink-0 px-6 py-4 text-sm font-medium ${activeTab === 'aprobacion' ? 'border-b-2 border-[#002855] bg-white text-[#002855]' : 'text-slate-500 hover:bg-slate-100'}`}>Aprobación de solicitudes</button>
+          <button onClick={() => setActiveTab('plazos')} className={`shrink-0 px-6 py-4 text-sm font-medium ${activeTab === 'plazos' ? 'border-b-2 border-[#1F1D1B] bg-white text-[#1F1D1B]' : 'text-slate-500 hover:bg-slate-100'}`}>Planificación y plazos</button>
+          <button onClick={() => setActiveTab('aprobacion')} className={`shrink-0 px-6 py-4 text-sm font-medium ${activeTab === 'aprobacion' ? 'border-b-2 border-[#1F1D1B] bg-white text-[#1F1D1B]' : 'text-slate-500 hover:bg-slate-100'}`}>Aprobación de solicitudes</button>
           <button 
             onClick={() => setActiveTab('empresa')}
             className={`px-6 py-4 text-sm font-medium flex items-center gap-2 transition-colors ${
               activeTab === 'empresa' 
-                ? 'border-b-2 border-[#002855] text-[#002855] bg-white' 
+                ? 'border-b-2 border-[#1F1D1B] text-[#1F1D1B] bg-white' 
                 : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
             }`}
           >
@@ -167,7 +167,7 @@ export default function ConfiguracionPage() {
             onClick={() => setActiveTab('operaciones')}
             className={`px-6 py-4 text-sm font-medium flex items-center gap-2 transition-colors ${
               activeTab === 'operaciones' 
-                ? 'border-b-2 border-[#002855] text-[#002855] bg-white' 
+                ? 'border-b-2 border-[#1F1D1B] text-[#1F1D1B] bg-white' 
                 : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
             }`}
           >
@@ -178,7 +178,7 @@ export default function ConfiguracionPage() {
             onClick={() => setActiveTab('facturacion')}
             className={`px-6 py-4 text-sm font-medium flex items-center gap-2 transition-colors ${
               activeTab === 'facturacion' 
-                ? 'border-b-2 border-[#002855] text-[#002855] bg-white' 
+                ? 'border-b-2 border-[#1F1D1B] text-[#1F1D1B] bg-white' 
                 : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
             }`}
           >
@@ -211,7 +211,7 @@ export default function ConfiguracionPage() {
                     type="text" 
                     value={config.razonSocial}
                     onChange={(e) => setConfig({...config, razonSocial: e.target.value})}
-                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none" 
+                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none" 
                   />
                 </div>
                 <div>
@@ -220,7 +220,7 @@ export default function ConfiguracionPage() {
                     type="text" 
                     value={config.ruc}
                     onChange={(e) => setConfig({...config, ruc: e.target.value})}
-                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none" 
+                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none" 
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -229,7 +229,7 @@ export default function ConfiguracionPage() {
                     type="text" 
                     value={config.direccion}
                     onChange={(e) => setConfig({...config, direccion: e.target.value})}
-                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none" 
+                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none" 
                   />
                 </div>
               </div>
@@ -245,7 +245,7 @@ export default function ConfiguracionPage() {
                     type="number" 
                     value={config.toleranciaSobrepeso}
                     onChange={(e) => setConfig({...config, toleranciaSobrepeso: e.target.value})}
-                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none" 
+                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none" 
                   />
                   <p className="text-xs text-slate-500 mt-1">Margen de error permitido al asignar carga a un vehículo.</p>
                 </div>
@@ -255,7 +255,7 @@ export default function ConfiguracionPage() {
                     type="time" 
                     value={config.horarioCorte}
                     onChange={(e) => setConfig({...config, horarioCorte: e.target.value})}
-                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none" 
+                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none" 
                   />
                 </div>
               </div>
@@ -270,7 +270,7 @@ export default function ConfiguracionPage() {
                   <select 
                     value={config.moneda}
                     onChange={(e) => setConfig({...config, moneda: e.target.value})}
-                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                   >
                     <option value="PEN">Soles (PEN)</option>
                     <option value="USD">Dólares (USD)</option>
@@ -282,7 +282,7 @@ export default function ConfiguracionPage() {
                     type="number" 
                     value={config.igv}
                     onChange={(e) => setConfig({...config, igv: e.target.value})}
-                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none" 
+                    className="w-full px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none" 
                   />
                 </div>
               </div>
@@ -341,7 +341,7 @@ export default function ConfiguracionPage() {
             <button 
               onClick={handleSave}
               disabled={isSaving}
-              className="flex items-center gap-2 bg-[#002855] text-white px-6 py-2.5 rounded-lg font-medium hover:bg-[#001d3d] transition-colors shadow-sm disabled:opacity-70"
+              className="flex items-center gap-2 bg-[#1F1D1B] text-white px-6 py-2.5 rounded-lg font-medium hover:bg-[#45413D] transition-colors shadow-sm disabled:opacity-70"
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Guardar Cambios

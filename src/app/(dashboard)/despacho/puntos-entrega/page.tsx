@@ -55,7 +55,7 @@ export default function PuntosEntregaPage() {
               <input value={edit.coords} onChange={e => setEdit({ ...edit, coords: e.target.value })} aria-label="Latitud, longitud" className={`w-52 ${field}`} />
               <input type="number" min="50" max="3000" value={edit.radius} onChange={e => setEdit({ ...edit, radius: e.target.value })} aria-label="Radio en metros" className={`w-24 ${field}`} />
               <button type="button" disabled={busy} onClick={() => setEdit(null)} className="min-h-11 rounded-lg border px-3">Cancelar</button>
-              <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 rounded-lg bg-[#002855] px-3 font-semibold text-white">{busy ? 'Guardando…' : 'Guardar'}</button>
+              <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white">{busy ? 'Guardando…' : 'Guardar'}</button>
             </div> : <div className="flex flex-wrap items-center gap-2">
               <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lon}#map=17/${r.lat}/${r.lon}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 underline"><MapPin className="h-4 w-4" aria-hidden />{r.lat.toFixed(5)}, {r.lon.toFixed(5)}</a>
               {canWrite('despacho') && <button type="button" onClick={() => setEdit({ id: r.id, coords: `${r.lat}, ${r.lon}`, radius: String(r.radius_m) })} className="min-h-9 text-sm font-semibold text-blue-700 underline">Corregir</button>}

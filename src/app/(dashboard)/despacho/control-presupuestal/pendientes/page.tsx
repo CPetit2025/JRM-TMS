@@ -55,9 +55,9 @@ function Pendientes() {
 
       <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
         <div className="flex flex-wrap items-center gap-1">
-          <button type="button" onClick={() => setKind('')} className={`rounded-full px-3 py-1 text-xs font-semibold ${!kind ? 'bg-[#002855] text-white' : 'bg-slate-100 text-slate-700'}`}>Todos ({rows?.length ?? 0})</button>
+          <button type="button" onClick={() => setKind('')} className={`rounded-full px-3 py-1 text-xs font-semibold ${!kind ? 'bg-[#1F1D1B] text-white' : 'bg-slate-100 text-slate-700'}`}>Todos ({rows?.length ?? 0})</button>
           {Object.entries(KIND).filter(([k]) => counts[k]).map(([k, label]) => <button key={k} type="button" onClick={() => setKind(k)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${kind === k ? 'bg-[#002855] text-white' : 'bg-slate-100 text-slate-700'}`}>{label} ({counts[k]})</button>)}
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${kind === k ? 'bg-[#1F1D1B] text-white' : 'bg-slate-100 text-slate-700'}`}>{label} ({counts[k]})</button>)}
         </div>
         {rows === null ? <p className="p-6 text-center text-sm text-slate-500">Cargando…</p>
           : !shown.length ? <p className="p-6 text-center text-sm text-slate-500">Sin pendientes en las partidas.</p>
@@ -70,12 +70,12 @@ function Pendientes() {
               {pg.pageRows.map((p, i) => { const l = link(p)
                 return <tr key={`${p.kind}:${p.ref || p.contract_id}:${i}`} className="hover:bg-slate-50">
                   <td className="px-3 py-2 text-xs font-semibold">{KIND[p.kind] || p.kind}</td>
-                  <td className="px-3 py-2"><Link href={`/despacho/control-presupuestal/movimientos?ot=${p.contract_id}`} className="font-bold text-[#002855] underline">{p.contract_code}</Link></td>
+                  <td className="px-3 py-2"><Link href={`/despacho/control-presupuestal/movimientos?ot=${p.contract_id}`} className="font-bold text-[#1F1D1B] underline">{p.contract_code}</Link></td>
                   <td className="px-3 py-2 text-xs">{p.cause}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{money(Number(p.amount_pen))}</td>
                   <td className="px-3 py-2 text-xs">{p.age_days == null ? '—' : `${p.age_days} día(s)`}</td>
                   <td className="px-3 py-2 text-xs">{p.registered_by || '—'}</td>
-                  <td className="px-3 py-2 text-xs">{p.action}<Link href={l.href} className="block font-semibold text-[#002855] underline">{l.label}</Link></td>
+                  <td className="px-3 py-2 text-xs">{p.action}<Link href={l.href} className="block font-semibold text-[#1F1D1B] underline">{l.label}</Link></td>
                 </tr> })}
             </tbody>
           </table>

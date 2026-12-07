@@ -11,7 +11,7 @@ const GeofenceMap = dynamic(() => import('@/components/map/GeofenceMap'), {
   ssr: false,
   loading: () => (
     <div className="w-full h-full bg-slate-100 flex items-center justify-center rounded-xl">
-      <div className="w-8 h-8 border-4 border-[#002855] border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-[#1F1D1B] border-t-transparent rounded-full animate-spin" />
     </div>
   )
 })
@@ -20,7 +20,7 @@ const PolygonDrawerMap = dynamic(() => import('@/components/map/PolygonDrawerMap
   ssr: false,
   loading: () => (
     <div className="w-full h-[300px] bg-slate-100 flex items-center justify-center rounded-xl">
-      <div className="w-8 h-8 border-4 border-[#002855] border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-[#1F1D1B] border-t-transparent rounded-full animate-spin" />
     </div>
   )
 })
@@ -182,14 +182,14 @@ export default function GeocercasPage() {
       {/* Header */}
       <div className="flex items-center justify-between bg-white px-5 py-3 rounded-xl shadow-sm border border-slate-200 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-[#002855] rounded-lg flex items-center justify-center">
+          <div className="w-9 h-9 bg-[#1F1D1B] rounded-lg flex items-center justify-center">
             <Layers className="w-5 h-5 text-white" />
           </div>
           <PageHeader showTitle title="Gestión de Geocercas" description="Zonas operativas y de control sobre el mapa" />
         </div>
         <button
           onClick={() => openModal()}
-          className="flex items-center gap-2 bg-[#002855] text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#001d3d] transition-colors shadow"
+          className="flex items-center gap-2 bg-[#1F1D1B] text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#45413D] transition-colors shadow"
         >
           <Plus className="w-4 h-4" />
           Nueva Geocerca
@@ -209,7 +209,7 @@ export default function GeocercasPage() {
           <div className="flex-1 overflow-y-auto divide-y divide-slate-50">
             {loading ? (
               <div className="p-8 text-center">
-                <div className="w-6 h-6 border-2 border-[#002855] border-t-transparent rounded-full animate-spin mx-auto" />
+                <div className="w-6 h-6 border-2 border-[#1F1D1B] border-t-transparent rounded-full animate-spin mx-auto" />
               </div>
             ) : geofences.length === 0 ? (
               <div className="p-8 text-center text-slate-400">
@@ -223,7 +223,7 @@ export default function GeocercasPage() {
                   key={geo.id}
                   onClick={() => setSelectedId(geo.id === selectedId ? null : geo.id)}
                   className={`p-3 cursor-pointer transition-all ${
-                    selectedId === geo.id ? 'bg-blue-50 border-l-4 border-l-[#002855]' : 'hover:bg-slate-50 border-l-4 border-l-transparent'
+                    selectedId === geo.id ? 'bg-blue-50 border-l-4 border-l-[#1F1D1B]' : 'hover:bg-slate-50 border-l-4 border-l-transparent'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -318,7 +318,7 @@ export default function GeocercasPage() {
                   required
                   type="text"
                   placeholder="Ej: CEDI Principal - Callao"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                   value={form.name}
                   onChange={e => setForm({ ...form, name: e.target.value })}
                 />
@@ -329,7 +329,7 @@ export default function GeocercasPage() {
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Tipo</label>
                   <select
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                     value={form.type}
                     onChange={e => setForm({ ...form, type: e.target.value })}
                   >
@@ -359,7 +359,7 @@ export default function GeocercasPage() {
                 <input
                   type="text"
                   placeholder="Ej: Zona de descarga principal, horario 7am - 5pm"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                   value={form.description}
                   onChange={e => setForm({ ...form, description: e.target.value })}
                 />
@@ -394,7 +394,7 @@ export default function GeocercasPage() {
                       required
                       rows={5}
                       placeholder={`-12.052,-77.130\n-12.052,-77.100\n-12.075,-77.100\n-12.075,-77.130`}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 font-mono focus:ring-2 focus:ring-[#002855] outline-none resize-none"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 font-mono focus:ring-2 focus:ring-[#1F1D1B] outline-none resize-none"
                       value={form.rawCoords}
                       onChange={e => setForm({ ...form, rawCoords: e.target.value })}
                     />
@@ -411,7 +411,7 @@ export default function GeocercasPage() {
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, is_active: !form.is_active })}
-                  className={`w-12 h-6 rounded-full transition-colors relative ${form.is_active ? 'bg-[#002855]' : 'bg-slate-300'}`}
+                  className={`w-12 h-6 rounded-full transition-colors relative ${form.is_active ? 'bg-[#1F1D1B]' : 'bg-slate-300'}`}
                 >
                   <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-all shadow-sm ${form.is_active ? 'left-6' : 'left-0.5'}`} />
                 </button>
@@ -431,7 +431,7 @@ export default function GeocercasPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-2.5 bg-[#002855] text-white rounded-xl text-sm font-bold hover:bg-[#001d3d] disabled:opacity-70 flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 bg-[#1F1D1B] text-white rounded-xl text-sm font-bold hover:bg-[#45413D] disabled:opacity-70 flex items-center justify-center gap-2"
                 >
                   {saving ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

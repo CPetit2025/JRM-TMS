@@ -136,7 +136,7 @@ function Transporte() {
                 <th className="px-2 py-2 text-right">Programados</th><th className="px-2 py-2 text-right">S/ por t</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {us.filter(u => u.meses_t).map(u => (
-                  <tr key={u.code}><td className="px-2 py-2 font-bold text-[#002855]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.tipo}</span></td>
+                  <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.tipo}</span></td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.ton)}</td><td className="px-2 py-2 text-right font-mono">{fmt(u.kg_viaje)}</td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.viajes_mes, 1)}</td><td className="px-2 py-2 text-right font-mono">{fmt(u.horas_viaje, 1)} h</td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.espera_viaje, 1)} h</td><td className="px-2 py-2 text-right font-mono">{pct(u.programados_pct)}</td>
@@ -160,7 +160,7 @@ function Transporte() {
                 const dg = diagnostico(u, d.params.volumen_min ?? 0.55, d.params.rendimiento_min ?? 0.85, d.params.factor_mant ?? 1.5)
                 const bad = (v: number | null, lo: boolean) => v != null && (lo ? v < (d.params.rendimiento_min ?? 0.85) : v > (d.params.factor_mant ?? 1.5))
                 return (
-                  <tr key={u.code}><td className="px-2 py-2 font-bold text-[#002855]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.glp ? 'GLP' : u.tipo}</span></td>
+                  <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.glp ? 'GLP' : u.tipo}</span></td>
                     <td className="px-2 py-2 text-xs text-slate-600">{GRUPO_LABEL[u.grupo]}{u.n_grupo ? ` (${u.n_grupo})` : ''}</td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.kmgal, 1)}</td>
                     <td className={`px-2 py-2 text-right font-mono ${bad(u.rend_rel, true) ? 'font-bold text-red-700' : ''}`}>{u.rend_rel == null ? '—' : pct(u.rend_rel)}</td>
@@ -188,7 +188,7 @@ function Transporte() {
               <th className="px-2 py-2 text-right">Reemplazo en</th><th className="px-2 py-2">Datos</th><th className="px-2 py-2">Decisión</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {us.map(u => (
-                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#002855]">{u.code}<span className="block text-xs font-normal text-slate-500">{GRUPO_LABEL[u.grupo]}</span></td>
+                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{GRUPO_LABEL[u.grupo]}</span></td>
                   <td className="px-2 py-2 text-right font-mono">{u.edad ?? '—'}</td>
                   <td className="px-2 py-2 text-right font-mono">{soles(u.valor)}{u.valor_ref && <span className="block text-[10px] font-sans text-amber-700">referencial</span>}</td>
                   <td className="px-2 py-2 text-right font-mono">{u.valor != null && u.residual != null ? soles(u.valor * u.residual) : '—'}</td>
@@ -222,7 +222,7 @@ function Transporte() {
       <Panel title="Indicadores por unidad y año" actions={
         <div className="flex flex-wrap gap-1 rounded-lg border border-slate-200 p-0.5" role="group" aria-label="Indicador">
           {METS.map(m => <button key={m.k} type="button" onClick={() => setMet(m.k)} aria-pressed={met === m.k}
-            className={`rounded-md px-2.5 py-1 text-xs font-bold ${met === m.k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{m.label}</button>)}
+            className={`rounded-md px-2.5 py-1 text-xs font-bold ${met === m.k ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{m.label}</button>)}
         </div>}>
         <div className="overflow-x-auto">
           <DataTable className="w-full min-w-[720px] text-sm">
@@ -230,7 +230,7 @@ function Transporte() {
               <th className="px-2 py-2 text-left">Unidad</th>{years.map(y => <th key={y} className="px-2 py-2 text-right">{y}</th>)}</tr></thead>
             <tbody className="divide-y divide-slate-100">
               {us.map(u => (
-                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#002855]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.tipo}</span></td>
+                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.tipo}</span></td>
                   {years.map(y => {
                     const a = u.anios.find(z => z.anio === y)
                     const v = a ? (a[met as keyof FeYear] as number | null) : null
@@ -255,7 +255,7 @@ function Transporte() {
               <th className="px-2 py-2 text-right">S/ por t·km</th><th className="px-2 py-2 text-right">Preventivo a tiempo</th><th className="px-2 py-2">Datos</th><th className="px-2 py-2">Decisión</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {us.map(u => (
-                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#002855]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.glp ? 'GLP' : u.tipo}</span></td>
+                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.glp ? 'GLP' : u.tipo}</span></td>
                   <td className="px-2 py-2 text-right font-mono">{u.edad ?? '—'}</td><td className="px-2 py-2 text-right font-mono">{u.meses_km ?? 0}</td>
                   <td className="px-2 py-2 text-right font-mono">{fmt(u.km_anio)}</td><td className="px-2 py-2 text-right font-mono">{fmt(u.kmgal, 1)}</td>
                   <td className="px-2 py-2 text-right font-mono">{fmt(u.comb_km, 2)}</td><td className="px-2 py-2 text-right font-mono">{fmt(u.mant_km, 2)}</td>

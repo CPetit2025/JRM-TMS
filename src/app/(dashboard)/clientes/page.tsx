@@ -77,7 +77,7 @@ export default function ClientesPage() {
 
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return <ChevronsUpDown className="w-3 h-3 ml-1 text-slate-400 inline" />
-    return sortDir === 'asc' ? <ChevronUp className="w-3 h-3 ml-1 text-[#002855] inline" /> : <ChevronDown className="w-3 h-3 ml-1 text-[#002855] inline" />
+    return sortDir === 'asc' ? <ChevronUp className="w-3 h-3 ml-1 text-[#1F1D1B] inline" /> : <ChevronDown className="w-3 h-3 ml-1 text-[#1F1D1B] inline" />
   }
 
   const handleEdit = (client: Client) => { setEditingClient(client); setIsModalOpen(true) }
@@ -189,7 +189,7 @@ export default function ClientesPage() {
           <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploading} className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-emerald-700 transition-colors shadow-sm disabled:opacity-50">
             {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Carga Masiva
           </button>
-          <button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 bg-[#002855] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#001d3d] transition-colors shadow-sm">
+          <button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 bg-[#1F1D1B] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#45413D] transition-colors shadow-sm">
             <Plus className="w-4 h-4" /> Nuevo Cliente
           </button>
         </div>
@@ -205,7 +205,7 @@ export default function ClientesPage() {
             <input
               type="text"
               placeholder="Buscar por Razon Social, RUC o Contacto..."
-              className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#002855] focus:border-transparent transition-colors sm:text-sm"
+              className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#1F1D1B] focus:border-transparent transition-colors sm:text-sm"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -227,7 +227,7 @@ export default function ClientesPage() {
             <div>
               <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Estado</label>
               <select
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value as any)}
               >
@@ -273,7 +273,7 @@ export default function ClientesPage() {
                   <tr key={client.id} className="hover:bg-slate-50 transition-colors">
                     <td className="p-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded bg-blue-50 text-[#002855] flex items-center justify-center border border-blue-100"><Building2 className="w-4 h-4" /></div>
+                        <div className="w-8 h-8 rounded bg-blue-50 text-[#1F1D1B] flex items-center justify-center border border-blue-100"><Building2 className="w-4 h-4" /></div>
                         <span className="font-semibold text-slate-800">{client.business_name}</span>
                       </div>
                     </td>
@@ -289,7 +289,7 @@ export default function ClientesPage() {
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => handleEdit(client)} title="Editar" className="p-2 text-slate-400 hover:text-[#002855] transition-colors rounded hover:bg-blue-50"><Edit2 className="w-4 h-4" /></button>
+                        <button onClick={() => handleEdit(client)} title="Editar" className="p-2 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded hover:bg-blue-50"><Edit2 className="w-4 h-4" /></button>
                         <button onClick={() => toggleStatus(client)} title={client.is_active ? 'Desactivar' : 'Activar'}
                           className={`p-2 transition-colors rounded ${client.is_active ? 'text-slate-400 hover:text-red-600 hover:bg-red-50' : 'text-slate-400 hover:text-green-600 hover:bg-green-50'}`}>
                           {client.is_active ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}

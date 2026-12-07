@@ -79,7 +79,7 @@ export default function FinanzasTcoPage() {
       {loading ? <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div> : (
         <>
           <div className="grid grid-cols-2 md:grid-cols-7 gap-3">
-            <div className="bg-[#002855] text-white rounded-xl p-3"><div className="text-xs opacity-80">TCO total</div><div className="text-xl font-bold">{money(totals.total_tco)}</div></div>
+            <div className="bg-[#1F1D1B] text-white rounded-xl p-3"><div className="text-xs opacity-80">TCO total</div><div className="text-xl font-bold">{money(totals.total_tco)}</div></div>
             {CATS.map(([k, l]) => <div key={k} className="bg-white border rounded-xl p-3"><div className="text-xs text-slate-500">{l}</div><div className="text-lg font-bold">{money(totals[k])}</div></div>)}
           </div>
 
@@ -94,7 +94,7 @@ export default function FinanzasTcoPage() {
               {months.length === 0 ? <p className="text-sm text-slate-500">Sin costos registrados.</p> : (
                 <ul className="space-y-1.5 text-xs">{months.map(([m, v]) => (
                   <li key={m} className="flex items-center gap-2"><span className="w-16 text-slate-500">{m}</span>
-                    <span className="h-3 rounded bg-[#002855]" style={{ width: `${Math.max(2, (v / maxMonth) * 100)}%` }} /><span className="whitespace-nowrap">{money(v)}</span></li>))}</ul>
+                    <span className="h-3 rounded bg-[#1F1D1B]" style={{ width: `${Math.max(2, (v / maxMonth) * 100)}%` }} /><span className="whitespace-nowrap">{money(v)}</span></li>))}</ul>
               )}
             </div>
           </div>

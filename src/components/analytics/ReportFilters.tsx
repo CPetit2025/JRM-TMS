@@ -30,11 +30,11 @@ export function ReportFilters({ filters, section, rows, onApply, onDirty, views,
     const updated = { ...draft, ...next }
     setDraft(updated); onDirty(JSON.stringify(updated) !== JSON.stringify(filters))
   }
-  const field = 'mt-1 min-h-11 min-w-0 w-full max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-800 sm:text-sm focus:border-[#002855]'
+  const field = 'mt-1 min-h-11 min-w-0 w-full max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-800 sm:text-sm focus:border-[#1F1D1B]'
   return (
     <section aria-label="Filtros del reporte" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-[#002855]"><SlidersHorizontal className="h-4 w-4" />Período y alcance</h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1F1D1B]"><SlidersHorizontal className="h-4 w-4" />Período y alcance</h2>
         <div className="flex flex-wrap gap-1">{[['today', 'Hoy'], ['week', 'Semana'], ['month', 'Mes'], ['quarter', 'Trimestre']].map(([id, label]) => <button key={id} onClick={() => patch(presetRange(id))} className="min-h-11 rounded-lg border px-3 py-1 text-xs hover:bg-slate-50 sm:min-h-0 sm:py-2">{label}</button>)}</div>
       </div>
       <form onSubmit={e => { e.preventDefault(); if (!error) { onDirty(false); onApply(draft) } }} className="space-y-3">
@@ -54,7 +54,7 @@ export function ReportFilters({ filters, section, rows, onApply, onDirty, views,
           <p className="text-xs text-slate-500">{section === 'apt' ? 'APT filtra la fecha de ingreso; el saldo corresponde al corte de datos.' : section === 'eficiencia' ? 'Eficiencia usa los meses completos que contiene el rango.' : 'Fechas interpretadas en Lima. Cada perspectiva muestra sus filtros disponibles.'}</p>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => { onDirty(false); onApply({ ...defaults(), ...emptyDimensions }) }} className="flex min-h-11 items-center gap-1 rounded-lg border px-3 py-2 text-sm"><RotateCcw className="h-4 w-4" />Restablecer</button>
-            <button type="submit" disabled={!!error} className="flex min-h-11 items-center gap-1 rounded-lg bg-[#002855] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"><Check className="h-4 w-4" />Aplicar filtros</button>
+            <button type="submit" disabled={!!error} className="flex min-h-11 items-center gap-1 rounded-lg bg-[#1F1D1B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"><Check className="h-4 w-4" />Aplicar filtros</button>
           </div>
         </div>
       </form>
@@ -63,7 +63,7 @@ export function ReportFilters({ filters, section, rows, onApply, onDirty, views,
         <Bookmark className="h-4 w-4 text-slate-500" /><span className="text-slate-600">Mis vistas</span>
         {views.map(v => <span key={v.name} className="inline-flex min-w-0 max-w-full rounded-lg border"><button onClick={() => { onDirty(false); onLoad(v) }} className="min-h-11 min-w-0 break-all px-2 py-1 text-left hover:bg-slate-50 sm:min-h-0">{v.name}</button><button aria-label={`Eliminar vista ${v.name}`} onClick={() => onDelete(v.name)} className="min-h-11 min-w-11 shrink-0 border-l px-2 text-slate-400 sm:min-h-0 sm:min-w-0">×</button></span>)}
         <input aria-label="Nombre de la vista" className="min-h-11 min-w-0 max-w-full rounded-lg border px-2 py-1 text-base sm:text-xs" maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder="Nombre de esta vista" />
-        <button disabled={!name.trim() || dirty} onClick={() => { onSave(name.trim(), filters); setName('') }} className="min-h-11 px-2 font-semibold text-[#002855] disabled:text-slate-400">Guardar vista</button>
+        <button disabled={!name.trim() || dirty} onClick={() => { onSave(name.trim(), filters); setName('') }} className="min-h-11 px-2 font-semibold text-[#1F1D1B] disabled:text-slate-400">Guardar vista</button>
       </div>
     </section>
   )

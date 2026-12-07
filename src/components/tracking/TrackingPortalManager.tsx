@@ -143,7 +143,7 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
       <div className="flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
         {([['new', 'Nuevo acceso'], ['list', `Accesos creados${links.length ? ` · ${active} activos` : ''}`]] as const).map(([key, text]) =>
           <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-semibold transition ${tab === key ? 'bg-white text-[#002855] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>{text}</button>)}
+            className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-semibold transition ${tab === key ? 'bg-white text-[#1F1D1B] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>{text}</button>)}
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}<button onClick={() => void refresh()} className="ml-3 min-h-11 underline">Reintentar</button></p>}
 
@@ -154,13 +154,13 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
         </div>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
           <label className="block text-xs font-semibold text-slate-600">Enlace<input readOnly value={url(credential.token)} onFocus={e => e.target.select()} className="mt-1 min-h-11 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm" /></label>
-          <div className="text-xs font-semibold text-slate-600">Código de acceso<p className="mt-1 flex min-h-11 items-center justify-center rounded-lg border border-emerald-200 bg-white font-mono text-xl font-bold tracking-[0.3em] text-[#002855]">{credential.pin}</p></div>
+          <div className="text-xs font-semibold text-slate-600">Código de acceso<p className="mt-1 flex min-h-11 items-center justify-center rounded-lg border border-emerald-200 bg-white font-mono text-xl font-bold tracking-[0.3em] text-[#1F1D1B]">{credential.pin}</p></div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => void copy(message(credential), 'Enlace, código e instrucciones copiados')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white"><Copy className="h-4 w-4" />Copiar mensaje</button>
+          <button onClick={() => void copy(message(credential), 'Enlace, código e instrucciones copiados')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white"><Copy className="h-4 w-4" />Copiar mensaje</button>
           <TrackingEmailShare key={`${credential.token}:${credential.pin}`} label={credential.label || "Operaciones de distribución"} link={url(credential.token)} pin={credential.pin} />
           <a href={`https://wa.me/?text=${encodeURIComponent(message(credential))}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white"><MessageCircle className="h-4 w-4" />Compartir por WhatsApp</a>
-          <a href={url(credential.token)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#002855]"><ExternalLink className="h-4 w-4" />Ver como el cliente</a>
+          <a href={url(credential.token)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#1F1D1B]"><ExternalLink className="h-4 w-4" />Ver como el cliente</a>
           <button onClick={resetForm} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"><Plus className="h-4 w-4" />Crear otro acceso</button>
         </div>
       </section>}
@@ -168,7 +168,7 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
       {tab === 'new' && !credential && <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="space-y-5">
           <section className="space-y-3">
-            <h3 className="flex items-center gap-2 font-bold text-[#002855]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#002855] text-xs text-white">1</span>¿Para quién es el acceso?</h3>
+            <h3 className="flex items-center gap-2 font-bold text-[#1F1D1B]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#1F1D1B] text-xs text-white">1</span>¿Para quién es el acceso?</h3>
             <div className={`grid gap-3 ${sites.length > 1 ? 'sm:grid-cols-[minmax(0,1fr)_14rem]' : ''}`}>
               <label className="text-sm font-medium text-slate-700">Destinatario<input value={label} maxLength={120} onChange={e => setLabel(e.target.value)} placeholder="Ej.: Siderperú · Jefatura de logística" className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm" /></label>
               {sites.length > 1 && <label className="text-sm font-medium text-slate-700">Sede<select value={site} onChange={e => { setSite(e.target.value); setSelected([]); setSelectedClients([]) }} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3">{sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
@@ -177,11 +177,11 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
           </section>
 
           <section className="space-y-3">
-            <h3 className="flex items-center gap-2 font-bold text-[#002855]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#002855] text-xs text-white">2</span>¿Qué podrá consultar?</h3>
+            <h3 className="flex items-center gap-2 font-bold text-[#1F1D1B]"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#1F1D1B] text-xs text-white">2</span>¿Qué podrá consultar?</h3>
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
               {SCOPES.map(s => <button key={s.key} type="button" role="radio" aria-checked={scope === s.key} onClick={() => { setScope(s.key); setSearch('') }}
-                className={`rounded-xl border p-3 text-left transition ${scope === s.key ? 'border-[#002855] bg-blue-50 ring-1 ring-[#002855]' : 'border-slate-200 hover:border-slate-300'}`}>
-                <span className="flex items-center gap-2 text-sm font-bold text-[#002855]"><s.icon className="h-4 w-4" />{s.title}</span>
+                className={`rounded-xl border p-3 text-left transition ${scope === s.key ? 'border-[#1F1D1B] bg-blue-50 ring-1 ring-[#1F1D1B]' : 'border-slate-200 hover:border-slate-300'}`}>
+                <span className="flex items-center gap-2 text-sm font-bold text-[#1F1D1B]"><s.icon className="h-4 w-4" />{s.title}</span>
                 <span className="mt-1 block text-xs leading-5 text-slate-600">{s.text}</span>
               </button>)}
             </div>
@@ -228,7 +228,7 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
         <aside className="space-y-3 lg:sticky lg:top-0 lg:self-start">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500"><ShieldCheck className="h-4 w-4" />El destinatario verá · solo lectura</p>
-            <ul className="space-y-3">{VIEWS.map(v => <li key={v.title} className="flex gap-2.5"><v.icon className="mt-0.5 h-4 w-4 shrink-0 text-[#002855]" /><span className="text-xs leading-5 text-slate-600"><b className="block text-sm text-slate-900">{v.title}</b>{v.text}</span></li>)}</ul>
+            <ul className="space-y-3">{VIEWS.map(v => <li key={v.title} className="flex gap-2.5"><v.icon className="mt-0.5 h-4 w-4 shrink-0 text-[#1F1D1B]" /><span className="text-xs leading-5 text-slate-600"><b className="block text-sm text-slate-900">{v.title}</b>{v.text}</span></li>)}</ul>
           </div>
           <div className="rounded-xl border border-slate-200 p-4 text-sm">
             <p className="text-xs text-slate-500">Resumen</p>
@@ -236,7 +236,7 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
             <p className="mt-1 text-slate-600">{scope === 'site' ? `Toda la sede ${sites.find(s => s.id === site)?.name || ''}`
               : scope === 'client' ? (selectedClients.length ? selectedClients.map(clientName).join(', ') : 'Elige uno o más clientes')
               : (selected.length ? `${selected.length} OT con sus subcontratos y errores` : 'Elige una o más OT')}</p>
-            <button disabled={busy || loading || !ready} onClick={() => void generate()} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">
+            <button disabled={busy || loading || !ready} onClick={() => void generate()} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}Crear acceso
             </button>
             {!ready && <p className="mt-2 text-xs text-slate-500">{label.trim().length < 3 ? 'Indica el destinatario.' : overLimit ? (scope === 'client' ? 'Máximo 20 clientes por acceso.' : 'Máximo 100 OT por acceso.') : 'Elige qué podrá consultar.'}</p>}
@@ -249,7 +249,7 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
         {loading ? <p role="status" className="p-4 text-sm text-slate-500">Consultando accesos…</p>
           : !links.length ? <p className="rounded-lg border border-dashed p-6 text-center text-sm text-slate-500">Todavía no hay accesos. Crea el primero en «Nuevo acceso».</p>
           : <div className="overflow-x-auto rounded-xl border border-slate-200"><DataTable className="w-full"><thead><tr><th>Destinatario</th><th>Alcance</th><th>Creado</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{links.map(link => <tr key={link.token}>
-            <td className="font-semibold text-[#002855]">{link.label || <span className="font-normal italic text-slate-400">Sin nombre</span>}</td>
+            <td className="font-semibold text-[#1F1D1B]">{link.label || <span className="font-normal italic text-slate-400">Sin nombre</span>}</td>
             <td className="max-w-72 text-xs text-slate-600"><span className="line-clamp-2" title={scopeText(link)}>{scopeText(link)}</span></td>
             <td className="whitespace-nowrap text-sm">{fmt(link.created_at)}</td>
             <td><span className={`rounded-full px-2 py-1 text-xs font-semibold ${link.revoked_at ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700'}`}>{link.revoked_at ? 'Revocado' : 'Activo'}</span></td>
@@ -267,7 +267,7 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
 function TrackingEmailShare(props: { label: string; link: string; pin: string }) {
   const [expanded, setExpanded] = useState(false)
   return <>
-    <button type="button" onClick={() => setExpanded(p => !p)} aria-expanded={expanded} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#002855]"><Mail className="h-4 w-4" />Compartir por correo</button>
+    <button type="button" onClick={() => setExpanded(p => !p)} aria-expanded={expanded} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#1F1D1B]"><Mail className="h-4 w-4" />Compartir por correo</button>
     {expanded && <div className="order-last w-full rounded-xl border border-slate-200 bg-white p-4 sm:p-5"><TrackingEmailComposer {...props} onBack={() => setExpanded(false)} /></div>}
   </>
 }

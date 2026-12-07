@@ -60,7 +60,7 @@ export default function RecepcionDespachoPage() {
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <div role="group" aria-label="Tipo de reporte" className="flex rounded-lg border border-slate-300 p-0.5">
           {TIPOS.map(t => <button key={t.k} type="button" aria-pressed={tipo === t.k} onClick={() => elegirTipo(t.k)}
-            className={`min-h-9 rounded-md px-3 text-sm font-semibold ${tipo === t.k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{t.l}</button>)}
+            className={`min-h-9 rounded-md px-3 text-sm font-semibold ${tipo === t.k ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{t.l}</button>)}
         </div>
         <div className="flex items-end gap-1">
           <button type="button" aria-label={`Período anterior: ${etiqueta(prev)}`} title={`Anterior: ${etiqueta(prev)}`} onClick={() => irA(prev)}
@@ -79,15 +79,15 @@ export default function RecepcionDespachoPage() {
         <div className="text-xs font-semibold text-slate-600">Mostrar
           <div role="group" aria-label="Mostrar" className="mt-1 flex rounded-lg border border-slate-300 p-0.5">
             {VER.map(v => <button key={v.k} type="button" aria-pressed={ver === v.k} onClick={() => setVer(v.k)}
-              className={`min-h-9 rounded-md px-3 text-sm font-semibold ${ver === v.k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{v.l}</button>)}
+              className={`min-h-9 rounded-md px-3 text-sm font-semibold ${ver === v.k ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{v.l}</button>)}
           </div></div>
         <label className="text-xs font-semibold text-slate-600">Bodega
           <select value={alm} onChange={e => setAlm(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-2 text-sm">
             {ALMACENES.map(a => <option key={a.k} value={a.k}>{a.l}</option>)}</select></label>
         <div className="ml-auto flex items-center gap-2">
-          <div className="text-right"><p className="text-sm font-bold text-[#002855]">{p.nombre}</p>
+          <div className="text-right"><p className="text-sm font-bold text-[#1F1D1B]">{p.nombre}</p>
             <p className="text-xs text-slate-600">Del {ddmm(p.desde)} al {ddmm(p.hasta)}{p.desde <= hoyStr && p.hasta > hoyStr ? ` · en curso, datos al ${ddmm(hoyStr)}` : ''}</p></div>
-          <button type="button" onClick={() => setReporte(true)} disabled={!d} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="button" onClick={() => setReporte(true)} disabled={!d} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">
             <Printer className="h-4 w-4" aria-hidden /> Reporte (vista previa)</button>
         </div>
       </div>
@@ -114,7 +114,7 @@ export default function RecepcionDespachoPage() {
                   <XAxis dataKey="nombre" tick={tick} /><YAxis tick={tick} width={48} />
                   <Tooltip formatter={(v) => `${tn(Number(v) * 1000)} TN`} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  {rec && <Bar dataKey="rec_tn" name="Recepcionado" fill="#002855" radius={[3, 3, 0, 0]} />}
+                  {rec && <Bar dataKey="rec_tn" name="Recepcionado" fill="#1F1D1B" radius={[3, 3, 0, 0]} />}
                   {desp && <Bar dataKey="desp_tn" name="Despachado" fill="#d71920" radius={[3, 3, 0, 0]} />}
                 </BarChart>
               </ResponsiveContainer>
@@ -131,7 +131,7 @@ export default function RecepcionDespachoPage() {
               <th className={`${th} text-right`}>Devol. / otros</th></>}{desp && <><th className={`${th} text-right`}>Desp. TN</th><th className={`${th} text-right`}>Guías</th></>}
               <th className={`${th} text-right`}>Avance acum.</th><th className={`${th} text-right`}>Stock TN</th></tr>}>
               {filas.map(c => <tr key={c.ot ?? 'sin-ot'} className="hover:bg-slate-50">
-                <td className={`${td} font-bold text-[#002855]`}>{c.ot ?? 'Sin OT'}</td>
+                <td className={`${td} font-bold text-[#1F1D1B]`}>{c.ot ?? 'Sin OT'}</td>
                 <td className={td}>{c.contrato ?? '—'}{c.documentos && c.documentos > 1 ? <span className="ml-1 text-[10px] text-slate-500">+{c.documentos - 1} doc.</span> : null}</td>
                 <td className={`${td} max-w-64 truncate`} title={c.cliente ?? ''}>{c.cliente ?? '—'}</td>
                 {rec && <><td className={`${tdNum} font-semibold`}>{tn(c.rec_kg)}</td><td className={tdNum}>{tn(c.prod_kg)}</td><td className={tdNum}>{tn(c.tras_kg)}</td>

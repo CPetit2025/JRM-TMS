@@ -45,7 +45,7 @@ export default function InventarioTrazabilidadPage() {
           <span className="mt-1 flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-2"><Search className="h-4 w-4 text-slate-400" />
             <input value={text} onChange={e => setText(e.target.value)} placeholder="Ej.: 16339-S005, 16339, T001-00006734, 2870, 5293-30" className="w-full text-sm outline-none" /></span>
         </label>
-        <button type="submit" disabled={text.trim().length < 3} className="min-h-11 rounded-lg bg-[#002855] px-5 text-sm font-semibold text-white disabled:opacity-50">Rastrear</button>
+        <button type="submit" disabled={text.trim().length < 3} className="min-h-11 rounded-lg bg-[#1F1D1B] px-5 text-sm font-semibold text-white disabled:opacity-50">Rastrear</button>
       </form>
       {!qParam ? <EmptyState title="Busque un lote, una OT o un documento">Verá en qué bodegas estuvo, cuánto tiempo, de qué stock vino (por ejemplo, pernería o 540 reasignados al contrato) y cómo salió.</EmptyState>
         : q.loading ? <LoadingBlock label="Rastreando…" /> : q.error ? <ErrorBlock message={q.error} onRetry={q.reload} />
@@ -53,7 +53,7 @@ export default function InventarioTrazabilidadPage() {
         : <>
           <ChartCard title={`Recorrido de «${d.q}»`} subtitle={`${fmtN(d.movimientos?.length)} movimientos${d.truncado ? ' (se muestran los primeros 3 000)' : ''}`}>
             <div className="space-y-2">
-              <Chips label="Lotes buscados" items={d.lotes_buscados} tone="border-[#002855]/30 bg-blue-50 text-[#002855]" />
+              <Chips label="Lotes buscados" items={d.lotes_buscados} tone="border-[#1F1D1B]/30 bg-blue-50 text-[#1F1D1B]" />
               <Chips label="Vino de" items={d.lotes_origen} tone="border-violet-200 bg-violet-50 text-violet-800" />
               <Chips label="Se convirtió en" items={d.lotes_derivados} tone="border-emerald-200 bg-emerald-50 text-emerald-800" />
               <Chips label="OP de producción" items={d.ops} tone="border-orange-200 bg-orange-50 text-orange-800" />
@@ -64,7 +64,7 @@ export default function InventarioTrazabilidadPage() {
                 return <div key={e.bodega} className="flex items-center gap-2">
                   {i > 0 && <ArrowRight className="h-4 w-4 shrink-0 text-slate-300" />}
                   <button type="button" onClick={() => setBodega(bodega === e.bodega ? '' : e.bodega)} aria-pressed={bodega === e.bodega}
-                    className={`min-w-44 rounded-xl border-2 bg-white p-3 text-left shadow-sm ${bodega === e.bodega ? 'ring-2 ring-[#002855]/30' : ''}`} style={{ borderColor: KIND_COLOR[e.kind] }}>
+                    className={`min-w-44 rounded-xl border-2 bg-white p-3 text-left shadow-sm ${bodega === e.bodega ? 'ring-2 ring-[#1F1D1B]/30' : ''}`} style={{ borderColor: KIND_COLOR[e.kind] }}>
                     <p className="text-sm font-bold text-slate-800">{e.bodega}</p>
                     <KindBadge kind={e.kind} />
                     <p className="mt-1 text-[11px] text-slate-500">{fmtDate(e.primera)} – {fmtDate(e.ultima)}</p>

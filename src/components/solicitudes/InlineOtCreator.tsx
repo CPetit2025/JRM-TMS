@@ -15,7 +15,7 @@ export type CreatedOt = {
 }
 type ClientOption = { id: string; business_name: string; tax_id: string | null; country_code?: string | null; country_name?: string | null }
 
-const field = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]'
+const field = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]'
 
 /** Alta de una OT madre dentro de la Nueva solicitud, sin salir del modal. Usa el mismo alta del servidor que Contratos
  *  (create_contract: permisos, sede, código único y partida) y permite registrar el cliente ahí mismo (RUC/SUNAT o
@@ -73,7 +73,7 @@ export function InlineOtCreator({ canSetBudget, initialDestination, onCreated, o
 
   return <div className="mt-3 space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-3">
     <div className="flex items-center justify-between gap-2">
-      <p className="flex items-center gap-2 text-sm font-semibold text-[#002855]"><Briefcase className="h-4 w-4" />Nueva OT madre</p>
+      <p className="flex items-center gap-2 text-sm font-semibold text-[#1F1D1B]"><Briefcase className="h-4 w-4" />Nueva OT madre</p>
       <button type="button" onClick={onCancel} disabled={saving} aria-label="Cancelar nueva OT" className="rounded-full p-1 text-slate-500 hover:bg-white"><X className="h-4 w-4" /></button>
     </div>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -104,7 +104,7 @@ export function InlineOtCreator({ canSetBudget, initialDestination, onCreated, o
       : <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">La OT se registra sin partida de transporte: Contratos debe asignarla para aprobar la solicitud.</p>}
     <div className="flex justify-end gap-2">
       <button type="button" onClick={onCancel} disabled={saving} className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700">Cancelar</button>
-      <button type="button" onClick={() => void save()} disabled={saving || addingClient} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">{saving && <Loader2 className="h-4 w-4 animate-spin" />}Registrar OT y usarla</button>
+      <button type="button" onClick={() => void save()} disabled={saving || addingClient} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">{saving && <Loader2 className="h-4 w-4 animate-spin" />}Registrar OT y usarla</button>
     </div>
   </div>
 }

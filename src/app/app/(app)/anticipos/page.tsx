@@ -76,12 +76,12 @@ export default function DriverAdvancesPage() {
     toast.success('Conformidad registrada'); void load()
   }
 
-  if (loading && !user) return <div className="flex min-h-[55vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[#002855]" /></div>
+  if (loading && !user) return <div className="flex min-h-[55vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[#1F1D1B]" /></div>
 
   return (
     <div className="mx-auto max-w-lg space-y-4 p-4 pb-8">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-black text-[#002855]"><Banknote className="h-6 w-6" />Anticipos</h1>
+        <h1 className="flex items-center gap-2 text-xl font-black text-[#1F1D1B]"><Banknote className="h-6 w-6" />Anticipos</h1>
         <p className="mt-0.5 text-xs text-slate-500">Dinero a rendir: viáticos de tu ruta o anticipos por la unidad (neumático, mecánica, trámites) aunque no tengas ruta.</p>
       </div>
 
@@ -89,7 +89,7 @@ export default function DriverAdvancesPage() {
         <section className="space-y-2">
           <h2 className="flex items-center gap-1 text-sm font-black text-slate-800"><Truck className="h-4 w-4" />Viáticos de tu ruta · {trip.dispatch_number}</h2>
           <AdvanceRequestCard dispatchId={trip.id} spent={spent} canRequest={OPEN_STATUSES.includes(trip.status)} />
-          <Link href="/app/gastos" className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-bold text-[#002855]"><Receipt className="h-4 w-4" />Registrar gastos del viaje</Link>
+          <Link href="/app/gastos" className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-bold text-[#1F1D1B]"><Receipt className="h-4 w-4" />Registrar gastos del viaje</Link>
         </section>
       ) : (
         <p className="rounded-xl bg-slate-100 p-3 text-xs text-slate-600">Sin ruta asignada: los viáticos de viaje se piden cuando despacho te asigne una ruta. Los anticipos por la unidad puedes pedirlos ahora.</p>
@@ -98,7 +98,7 @@ export default function DriverAdvancesPage() {
       <section className="space-y-2">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-1 text-sm font-black text-slate-800"><Wrench className="h-4 w-4" />Por la unidad u otro motivo</h2>
-          {!requesting && <button onClick={() => setRequesting(true)} className="rounded-xl bg-[#002855] px-3 py-2 text-xs font-bold text-white">Solicitar anticipo</button>}
+          {!requesting && <button onClick={() => setRequesting(true)} className="rounded-xl bg-[#1F1D1B] px-3 py-2 text-xs font-bold text-white">Solicitar anticipo</button>}
         </div>
         {requesting && user && (
           <RequestForm reasons={reasons} userId={user.id} tripId={trip?.id || null} defaultPlate={trip?.vehicle_plate || ''}
@@ -112,7 +112,7 @@ export default function DriverAdvancesPage() {
             <div key={a.id} className="rounded-2xl border border-slate-200 bg-white p-3 text-xs shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-black text-[#002855]">{a.code} · {soles(a.amount)}</p>
+                  <p className="font-black text-[#1F1D1B]">{a.code} · {soles(a.amount)}</p>
                   <p className="font-semibold text-slate-700">{a.reason_label}{a.vehicle_plate ? ` · ${a.vehicle_plate}` : ''}</p>
                   {a.reason && <p className="text-slate-500">“{a.reason}”</p>}
                 </div>
@@ -135,7 +135,7 @@ export default function DriverAdvancesPage() {
                 <p className="mt-1 text-slate-600">Liquidación {a.settlement_code}{Number(a.settlement_balance) > 0 ? ` · devolviste ${soles(a.settlement_balance)}` : Number(a.settlement_balance) < 0 ? ` · se te reembolsa ${soles(Math.abs(a.settlement_balance))}` : ''}</p>
               )}
               <div className="mt-2 flex flex-wrap gap-2">
-                {a.status === 'ENTREGADO' && <button onClick={() => setRendering(a)} className="flex-1 rounded-xl bg-[#002855] py-2 font-bold text-white"><Receipt className="mr-1 inline h-3 w-3" />Rendir gasto</button>}
+                {a.status === 'ENTREGADO' && <button onClick={() => setRendering(a)} className="flex-1 rounded-xl bg-[#1F1D1B] py-2 font-bold text-white"><Receipt className="mr-1 inline h-3 w-3" />Rendir gasto</button>}
                 {a.status === 'SOLICITADO' && a.source === 'APP' && <button onClick={() => withdraw(a)} className="flex-1 rounded-xl border py-2 font-bold text-slate-600"><X className="mr-1 inline h-3 w-3" />Retirar solicitud</button>}
                 {a.settlement_status === 'CERRADA' && !a.driver_ack_at && <button onClick={() => acknowledge(a)} className="flex-1 rounded-xl bg-emerald-600 py-2 font-bold text-white"><CheckCircle2 className="mr-1 inline h-3 w-3" />Dar conformidad</button>}
               </div>
@@ -227,7 +227,7 @@ function RequestForm({ reasons, userId, tripId, defaultPlate, onClose, onDone }:
       </label>
       <div className="flex gap-2 pt-1">
         <button onClick={onClose} className="flex-1 rounded-xl border bg-white py-2.5 text-xs font-bold text-slate-600">Cancelar</button>
-        <button disabled={sending} onClick={send} className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#002855] py-2.5 text-xs font-bold text-white disabled:opacity-50">
+        <button disabled={sending} onClick={send} className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#1F1D1B] py-2.5 text-xs font-bold text-white disabled:opacity-50">
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Enviar solicitud
         </button>
       </div>

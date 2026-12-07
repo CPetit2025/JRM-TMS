@@ -61,7 +61,7 @@ function Carga({ onDone }: { onDone: () => void }) {
           <input type="file" accept=".xlsx,.xls" onChange={pick} className="sr-only" />
         </label>
         {file && <span className="text-sm text-slate-600">{file.name}</span>}
-        {step && <span className="text-sm font-semibold text-[#002855]">{step}</span>}
+        {step && <span className="text-sm font-semibold text-[#1F1D1B]">{step}</span>}
       </div>
       {parsed && (
         <div className="mt-3 space-y-2">
@@ -74,7 +74,7 @@ function Carga({ onDone }: { onDone: () => void }) {
             ))}
           </div>
           {parsed.ignoradas.length > 0 && <Note>Hojas no usadas: {parsed.ignoradas.join(', ')}.</Note>}
-          <button type="button" onClick={aplicar} disabled={!!step || !parsed.sheets.length} className="h-9 rounded-lg bg-[#002855] px-4 text-sm font-bold text-white hover:bg-[#0b3d7a] disabled:opacity-50">Aplicar carga</button>
+          <button type="button" onClick={aplicar} disabled={!!step || !parsed.sheets.length} className="h-9 rounded-lg bg-[#1F1D1B] px-4 text-sm font-bold text-white hover:bg-[#0b3d7a] disabled:opacity-50">Aplicar carga</button>
         </div>
       )}
     </Panel>
@@ -155,7 +155,7 @@ function Parametros({ d, onSaved }: { d: FeDatos; onSaved: () => void }) {
     catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo guardar') } finally { setSaving(false) }
   }
   return (
-    <Panel title="Parámetros de análisis y decisión" actions={<button type="button" onClick={save} disabled={saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#002855] px-3 text-xs font-bold text-white disabled:opacity-50"><Save className="h-3.5 w-3.5" />{saving ? 'Guardando…' : 'Guardar'}</button>}>
+    <Panel title="Parámetros de análisis y decisión" actions={<button type="button" onClick={save} disabled={saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 text-xs font-bold text-white disabled:opacity-50"><Save className="h-3.5 w-3.5" />{saving ? 'Guardando…' : 'Guardar'}</button>}>
       <div className="space-y-3">
         <Grupo title="Periodo y vida útil">
           <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">Base del análisis (desde)
@@ -233,7 +233,7 @@ function Activos({ d, onSaved }: { d: FeDatos; onSaved: () => void }) {
           <tbody className="divide-y divide-slate-100">
             {rows.map(a => (
               <tr key={a.code}>
-                <td className="px-2 py-1.5 font-bold text-[#002855]">{a.code}{a.alias?.length ? <span className="block text-[10px] font-normal text-slate-400">{a.alias.join(', ')}</span> : null}</td>
+                <td className="px-2 py-1.5 font-bold text-[#1F1D1B]">{a.code}{a.alias?.length ? <span className="block text-[10px] font-normal text-slate-400">{a.alias.join(', ')}</span> : null}</td>
                 <td className="px-2 py-1.5"><select value={a.clase} onChange={e => upd(a.code, { clase: e.target.value as FeClase })} className={inp}>{(['TRANSPORTE', 'MONTACARGA', 'ELEVACION'] as FeClase[]).map(c => <option key={c} value={c}>{CLASE_LABEL[c]}</option>)}</select></td>
                 <td className="px-2 py-1.5"><input value={a.tipo ?? ''} onChange={e => upd(a.code, { tipo: e.target.value || null })} className={`${inp} w-40`} /></td>
                 <td className="px-2 py-1.5"><input type="number" value={a.anio_fab ?? ''} onChange={e => upd(a.code, { anio_fab: num(e.target.value) })} className={`${inp} w-20`} /></td>
@@ -244,10 +244,10 @@ function Activos({ d, onSaved }: { d: FeDatos; onSaved: () => void }) {
                   <select value={a.vehicle_id ?? ''} onChange={e => upd(a.code, { vehicle_id: e.target.value || null })} className={`${inp} w-44`}>
                     <option value="">{veh(a.vinculo) ? `Automático: ${label(veh(a.vinculo)!)}` : 'Sin vincular'}</option>
                     {d.unidades_tms.map(u => <option key={u.id} value={u.id}>{label(u)}</option>)}</select>
-                  {veh(a.vehicle_id ?? a.vinculo)?.plate && <Link href={`/mantenimiento/flota/${encodeURIComponent(veh(a.vehicle_id ?? a.vinculo)!.plate!)}`} title="Ficha Flota 360" className="text-[#002855] hover:text-[#cf152d]"><ExternalLink className="h-3.5 w-3.5" /></Link>}
+                  {veh(a.vehicle_id ?? a.vinculo)?.plate && <Link href={`/mantenimiento/flota/${encodeURIComponent(veh(a.vehicle_id ?? a.vinculo)!.plate!)}`} title="Ficha Flota 360" className="text-[#1F1D1B] hover:text-[#cf152d]"><ExternalLink className="h-3.5 w-3.5" /></Link>}
                 </div></td>
-                <td className="px-2 py-1.5"><input type="checkbox" checked={a.activo} onChange={e => upd(a.code, { activo: e.target.checked })} className="h-4 w-4 accent-[#002855]" aria-label={`${a.code} activo`} /></td>
-                <td className="px-2 py-1.5">{dirty.has(a.code) && <button type="button" onClick={() => save(a)} className="rounded bg-[#002855] px-2 py-1 text-xs font-bold text-white">Guardar</button>}</td>
+                <td className="px-2 py-1.5"><input type="checkbox" checked={a.activo} onChange={e => upd(a.code, { activo: e.target.checked })} className="h-4 w-4 accent-[#1F1D1B]" aria-label={`${a.code} activo`} /></td>
+                <td className="px-2 py-1.5">{dirty.has(a.code) && <button type="button" onClick={() => save(a)} className="rounded bg-[#1F1D1B] px-2 py-1 text-xs font-bold text-white">Guardar</button>}</td>
               </tr>
             ))}
           </tbody>

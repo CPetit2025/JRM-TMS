@@ -35,7 +35,7 @@ export function VerPor({ bodegas, detalle }: { bodegas: ReactNode; detalle: (dim
       <div role="group" aria-label="Ver la estadía por" className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
         <span className="px-2 text-xs font-bold uppercase tracking-wide text-slate-500">Ver por</span>
         {VER.map(([v, label]) => <button key={v} type="button" aria-pressed={ver === v} onClick={() => go(v)}
-          className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${ver === v ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>)}
+          className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${ver === v ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>)}
       </div>
       {ver === 'bodega' ? bodegas : detalle(ver)}
     </div>
@@ -86,10 +86,10 @@ export function EstadiaPor({ dim }: { dim: InvDwellDim }) {
             <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-2"><Search className="h-4 w-4 text-slate-400" />
               <input value={draft} onChange={e => setDraft(e.target.value)} placeholder={dim === 'ot' ? 'OT o cliente' : dim === 'producto' ? 'ID o glosa' : 'Cliente'} className="w-48 text-sm outline-none" /></span>
           </label>
-          <button type="submit" className="min-h-10 rounded-lg bg-[#002855] px-3 text-sm font-semibold text-white">Buscar</button>
+          <button type="submit" className="min-h-10 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white">Buscar</button>
         </form>
         {dim === 'producto' && <OtFiltro key={ot} value={ot} onChange={setOt} />}
-        <button type="button" onClick={exportar} disabled={exporting || !d?.total} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#002855] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button>
+        <button type="button" onClick={exportar} disabled={exporting || !d?.total} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#1F1D1B] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button>
       </PeriodBar>
       {r.loading ? <LoadingBlock label="Calculando la estadía…" /> : r.error ? <ErrorBlock message={r.error} onRetry={r.reload} /> : d && <>
         {ot && <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -118,7 +118,7 @@ function OtFiltro({ value, onChange }: { value: string; onChange: (v: string) =>
           {value && <button type="button" aria-label="Quitar la OT" onClick={() => { setDraft(''); onChange('') }}><X className="h-4 w-4 text-slate-400" /></button>}
         </span>
       </label>
-      <button type="submit" className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#002855]">Filtrar</button>
+      <button type="submit" className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#1F1D1B]">Filtrar</button>
     </form>
   )
 }
@@ -140,9 +140,9 @@ function DimTable({ dim, rows, onOt }: { dim: InvDwellDim; rows: InvDwellDimRow[
       {rows.map(f => <tr key={f.key} className="hover:bg-slate-50">
         <td className={td}>
           {dim === 'ot' ? <>
-            <Link href={`/apt/contratos?ot=${encodeURIComponent(f.key)}`} className="font-bold text-[#002855] underline">{f.key}</Link>
+            <Link href={`/apt/contratos?ot=${encodeURIComponent(f.key)}`} className="font-bold text-[#1F1D1B] underline">{f.key}</Link>
             <p className="max-w-60 truncate text-[11px] text-slate-500" title={f.cliente ?? ''}>{f.cliente ?? 'Cliente no identificado'}</p>
-            <button type="button" onClick={() => onOt(f.key)} className="text-[11px] font-semibold text-[#002855] underline decoration-dotted">Ver por ID</button>
+            <button type="button" onClick={() => onOt(f.key)} className="text-[11px] font-semibold text-[#1F1D1B] underline decoration-dotted">Ver por ID</button>
           </> : dim === 'producto' ? <ProductoCell producto={f.key} glosa={f.glosa} /> : <p className="max-w-72 font-semibold text-slate-800">{f.key}</p>}
         </td>
         {dim !== 'ot' && <td className={tdNum}>{fmtN(f.ots)}</td>}

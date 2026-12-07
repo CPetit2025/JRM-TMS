@@ -108,7 +108,7 @@ export function TrazaLote({ d }: { d: FlowTraceLote }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Lote</p>
-            <h2 className="font-mono text-2xl font-black text-[#002855]">{L.lote}</h2>
+            <h2 className="font-mono text-2xl font-black text-[#1F1D1B]">{L.lote}</h2>
             <p className="mt-0.5 text-sm text-slate-700">{L.cliente || 'Cliente no identificado'}</p>
           </div>
           <ExportButton onClick={doExport} />
@@ -152,7 +152,7 @@ export function TrazaLote({ d }: { d: FlowTraceLote }) {
             <div>
               <h3 className="text-sm font-bold text-slate-800">Línea de tiempo</h3>
               <p className="text-xs text-slate-500">
-                {alm ? <>Solo {ALMACEN_LABEL[alm]} · <button type="button" onClick={() => { setAlm(null); pg.setPage(1) }} className="font-semibold text-[#002855] hover:underline">ver todos</button></>
+                {alm ? <>Solo {ALMACEN_LABEL[alm]} · <button type="button" onClick={() => { setAlm(null); pg.setPage(1) }} className="font-semibold text-[#1F1D1B] hover:underline">ver todos</button></>
                   : 'Ingresos (+) y salidas (−) del lote en cada almacén, en orden'}
               </p>
             </div>

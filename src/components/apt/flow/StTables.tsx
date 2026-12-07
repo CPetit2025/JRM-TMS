@@ -36,7 +36,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
     <label className="relative">
       <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
       <input value={value} onChange={e => onChange(e.target.value)} placeholder="Lote, producto, cliente…"
-        className="h-8 w-48 rounded-lg border border-slate-200 pl-7 pr-2 text-xs outline-none focus:border-[#002855]" />
+        className="h-8 w-48 rounded-lg border border-slate-200 pl-7 pr-2 text-xs outline-none focus:border-[#1F1D1B]" />
     </label>
   )
 }
@@ -108,7 +108,7 @@ export function StDetenidoTable({ rows }: { rows: Det[] }) {
             {pg.pageRows.map(r => (
               <tr key={r.layer_id} className={`border-b border-slate-100 ${rowTone(r.dias)}`}>
                 <td className="whitespace-nowrap px-3 py-2">
-                  <Link href={traceHref(r.lote)} className="font-bold text-[#002855] hover:text-[#cf152d] hover:underline">{r.lote}</Link>
+                  <Link href={traceHref(r.lote)} className="font-bold text-[#1F1D1B] hover:text-[#cf152d] hover:underline">{r.lote}</Link>
                   {r.documento && <p className="text-[10px] text-slate-400">Doc. {r.documento}</p>}
                 </td>
                 <td className="max-w-[320px] px-3 py-2">
@@ -129,7 +129,7 @@ export function StDetenidoTable({ rows }: { rows: Det[] }) {
                     {r.dias === null ? '—' : fmtInt(r.dias)}
                   </span>
                 </td>
-                <td className="px-3 py-2 text-right font-bold tabular-nums text-[#002855]">{fmtTn(r.tn)}</td>
+                <td className="px-3 py-2 text-right font-bold tabular-nums text-[#1F1D1B]">{fmtTn(r.tn)}</td>
               </tr>
             ))}
             {!shown.length && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Sin material detenido con estos criterios</td></tr>}
@@ -138,7 +138,7 @@ export function StDetenidoTable({ rows }: { rows: Det[] }) {
             <tfoot>
               <tr className="sticky bottom-0 border-t-2 border-slate-300 bg-slate-100 font-bold">
                 <td className="px-3 py-2" colSpan={6}>Total</td>
-                <td className="px-3 py-2 text-right tabular-nums text-[#002855]">{fmtTn(tn)}</td>
+                <td className="px-3 py-2 text-right tabular-nums text-[#1F1D1B]">{fmtTn(tn)}</td>
               </tr>
             </tfoot>
           )}
@@ -194,7 +194,7 @@ export function StRetornosTable({ rows, extra }: { rows: Ret[]; extra?: ReactNod
               <tr key={`${r.fecha}|${r.lote}|${r.producto}|${r.documento}|${i}`} className={`border-b border-slate-100 ${rowTone(r.dias_st)}`}>
                 <td className="whitespace-nowrap px-3 py-2 text-center tabular-nums">{fmtDate(r.fecha)}</td>
                 <td className="whitespace-nowrap px-3 py-2">
-                  <Link href={traceHref(r.lote)} className="font-bold text-[#002855] hover:text-[#cf152d] hover:underline">{r.lote}</Link>
+                  <Link href={traceHref(r.lote)} className="font-bold text-[#1F1D1B] hover:text-[#cf152d] hover:underline">{r.lote}</Link>
                   {r.lote_destino && r.lote_destino !== r.lote && <p className="text-[10px] text-slate-500">→ {r.lote_destino}</p>}
                 </td>
                 <td className="max-w-[280px] px-3 py-2">
@@ -204,7 +204,7 @@ export function StRetornosTable({ rows, extra }: { rows: Ret[]; extra?: ReactNod
                   </p>
                 </td>
                 <td className="px-3 py-2 text-center"><StAlmacenChip a={r.hacia} /></td>
-                <td className="px-3 py-2 text-right font-bold tabular-nums text-[#002855]">{fmtTn(r.tn)}</td>
+                <td className="px-3 py-2 text-right font-bold tabular-nums text-[#1F1D1B]">{fmtTn(r.tn)}</td>
                 <td className="px-3 py-2 text-center">
                   <span className={`inline-flex min-w-[2.5rem] justify-center rounded-md border px-1.5 py-0.5 font-bold tabular-nums ${diasCls(r.dias_st)}`}>
                     {fmtDiasSt(r.dias_st)}

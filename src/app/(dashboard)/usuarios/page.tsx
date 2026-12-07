@@ -131,7 +131,7 @@ function TmsUsuariosPage() {
       <PageHeader showTitle title="Usuarios" description="Gestión de personal y accesos" actions={<>
 <button 
           onClick={openCreateModal}
-          className="flex items-center gap-2 bg-[#002855] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#001d3d] transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-[#1F1D1B] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#45413D] transition-colors shadow-sm"
         >
           <Plus className="w-4 h-4" />
           Nuevo Usuario
@@ -142,7 +142,7 @@ function TmsUsuariosPage() {
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <UserPlus className="h-5 w-5 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1"><b>{pendingCount === 1 ? '1 registro espera aprobación.' : `${pendingCount} registros esperan aprobación.`}</b> Revisa sus datos y su área, asígnales un rol (las áreas que piden transporte usan «Solicitante de Transporte»; Administración de Contratos, «Administrador de Contratos») y actívalos.</p>
-          <button type="button" onClick={() => { setFilterStatus('PENDIENTE'); setShowFilters(true) }} className="inline-flex min-h-10 items-center rounded-lg bg-[#002855] px-3 font-semibold text-white hover:bg-[#001d3d]">Ver pendientes</button>
+          <button type="button" onClick={() => { setFilterStatus('PENDIENTE'); setShowFilters(true) }} className="inline-flex min-h-10 items-center rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white hover:bg-[#45413D]">Ver pendientes</button>
         </div>
       )}
 
@@ -156,7 +156,7 @@ function TmsUsuariosPage() {
             <input
               type="text"
               placeholder="Buscar por nombre, email o DNI..."
-              className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#002855] focus:border-transparent transition-colors sm:text-sm"
+              className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#1F1D1B] focus:border-transparent transition-colors sm:text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -174,7 +174,7 @@ function TmsUsuariosPage() {
             <div>
               <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Estado</label>
               <select
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
               >
@@ -260,7 +260,7 @@ function TmsUsuariosPage() {
                         <button 
                           onClick={() => handleEdit(user)}
                           title="Editar"
-                          className="p-2 text-slate-400 hover:text-[#002855] transition-colors rounded hover:bg-blue-50"
+                          className="p-2 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded hover:bg-blue-50"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>

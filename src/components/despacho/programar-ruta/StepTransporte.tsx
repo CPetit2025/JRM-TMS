@@ -10,7 +10,7 @@ import { referenceLabel } from '@/lib/suppliers'
 import { serviceLabel } from '@/lib/request-service'
 import type { RouteBuilder } from './useRouteBuilder'
 
-const control = 'w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]'
+const control = 'w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]'
 const label = 'mb-1 block text-xs font-semibold text-slate-700'
 const money = (n: number) => n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const lima = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
@@ -85,7 +85,7 @@ export function StepTransporte({ rb }: { rb: RouteBuilder }) {
       <div className="grid max-w-sm grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs font-semibold">
         {(['PROPIA', 'TERCERO'] as const).map(m => (
           <button key={m} type="button" disabled={!!rb.outsourcingAssignment} onClick={() => rb.changeModalidad(m)} aria-pressed={rb.modalidad === m}
-            className={`rounded-md py-1.5 ${rb.modalidad === m ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{m === 'PROPIA' ? 'Unidad propia' : 'Tercero'}</button>
+            className={`rounded-md py-1.5 ${rb.modalidad === m ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{m === 'PROPIA' ? 'Unidad propia' : 'Tercero'}</button>
         ))}
       </div>
       {rb.modalidad === 'TERCERO' ? <fieldset disabled={!!rb.outsourcingAssignment}><TerceroFields value={rb.tercero} onChange={rb.setTercero}/>{rb.outsourcingAssignment&&<p className="mt-2 text-xs text-blue-900">Datos confirmados por Compras. Para sustituirlos, rectifique la asignación en Tercerizaciones.</p>}</fieldset> : (

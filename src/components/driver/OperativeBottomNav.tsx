@@ -32,8 +32,8 @@ export function OperativeBottomNav() {
         const active = path === item.href || (item.href !== '/app' && path.startsWith(item.href))
         const Icon = item.icon
         return <li key={`${item.label}-${item.href}`} className="flex justify-center">
-          <Link href={item.href} className={`flex min-w-14 flex-col items-center gap-0.5 text-[10px] font-semibold ${active ? 'text-[#002855]' : 'text-slate-500'}`}>
-            <span className={item.center ? '-mt-5 rounded-full border-4 border-slate-50 bg-[#f8c400] p-3 text-[#002855] shadow-lg' : 'rounded-lg p-1.5'}>
+          <Link href={item.href} className={`flex min-w-14 flex-col items-center gap-0.5 text-[10px] font-semibold ${active ? 'text-[#1F1D1B]' : 'text-slate-500'}`}>
+            <span className={item.center ? '-mt-5 rounded-full border-4 border-slate-50 bg-[#f8c400] p-3 text-[#1F1D1B] shadow-lg' : 'rounded-lg p-1.5'}>
               <Icon className={item.center ? 'h-6 w-6' : 'h-5 w-5'} />
             </span>
             <span>{item.label}</span>

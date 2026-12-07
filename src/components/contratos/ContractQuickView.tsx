@@ -71,7 +71,7 @@ export function ContractQuickView({ contract, responsible, isAdmin, onClose, onE
         <div className="space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="text-lg font-semibold text-[#002855]">{contract.clients?.business_name || 'Sin cliente'}</div>
+              <div className="text-lg font-semibold text-[#1F1D1B]">{contract.clients?.business_name || 'Sin cliente'}</div>
               {(contract.destination_district || contract.destination_address) && (
                 <div className="mt-0.5 flex items-center gap-1 text-sm text-slate-500">
                   <MapPin className="h-3.5 w-3.5" />{[contract.destination_district, contract.destination_address].filter(Boolean).join(' · ')}
@@ -141,7 +141,7 @@ export function ContractQuickView({ contract, responsible, isAdmin, onClose, onE
           <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
             {isAdmin && <button type="button" onClick={onAssign} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><UserCog className="h-4 w-4" />Responsable</button>}
             <button type="button" onClick={onEdit} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Pencil className="h-4 w-4" />Editar</button>
-            <button type="button" onClick={onOpen} className="inline-flex items-center gap-1.5 rounded-lg bg-[#002855] px-3 py-2 text-sm font-semibold text-white hover:bg-[#001d3d]"><ExternalLink className="h-4 w-4" />Abrir ficha completa</button>
+            <button type="button" onClick={onOpen} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 py-2 text-sm font-semibold text-white hover:bg-[#45413D]"><ExternalLink className="h-4 w-4" />Abrir ficha completa</button>
           </div>
         </div>
       )}

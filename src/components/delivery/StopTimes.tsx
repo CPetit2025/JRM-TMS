@@ -53,7 +53,7 @@ export function StopTimes({ dispatchId, requestId }: { dispatchId: string; reque
   const open = times.waits.find(w => !w.ended_at)
   const now = () => new Date().toISOString()
   return <div className="space-y-2 rounded-lg border border-slate-200 p-3 text-sm">
-    <p className="font-semibold text-[#002855]">Tiempos en la parada</p>
+    <p className="font-semibold text-[#1F1D1B]">Tiempos en la parada</p>
     {times.waits.length > 0 && <ul className="space-y-1 text-xs text-slate-700">{times.waits.map(w => <li key={w.id}>
       Espera · {WAIT_REASONS[w.reason] || w.reason}{w.note ? ` (${w.note})` : ''}: {deliveryTime(w.started_at)} → {w.ended_at ? deliveryTime(w.ended_at) : 'en curso'}</li>)}</ul>}
     {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
@@ -76,7 +76,7 @@ export function StopTimes({ dispatchId, requestId }: { dispatchId: string; reque
           </div>
           {reason === 'OTRO' && <input value={note} onChange={e => setNote(e.target.value)} maxLength={300} placeholder="Describa el motivo" aria-label="Describa el motivo" className="min-h-11 w-full rounded-lg border border-slate-300 px-3" />}
           <button type="button" disabled={busy} onClick={() => void save('delivery_depart', { at: now() })}
-            className="min-h-11 w-full rounded-lg border border-slate-300 px-3 font-semibold text-[#002855] disabled:opacity-50">Registrar salida de la parada</button>
+            className="min-h-11 w-full rounded-lg border border-slate-300 px-3 font-semibold text-[#1F1D1B] disabled:opacity-50">Registrar salida de la parada</button>
         </div>}
   </div>
 }

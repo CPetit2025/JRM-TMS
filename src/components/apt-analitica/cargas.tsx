@@ -82,7 +82,7 @@ export function CargasTab() {
         <p className="text-xs text-slate-600">{SOURCES.find(s => s.id === source)!.help} Se conserva cada fila original con su archivo, hoja y fila. Fechas seriales de Excel y de texto (dd/mm/aaaa) se convierten; la columna vacía inicial se ignora.</p>
         {source === 'SALDO_INICIAL' && <label className="block text-xs"><span className="font-semibold">Fecha de corte (si el archivo no la trae)</span>
           <input type="date" value={cutoff} onChange={e => setCutoff(e.target.value)} className="ml-2 h-8 rounded border border-slate-300 px-2" /></label>}
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 p-6 text-center hover:border-[#002855]">
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 p-6 text-center hover:border-[#1F1D1B]">
           <FileUp className="h-6 w-6 text-slate-400" aria-hidden /><span className="text-sm font-semibold text-slate-700">Seleccionar archivos Excel o CSV</span>
           <span className="text-xs text-slate-500">Máximo 40 MB y 400.000 filas por hoja</span>
           <input type="file" multiple accept=".xlsx,.xls,.xlsm,.csv" className="sr-only" onChange={e => void onFiles(e.target.files)} />
@@ -93,7 +93,7 @@ export function CargasTab() {
           {anyOverlap && <label className="flex items-start gap-2 text-xs text-amber-900"><input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} className="mt-0.5" />
             Hay períodos superpuestos con cargas vigentes. Entiendo que las líneas iguales a otra carga quedarán en revisión (no se suman dos veces ni se eliminan).</label>}
           <button type="button" disabled={!valid.length || !!running || (anyOverlap && !ack)} onClick={() => void run()}
-            className="flex min-h-10 items-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">
+            className="flex min-h-10 items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">
             {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Importar {valid.length} archivo(s)</button>
           {running && <span className="text-xs text-slate-600" role="status">{running}</span>}
         </div>}
@@ -183,7 +183,7 @@ function ReviewModal({ imp, onClose }: { imp: ImportRow; onClose: () => void }) 
       <input value={note} onChange={e => setNote(e.target.value)} placeholder="Motivo de la decisión (obligatorio)" aria-label="Motivo" className="h-10 min-w-[16rem] flex-1 rounded-lg border border-slate-300 px-3 text-sm" />
       <button type="button" disabled={busy || note.trim().length < 5} onClick={() => void act('DESCARTAR', sel.length ? sel : null)} className="min-h-10 rounded-lg border border-red-300 px-3 text-sm font-semibold text-red-700 disabled:opacity-50">
         Descartar {sel.length ? `${sel.length} seleccionadas` : 'todas'}</button>
-      <button type="button" disabled={busy || note.trim().length < 5} onClick={() => void act('ACEPTAR', sel.length ? sel : null)} className="min-h-10 rounded-lg bg-[#002855] px-3 text-sm font-semibold text-white disabled:opacity-50">
+      <button type="button" disabled={busy || note.trim().length < 5} onClick={() => void act('ACEPTAR', sel.length ? sel : null)} className="min-h-10 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white disabled:opacity-50">
         Aceptar {sel.length ? `${sel.length} seleccionadas` : 'todas'}</button></div>}>
     <p className="mb-2 text-xs text-slate-600">Aceptar: la fila entra a los cálculos. Descartar: queda guardada con su motivo y fuera de los cálculos. Nada se elimina.</p>
     {rows.length === 0 ? <Empty title="No hay filas en revisión cargadas en el análisis" /> : <><div className="max-h-[28rem] overflow-auto rounded border border-slate-200"><table className="w-full text-xs">
@@ -191,7 +191,7 @@ function ReviewModal({ imp, onClose }: { imp: ImportRow; onClose: () => void }) 
         <th>Fila</th><th>Fecha</th><th>Tipo · número</th><th>Producto</th><th className="text-right">Cantidad</th><th>Motivo</th></tr></thead>
       <tbody>{pgRev.pageRows.map(m => <tr key={m.id} className="border-t border-slate-100">
         <td className="px-2"><input type="checkbox" aria-label={`Seleccionar fila ${m.row}`} checked={sel.includes(m.id)} onChange={() => setSel(s => s.includes(m.id) ? s.filter(x => x !== m.id) : [...s, m.id])} /></td>
-        <td><button type="button" className="text-[#002855] underline" onClick={() => setRawRow(m.id)}>{m.sheet} · {m.row}</button></td><td>{fmtDate(m.fecha)}</td><td>{m.tipo} {m.numero}</td><td>{m.producto}</td>
+        <td><button type="button" className="text-[#1F1D1B] underline" onClick={() => setRawRow(m.id)}>{m.sheet} · {m.row}</button></td><td>{fmtDate(m.fecha)}</td><td>{m.tipo} {m.numero}</td><td>{m.producto}</td>
         <td className="text-right tabular-nums">{fmtNum(m.cantidad)} {m.unidad}</td><td className="text-amber-800">{m.reasons.join(' · ')}</td></tr>)}</tbody>
     </table></div>{pgRev.total > 25 && <TablePagination compact total={pgRev.total} page={pgRev.page} pageSize={pgRev.pageSize} onPageChange={pgRev.setPage} onPageSizeChange={pgRev.setPageSize} itemLabel="filas" />}</>}
   </Modal>

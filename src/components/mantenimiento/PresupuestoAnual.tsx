@@ -72,11 +72,11 @@ export function PresupuestoAnual() {
         </div>
         <div className="flex rounded-lg border bg-white p-1 text-sm">
           {[hoy, hoy + 1].map(y => <button key={y} type="button" onClick={() => setAnio(y)}
-            className={`rounded-md px-3 py-1.5 font-semibold ${anio === y ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{y}</button>)}
+            className={`rounded-md px-3 py-1.5 font-semibold ${anio === y ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{y}</button>)}
         </div>
       </div>
 
-      {loading && !data ? <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#002855]" /></div> : !data || !t ? null : <>
+      {loading && !data ? <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#1F1D1B]" /></div> : !data || !t ? null : <>
         {porValidar > 0 && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <ClipboardCheck className="h-4 w-4" /><b>{porValidar} planes por validar.</b> Confirme la última ejecución de cada servicio (el historial termina en junio)
           para activarlos; desde ese momento el programador diario genera las OT preventivas al vencer.
@@ -127,14 +127,14 @@ export function PresupuestoAnual() {
         <div className="grid gap-4 lg:grid-cols-2">
           <CajaSinUnidad items={data.caja_sin_unidad} plates={data.unidades.map(u => u.plate)} onDone={load} />
           <section className="rounded-xl border bg-white p-4">
-            <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-800"><Wrench className="h-4 w-4 text-[#002855]" />Reparaciones mayores</h2>
+            <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-800"><Wrench className="h-4 w-4 text-[#1F1D1B]" />Reparaciones mayores</h2>
             <p className="mb-3 text-xs text-slate-500">Una OT correctiva de más de {soles(data.umbral)} no se aprueba ni se inicia sin cotización aprobada. Antes de aprobarla, revise la decisión de Eficiencia de Flota de la unidad.</p>
             {data.ot_mayores.length === 0 ? <p className="text-sm text-slate-400">No hay OT correctivas abiertas sobre el umbral.</p> :
               <ul className="divide-y text-sm">{data.ot_mayores.map(o => <li key={o.id} className="flex items-center justify-between gap-2 py-2">
                 <span className="min-w-0"><b className="text-slate-800">{o.ot || 'OT'}</b> · {o.plate || '—'} · {o.estado}<span className="block truncate text-xs text-slate-500">{o.descripcion}</span></span>
                 <span className="shrink-0 text-right"><b>{soles(o.monto)}</b><span className={`block text-[11px] font-semibold ${o.cotizada ? 'text-emerald-700' : 'text-[#cf152d]'}`}>{o.cotizada ? 'Cotización aprobada' : 'Sin cotización'}</span></span>
               </li>)}</ul>}
-            <Link href="/mantenimiento/gestor-ot" className="mt-2 inline-block text-xs font-semibold text-[#002855] hover:underline">Ir a Órdenes de Trabajo</Link>
+            <Link href="/mantenimiento/gestor-ot" className="mt-2 inline-block text-xs font-semibold text-[#1F1D1B] hover:underline">Ir a Órdenes de Trabajo</Link>
           </section>
         </div>
       </>}
@@ -146,10 +146,10 @@ export function PresupuestoAnual() {
 
 function FamRows({ fam, us, umbral, onValidar }: { fam: string; us: Unidad[]; umbral: number; onValidar: (u: Unidad) => void }) {
   return <>
-    <tr className="bg-slate-50/60"><td colSpan={18} className="px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-[#002855]">{fam}</td></tr>
+    <tr className="bg-slate-50/60"><td colSpan={18} className="px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-[#1F1D1B]">{fam}</td></tr>
     {us.map(u => <tr key={u.vehicle_id} className="border-t align-top">
       <td className="p-2">
-        <Link href={`/mantenimiento/flota/${encodeURIComponent(u.plate)}`} className="font-semibold text-[#002855] hover:underline">{u.plate}</Link>
+        <Link href={`/mantenimiento/flota/${encodeURIComponent(u.plate)}`} className="font-semibold text-[#1F1D1B] hover:underline">{u.plate}</Link>
         <div className="text-[11px] text-slate-500">{u.uso_anual ? `${fmt(u.uso_anual)} ${u.lectura === 'HORAS' ? 'h' : 'km'}/año` : u.lectura === 'CALENDARIO' ? 'Por calendario' : 'Uso sin dato'}</div>
       </td>
       {u.meses.map(m => <td key={m.mes} className="p-1 text-center">
@@ -209,13 +209,13 @@ function ValidarPlanes({ unidad, onClose, onSaved }: { unidad: Unidad; onClose: 
               <td className="p-1"><input type="date" className={field} value={p.ultima_fecha || ''} onChange={e => set(p.id, 'ultima_fecha', e.target.value)} /></td>
               <td className="p-1">{p.km ? <input type="number" className={field} value={p.ultima_km ?? ''} onChange={e => set(p.id, 'ultima_km', e.target.value)} placeholder="km" />
                 : p.horas ? <input type="number" className={field} value={p.ultima_horas ?? ''} onChange={e => set(p.id, 'ultima_horas', e.target.value)} placeholder="h" /> : <span className="text-xs text-slate-400">Por calendario</span>}</td>
-              <td className="p-1 text-center"><input type="checkbox" className="h-4 w-4 accent-[#002855]" checked={p.activo} onChange={e => set(p.id, 'activo', e.target.checked)} /></td>
+              <td className="p-1 text-center"><input type="checkbox" className="h-4 w-4 accent-[#1F1D1B]" checked={p.activo} onChange={e => set(p.id, 'activo', e.target.checked)} /></td>
             </tr>)}</tbody>
           </DataTable>
         </div>
         <div className="flex justify-end gap-2 border-t pt-3">
           <button type="button" onClick={onClose} className="rounded-lg border px-4 py-2 font-semibold text-slate-600">Cancelar</button>
-          <button type="button" disabled={saving} onClick={() => void guardar()} className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 font-semibold text-white disabled:opacity-60">
+          <button type="button" disabled={saving} onClick={() => void guardar()} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 font-semibold text-white disabled:opacity-60">
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}Validar y activar</button>
         </div>
       </div>}
@@ -234,7 +234,7 @@ function CajaSinUnidad({ items, plates, onDone }: { items: Plan['caja_sin_unidad
   }
   return (
     <section className="rounded-xl border bg-white p-4">
-      <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-800"><Receipt className="h-4 w-4 text-[#002855]" />Gastos de mantenimiento de Caja sin unidad</h2>
+      <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-800"><Receipt className="h-4 w-4 text-[#1F1D1B]" />Gastos de mantenimiento de Caja sin unidad</h2>
       <p className="mb-3 text-xs text-slate-500">Repuestos y llantas pagados por Caja que no tienen placa: asígnelos para que sumen al historial y al costo de la unidad.</p>
       {items.length === 0 ? <p className="flex items-center gap-1 text-sm text-emerald-700"><CheckCircle2 className="h-4 w-4" />Todos los gastos de mantenimiento tienen unidad.</p> :
         <ul className="divide-y text-sm">{items.map(e => <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -243,7 +243,7 @@ function CajaSinUnidad({ items, plates, onDone }: { items: Plan['caja_sin_unidad
             <select className="rounded border px-2 py-1 text-sm" value={sel[e.id] || ''} onChange={ev => setSel(s => ({ ...s, [e.id]: ev.target.value }))}>
               <option value="">Unidad…</option>{plates.map(p => <option key={p} value={p}>{p}</option>)}
             </select>
-            <button type="button" onClick={() => void asignar(e.id)} className="rounded bg-[#002855] px-2 py-1 text-xs font-semibold text-white">Asignar</button>
+            <button type="button" onClick={() => void asignar(e.id)} className="rounded bg-[#1F1D1B] px-2 py-1 text-xs font-semibold text-white">Asignar</button>
           </span>
         </li>)}</ul>}
       {items.length > 0 && <p className="mt-2 flex items-center gap-1 text-[11px] text-amber-700"><AlertTriangle className="h-3 w-3" />Solo se asigna la placa; el gasto no cambia en Caja.</p>}

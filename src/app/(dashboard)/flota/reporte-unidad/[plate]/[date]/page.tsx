@@ -48,7 +48,7 @@ function JornadaDetail({ plate, date }: { plate: string; date: string }) {
   const openPhoto = async (p: string) => { const url = await receiptUrl(supabase, p); if (url) window.open(url, '_blank', 'noopener'); else toast.error('No tiene acceso a la foto') }
 
   if (!fleet) return <p className="flex items-center justify-center gap-2 p-10 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Cargando jornada…</p>
-  if (!r) return <div className="space-y-3 p-4"><Link href={`/flota/reporte-unidad${qs ? `?${qs}` : ''}`} className="inline-flex items-center gap-1 text-sm font-semibold text-[#002855]"><ArrowLeft className="h-4 w-4" />Volver a la tabla</Link>
+  if (!r) return <div className="space-y-3 p-4"><Link href={`/flota/reporte-unidad${qs ? `?${qs}` : ''}`} className="inline-flex items-center gap-1 text-sm font-semibold text-[#1F1D1B]"><ArrowLeft className="h-4 w-4" />Volver a la tabla</Link>
     <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No se encontró la jornada de {plate} del {date} o no tiene acceso a esa unidad.</p></div>
 
   const kpis: Array<[string, React.ReactNode, React.ReactNode]> = [
@@ -64,8 +64,8 @@ function JornadaDetail({ plate, date }: { plate: string; date: string }) {
   return <div className="min-w-0 space-y-3">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <Link href={`/flota/reporte-unidad${qs ? `?${qs}` : ''}`} aria-label="Volver a la tabla" className="grid h-10 w-10 place-items-center rounded-lg border border-slate-300 bg-white text-[#002855]"><ArrowLeft className="h-5 w-5" /></Link>
-        <div><h1 className="text-xl font-bold text-[#002855]">Detalle de Jornada de Transporte</h1>
+        <Link href={`/flota/reporte-unidad${qs ? `?${qs}` : ''}`} aria-label="Volver a la tabla" className="grid h-10 w-10 place-items-center rounded-lg border border-slate-300 bg-white text-[#1F1D1B]"><ArrowLeft className="h-5 w-5" /></Link>
+        <div><h1 className="text-xl font-bold text-[#1F1D1B]">Detalle de Jornada de Transporte</h1>
           <p className="text-sm text-slate-600">{fmtDate(r.date)} · {r.plate}{r.unit_type ? ` · ${r.unit_type}` : ''} · {(r.drivers || []).join(', ') || 'sin conductor registrado'}</p></div>
       </div>
       <div className="flex items-center gap-2"><StatusBadge status={r.status} />
@@ -78,7 +78,7 @@ function JornadaDetail({ plate, date }: { plate: string; date: string }) {
     {i >= 0 && <p className="text-xs text-slate-500">Jornada {i + 1} de {list.length} según los filtros y el orden de la tabla.</p>}
 
     <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">{kpis.map(([label, value, icon]) => <div key={label} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-[#002855]">{icon}</span>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-[#1F1D1B]">{icon}</span>
       <span><span className="block text-xs font-semibold text-slate-600">{label}</span><span className={`block text-lg font-bold ${label === 'Ahorro' && r.saving?.valued ? 'text-emerald-700' : 'text-slate-900'}`}>{value}</span></span></div>)}</div>
 
     <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-4"><InfoPanel r={r} /><KmPanel r={r} /><OperationPanel r={r} /><CostPanel r={r} savingsAvailable={fleet.savings_available} /></div>
@@ -86,7 +86,7 @@ function JornadaDetail({ plate, date }: { plate: string; date: string }) {
     <div className="grid gap-3 xl:grid-cols-[22rem_minmax(0,1fr)]">
       <section className={box}><h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800"><FileText className="h-4 w-4" />Documentos y soporte</h2>
         <p className="mb-2 text-xs text-slate-500">OT {r.refs.OT.join(', ') || '—'} · OC {r.refs.OC.join(', ') || '—'} · OS {r.refs.OS.join(', ') || '—'} · RQ {r.refs.RQ.join(', ') || '—'}</p>
-        {r.readings.length > 0 && <div className="mb-2 flex flex-wrap gap-1.5">{r.readings.map((x, k) => <button key={k} type="button" disabled={!x.photo} onClick={() => x.photo && void openPhoto(x.photo)} className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-[#002855] hover:bg-slate-50">
+        {r.readings.length > 0 && <div className="mb-2 flex flex-wrap gap-1.5">{r.readings.map((x, k) => <button key={k} type="button" disabled={!x.photo} onClick={() => x.photo && void openPhoto(x.photo)} className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-[#1F1D1B] hover:bg-slate-50">
           Foto odómetro {x.kind === 'INICIO' ? 'inicio' : 'cierre'} {fmtTime(x.at)}</button>)}</div>}
         <p className="mb-1 text-xs text-slate-500">Guías, notas, checklist y fotos de cada servicio (abre el documento original):</p>
         <RouteSources r={r} tab="documentos" /></section>
@@ -94,7 +94,7 @@ function JornadaDetail({ plate, date }: { plate: string; date: string }) {
       <section className={box}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-bold text-slate-800">Evidencias / recorrido</h2>
           <div className="inline-flex rounded-lg border border-slate-300 p-0.5">{([['recorrido', 'Recorrido'], ['gps', 'GPS e incidencias'], ['observaciones', 'Observaciones']] as const).map(([k, label]) =>
-            <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={`rounded-md px-3 py-1 text-sm font-medium ${tab === k ? 'bg-[#002855] text-white' : 'text-slate-700'}`}>{label}</button>)}</div></div>
+            <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={`rounded-md px-3 py-1 text-sm font-medium ${tab === k ? 'bg-[#1F1D1B] text-white' : 'text-slate-700'}`}>{label}</button>)}</div></div>
         {tab === 'recorrido' && <div className="space-y-3"><Timeline r={r} /><JornadaRoutes d={r} openPhoto={openPhoto} /></div>}
         {tab === 'gps' && <div className="space-y-2 text-sm">
           <p>Km GPS {r.km_gps != null ? formatKm(r.km_gps) : '—'} · km odómetro {r.km_odo != null ? formatKm(r.km_odo) : '—'} · km estimado {r.km_est != null ? formatKm(r.km_est) : '—'}</p>

@@ -80,7 +80,7 @@ export default function ChecklistsPage() {
 
       <div className="flex flex-wrap gap-1 border-b">
         {([['preuso', 'FR-DT 007 · Pre uso'], ['inspecciones', 'Inspecciones'], ['nueva', 'Nueva inspección'], ['plantillas', 'Plantillas']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#002855] text-[#002855] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#1F1D1B] text-[#1F1D1B] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>
         ))}
       </div>
 
@@ -120,7 +120,7 @@ export default function ChecklistsPage() {
           {tab === 'nueva' && <InspectionForm templates={templates.filter(t => t.active !== false && t.code !== 'FR_DT007')} vehicles={vehicles} onDone={() => { setTab('inspecciones'); refresh() }} />}
           {tab === 'plantillas' && (
             <div className="space-y-3">
-              <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva plantilla</button>
+              <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva plantilla</button>
               <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {templates.map(t => (
                   <div key={t.id} className="bg-white border rounded-xl p-4 space-y-2">
@@ -294,7 +294,7 @@ function InspectionForm({ templates, vehicles, onDone }: { templates: Template[]
             <canvas ref={canvasRef} width={500} height={140} className="border rounded-lg bg-slate-50 touch-none max-w-full"
               onPointerDown={startDraw} onPointerMove={draw} onPointerUp={() => { drawing.current = false }} onPointerLeave={() => { drawing.current = false }} />
           </div>
-          <div className="flex justify-end"><button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">{saving ? 'Registrando…' : 'Registrar inspección'}</button></div>
+          <div className="flex justify-end"><button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">{saving ? 'Registrando…' : 'Registrar inspección'}</button></div>
         </>
       )}
     </form>
@@ -370,7 +370,7 @@ function TemplateModal({ template, onClose, onSaved }: { template: Template | nu
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button>
-          <button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">{saving ? 'Guardando…' : 'Guardar'}</button>
+          <button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">{saving ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
     </Modal>

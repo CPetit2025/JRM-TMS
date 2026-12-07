@@ -51,7 +51,7 @@ function Proponer({ kpi, fila, onClose, onDone }: { kpi: KpiResultado; fila: Fil
     } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo proponer la corrección.') }
     finally { setBusy(false) }
   }
-  const campo = 'mt-1 w-full rounded-lg border px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#002855]'
+  const campo = 'mt-1 w-full rounded-lg border px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F1D1B]'
   return <Modal isOpen onClose={onClose} title={`Proponer corrección · ${fila.etiqueta}`} maxWidth="max-w-md">
     <form onSubmit={enviar} className="space-y-4 text-sm">
       <p className="text-slate-600">{kpi.nombre} · {fechaTxt(fila.fecha)} · valor actual: <b>{resultadoFila(fila, kpi.unidad)}</b></p>
@@ -70,7 +70,7 @@ function Proponer({ kpi, fila, onClose, onDone }: { kpi: KpiResultado; fila: Fil
         <option value="">Seleccione…</option>{MOTIVOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       <label className="block font-semibold text-slate-700">Detalle{motivo === 'OTRO' && ' (obligatorio)'}<textarea className={campo} rows={3} maxLength={500} value={detalleTxt} onChange={e => setDetalle(e.target.value)} /></label>
       <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-lg border px-4 py-2">Cancelar</button>
-        <button disabled={busy} className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 font-semibold text-white disabled:opacity-60">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Proponer</button></div>
+        <button disabled={busy} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 font-semibold text-white disabled:opacity-60">{busy && <Loader2 className="h-4 w-4 animate-spin" />}Proponer</button></div>
     </form>
   </Modal>
 }
@@ -110,9 +110,9 @@ export function FichaKpi({ kpi, desde, hasta, cerrado, onClose, onChange }: { kp
         {([['Valor', valorTxt(kpi.valor, kpi.unidad)], ['Meta', `${metaTxt(kpi)}${kpi.tolerancia != null ? ` (tolerancia ${num(kpi.tolerancia)})` : ''}`], ['Definición', kpi.descripcion], ['Fórmula', kpi.formula], ['Fuente', kpi.fuente], ['Responsable', kpi.responsable || '—'], ['Nota de datos', kpi.nota_datos || '—'], ['Cobertura', kpi.cobertura == null ? '—' : `${num(kpi.cobertura)} % (${kpi.n_con_dato}/${kpi.n})`]] as const)
           .map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{k}</dt><dd className="break-words text-slate-800">{v}</dd></div>)}
       </dl>
-      <div><h3 className="mb-1 font-semibold text-[#002855]">Tendencia</h3><Tendencia kpi={kpi} alto={200} ejes /></div>
+      <div><h3 className="mb-1 font-semibold text-[#1F1D1B]">Tendencia</h3><Tendencia kpi={kpi} alto={200} ejes /></div>
       <div>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-[#002855]">Detalle por registro</h3>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-[#1F1D1B]">Detalle por registro</h3>
           <button onClick={exportar} disabled={!data} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50"><Download className="h-4 w-4" aria-hidden />Exportar detalle</button></div>
         {bloqueado && <p className="mb-2 text-xs text-slate-500">Periodo cerrado: no se aceptan nuevas correcciones.</p>}
         {error ? <p role="alert" className="text-red-700">{error} <button onClick={cargar} className="font-semibold underline">Reintentar</button></p>
@@ -128,7 +128,7 @@ export function FichaKpi({ kpi, desde, hasta, cerrado, onClose, onChange }: { kp
               <td className="p-2"><span className={`rounded-full px-2 py-0.5 font-semibold ${ORIGEN[f.origen] || ORIGEN.AUTO}`}>{f.origen === 'AUTO' ? 'Automático' : f.origen === 'CORREGIDO' ? 'Corregido' : 'Excluido'}</span></td>
               <td className="p-2">{f.responsable_nombre || '—'}</td>
               <td className="p-2">{f.correccion ? <span title={f.correccion.detalle || undefined}>{CORR[f.correccion.estado]} · {f.correccion.accion === 'EXCLUIR' ? 'Excluir' : `→ ${resultadoFila({ num: f.correccion.num_nuevo, den: f.correccion.den_nuevo, con_dato: true }, kpi.unidad)}`} · {motivoTxt(f.correccion.motivo)}<br /><span className="text-slate-500">{f.correccion.propuesto_por_nombre}</span></span> : '—'}</td>
-              <td className="p-2">{f.puede_proponer && !f.cerrado && !bloqueado &&<button onClick={() => setFila(f)} className="flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 font-semibold text-[#002855]"><PencilLine className="h-3.5 w-3.5" aria-hidden />Proponer corrección</button>}</td>
+              <td className="p-2">{f.puede_proponer && !f.cerrado && !bloqueado &&<button onClick={() => setFila(f)} className="flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 font-semibold text-[#1F1D1B]"><PencilLine className="h-3.5 w-3.5" aria-hidden />Proponer corrección</button>}</td>
             </tr>)}</tbody>
           </DataTable></div></div>}
       </div>

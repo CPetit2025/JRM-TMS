@@ -27,7 +27,7 @@ function CloseDayHere({ odometer }: { odometer: number }) {
     } catch (e) { setMsg(e instanceof Error ? e.message : 'No se pudo cerrar la jornada') } finally { setBusy(false) }
   }
   return <div className="mt-2 space-y-1">
-    {open && <button type="button" disabled={busy} onClick={() => void close()} className="min-h-11 w-full rounded-lg border border-[#002855] px-3 font-semibold text-[#002855] disabled:opacity-50">{busy ? 'Cerrando…' : `¿Terminaste el día? Cerrar jornada con ${odometer.toLocaleString('es-PE')} km`}</button>}
+    {open && <button type="button" disabled={busy} onClick={() => void close()} className="min-h-11 w-full rounded-lg border border-[#1F1D1B] px-3 font-semibold text-[#1F1D1B] disabled:opacity-50">{busy ? 'Cerrando…' : `¿Terminaste el día? Cerrar jornada con ${odometer.toLocaleString('es-PE')} km`}</button>}
     {msg && <p className="text-slate-700">{msg}</p>}
   </div>
 }
@@ -76,7 +76,7 @@ export function TripOdometer({ dispatchId, userId, kind, onReady }: { dispatchId
   if (kind === 'LLEGADA' && state.start_odometer == null) return null
   const recorded = kind === 'SALIDA' ? state.start_odometer : state.end_odometer
   return <div className="rounded-xl border border-slate-200 bg-white p-4 text-left text-sm">
-    <p className="flex items-center gap-2 font-semibold text-[#002855]"><Gauge className="h-4 w-4" aria-hidden />Odómetro de {kind === 'SALIDA' ? 'salida' : 'llegada a base'}</p>
+    <p className="flex items-center gap-2 font-semibold text-[#1F1D1B]"><Gauge className="h-4 w-4" aria-hidden />Odómetro de {kind === 'SALIDA' ? 'salida' : 'llegada a base'}</p>
     {recorded != null ? <><p className="mt-1 text-emerald-700">Registrado: {recorded.toLocaleString('es-PE')} km{kind === 'LLEGADA' && state.km != null ? ` · viaje ${state.km.toLocaleString('es-PE')} km` : ''}</p>
         {kind === 'LLEGADA' && <CloseDayHere odometer={recorded} />}</>
       : pending ? <p className="mt-1 text-amber-800">Lectura guardada en el teléfono; se enviará al haber señal.{pending.last_error ? ` Último intento: ${pending.last_error}` : ''}</p>
@@ -85,7 +85,7 @@ export function TripOdometer({ dispatchId, userId, kind, onReady }: { dispatchId
           <input inputMode="decimal" placeholder="Ej.: 125430" aria-label="Odómetro (km)" value={value} onChange={e => setValue(e.target.value.replace(/[^0-9.,]/g, ''))} className="min-h-11 w-full rounded-lg border border-slate-300 px-3" />
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3"><Camera className="h-4 w-4" aria-hidden />{file ? 'Foto lista · cambiar' : 'Foto del tablero (opcional)'}
             <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={e => { setFile(e.target.files?.[0] || null); e.target.value = '' }} /></label>
-          <button type="button" disabled={busy || !value} onClick={() => void save()} className="min-h-11 w-full rounded-lg bg-[#002855] px-3 font-semibold text-white disabled:opacity-50">{busy ? 'Guardando…' : 'Registrar odómetro'}</button>
+          <button type="button" disabled={busy || !value} onClick={() => void save()} className="min-h-11 w-full rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white disabled:opacity-50">{busy ? 'Guardando…' : 'Registrar odómetro'}</button>
         </div>}
     {error && <p role="alert" className="mt-2 text-red-700">{error}</p>}
   </div>

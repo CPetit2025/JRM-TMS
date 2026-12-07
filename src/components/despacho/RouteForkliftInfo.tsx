@@ -15,7 +15,7 @@ export function RouteForkliftInfo({ dispatchId }: { dispatchId: string }) {
  }, [db, dispatchId])
  if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>
  if (!info) return null
- return <section className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-[#002855]">
+ return <section className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-[#1F1D1B]">
   <h3 className="font-bold">Montacarga</h3><p><strong>Punto del servicio:</strong> {forkliftScopeLabel(info.transport_request_id, { number: info.transport_requests?.request_number, destination: info.transport_requests?.delivery_address })}</p><p>{info.suppliers.business_name} · RUC {info.suppliers.tax_id}</p>
   <p>Montacarguista: <strong>{info.operator_name}</strong>{info.document_number ? ` · DNI ${info.document_number}` : ''}</p>
   <p>Licencia / acreditación: {info.license_number || 'Sin registrar'}{info.license_expiration ? ` · Vence: ${info.license_expiration}` : ''}</p>

@@ -217,7 +217,7 @@ export function TransportTariffManager() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold text-[#002855]">Tarifario de Transporte</h2>
+          <h2 className="text-lg font-bold text-[#1F1D1B]">Tarifario de Transporte</h2>
           <p className="text-xs text-slate-500">Flete por destino y tipo de unidad, paradas adicionales y descarga. Prioridad: contrato → cliente → general; la placa es una excepción.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -226,7 +226,7 @@ export function TransportTariffManager() {
             <Upload className="h-4 w-4" />Importar Excel
             <input type="file" accept=".xlsx,.xls" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void importXlsx(f); e.target.value = '' }} />
           </label>}
-          {editable && <button onClick={openNew} className="inline-flex items-center gap-1.5 rounded-lg bg-[#002855] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#001f44]"><Plus className="h-4 w-4" />Nueva tarifa</button>}
+          {editable && <button onClick={openNew} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#001f44]"><Plus className="h-4 w-4" />Nueva tarifa</button>}
         </div>
       </div>
 
@@ -272,8 +272,8 @@ export function TransportTariffManager() {
                     <td className="px-3 py-2 text-xs">{r.valid_from}{r.valid_to ? ` → ${r.valid_to}` : ' → vigente'}{!r.is_active && <div className="font-semibold text-red-500">Inactiva</div>}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-right">
                       {editable && <>
-                        <button onClick={() => openVersion(r)} className="rounded p-1 text-slate-500 hover:bg-blue-50 hover:text-[#002855]" title="Nueva versión (cambio de precio desde hoy)"><History className="h-4 w-4" /></button>
-                        <button onClick={() => openEdit(r)} className="rounded p-1 text-slate-500 hover:bg-blue-50 hover:text-[#002855]" title="Corregir"><Pencil className="h-4 w-4" /></button>
+                        <button onClick={() => openVersion(r)} className="rounded p-1 text-slate-500 hover:bg-blue-50 hover:text-[#1F1D1B]" title="Nueva versión (cambio de precio desde hoy)"><History className="h-4 w-4" /></button>
+                        <button onClick={() => openEdit(r)} className="rounded p-1 text-slate-500 hover:bg-blue-50 hover:text-[#1F1D1B]" title="Corregir"><Pencil className="h-4 w-4" /></button>
                         <button onClick={() => toggleActive(r)} className={`rounded p-1 hover:bg-slate-100 ${r.is_active ? 'text-slate-500' : 'text-emerald-600'}`} title={r.is_active ? 'Desactivar' : 'Activar'}><Power className="h-4 w-4" /></button>
                       </>}
                     </td>
@@ -331,7 +331,7 @@ export function TransportTariffManager() {
             </div>
             <div className="flex justify-end gap-2 border-t pt-3">
               <button onClick={() => { setForm(null); setVersionOf(null) }} className="rounded-lg px-3 py-1.5 text-slate-600 hover:bg-slate-100">Cancelar</button>
-              <button onClick={save} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg bg-[#002855] px-4 py-1.5 font-semibold text-white disabled:opacity-50">{saving && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
+              <button onClick={save} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-4 py-1.5 font-semibold text-white disabled:opacity-50">{saving && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
             </div>
           </div>
         )}

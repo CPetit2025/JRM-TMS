@@ -204,7 +204,7 @@ export default function GastosPage() {
   if (loading) return (
     <div className="flex-1 flex items-center justify-center h-full py-20">
       <div className="text-center">
-        <Loader2 className="w-10 h-10 animate-spin text-[#002855] mx-auto mb-3" />
+        <Loader2 className="w-10 h-10 animate-spin text-[#1F1D1B] mx-auto mb-3" />
         <p className="text-sm text-slate-500 font-medium">Cargando liquidación...</p>
       </div>
     </div>
@@ -219,8 +219,8 @@ export default function GastosPage() {
         <h2 className="text-lg font-black text-slate-800 mb-2">Sin Ruta Activa</h2>
         <p className="text-slate-500 text-sm mb-4">{recentTrips.length ? 'Elige el viaje del comprobante:' : 'No tienes despacho activo para registrar gastos.'}</p>
         {recentTrips.length > 0 && <div className="mb-4 space-y-2">{recentTrips.map(r => <button key={r.id} type="button" onClick={() => setPickedId(r.id)}
-          className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold text-[#002855]">{r.dispatch_number} · {r.vehicle_plate || '—'}{r.scheduled_departure ? ` · ${new Date(r.scheduled_departure).toLocaleDateString('es-PE')}` : ''}</button>)}</div>}
-        <button onClick={() => router.push('/app/ruta')} className="w-full bg-[#002855] text-white py-3 rounded-xl font-bold">
+          className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold text-[#1F1D1B]">{r.dispatch_number} · {r.vehicle_plate || '—'}{r.scheduled_departure ? ` · ${new Date(r.scheduled_departure).toLocaleDateString('es-PE')}` : ''}</button>)}</div>}
+        <button onClick={() => router.push('/app/ruta')} className="w-full bg-[#1F1D1B] text-white py-3 rounded-xl font-bold">
           Ir a Mi Ruta
         </button>
       </div>
@@ -233,11 +233,11 @@ export default function GastosPage() {
       <div className="bg-white border-b border-slate-200 px-4 py-4 mb-4">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-lg font-black text-[#002855]">Liquidación de Ruta</h1>
+            <h1 className="text-lg font-black text-[#1F1D1B]">Liquidación de Ruta</h1>
             <p className="text-xs text-slate-500 mt-0.5">{dispatch.dispatch_number} • {dispatch.vehicle_plate}</p>
           </div>
           {gastos.length > 0 && (
-            <div className="bg-[#002855] text-white px-3 py-1.5 rounded-xl text-right">
+            <div className="bg-[#1F1D1B] text-white px-3 py-1.5 rounded-xl text-right">
               <p className="text-[9px] font-semibold uppercase tracking-wide opacity-75">Total</p>
               <p className="font-black text-sm">S/ {totalGastos.toFixed(2)}</p>
             </div>
@@ -253,13 +253,13 @@ export default function GastosPage() {
         <div className="flex bg-white border border-slate-200 p-1 rounded-2xl shadow-sm gap-1">
           <button
             onClick={() => setActiveTab('gastos')}
-            className={`flex-1 py-2.5 text-sm font-bold rounded-xl flex justify-center items-center gap-1.5 transition-all ${activeTab === 'gastos' ? 'bg-[#002855] text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
+            className={`flex-1 py-2.5 text-sm font-bold rounded-xl flex justify-center items-center gap-1.5 transition-all ${activeTab === 'gastos' ? 'bg-[#1F1D1B] text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
           >
             <DollarSign className="w-4 h-4" /> Gastos
           </button>
           <button
             onClick={() => setActiveTab('documentos')}
-            className={`flex-1 py-2.5 text-sm font-bold rounded-xl flex justify-center items-center gap-1.5 transition-all ${activeTab === 'documentos' ? 'bg-[#002855] text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
+            className={`flex-1 py-2.5 text-sm font-bold rounded-xl flex justify-center items-center gap-1.5 transition-all ${activeTab === 'documentos' ? 'bg-[#1F1D1B] text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
           >
             <FileText className="w-4 h-4" /> Documentos
           </button>
@@ -277,7 +277,7 @@ export default function GastosPage() {
                   <div>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tipo</label>
                     <select
-                      className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#002855] outline-none text-slate-900 text-sm bg-slate-50 transition-colors"
+                      className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#1F1D1B] outline-none text-slate-900 text-sm bg-slate-50 transition-colors"
                       value={gastoForm.tipo}
                       onChange={(e) => setGastoForm({ ...gastoForm, tipo: e.target.value })}
                     >
@@ -296,7 +296,7 @@ export default function GastosPage() {
                     <input
                       type="number"
                       placeholder="0.00"
-                      className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#002855] outline-none text-slate-900 text-sm bg-slate-50 transition-colors font-bold"
+                      className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#1F1D1B] outline-none text-slate-900 text-sm bg-slate-50 transition-colors font-bold"
                       value={gastoForm.monto}
                       onChange={(e) => setGastoForm({ ...gastoForm, monto: e.target.value })}
                     />
@@ -311,7 +311,7 @@ export default function GastosPage() {
                         type="number"
                         step="0.01"
                         placeholder="0.00"
-                        className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#002855] outline-none text-slate-900 text-sm bg-slate-50 transition-colors font-bold"
+                        className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#1F1D1B] outline-none text-slate-900 text-sm bg-slate-50 transition-colors font-bold"
                         value={gastoForm.galones || ''}
                         onChange={(e) => setGastoForm({ ...gastoForm, galones: e.target.value })}
                       />
@@ -321,7 +321,7 @@ export default function GastosPage() {
                       <input
                         type="number"
                         placeholder="0"
-                        className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#002855] outline-none text-slate-900 text-sm bg-slate-50 transition-colors font-bold"
+                        className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#1F1D1B] outline-none text-slate-900 text-sm bg-slate-50 transition-colors font-bold"
                         value={gastoForm.odometro || ''}
                         onChange={(e) => setGastoForm({ ...gastoForm, odometro: e.target.value })}
                       />
@@ -351,9 +351,9 @@ export default function GastosPage() {
                     </button>
                   </div>
                 ) : (
-                  <label className="border-2 border-dashed border-slate-300 bg-slate-50 rounded-xl h-24 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-100 hover:border-[#002855] transition-all group">
-                    <Camera className="w-6 h-6 text-slate-400 group-hover:text-[#002855] mb-1 transition-colors" />
-                    <span className="text-xs font-bold text-slate-500 group-hover:text-[#002855]">Foto del Comprobante</span>
+                  <label className="border-2 border-dashed border-slate-300 bg-slate-50 rounded-xl h-24 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-100 hover:border-[#1F1D1B] transition-all group">
+                    <Camera className="w-6 h-6 text-slate-400 group-hover:text-[#1F1D1B] mb-1 transition-colors" />
+                    <span className="text-xs font-bold text-slate-500 group-hover:text-[#1F1D1B]">Foto del Comprobante</span>
                     <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoCapture} />
                   </label>
                 )}
@@ -361,7 +361,7 @@ export default function GastosPage() {
                 <button
                   onClick={handleAddGasto}
                   disabled={isSubmitting}
-                  className="w-full bg-[#002855] text-white py-3.5 rounded-xl font-bold text-sm shadow-md hover:bg-[#001f44] active:scale-95 flex justify-center items-center gap-2 transition-all"
+                  className="w-full bg-[#1F1D1B] text-white py-3.5 rounded-xl font-bold text-sm shadow-md hover:bg-[#001f44] active:scale-95 flex justify-center items-center gap-2 transition-all"
                 >
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <DollarSign className="w-4 h-4" />}
                   {isSubmitting ? 'Guardando...' : 'Agregar Gasto'}
@@ -374,7 +374,7 @@ export default function GastosPage() {
               <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                 <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center">
                   <h3 className="font-bold text-slate-800 text-sm">Gastos Registrados</h3>
-                  <span className="font-black text-[#002855] text-sm">S/ {totalGastos.toFixed(2)}</span>
+                  <span className="font-black text-[#1F1D1B] text-sm">S/ {totalGastos.toFixed(2)}</span>
                 </div>
                 <div className="divide-y divide-slate-100">
                   {gastos.map((g, i) => {
@@ -391,7 +391,7 @@ export default function GastosPage() {
                             {g.comment && ['OBSERVADO', 'RECHAZADO'].includes(g.status) && <p className="text-[11px] text-slate-500 mt-0.5">“{g.comment}”</p>}
                           </div>
                           <div className="text-right">
-                            <span className="block font-black text-[#002855] text-sm">S/ {Number(g.monto).toFixed(2)}</span>
+                            <span className="block font-black text-[#1F1D1B] text-sm">S/ {Number(g.monto).toFixed(2)}</span>
                             <span className={`text-[10px] font-bold ${statusCls[g.status] || 'text-slate-600'}`}>{g.status}</span>
                             {g.status === 'APROBADO' && g.approved != null && Number(g.approved) !== Number(g.monto) && <span className="block text-[10px] text-emerald-700">aprob. S/ {Number(g.approved).toFixed(2)}</span>}
                           </div>
@@ -406,7 +406,7 @@ export default function GastosPage() {
                             </label>
                             <div className="flex gap-2">
                               <button onClick={() => setFixing(null)} className="flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 bg-white border">Cancelar</button>
-                              <button disabled={isSubmitting} onClick={saveFix} className="flex-1 py-2 rounded-lg text-xs font-bold text-white bg-[#002855] disabled:opacity-50">Enviar corrección</button>
+                              <button disabled={isSubmitting} onClick={saveFix} className="flex-1 py-2 rounded-lg text-xs font-bold text-white bg-[#1F1D1B] disabled:opacity-50">Enviar corrección</button>
                             </div>
                           </div>
                         ) : (
@@ -435,7 +435,7 @@ export default function GastosPage() {
                 <p className="text-xs text-amber-700 mt-0.5">Las guías selladas se suben al cerrar la ruta, junto con el odómetro de llegada.</p>
               </div>
             </div>
-            <Link href="/app/liquidacion" className="bg-[#002855] text-white px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
+            <Link href="/app/liquidacion" className="bg-[#1F1D1B] text-white px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
               <Camera className="w-4 h-4" /> Ir al cierre de ruta
             </Link>
           </div>

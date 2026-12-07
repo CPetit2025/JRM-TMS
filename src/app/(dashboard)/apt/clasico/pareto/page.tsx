@@ -34,7 +34,7 @@ const METRICS: Array<{ value: Metric; label: string }> = [
 const TOPS = [20, 40, 80, 150]
 const CLASE_COLOR = { A: APT_COLORS.navy, B: '#60a5fa', C: '#cbd5e1' } as const
 const CLASE_CLS = {
-  A: 'bg-[#002855] text-white border-[#002855]',
+  A: 'bg-[#1F1D1B] text-white border-[#1F1D1B]',
   B: 'bg-blue-50 text-blue-700 border-blue-200',
   C: 'bg-slate-50 text-slate-600 border-slate-200',
 } as const
@@ -134,7 +134,7 @@ export default function AptParetoPage() {
             actions={
               <label className="flex items-center gap-1.5 text-xs text-slate-500">Mostrar
                 <select value={top} onChange={e => setTop(Number(e.target.value))} aria-label="Cantidad de elementos en el gráfico"
-                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#002855]">
+                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#1F1D1B]">
                   {TOPS.map(n => <option key={n} value={n}>Top {n}</option>)}
                 </select>
               </label>
@@ -200,9 +200,9 @@ export default function AptParetoPage() {
                     const corte = d.items_80 !== null && it.rank === d.items_80
                     return (
                       <tr key={it.clave} onClick={() => open(it)}
-                        className={`cursor-pointer hover:bg-[#002855]/[0.03] ${corte ? 'border-b-2 border-b-red-300' : ''} ${idx % 2 ? 'bg-slate-50/40' : ''}`}>
+                        className={`cursor-pointer hover:bg-[#1F1D1B]/[0.03] ${corte ? 'border-b-2 border-b-red-300' : ''} ${idx % 2 ? 'bg-slate-50/40' : ''}`}>
                         <td className="px-3 py-1.5 tabular-nums text-slate-400">{it.rank}</td>
-                        <td className="whitespace-nowrap px-3 py-1.5 font-semibold text-[#002855]">{it.clave}</td>
+                        <td className="whitespace-nowrap px-3 py-1.5 font-semibold text-[#1F1D1B]">{it.clave}</td>
                         <td className="max-w-[360px] truncate px-3 py-1.5 text-xs text-slate-500" title={it.etiqueta || ''}>
                           {dim === 'producto' || dim === 'lote' ? it.etiqueta : ''}
                         </td>

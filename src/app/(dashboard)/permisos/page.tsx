@@ -32,7 +32,7 @@ const LEVELS: { value: PermissionLevel; label: string }[] = [
   { value: 'none', label: 'Ninguno' }, { value: 'read', label: 'Lectura' }, { value: 'write', label: 'Escritura' },
 ]
 const CHIP: Record<string, string> = {
-  write: 'bg-[#002855] text-white border-[#002855]',
+  write: 'bg-[#1F1D1B] text-white border-[#1F1D1B]',
   read: 'bg-blue-50 text-blue-800 border-blue-200',
   toggle: 'bg-amber-50 text-amber-800 border-amber-200',
   obsolete: 'bg-slate-100 text-slate-500 border-slate-200 line-through',
@@ -179,7 +179,7 @@ function TmsPermisosPage() {
         <button onClick={() => void openHistory(null)} className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">
           <History className="w-4 h-4" />Historial
         </button>
-        {writable && <button onClick={() => openEditor(null)} className="flex items-center gap-2 bg-[#002855] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#001d3d] transition-colors shadow-sm">
+        {writable && <button onClick={() => openEditor(null)} className="flex items-center gap-2 bg-[#1F1D1B] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#45413D] transition-colors shadow-sm">
           <Plus className="w-4 h-4" />Nuevo Rol
         </button>}
       </>} />
@@ -191,7 +191,7 @@ function TmsPermisosPage() {
               <Search className="h-4 w-4 text-slate-400" />
             </div>
             <input type="text" placeholder="Buscar por nombre o descripción..." aria-label="Buscar rol"
-              className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#002855] focus:border-transparent transition-colors sm:text-sm"
+              className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#1F1D1B] focus:border-transparent transition-colors sm:text-sm"
               value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
@@ -205,7 +205,7 @@ function TmsPermisosPage() {
       <div role="tablist" aria-label="Vista" className="inline-flex overflow-hidden rounded-lg border border-slate-300 bg-white">
         {(['lista', 'matriz'] as const).map(v => (
           <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
-            className={`min-h-9 px-4 text-sm font-semibold ${view === v ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
+            className={`min-h-9 px-4 text-sm font-semibold ${view === v ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
             {v === 'lista' ? 'Lista de roles' : 'Matriz de permisos'}
           </button>
         ))}
@@ -234,7 +234,7 @@ function TmsPermisosPage() {
                   <tr key={role.id} className="hover:bg-slate-50 transition-colors">
                     <td className="p-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded bg-blue-100 text-[#002855] flex items-center justify-center"><Shield className="w-4 h-4" /></div>
+                        <div className="w-8 h-8 rounded bg-blue-100 text-[#1F1D1B] flex items-center justify-center"><Shield className="w-4 h-4" /></div>
                         <div>
                           <span className="font-semibold text-slate-800">{role.name}</span>
                           {base && <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-slate-500"><Lock className="h-3 w-3" />Rol base</span>}
@@ -243,7 +243,7 @@ function TmsPermisosPage() {
                     </td>
                     <td className="p-4 text-sm text-slate-600 max-w-xs truncate" title={role.description || undefined}>{role.description}</td>
                     <td className="p-4 text-sm text-slate-600 hidden md:table-cell">
-                      {isSystemAdminRole(role.name) ? <span className="text-xs font-semibold text-[#002855]">Acceso total</span>
+                      {isSystemAdminRole(role.name) ? <span className="text-xs font-semibold text-[#1F1D1B]">Acceso total</span>
                         : perms.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
                             {perms.map(p => {
@@ -255,10 +255,10 @@ function TmsPermisosPage() {
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex justify-end gap-1">
-                        <button onClick={() => void openHistory(role)} title="Historial del rol" aria-label={`Historial de ${role.name}`} className="p-2 text-slate-400 hover:text-[#002855] transition-colors rounded hover:bg-blue-50"><History className="w-4 h-4" /></button>
+                        <button onClick={() => void openHistory(role)} title="Historial del rol" aria-label={`Historial de ${role.name}`} className="p-2 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded hover:bg-blue-50"><History className="w-4 h-4" /></button>
                         {writable && <>
-                          <button onClick={() => openEditor(role, true)} title="Duplicar como plantilla" aria-label={`Duplicar ${role.name}`} className="p-2 text-slate-400 hover:text-[#002855] transition-colors rounded hover:bg-blue-50"><Copy className="w-4 h-4" /></button>
-                          <button onClick={() => openEditor(role)} title="Editar rol" aria-label={`Editar ${role.name}`} className="p-2 text-slate-400 hover:text-[#002855] transition-colors rounded hover:bg-blue-50"><Edit2 className="w-4 h-4" /></button>
+                          <button onClick={() => openEditor(role, true)} title="Duplicar como plantilla" aria-label={`Duplicar ${role.name}`} className="p-2 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded hover:bg-blue-50"><Copy className="w-4 h-4" /></button>
+                          <button onClick={() => openEditor(role)} title="Editar rol" aria-label={`Editar ${role.name}`} className="p-2 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded hover:bg-blue-50"><Edit2 className="w-4 h-4" /></button>
                           {!base && <button onClick={() => handleDelete(role.id, role.name)} title="Eliminar rol" aria-label={`Eliminar ${role.name}`} className="p-2 text-slate-400 hover:text-red-600 transition-colors rounded hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
                         </>}
                       </div>
@@ -278,14 +278,14 @@ function TmsPermisosPage() {
             <div>
               <label htmlFor="role-name" className="block text-sm font-medium text-slate-700 mb-1">Nombre del Rol</label>
               <input id="role-name" type="text" required placeholder="Ej: Supervisor" disabled={editingBase}
-                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none disabled:bg-slate-100"
+                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none disabled:bg-slate-100"
                 value={newRole.name} onChange={(e) => setNewRole({ ...newRole, name: e.target.value })} />
               {editingBase && <p className="mt-1 flex items-center gap-1 text-xs text-slate-500"><Lock className="h-3 w-3" />Rol base: sus permisos se editan, el nombre no.</p>}
             </div>
             <div>
               <label htmlFor="role-description" className="block text-sm font-medium text-slate-700 mb-1">Descripción</label>
               <input id="role-description" type="text" required placeholder="Ej: Actividades de Despacho"
-                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newRole.description} onChange={(e) => setNewRole({ ...newRole, description: e.target.value })} />
             </div>
           </div>
@@ -295,7 +295,7 @@ function TmsPermisosPage() {
               {PERMISSION_GROUPS.map(group => (
                 <section key={group.title} className="rounded-xl border border-slate-200 overflow-hidden">
                   <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200">
-                    <h4 className="text-xs font-bold text-[#002855] uppercase tracking-wider">{group.title}</h4>
+                    <h4 className="text-xs font-bold text-[#1F1D1B] uppercase tracking-wider">{group.title}</h4>
                     {group.hint && <p className="mt-0.5 text-xs text-slate-500">{group.hint}</p>}
                   </div>
                   <div className="divide-y divide-slate-100">
@@ -310,7 +310,7 @@ function TmsPermisosPage() {
                               <span className="block text-sm font-semibold text-slate-700">{module.label}</span>
                               <span className="block truncate text-xs text-slate-500" title={detail}>{detail}</span>
                             </span>
-                            <input type="checkbox" checked={enabled} className="h-5 w-5 shrink-0 accent-[#002855]"
+                            <input type="checkbox" checked={enabled} className="h-5 w-5 shrink-0 accent-[#1F1D1B]"
                               onChange={e => setNewRole(prev => ({ ...prev, permissions: setToggle(prev.permissions, module.id, e.target.checked) }))} />
                           </label>
                         )
@@ -326,7 +326,7 @@ function TmsPermisosPage() {
                             {LEVELS.map(l => (
                               <button key={l.value} type="button" role="radio" aria-checked={level === l.value}
                                 onClick={() => setNewRole(prev => ({ ...prev, permissions: setModuleLevel(prev.permissions, module.id, l.value) }))}
-                                className={`min-h-9 px-3 text-xs font-semibold ${level === l.value ? 'bg-[#002855] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>
+                                className={`min-h-9 px-3 text-xs font-semibold ${level === l.value ? 'bg-[#1F1D1B] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>
                                 {l.label}
                               </button>
                             ))}
@@ -340,7 +340,7 @@ function TmsPermisosPage() {
               {newRole.permissions.some(p => OBSOLETE_PERMISSIONS.includes(p) || describePermission(p).level === 'obsolete') && (
                 <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
                   Este rol tiene permisos antiguos sin efecto ({newRole.permissions.filter(p => describePermission(p).level === 'obsolete').join(', ')}).{' '}
-                  <button type="button" className="font-semibold text-[#002855] underline"
+                  <button type="button" className="font-semibold text-[#1F1D1B] underline"
                     onClick={() => setNewRole(prev => ({ ...prev, permissions: prev.permissions.filter(p => describePermission(p).level !== 'obsolete') }))}>Quitarlos</button>
                 </p>
               )}
@@ -364,7 +364,7 @@ function TmsPermisosPage() {
                 </div>
               </section>
               {editingId && <section className="rounded-xl border border-slate-200 p-4">
-                <h4 className="text-sm font-bold text-[#002855]">Cambios sin guardar</h4>
+                <h4 className="text-sm font-bold text-[#1F1D1B]">Cambios sin guardar</h4>
                 {pending.length === 0 ? <p className="mt-1 text-xs text-slate-500">Sin cambios de permisos.</p>
                   : <ul className="mt-2 space-y-1 text-xs text-slate-700">{pending.map(c => <li key={c}>{c}</li>)}</ul>}
                 <p className="mt-2 text-[11px] text-slate-500">Al guardar queda en el historial: quién, cuándo y qué cambió.</p>
@@ -374,7 +374,7 @@ function TmsPermisosPage() {
 
           <div className="pt-4 flex justify-end gap-3 border-t border-slate-200 mt-4">
             <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-lg transition-colors">Cancelar</button>
-            <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-[#002855] text-white font-medium rounded-lg hover:bg-[#001d3d] transition-colors disabled:opacity-50 flex items-center gap-2">
+            <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-[#1F1D1B] text-white font-medium rounded-lg hover:bg-[#45413D] transition-colors disabled:opacity-50 flex items-center gap-2">
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}Guardar Rol
             </button>
           </div>

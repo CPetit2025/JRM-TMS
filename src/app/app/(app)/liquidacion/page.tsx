@@ -103,21 +103,21 @@ export default function LiquidacionPage() {
     void load()
   }
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#002855]" /></div>
+  if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#1F1D1B]" /></div>
 
   return (
     <div className="min-h-full bg-slate-100 pb-6">
       <div className="bg-white border-b border-slate-200 px-4 py-4 mb-4">
-        <h1 className="text-lg font-black text-[#002855]">Liquidación de ruta</h1>
+        <h1 className="text-lg font-black text-[#1F1D1B]">Liquidación de ruta</h1>
         <p className="text-xs text-slate-500 mt-0.5">{dispatch ? `${dispatch.dispatch_number} • ${dispatch.vehicle_plate}` : 'Cierre de ruta y tus liquidaciones de caja'}</p>
       </div>
       <div className="px-4 max-w-md mx-auto space-y-4">
         {dispatch ? (
           <>
             <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-3 gap-2 text-center">
-              <div><p className="text-[10px] font-bold uppercase text-slate-500">Anticipo</p><p className="font-black text-[#002855]">{money(advanced)}</p></div>
-              <div><p className="text-[10px] font-bold uppercase text-slate-500">Tus gastos</p><p className="font-black text-[#002855]">{money(driverSpent)}</p></div>
-              <div><p className="text-[10px] font-bold uppercase text-slate-500">{advanced - driverSpent >= 0 ? 'Por devolver' : 'A tu favor'}</p><p className="font-black text-[#002855]">{money(Math.abs(advanced - driverSpent))}</p></div>
+              <div><p className="text-[10px] font-bold uppercase text-slate-500">Anticipo</p><p className="font-black text-[#1F1D1B]">{money(advanced)}</p></div>
+              <div><p className="text-[10px] font-bold uppercase text-slate-500">Tus gastos</p><p className="font-black text-[#1F1D1B]">{money(driverSpent)}</p></div>
+              <div><p className="text-[10px] font-bold uppercase text-slate-500">{advanced - driverSpent >= 0 ? 'Por devolver' : 'A tu favor'}</p><p className="font-black text-[#1F1D1B]">{money(Math.abs(advanced - driverSpent))}</p></div>
               <p className="col-span-3 text-[11px] text-slate-500">{expenses.length} gasto(s) registrados por {money(declared)}. El saldo final lo confirma Caja al liquidar.</p>
               <Link href="/app/gastos" className="col-span-3 text-xs font-bold text-blue-700 flex items-center justify-center gap-1"><Receipt className="w-3 h-3" />Registrar o corregir gastos</Link>
             </div>
@@ -126,9 +126,9 @@ export default function LiquidacionPage() {
               <h3 className="font-bold text-slate-800 text-sm">Cierre de ruta</h3>
               <label className="block">
                 <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Odómetro de llegada (km)</span>
-                <input required type="number" min="0" step="0.1" value={odometer} onChange={e => setOdometer(e.target.value)} className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#002855] outline-none font-bold" />
+                <input required type="number" min="0" step="0.1" value={odometer} onChange={e => setOdometer(e.target.value)} className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#1F1D1B] outline-none font-bold" />
               </label>
-              {dispatch.vehicle_plate !== 'EXTERNO' && dispatch.modalidad !== 'TERCERO' && <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#002855] px-3 text-sm font-semibold text-[#002855]"><Camera className="h-5 w-5" />{odometerPhoto ? 'Foto del tablero lista · cambiar' : 'Tomar foto del odómetro final'}<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" onChange={e => setOdometerPhoto(e.target.files?.[0] || null)} /></label>}
+              {dispatch.vehicle_plate !== 'EXTERNO' && dispatch.modalidad !== 'TERCERO' && <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#1F1D1B] px-3 text-sm font-semibold text-[#1F1D1B]"><Camera className="h-5 w-5" />{odometerPhoto ? 'Foto del tablero lista · cambiar' : 'Tomar foto del odómetro final'}<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" onChange={e => setOdometerPhoto(e.target.files?.[0] || null)} /></label>}
               <div>
                 <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Guías selladas (GRT / GRR)</span>
                 <div className="grid grid-cols-3 gap-2">
@@ -166,10 +166,10 @@ export default function LiquidacionPage() {
                 <div key={s.id} className="p-4 space-y-1">
                   <div className="flex justify-between text-sm"><b>{s.dispatch?.dispatch_number}</b><span className="text-xs text-slate-500">{s.code}</span></div>
                   <div className="text-xs text-slate-600">Anticipo {money(s.advances_total)} · Gastos aprobados {money(s.driver_expenses)}</div>
-                  <div className="text-xs font-bold text-[#002855]">{RESOLUTION[s.resolution]}{Number(s.balance) !== 0 && `: ${money(Math.abs(Number(s.balance)))}`}</div>
+                  <div className="text-xs font-bold text-[#1F1D1B]">{RESOLUTION[s.resolution]}{Number(s.balance) !== 0 && `: ${money(Math.abs(Number(s.balance)))}`}</div>
                   {s.status === 'REABIERTA' ? <p className="text-[11px] text-amber-700">Reabierta por Caja: {s.reopen_reason}</p>
                     : s.driver_ack_at ? <p className="text-[11px] text-emerald-700 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" />Conforme</p>
-                    : <button onClick={() => acknowledge(s)} className="mt-1 w-full bg-[#002855] text-white py-2 rounded-xl text-xs font-bold">Estoy conforme con esta liquidación</button>}
+                    : <button onClick={() => acknowledge(s)} className="mt-1 w-full bg-[#1F1D1B] text-white py-2 rounded-xl text-xs font-bold">Estoy conforme con esta liquidación</button>}
                 </div>
               ))}
             </div>

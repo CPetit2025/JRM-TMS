@@ -19,7 +19,7 @@ export const TERCERO_VACIO: TerceroForm = { carrier_id: '', supplier_vehicle_id:
 type SupplierRoster = { id: string; supplier_personnel?: { id: string; full_name: string; document_number: string | null; phone: string | null; license_number: string | null; license_expiration: string | null }[]; supplier_vehicles?: { id: string; plate: string; unit_type: string; brand: string | null; model: string | null }[] }
 type Carrier = { id: string; business_name: string; ruc: string | null; suppliers?: SupplierRoster | null }
 
-const input = 'w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none text-sm'
+const input = 'w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none text-sm'
 const nowLocal = () => {
   const d = new Date(); d.setSeconds(0, 0)
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -200,7 +200,7 @@ export function TerceroAvanceModal({ dispatchId, onClose, onChanged }: { dispatc
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
             <div className="bg-slate-50 border rounded-xl p-3">
               <div className="text-[11px] font-semibold uppercase text-slate-500">Transportista</div>
-              <div className="font-bold text-[#002855]">{d.transportista || '—'}</div>
+              <div className="font-bold text-[#1F1D1B]">{d.transportista || '—'}</div>
               <div className="text-slate-600">{d.placa} · {d.conductor || '—'}</div>
               {d.telefono && <a href={`tel:${d.telefono}`} className="text-blue-700 text-xs">{d.telefono}</a>}
             </div>
@@ -225,7 +225,7 @@ export function TerceroAvanceModal({ dispatchId, onClose, onChanged }: { dispatc
                   <input type="datetime-local" className={input} value={salidaAt} max={nowLocal()} onChange={e => setSalidaAt(e.target.value)} />
                 </div>
                 <button onClick={registrarSalida} disabled={!!busy}
-                  className="px-4 py-2 bg-[#002855] text-white text-sm font-semibold rounded-lg disabled:opacity-50 flex items-center gap-2">
+                  className="px-4 py-2 bg-[#1F1D1B] text-white text-sm font-semibold rounded-lg disabled:opacity-50 flex items-center gap-2">
                   {busy === 'salida' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Truck className="w-4 h-4" />}Salió
                 </button>
               </div>
@@ -238,7 +238,7 @@ export function TerceroAvanceModal({ dispatchId, onClose, onChanged }: { dispatc
               <div key={p.request_id} className="border rounded-xl p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#002855] text-sm">#{p.orden} · {p.solicitud}{p.documento ? <span className="ml-2 text-[11px] text-slate-500 font-normal">Guía {p.documento}</span> : null}</div>
+                    <div className="font-semibold text-[#1F1D1B] text-sm">#{p.orden} · {p.solicitud}{p.documento ? <span className="ml-2 text-[11px] text-slate-500 font-normal">Guía {p.documento}</span> : null}</div>
                     <p className="text-xs text-amber-800">{p.conformidad === 'RECIBIDA' ? 'Pendiente de validación del Supervisor de Transporte' : p.conformidad === 'OBSERVADA' ? 'Observada: corrija el sustento' : p.conformidad === 'RECHAZADA' ? 'Rechazada: corrija el sustento' : ''}</p>
                     <div className="text-xs text-slate-600 truncate" title={p.destino || ''}>{p.destino || '—'}</div>
                     {p.estado === 'ENTREGADO' && (
@@ -248,7 +248,7 @@ export function TerceroAvanceModal({ dispatchId, onClose, onChanged }: { dispatc
                     )}
                   </div>
                   <button type="button" onClick={() => setReview({ dispatch_id: d.id, request_id: p.request_id, request_number: p.solicitud, ot_code: 'Servicio', plate: d.placa, delivery_address: p.destino || '' })}
-                    className="min-h-10 rounded-lg border px-3 text-xs font-semibold text-[#002855]">Consultar guía y validación</button>
+                    className="min-h-10 rounded-lg border px-3 text-xs font-semibold text-[#1F1D1B]">Consultar guía y validación</button>
                 </div>
                 {enRuta && ['PENDIENTE', 'OBSERVADA', 'RECHAZADA'].includes(p.conformidad) && <p className="mt-2 text-xs text-slate-500">El proveedor debe subir o corregir la guía desde su portal. Comparte el acceso de este servicio.</p>}
 
@@ -262,14 +262,14 @@ export function TerceroAvanceModal({ dispatchId, onClose, onChanged }: { dispatc
               <h4 className="font-semibold text-slate-800 flex items-center gap-2"><Link2 className="w-4 h-4 text-blue-600" />Acceso del tercero por placa</h4>
               <p className="text-sm leading-6 text-slate-600">El código se genera automáticamente al programar este servicio. Comparte el portal, la placa y el código con el proveedor registrado; no se envían mensajes automáticamente.</p>
               {link && code ? <div className="space-y-3">
-                <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2"><div><p className="text-xs text-slate-500">Placa del servicio</p><p className="mt-1 text-lg font-bold text-[#002855]">{d.placa}</p></div><div><p className="text-xs text-slate-500">Código de acceso</p><p className="mt-1 break-all font-mono text-lg font-bold tracking-wider text-[#002855]">{code.toUpperCase()}</p></div></div>
+                <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2"><div><p className="text-xs text-slate-500">Placa del servicio</p><p className="mt-1 text-lg font-bold text-[#1F1D1B]">{d.placa}</p></div><div><p className="text-xs text-slate-500">Código de acceso</p><p className="mt-1 break-all font-mono text-lg font-bold tracking-wider text-[#1F1D1B]">{code.toUpperCase()}</p></div></div>
                 <p className="text-sm">Portal: <a href={portal} target="_blank" rel="noreferrer" className="break-all text-blue-700 underline">{portal}</a></p>
                 {code.length !== 4 && <p className="text-xs text-slate-500">Usa «Renovar acceso» para generar un código de 4 caracteres y compartirlo nuevamente.</p>}
                 <p className="text-xs text-slate-500">Vence {fmtDate(data.enlace!.expires_at, true)} · Solo para este servicio y las entregas habilitadas.</p>
                 {!enabled && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">No quedan entregas habilitadas para subir guías. Una observación o rechazo del Supervisor de Transporte vuelve a abrir únicamente la entrega afectada.</p>}
                 <textarea readOnly value={mensaje} aria-label="Instrucciones para compartir con el proveedor" className="min-h-36 w-full rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-600" onFocus={e => e.currentTarget.select()} />
                 <div className="flex flex-wrap gap-2">
-                  <button disabled={!enabled} onClick={() => void copy(mensaje, 'Portal, placa, código e instrucciones copiados')} className="flex min-h-11 items-center gap-2 rounded-lg bg-[#002855] px-3 text-sm font-semibold text-white disabled:opacity-50"><Copy className="h-4 w-4" />Copiar instrucciones</button>
+                  <button disabled={!enabled} onClick={() => void copy(mensaje, 'Portal, placa, código e instrucciones copiados')} className="flex min-h-11 items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white disabled:opacity-50"><Copy className="h-4 w-4" />Copiar instrucciones</button>
                   {enabled && <a href={whatsappUrl(d.telefono, mensaje)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white"><MessageCircle className="h-4 w-4" />Compartir por WhatsApp</a>}
                   <button disabled={!enabled} onClick={() => void copy(portal, 'Portal copiado')} className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-50">Copiar portal</button>
                   <button disabled={!enabled} onClick={() => void copy(code.toUpperCase(), 'Código copiado')} className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-50">Copiar código</button>
@@ -357,7 +357,7 @@ export function TerceroDesempeno() {
                 <tbody className="divide-y">
                   {data.viajes.map(v => (
                     <tr key={v.id}>
-                      <td className="p-1.5 font-semibold text-[#002855]">{v.numero}</td><td className="p-1.5">{v.proveedor || '—'}</td>
+                      <td className="p-1.5 font-semibold text-[#1F1D1B]">{v.numero}</td><td className="p-1.5">{v.proveedor || '—'}</td>
                       <td className="p-1.5">{v.placa} · {v.conductor || '—'}</td><td className="p-1.5">{fmtDate(v.programado, true)}</td>
                       <td className={`p-1.5 ${v.salida_puntual === false ? 'text-red-700 font-semibold' : ''}`}>{v.salida_at ? fmtDate(v.salida_at, true) : '—'}</td>
                       <td className="p-1.5">{v.entrega_at ? fmtDate(v.entrega_at, true) : '—'}</td><td className="p-1.5">{v.estado}</td>

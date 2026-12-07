@@ -128,7 +128,7 @@ export default function PreventivosPage() {
       <PlanesPorActivarAviso />
       <PageHeader showTitle title="Planificación preventiva" description="Planes por kilometraje, horómetro, fecha o combinación; vence lo primero que ocurra. Proyección según uso real." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo plan</button>
+          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo plan</button>
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         </div>
 </>} />
@@ -148,7 +148,7 @@ export default function PreventivosPage() {
 
       <div className="flex flex-wrap gap-1 border-b">
         {TABS.map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#002855] text-[#002855] font-semibold' : 'border-transparent text-slate-500'}`}>{label}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#1F1D1B] text-[#1F1D1B] font-semibold' : 'border-transparent text-slate-500'}`}>{label}</button>
         ))}
       </div>
 
@@ -175,7 +175,7 @@ export default function PreventivosPage() {
                     <tbody className="divide-y">
                       {pg.pageRows.map(p => (
                         <tr key={p.plan_id}>
-                          <td className="p-3"><div className="font-semibold text-[#002855]">{p.vehicle_plate}</div><div className="text-xs text-slate-500">{p.plan_name}</div></td>
+                          <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{p.vehicle_plate}</div><div className="text-xs text-slate-500">{p.plan_name}</div></td>
                           <td className="p-3"><span className={`px-2 py-1 rounded text-xs font-bold ${ALERT_STYLE[p.alert_status]}`}>{p.alert_status}</span><div className="text-[11px] text-slate-500 mt-1">por {p.due_driver.toLowerCase()}</div></td>
                           <td className="p-3 text-right">{n(p.km_remaining)}</td>
                           <td className="p-3 text-right">{n(p.hours_remaining)}</td>
@@ -184,7 +184,7 @@ export default function PreventivosPage() {
                           <td className="p-3 text-xs">{p.open_work_order_code ? `${p.open_work_order_code} (${p.open_work_order_status})` : '—'}</td>
                           <td className="p-3 text-right">
                             {!p.open_work_order_id && (
-                              <button disabled={busy === p.plan_id} onClick={() => generate(p)} className="px-3 py-1.5 bg-[#002855] text-white rounded-lg text-xs flex items-center gap-1 ml-auto">
+                              <button disabled={busy === p.plan_id} onClick={() => generate(p)} className="px-3 py-1.5 bg-[#1F1D1B] text-white rounded-lg text-xs flex items-center gap-1 ml-auto">
                                 <Wrench className="w-3.5 h-3.5" />Generar OT
                               </button>
                             )}
@@ -250,7 +250,7 @@ export default function PreventivosPage() {
             <div className="space-y-3">
               <div className="bg-white border rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="text-sm text-slate-600">El programador corre automáticamente todos los días a las 06:00 (Lima) en la base de datos y genera OT en BORRADOR para los planes VENCIDOS o URGENTES sin OT abierta.</div>
-                <button disabled={busy === 'scheduler'} onClick={runScheduler} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Play className="w-4 h-4" />Ejecutar ahora</button>
+                <button disabled={busy === 'scheduler'} onClick={runScheduler} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Play className="w-4 h-4" />Ejecutar ahora</button>
               </div>
               <div className="bg-white border rounded-xl overflow-x-auto">
                 <DataTable className="w-full text-sm">
@@ -363,7 +363,7 @@ function PlanModal({ plan, vehicles, parts, onClose, onSaved }: {
         <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_active} onChange={e => setForm({ ...form, is_active: e.target.checked })} />Plan activo</label>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button>
-          <button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">{saving ? 'Guardando…' : 'Guardar'}</button>
+          <button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">{saving ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
     </Modal>
@@ -409,7 +409,7 @@ function ReadingForm({ vehicles, onSaved }: {
         <input type="number" min={0} step="0.1" className={`${field} w-full`} value={hours} onChange={e => setHours(e.target.value)} />
       </label>
       <label>Nota<input className={`${field} w-full`} value={notes} onChange={e => setNotes(e.target.value)} /></label>
-      <button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg flex items-center justify-center gap-2"><AlertTriangle className="w-4 h-4 hidden" />{saving ? 'Guardando…' : 'Registrar lectura'}</button>
+      <button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg flex items-center justify-center gap-2"><AlertTriangle className="w-4 h-4 hidden" />{saving ? 'Guardando…' : 'Registrar lectura'}</button>
     </form>
   )
 }

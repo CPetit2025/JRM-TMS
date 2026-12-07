@@ -46,7 +46,7 @@ export function UnloadMark({ dispatchId, requestId, required, onDone }: { dispat
       <button type="button" disabled={busy} onClick={() => void mark(new Date())} className="min-h-11 rounded-lg border bg-white px-3 text-left font-semibold">Ahora mismo</button>
       <div className="flex items-center gap-2">
         <label className="flex flex-1 items-center gap-2">Hace<input type="number" min="1" max="600" inputMode="numeric" value={mins} onChange={e => setMins(e.target.value)} className="min-h-11 w-20 rounded-lg border bg-white px-2 text-right" aria-label="Minutos desde que empezó a descargar" />min</label>
-        <button type="button" disabled={busy || !(m > 0 && m <= 600)} onClick={() => void mark(new Date(Date.now() - m * 60000))} className="min-h-11 rounded-lg bg-[#002855] px-3 font-semibold text-white disabled:opacity-50">Guardar</button>
+        <button type="button" disabled={busy || !(m > 0 && m <= 600)} onClick={() => void mark(new Date(Date.now() - m * 60000))} className="min-h-11 rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white disabled:opacity-50">Guardar</button>
       </div>
     </div>
     {error && <p role="alert" className="text-red-700">{error}</p>}

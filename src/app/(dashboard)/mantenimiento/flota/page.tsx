@@ -476,7 +476,7 @@ export default function FlotaPage() {
   if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#002855]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#1F1D1B]" />
       </div>
     )
   }
@@ -514,7 +514,7 @@ export default function FlotaPage() {
                   })
                   setIsVehicleModalOpen(true)
                 }}
-                className="px-4 py-2 bg-[#002855] text-white rounded-lg font-medium hover:bg-[#003875] transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-medium hover:bg-[#003875] transition-colors flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 Alta de Vehículo
@@ -530,14 +530,14 @@ export default function FlotaPage() {
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isImporting || !newVehicle.carrier_id}
                 title={!newVehicle.carrier_id ? "Espere a que cargue el transportista por defecto" : "Subir plantilla Excel"}
-                className="px-4 py-2 bg-slate-100 text-[#002855] border border-[#002855]/20 rounded-lg font-medium hover:bg-slate-200 transition-colors flex items-center gap-2 disabled:opacity-50"
+                className="px-4 py-2 bg-slate-100 text-[#1F1D1B] border border-[#1F1D1B]/20 rounded-lg font-medium hover:bg-slate-200 transition-colors flex items-center gap-2 disabled:opacity-50"
               >
                 {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                 Carga Masiva
               </button>
               <button 
                 onClick={handleDownloadTemplate}
-                className="px-4 py-2 bg-slate-100 text-[#002855] border border-[#002855]/20 rounded-lg font-medium hover:bg-slate-200 transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-slate-100 text-[#1F1D1B] border border-[#1F1D1B]/20 rounded-lg font-medium hover:bg-slate-200 transition-colors flex items-center gap-2"
                 title="Descargar plantilla Excel"
               >
                 <Download className="w-4 h-4" />
@@ -562,7 +562,7 @@ export default function FlotaPage() {
                 })
                 setIsDriverModalOpen(true)
               }}
-              className="px-4 py-2 bg-[#002855] text-white rounded-lg font-medium hover:bg-[#003875] transition-colors flex items-center gap-2"
+              className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-medium hover:bg-[#003875] transition-colors flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
               Alta de Conductor
@@ -579,7 +579,7 @@ export default function FlotaPage() {
               onClick={() => setActiveTab('vehicles')}
               className={`flex items-center gap-2 py-4 border-b-2 font-medium transition-colors ${
                 activeTab === 'vehicles' 
-                  ? 'border-[#002855] text-[#002855]' 
+                  ? 'border-[#1F1D1B] text-[#1F1D1B]' 
                   : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
@@ -590,7 +590,7 @@ export default function FlotaPage() {
               onClick={() => setActiveTab('drivers')}
               className={`flex items-center gap-2 py-4 border-b-2 font-medium transition-colors ${
                 activeTab === 'drivers' 
-                  ? 'border-[#002855] text-[#002855]' 
+                  ? 'border-[#1F1D1B] text-[#1F1D1B]' 
                   : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
@@ -612,7 +612,7 @@ export default function FlotaPage() {
                 type="text"
                 aria-label="Buscar en Flota"
                 placeholder={activeTab === 'vehicles' ? 'Placa, código, marca o conductor...' : 'Nombre, DNI, licencia o placa...'}
-                className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#002855] focus:border-transparent transition-colors sm:text-sm"
+                className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#1F1D1B] focus:border-transparent transition-colors sm:text-sm"
                 value={filters.search}
                 onChange={(e) => updateFilter('search', e.target.value)}
               />
@@ -622,7 +622,7 @@ export default function FlotaPage() {
               className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors border ${showFilters ? 'bg-slate-100 border-slate-300 text-slate-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
             >
               <Filter className="w-4 h-4" />
-              Filtros Avanzados {activeFilterCount > 0 && <span className="rounded-full bg-[#002855] px-2 text-xs text-white">{activeFilterCount}</span>}
+              Filtros Avanzados {activeFilterCount > 0 && <span className="rounded-full bg-[#1F1D1B] px-2 text-xs text-white">{activeFilterCount}</span>}
             </button>
           </div>
           {showFilters && <div className="mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -644,7 +644,7 @@ export default function FlotaPage() {
           </div>}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <p role="status">Mostrando {activeTab === 'vehicles' ? filteredVehicles.length : filteredDrivers.length} de {activeTab === 'vehicles' ? vehicles.length : drivers.length} {activeTab === 'vehicles' ? 'unidades · orden por tipo y placa' : 'conductores · orden por apellido'}</p>
-            {activeFilterCount > 0 && <button type="button" onClick={() => setFilters({ ...emptyFleetFilters })} className="min-h-11 font-semibold text-[#002855]">Limpiar filtros</button>}
+            {activeFilterCount > 0 && <button type="button" onClick={() => setFilters({ ...emptyFleetFilters })} className="min-h-11 font-semibold text-[#1F1D1B]">Limpiar filtros</button>}
           </div>
         </div>
         </div>
@@ -690,7 +690,7 @@ export default function FlotaPage() {
                             router.push(`/mantenimiento/flota/${v.plate}`);
                           }}
                         >
-                          <td className="p-4 font-bold text-[#002855] group-hover:text-blue-600 transition-colors">
+                          <td className="p-4 font-bold text-[#1F1D1B] group-hover:text-blue-600 transition-colors">
                             {v.plate}
                             <div className="mt-1 text-xs font-normal text-slate-500">{v.assigned_driver_id ? (() => { const d = drivers.find(driver => driver.id === v.assigned_driver_id); return d ? `${d.first_name} ${d.last_name} · ${d.profile_id ? 'App vinculado' : 'Sin cuenta de app'}` : 'Conductor asignado' })() : 'Sin conductor asignado'}</div>
                           </td>
@@ -714,7 +714,7 @@ export default function FlotaPage() {
                           </td>
                           <td className="p-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button type="button" onClick={e => { e.stopPropagation(); router.push(`/mantenimiento/flota/${v.plate}`) }} className="min-h-11 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#002855] hover:bg-slate-50">Ver ficha</button>
+                              <button type="button" onClick={e => { e.stopPropagation(); router.push(`/mantenimiento/flota/${v.plate}`) }} className="min-h-11 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#1F1D1B] hover:bg-slate-50">Ver ficha</button>
                               <TableActions label={`Más acciones de ${v.plate}`} actions={[
                                 { id: 'edit', label: 'Editar vehículo', icon: <Edit2 className="h-4 w-4" />, onSelect: () => handleEditVehicle(v) },
                                 ...(canRelease ? [{ id: 'release-op', label: 'Liberar para operar', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => void releaseUnitForOperation(v.plate).then(ok => { if (ok) fetchData() }) }] : []),
@@ -764,7 +764,7 @@ export default function FlotaPage() {
                     ) : (
                       driverPg.pageRows.map(d => (
                         <tr key={d.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="p-4 font-bold text-[#002855]">{d.first_name} {d.last_name}<div className="mt-1 text-xs font-normal text-slate-500">{vehicles.find(v => v.assigned_driver_id === d.id)?.plate || 'Sin unidad asignada'}</div></td>
+                          <td className="p-4 font-bold text-[#1F1D1B]">{d.first_name} {d.last_name}<div className="mt-1 text-xs font-normal text-slate-500">{vehicles.find(v => v.assigned_driver_id === d.id)?.plate || 'Sin unidad asignada'}</div></td>
                           <td className="p-4 text-sm text-slate-600">{d.document_number}</td>
                           <td className="p-4">
                             <div className="text-sm font-medium text-slate-800">{d.license_number}</div>
@@ -800,7 +800,7 @@ export default function FlotaPage() {
                             <div className="flex items-center justify-end gap-2">
                               <button 
                                 onClick={() => handleEditDriver(d)}
-                                className="p-2 text-slate-400 hover:text-[#002855] transition-colors rounded-lg hover:bg-slate-100"
+                                className="p-2 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded-lg hover:bg-slate-100"
                                 title="Editar Conductor"
                               >
                                 <Edit2 className="w-4 h-4" />
@@ -850,7 +850,7 @@ export default function FlotaPage() {
                 required
                 disabled={!!editingVehicleId}
                 title={editingVehicleId ? 'La placa es la identidad del activo y no se modifica' : undefined}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none disabled:bg-slate-100"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none disabled:bg-slate-100"
                 value={newVehicle.plate}
                 onChange={(e) => setNewVehicle({...newVehicle, plate: e.target.value.toUpperCase()})}
               />
@@ -859,7 +859,7 @@ export default function FlotaPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Transportista</label>
               <select
                 required
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newVehicle.carrier_id}
                 onChange={(e) => setNewVehicle({...newVehicle, carrier_id: e.target.value})}
               >
@@ -873,7 +873,7 @@ export default function FlotaPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Tipo</label>
               <select
                 required
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newVehicle.type}
                 onChange={(e) => setNewVehicle({...newVehicle, type: e.target.value})}
               >
@@ -886,7 +886,7 @@ export default function FlotaPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Año</label>
               <input 
                 type="number" 
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newVehicle.year}
                 onChange={(e) => setNewVehicle({...newVehicle, year: Number(e.target.value)})}
               />
@@ -895,7 +895,7 @@ export default function FlotaPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Marca</label>
               <input 
                 type="text" 
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newVehicle.brand}
                 onChange={(e) => setNewVehicle({...newVehicle, brand: e.target.value.toUpperCase()})}
               />
@@ -904,7 +904,7 @@ export default function FlotaPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Modelo</label>
               <input 
                 type="text" 
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newVehicle.model}
                 onChange={(e) => setNewVehicle({...newVehicle, model: e.target.value.toUpperCase()})}
               />
@@ -917,7 +917,7 @@ export default function FlotaPage() {
               <input 
                 type="number" 
                 step="0.1"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none"
                 value={newVehicle.weight_capacity}
                 onChange={(e) => setNewVehicle({...newVehicle, weight_capacity: Number(e.target.value)})}
               />
@@ -927,7 +927,7 @@ export default function FlotaPage() {
               <input 
                 type="number" 
                 step="0.1"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none"
                 value={newVehicle.volume_capacity}
                 onChange={(e) => setNewVehicle({...newVehicle, volume_capacity: Number(e.target.value)})}
               />
@@ -938,19 +938,19 @@ export default function FlotaPage() {
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Código Interno</label>
               <input type="text" placeholder={editingVehicleId ? undefined : `Automático${nextCode ? `: ${nextCode}` : ''}`}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 placeholder:normal-case placeholder:text-slate-400 focus:ring-2 focus:ring-[#002855] outline-none" value={newVehicle.internal_code} onChange={e => setNewVehicle({...newVehicle, internal_code: e.target.value.toUpperCase()})} />
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 placeholder:normal-case placeholder:text-slate-400 focus:ring-2 focus:ring-[#1F1D1B] outline-none" value={newVehicle.internal_code} onChange={e => setNewVehicle({...newVehicle, internal_code: e.target.value.toUpperCase()})} />
               {!editingVehicleId && <p className="mt-1 text-xs text-slate-500">Déjelo vacío y se asigna por tipo de unidad.</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Número de Serie (VIN)</label>
-              <input type="text" className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none" value={newVehicle.serial_number} onChange={e => setNewVehicle({...newVehicle, serial_number: e.target.value.toUpperCase()})} />
+              <input type="text" className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none" value={newVehicle.serial_number} onChange={e => setNewVehicle({...newVehicle, serial_number: e.target.value.toUpperCase()})} />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Criticidad</label>
-              <select className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none" value={newVehicle.criticality} onChange={e => setNewVehicle({...newVehicle, criticality: e.target.value})}>
+              <select className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none" value={newVehicle.criticality} onChange={e => setNewVehicle({...newVehicle, criticality: e.target.value})}>
                 <option value="BAJA">Baja</option>
                 <option value="MEDIA">Media</option>
                 <option value="ALTA">Alta</option>
@@ -958,7 +958,7 @@ export default function FlotaPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Estado de Propiedad</label>
-              <select className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none" value={newVehicle.ownership_status} onChange={e => setNewVehicle({...newVehicle, ownership_status: e.target.value})}>
+              <select className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none" value={newVehicle.ownership_status} onChange={e => setNewVehicle({...newVehicle, ownership_status: e.target.value})}>
                 <option value="PROPIO">Propio</option>
                 <option value="ALQUILADO">Alquilado</option>
                 <option value="LEASING">Leasing</option>
@@ -969,12 +969,12 @@ export default function FlotaPage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">{editingVehicleId ? 'Horómetro actual' : 'Horómetro inicial'}</label>
-              <input type="number" step="1" min={0} disabled={!!editingVehicleId} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none disabled:bg-slate-100 disabled:text-slate-500" value={newVehicle.current_hours} onChange={e => setNewVehicle({...newVehicle, current_hours: Number(e.target.value)})} />
+              <input type="number" step="1" min={0} disabled={!!editingVehicleId} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none disabled:bg-slate-100 disabled:text-slate-500" value={newVehicle.current_hours} onChange={e => setNewVehicle({...newVehicle, current_hours: Number(e.target.value)})} />
               {editingVehicleId && <p className="mt-1 text-[11px] text-slate-500">Se registra como lectura validada en Preventivos › Lecturas.</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Ubicación Actual</label>
-              <input type="text" className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none" value={newVehicle.current_location} onChange={e => setNewVehicle({...newVehicle, current_location: e.target.value.toUpperCase()})} />
+              <input type="text" className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none" value={newVehicle.current_location} onChange={e => setNewVehicle({...newVehicle, current_location: e.target.value.toUpperCase()})} />
             </div>
           </div>
 
@@ -982,18 +982,18 @@ export default function FlotaPage() {
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Vencimiento SOAT</label>
               {editingVehicleId && <p className="-mt-0.5 mb-1 text-[11px] text-slate-500">Una fecha posterior registra la renovación; una anterior corrige la vigente.</p>}
-              <input type="date" value={newVehicle.soat_expiration} onChange={e => setNewVehicle({...newVehicle, soat_expiration: e.target.value})} className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none" />
+              <input type="date" value={newVehicle.soat_expiration} onChange={e => setNewVehicle({...newVehicle, soat_expiration: e.target.value})} className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none" />
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Vencimiento Rev. Técnica</label>
-              <input type="date" value={newVehicle.technical_review_expiration} onChange={e => setNewVehicle({...newVehicle, technical_review_expiration: e.target.value})} className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none" />
+              <input type="date" value={newVehicle.technical_review_expiration} onChange={e => setNewVehicle({...newVehicle, technical_review_expiration: e.target.value})} className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none" />
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Conductor asignado a la unidad</label>
               <select
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newVehicle.assigned_driver_id}
                 onChange={(e) => setNewVehicle({...newVehicle, assigned_driver_id: e.target.value})}
               >
@@ -1007,7 +1007,7 @@ export default function FlotaPage() {
           </div>
             <div className="pt-4 flex justify-end gap-2 border-t mt-4">
               <button type="button" onClick={() => setIsVehicleModalOpen(false)} className="px-4 py-2 text-slate-700 hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors font-medium">Cancelar</button>
-              <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-medium transition-colors hover:bg-[#001d3d]">
+              <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-medium transition-colors hover:bg-[#45413D]">
                 {isSubmitting ? 'Guardando...' : 'Guardar Vehículo'}
               </button>
             </div>
@@ -1028,7 +1028,7 @@ export default function FlotaPage() {
               <input 
                 type="text" 
                 required
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newDriver.document_number}
                 onChange={(e) => setNewDriver({...newDriver, document_number: e.target.value})}
               />
@@ -1037,7 +1037,7 @@ export default function FlotaPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Transportista</label>
               <select
                 required
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newDriver.carrier_id}
                 onChange={(e) => setNewDriver({...newDriver, carrier_id: e.target.value})}
               >
@@ -1052,7 +1052,7 @@ export default function FlotaPage() {
               <input 
                 type="text" 
                 required
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newDriver.first_name}
                 onChange={(e) => setNewDriver({...newDriver, first_name: e.target.value.toUpperCase()})}
               />
@@ -1062,7 +1062,7 @@ export default function FlotaPage() {
               <input 
                 type="text" 
                 required
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newDriver.last_name}
                 onChange={(e) => setNewDriver({...newDriver, last_name: e.target.value.toUpperCase()})}
               />
@@ -1071,7 +1071,7 @@ export default function FlotaPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Teléfono</label>
               <input 
                 type="text" 
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newDriver.phone}
                 onChange={(e) => setNewDriver({...newDriver, phone: e.target.value})}
               />
@@ -1081,7 +1081,7 @@ export default function FlotaPage() {
               <input 
                 type="text" 
                 required
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newDriver.license_number}
                 onChange={(e) => setNewDriver({...newDriver, license_number: e.target.value.toUpperCase()})}
               />
@@ -1090,7 +1090,7 @@ export default function FlotaPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Categoría Licencia</label>
               <select
                 required
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newDriver.license_category}
                 onChange={(e) => setNewDriver({...newDriver, license_category: e.target.value})}
               >
@@ -1106,7 +1106,7 @@ export default function FlotaPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Vencimiento Licencia</label>
               <input 
                 type="date" 
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newDriver.license_expiration}
                 onChange={(e) => setNewDriver({...newDriver, license_expiration: e.target.value})}
               />
@@ -1119,7 +1119,7 @@ export default function FlotaPage() {
           </label>
             <div className="pt-4 flex justify-end gap-2 border-t mt-4">
               <button type="button" onClick={() => setIsDriverModalOpen(false)} className="px-4 py-2 text-slate-700 hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors font-medium">Cancelar</button>
-              <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-medium transition-colors hover:bg-[#001d3d]">
+              <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-medium transition-colors hover:bg-[#45413D]">
                 {isSubmitting ? 'Guardando...' : 'Guardar Conductor'}
               </button>
             </div>
@@ -1147,7 +1147,7 @@ export default function FlotaPage() {
                 autoComplete="new-password"
                 value={accessPassword}
                 onChange={event => setAccessPassword(event.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-11 text-slate-900 focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-11 text-slate-900 focus:ring-2 focus:ring-[#1F1D1B] outline-none"
               />
               <button type="button" onClick={() => setShowAccessPassword(value => !value)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-700"
@@ -1161,7 +1161,7 @@ export default function FlotaPage() {
             <button type="button" onClick={() => setAccessDriver(null)}
               className="rounded-lg px-4 py-2 font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
             <button type="submit" disabled={isSavingAccess}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 font-medium text-white disabled:opacity-50">
+              className="inline-flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 font-medium text-white disabled:opacity-50">
               {isSavingAccess ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               Guardar acceso
             </button>

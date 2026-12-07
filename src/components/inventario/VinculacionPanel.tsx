@@ -63,7 +63,7 @@ export function VinculacionPanel({ canLoad, reloadKey }: { canLoad: boolean; rel
         : h.map((x, i) => <p key={i} role={x.tone === 'error' ? 'alert' : undefined} className={`flex items-start gap-2 rounded-lg p-2 text-xs ${x.tone === 'error' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}`}>
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{x.text}</span></p>)}
       {canLoad && <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => void todo()} disabled={!!busy} className="flex min-h-10 items-center gap-2 rounded-lg border border-[#002855] px-4 text-sm font-semibold text-[#002855] disabled:opacity-60">
+        <button type="button" onClick={() => void todo()} disabled={!!busy} className="flex min-h-10 items-center gap-2 rounded-lg border border-[#1F1D1B] px-4 text-sm font-semibold text-[#1F1D1B] disabled:opacity-60">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}Recalcular y vincular todo</button>
         {inv.sin_usar > 0 && <button type="button" onClick={() => void descartar()} disabled={!!busy} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#cf152d] px-4 text-sm font-semibold text-white disabled:opacity-60">
           Descartar la foto de stock del {fmtDate(inv.snapshot_cutoff)}</button>}

@@ -82,7 +82,7 @@ export default function Flota360Page() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-[#002855]">{txt(v.plate)} {v.internal_code ? <span className="text-base font-medium text-slate-500">· {String(v.internal_code)}</span> : null}</h1>
+          <h1 className="text-2xl font-black text-[#1F1D1B]">{txt(v.plate)} {v.internal_code ? <span className="text-base font-medium text-slate-500">· {String(v.internal_code)}</span> : null}</h1>
           <p className="text-slate-600">{txt(v.type)} · {txt(v.brand)} {txt(v.model)} ({txt(v.year)}) · {txt(v.ownership_status)} · criticidad {txt(v.criticality)}</p>
         </div>
         <div className="flex gap-3">
@@ -105,7 +105,7 @@ export default function Flota360Page() {
       <div className="flex flex-wrap gap-1 border-b">
         {TABS.map(([key, label, Icon]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`px-3 py-2 text-sm flex items-center gap-1 border-b-2 -mb-px ${tab === key ? 'border-[#002855] text-[#002855] font-semibold' : 'border-transparent text-slate-500'}`}>
+            className={`px-3 py-2 text-sm flex items-center gap-1 border-b-2 -mb-px ${tab === key ? 'border-[#1F1D1B] text-[#1F1D1B] font-semibold' : 'border-transparent text-slate-500'}`}>
             <Icon className="w-4 h-4" />{label}
           </button>
         ))}
@@ -183,7 +183,7 @@ export default function Flota360Page() {
       )}
       {tab === 'operacion' && (
         <div className="grid md:grid-cols-2 gap-4">
-          <a href={`/flota/reporte-unidad?plate=${encodeURIComponent(plate)}`} className="md:col-span-2 inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#002855] px-3 py-2 text-sm font-semibold text-white">Ver reporte diario de la unidad (km, OT, peso)</a>
+          <a href={`/flota/reporte-unidad?plate=${encodeURIComponent(plate)}`} className="md:col-span-2 inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 py-2 text-sm font-semibold text-white">Ver reporte diario de la unidad (km, OT, peso)</a>
           <Table empty="Sin viajes" rows={data.dispatches}
             cols={[['Despacho', r => txt(r.dispatch_number)], ['Estado', r => txt(r.status)], ['Conductor', r => txt(r.driver_name)], ['Salida', r => date(r.scheduled_departure)]]} />
           <Table empty="Sin lecturas de odómetro" rows={data.readings}

@@ -167,7 +167,7 @@ export default function GestorOT() {
     <div className="space-y-3">
       <PageHeader showTitle title="Gestor de Órdenes de Trabajo" description="Correctivas, preventivas, emergencias e inspecciones con costos, tiempos y liberación por motor de elegibilidad." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setCreateOpen(true)} className="px-4 py-2 bg-[#002855] text-white rounded-lg flex items-center gap-2 text-sm font-medium">
+          <button onClick={() => setCreateOpen(true)} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg flex items-center gap-2 text-sm font-medium">
             <Plus className="w-4 h-4" /> Nueva OT
           </button>
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2" disabled={loading}>
@@ -222,7 +222,7 @@ export default function GestorOT() {
             <tbody className="divide-y">
               {pg.pageRows.map(o => (
                 <tr key={o.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedId(o.id)}>
-                  <td className="p-3"><div className="font-semibold text-[#002855]">{o.ot_code}</div><div className="text-xs text-slate-500 line-clamp-1 max-w-xs">{o.description}</div></td>
+                  <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{o.ot_code}</div><div className="text-xs text-slate-500 line-clamp-1 max-w-xs">{o.description}</div></td>
                   <td className="p-3"><div className="font-medium">{o.vehicle_plate}</div><div className="text-xs text-slate-500">{o.vehicle_status?.replace(/_/g, ' ')}</div></td>
                   <td className="p-3"><div>{o.order_type}</div><div className={`text-xs ${o.priority === 'CRITICA' ? 'text-red-600 font-semibold' : 'text-slate-500'}`}>{o.priority}</div></td>
                   <td className="p-3"><span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[o.status]}`}>{o.status.replace('_', ' ')}</span></td>
@@ -320,7 +320,7 @@ function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCr
         </label>
         <div className="md:col-span-2 flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
-          <button type="submit" disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm">{saving ? 'Guardando…' : 'Crear OT'}</button>
+          <button type="submit" disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm">{saving ? 'Guardando…' : 'Crear OT'}</button>
         </div>
       </form>
     </Modal>
@@ -577,7 +577,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
         </div>
         <nav className="flex flex-wrap gap-1 border-b" aria-label="Secciones de la orden de trabajo">
           {([['resumen', 'Resumen'], ['alcance', 'Taller y programación'], ['trabajos', 'Diagnóstico y trabajos'], ['costos', 'Costos y aprobaciones'], ['documentos', 'Evidencias e informes'], ['historial', 'Historial y cierre']] as const).map(([key, title]) => (
-            <button key={key} type="button" onClick={() => setActiveTab(key)} className={`border-b-2 px-3 py-2 text-xs font-medium ${activeTab === key ? 'border-[#002855] text-[#002855]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{title}</button>
+            <button key={key} type="button" onClick={() => setActiveTab(key)} className={`border-b-2 px-3 py-2 text-xs font-medium ${activeTab === key ? 'border-[#1F1D1B] text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{title}</button>
           ))}
         </nav>
 
@@ -617,7 +617,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
             </select></label>}
           <textarea rows={3} className="w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm" value={transitionForm.notes} onChange={e => setTransitionForm({ ...transitionForm, notes: e.target.value })}
             placeholder={transitionForm.status === 'CANCELADA' ? 'Motivo obligatorio de cancelación' : transitionForm.status === 'TERMINADA' ? 'Actividades realizadas' : transitionForm.status === 'EN_ESPERA' ? 'Detalle de la espera (opcional)' : 'Observación de la transición (opcional)'} />
-          <div className="flex justify-end gap-2"><button type="button" className="rounded-lg border bg-white px-3 py-1.5" onClick={() => setTransitionForm({ status: null, notes: '' })}>Volver</button><button type="button" disabled={busy} onClick={() => void submitTransition()} className="rounded-lg bg-[#002855] px-3 py-1.5 text-white disabled:opacity-50">{busy ? 'Procesando…' : transitionForm.status === 'CERRADA' ? 'Confirmar cierre' : 'Confirmar cambio'}</button></div>
+          <div className="flex justify-end gap-2"><button type="button" className="rounded-lg border bg-white px-3 py-1.5" onClick={() => setTransitionForm({ status: null, notes: '' })}>Volver</button><button type="button" disabled={busy} onClick={() => void submitTransition()} className="rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-white disabled:opacity-50">{busy ? 'Procesando…' : transitionForm.status === 'CERRADA' ? 'Confirmar cierre' : 'Confirmar cambio'}</button></div>
         </div>}
 
         {activeTab === 'resumen' && order.status === 'CERRADA' && order.release_result?.eligibility && (
@@ -694,7 +694,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
             <div className="flex gap-2">
               <input className={`${field} flex-1`} value={newTask} onChange={e => setNewTask(e.target.value)} placeholder="Nueva tarea" />
               <button type="button" className="px-3 border rounded-lg" onClick={() => { if (newTask.trim()) { setTasks([...tasks, { text: newTask.trim(), done: false }]); setNewTask('') } }}>Agregar</button>
-              <button type="button" disabled={busy} onClick={saveTechnical} className="px-3 bg-[#002855] text-white rounded-lg">Guardar</button>
+              <button type="button" disabled={busy} onClick={saveTechnical} className="px-3 bg-[#1F1D1B] text-white rounded-lg">Guardar</button>
             </div>
           )}
           {order.activities_performed && <p className="text-slate-600"><b>Actividades:</b> {order.activities_performed}</p>}
@@ -716,7 +716,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
           {!locked && <form onSubmit={requestBudget} className="flex flex-wrap gap-2 rounded-lg border p-3">
             <input required type="number" min={0} step="0.01" className={`${field} w-36`} placeholder="Monto S/" value={budgetForm.amount} onChange={e => setBudgetForm({ ...budgetForm, amount: e.target.value })} />
             <input required className={`${field} min-w-48 flex-1`} placeholder="Sustento del presupuesto o ampliación" value={budgetForm.reason} onChange={e => setBudgetForm({ ...budgetForm, reason: e.target.value })} />
-            <button disabled={busy} className="rounded-lg bg-[#002855] px-3 py-1.5 text-sm text-white">Solicitar aprobación</button>
+            <button disabled={busy} className="rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-sm text-white">Solicitar aprobación</button>
           </form>}
           <p className="text-xs text-slate-500">La OT requiere presupuesto aprobado por el Jefe de Distribución para autorizarse. Los costos van sin IGV en soles: el costo real es lo facturado, o lo autorizado mientras no haya factura (no se suman); estimados y cotizaciones no cuentan como costo.</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -802,7 +802,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
             <div><h3 className="font-semibold">Informes técnicos PDF versionados</h3><p className="mt-1 text-xs text-slate-500">Cada emisión conserva una versión inmutable en el expediente de esta OT.</p></div>
             <div className="flex flex-wrap gap-2">
               {!locked && <button disabled={busy} onClick={() => void generateReport('PREVIO')} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm disabled:opacity-50"><FileText className="h-4 w-4" />Emitir informe previo</button>}
-              {order.status === 'CERRADA' && <button disabled={busy} onClick={() => void generateReport('CIERRE')} className="inline-flex items-center gap-2 rounded-lg bg-[#002855] px-3 py-2 text-sm text-white disabled:opacity-50"><FileText className="h-4 w-4" />Emitir informe de cierre</button>}
+              {order.status === 'CERRADA' && <button disabled={busy} onClick={() => void generateReport('CIERRE')} className="inline-flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 py-2 text-sm text-white disabled:opacity-50"><FileText className="h-4 w-4" />Emitir informe de cierre</button>}
             </div>
             {reports.length ? <DataTable className="w-full text-xs"><thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-2">Tipo</th><th className="p-2">Versión</th><th className="p-2">Emitido</th><th className="p-2">Archivo</th></tr></thead><tbody className="divide-y">{reports.map(report => {
               const objectUrl = supabase.storage.from(report.storage_bucket).getPublicUrl(report.storage_path).data.publicUrl
@@ -859,7 +859,7 @@ function ProviderEvaluation({ onEvaluate }: { onEvaluate: (score: number, notes:
         <button key={n} type="button" onClick={() => setScore(n)} className={`w-8 h-8 rounded-full border ${score >= n ? 'bg-amber-400 border-amber-400 text-white' : ''}`}>{n}</button>
       ))}
       <input className="flex-1 min-w-40 border rounded-lg px-2 py-1" placeholder="Comentario" value={notes} onChange={e => setNotes(e.target.value)} />
-      <button disabled={!score} onClick={() => onEvaluate(score, notes || null)} className="px-3 py-1.5 rounded-lg bg-[#002855] text-white disabled:opacity-50">Guardar</button>
+      <button disabled={!score} onClick={() => onEvaluate(score, notes || null)} className="px-3 py-1.5 rounded-lg bg-[#1F1D1B] text-white disabled:opacity-50">Guardar</button>
     </div>
   )
 }

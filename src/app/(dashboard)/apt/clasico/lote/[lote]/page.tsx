@@ -73,7 +73,7 @@ export default function AptLotePage() {
   const data = state.key === reqKey ? state.data : null
 
   const back = (
-    <Link href={backHref} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm hover:border-[#002855] hover:text-[#002855]">
+    <Link href={backHref} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm hover:border-[#1F1D1B] hover:text-[#1F1D1B]">
       <ArrowLeft className="h-3.5 w-3.5" /> Volver al dashboard APT
     </Link>
   )
@@ -200,7 +200,7 @@ function LoteView({ data, alert, producto, setProducto, onOrigen }: {
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">NumRel padre / lote</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h2 className="text-2xl font-black tracking-tight text-[#002855]">{data.lote}</h2>
+            <h2 className="text-2xl font-black tracking-tight text-[#1F1D1B]">{data.lote}</h2>
             <TipoBadge tipo={data.tipo} />
             {r && <EstadoBadge estado={r.estado} />}
           </div>
@@ -213,7 +213,7 @@ function LoteView({ data, alert, producto, setProducto, onOrigen }: {
         <div className="flex flex-wrap items-center gap-2">
           {data.contrato ? (
             <Link href={`/contratos/${data.contrato.id}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#002855]/20 bg-[#002855]/5 px-3 py-2 text-xs font-bold text-[#002855] hover:bg-[#002855]/10">
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F1D1B]/20 bg-[#1F1D1B]/5 px-3 py-2 text-xs font-bold text-[#1F1D1B] hover:bg-[#1F1D1B]/10">
               <ExternalLink className="h-3.5 w-3.5" /> Ver OT en Contratos ({data.contrato.code} · {data.contrato.status})
             </Link>
           ) : (
@@ -222,7 +222,7 @@ function LoteView({ data, alert, producto, setProducto, onOrigen }: {
             </span>
           )}
           <button type="button" onClick={exportar}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm hover:border-[#002855] hover:text-[#002855]">
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm hover:border-[#1F1D1B] hover:text-[#1F1D1B]">
             <Download className="h-3.5 w-3.5" /> Exportar Excel
           </button>
         </div>
@@ -308,9 +308,9 @@ function LoteView({ data, alert, producto, setProducto, onOrigen }: {
                     const sel = producto === p.clave
                     return (
                       <tr key={p.clave} onClick={() => setProducto(sel ? null : p.clave)}
-                        className={`cursor-pointer ${sel ? 'bg-[#002855]/5' : 'hover:bg-slate-50'}`}>
+                        className={`cursor-pointer ${sel ? 'bg-[#1F1D1B]/5' : 'hover:bg-slate-50'}`}>
                         <td className="max-w-[220px] border-b border-slate-100 px-3 py-2">
-                          <p className={`font-mono text-[11px] font-semibold ${sel ? 'text-[#cf152d]' : 'text-[#002855]'}`}>{p.clave}</p>
+                          <p className={`font-mono text-[11px] font-semibold ${sel ? 'text-[#cf152d]' : 'text-[#1F1D1B]'}`}>{p.clave}</p>
                           <p className="truncate text-[11px] text-slate-500" title={p.etiqueta || ''}>{p.etiqueta || '—'}</p>
                         </td>
                         <td className="min-w-[90px] border-b border-slate-100 px-3 py-2 text-right tabular-nums">
@@ -348,7 +348,7 @@ function LoteView({ data, alert, producto, setProducto, onOrigen }: {
               { h: 'Documento', c: c => c.documento || '—' },
               { h: 'KG ingresado', r: true, c: c => fmtKg(c.kg_in), t: rows => fmtKg(sum(rows, c => c.kg_in)) },
               { h: 'KG despachado', r: true, c: c => fmtKg(c.kg_out), t: rows => fmtKg(sum(rows, c => c.kg_out)) },
-              { h: 'Saldo KG', r: true, c: c => <span className={c.kg_saldo > 0.5 ? 'font-bold text-[#002855]' : 'text-slate-400'}>{fmtKg(c.kg_saldo)}</span>, t: rows => fmtKg(sum(rows, c => c.kg_saldo)) },
+              { h: 'Saldo KG', r: true, c: c => <span className={c.kg_saldo > 0.5 ? 'font-bold text-[#1F1D1B]' : 'text-slate-400'}>{fmtKg(c.kg_saldo)}</span>, t: rows => fmtKg(sum(rows, c => c.kg_saldo)) },
               { h: 'Días', r: true, c: c => <DiasBadge dias={c.dias} alert={alert} />, s: c => c.dias },
               { h: 'Rango', c: c => c.rango || '—' },
               { h: 'Estado', c: c => <EstadoBadge estado={c.estado} />, s: c => c.estado },
@@ -484,7 +484,7 @@ function Table<T>({ pageKey, rows, cols, rowKey, rowClass }: {
 function OrigenBtn({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-label="Ver movimiento original"
-      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:border-[#002855] hover:text-[#002855]">
+      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:border-[#1F1D1B] hover:text-[#1F1D1B]">
       <FileSearch className="h-3 w-3" /> Ver origen
     </button>
   )

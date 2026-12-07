@@ -109,7 +109,7 @@ export default function OperativeLogin() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#002855] flex flex-col items-center justify-center p-3">
+    <div className="min-h-dvh bg-[#1F1D1B] flex flex-col items-center justify-center p-3">
       <AppUpdateNotice />
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl px-6 py-5">
         <div className="flex flex-col items-center mb-4 text-center">
@@ -120,7 +120,7 @@ export default function OperativeLogin() {
             height={46}
             className="object-contain mb-2 drop-shadow-sm"
           />
-          <h1 className="text-xl font-black text-[#002855] tracking-wide">JRM Portal Operativo</h1>
+          <h1 className="text-xl font-black text-[#1F1D1B] tracking-wide">JRM Portal Operativo</h1>
           <p className="text-sm text-slate-500 mt-1 font-medium">Acceso al personal operativo</p>
         </div>
 
@@ -130,13 +130,13 @@ export default function OperativeLogin() {
               Usuario o DNI
             </label>
             <div className="relative group">
-              <UserCircle className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 group-focus-within:text-[#002855] transition-colors" />
+              <UserCircle className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 group-focus-within:text-[#1F1D1B] transition-colors" />
               <input 
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="Ej. 74859632"
-                className="w-full pl-11 pr-4 py-3 bg-slate-50/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#002855]/20 focus:border-[#002855] transition-all font-semibold text-slate-700"
+                className="w-full pl-11 pr-4 py-3 bg-slate-50/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F1D1B]/20 focus:border-[#1F1D1B] transition-all font-semibold text-slate-700"
                 autoComplete="username"
               />
             </div>
@@ -152,12 +152,12 @@ export default function OperativeLogin() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-4 pr-12 py-3 bg-slate-50/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#002855]/20 focus:border-[#002855] transition-all tracking-widest font-mono text-base font-bold text-slate-800"
+                className="w-full pl-4 pr-12 py-3 bg-slate-50/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F1D1B]/20 focus:border-[#1F1D1B] transition-all tracking-widest font-mono text-base font-bold text-slate-800"
               />
               <button 
                 type="button"
                 onClick={() => setShowPin(!showPin)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#002855] focus:outline-none p-2 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1F1D1B] focus:outline-none p-2 transition-colors"
               >
                 {showPin ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
@@ -170,7 +170,7 @@ export default function OperativeLogin() {
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 text-[#002855] bg-slate-100 border-slate-300 rounded focus:ring-[#002855]"
+              className="w-4 h-4 text-[#1F1D1B] bg-slate-100 border-slate-300 rounded focus:ring-[#1F1D1B]"
             />
             <label htmlFor="remember" className="ml-2 text-sm text-slate-600 font-medium cursor-pointer">
               Recordar mi usuario
@@ -180,7 +180,7 @@ export default function OperativeLogin() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#002855] hover:bg-[#001f40] text-white font-bold py-3 px-4 rounded-xl transition-colors duration-200 flex items-center justify-center shadow-lg active:scale-[0.98]"
+            className="w-full bg-[#1F1D1B] hover:bg-[#001f40] text-white font-bold py-3 px-4 rounded-xl transition-colors duration-200 flex items-center justify-center shadow-lg active:scale-[0.98]"
           >
             {loading ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -197,7 +197,7 @@ export default function OperativeLogin() {
             ¿No tienes acceso?{' '}
             <button 
               onClick={() => router.push('/app/register')}
-              className="text-[#002855] font-bold hover:underline"
+              className="text-[#1F1D1B] font-bold hover:underline"
             >
               Solicítalo aquí
             </button>

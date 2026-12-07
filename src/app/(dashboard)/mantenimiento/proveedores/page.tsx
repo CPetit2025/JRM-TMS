@@ -79,14 +79,14 @@ export default function ProveedoresPage() {
     <div className="space-y-3">
       <PageHeader showTitle title="Proveedores, talleres y garantías" description="Desempeño calculado desde las OT: tiempo de atención, cumplimiento de SLA, costo, retrabajos, reclamos de garantía y calificación." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo proveedor</button>
+          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo proveedor</button>
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         </div>
 </>} />
 
       <div className="flex gap-1 border-b">
         {([['desempeno', 'Proveedores y desempeño'], ['tarifario', 'Tarifario'], ['cotizaciones', 'Cotizaciones'], ['garantias', 'Garantías vigentes']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#002855] text-[#002855] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#1F1D1B] text-[#1F1D1B] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>
         ))}
       </div>
 
@@ -109,7 +109,7 @@ export default function ProveedoresPage() {
 
           {tab === 'tarifario' && (
             <div className="space-y-3">
-              <button onClick={() => setModal('rate')} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva tarifa</button>
+              <button onClick={() => setModal('rate')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva tarifa</button>
               <Table rows={rates} empty="Sin tarifas registradas" cols={[
                 ['Proveedor', r => r.maintenance_providers?.business_name], ['Servicio', r => r.service_name], ['Unidad', r => r.unit], ['Precio', r => money(r.price)],
                 ['Vigencia', r => `${r.valid_from}${r.valid_to ? ` → ${r.valid_to}` : ''}`]]} />
@@ -118,7 +118,7 @@ export default function ProveedoresPage() {
 
           {tab === 'cotizaciones' && (
             <div className="space-y-3">
-              <button onClick={() => setModal('quote')} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Registrar cotización</button>
+              <button onClick={() => setModal('quote')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Registrar cotización</button>
               <Table rows={quotes} empty="Sin cotizaciones" cols={[
                 ['Fecha', r => format(new Date(r.created_at), 'dd/MM/yyyy')], ['OT', r => `${r.maintenance_work_orders?.ot_code} · ${r.maintenance_work_orders?.description ?? ''}`],
                 ['Proveedor', r => r.maintenance_providers?.business_name], ['Monto', r => money(r.amount)], ['Válida hasta', r => r.valid_until || '—'],
@@ -145,7 +145,7 @@ export default function ProveedoresPage() {
         <div className="space-y-4 text-sm">
           <div className="rounded-lg bg-slate-50 p-3"><b>{quoteDecision.quote.maintenance_providers?.business_name}</b><div>OT {quoteDecision.quote.maintenance_work_orders?.ot_code} · {money(quoteDecision.quote.amount)}</div></div>
           <label className="block space-y-1"><span>{quoteDecision.decision === 'RECHAZADA' ? 'Motivo del rechazo *' : 'Observación (opcional)'}</span><textarea autoFocus rows={3} className={field} value={quoteDecisionNotes} onChange={e => setQuoteDecisionNotes(e.target.value)} placeholder={quoteDecision.decision === 'RECHAZADA' ? 'Explique por qué no se aprueba' : 'Agregar contexto para la aprobación'} /></label>
-          <div className="flex justify-end gap-2"><button type="button" className="rounded-lg border px-3 py-1.5" onClick={() => setQuoteDecision(null)}>Cancelar</button><button type="button" disabled={savingDecision || (quoteDecision.decision === 'RECHAZADA' && !quoteDecisionNotes.trim())} onClick={() => void decide()} className="rounded-lg bg-[#002855] px-3 py-1.5 text-white disabled:opacity-50">{savingDecision ? 'Guardando…' : quoteDecision.decision === 'APROBADA' ? 'Confirmar aprobación' : 'Confirmar rechazo'}</button></div>
+          <div className="flex justify-end gap-2"><button type="button" className="rounded-lg border px-3 py-1.5" onClick={() => setQuoteDecision(null)}>Cancelar</button><button type="button" disabled={savingDecision || (quoteDecision.decision === 'RECHAZADA' && !quoteDecisionNotes.trim())} onClick={() => void decide()} className="rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-white disabled:opacity-50">{savingDecision ? 'Guardando…' : quoteDecision.decision === 'APROBADA' ? 'Confirmar aprobación' : 'Confirmar rechazo'}</button></div>
         </div>
       </Modal>}
     </div>
@@ -200,7 +200,7 @@ function ProviderModal({ provider, onClose, onSaved }: { provider: Row | null; o
         <label>Garantía del servicio (días)<input type="number" min={1} className={field} value={f.default_warranty_days} onChange={e => setF({ ...f, default_warranty_days: e.target.value })} /></label>
         <label>Garantía del servicio (km)<input type="number" min={1} className={field} value={f.default_warranty_km} onChange={e => setF({ ...f, default_warranty_km: e.target.value })} /></label>
         <label className="md:col-span-2">Notas<input className={field} value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} /></label>
-        <div className="md:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">Guardar</button></div>
+        <div className="md:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">Guardar</button></div>
       </form>
     </Modal>
   )
@@ -225,7 +225,7 @@ function RateModal({ providers, onClose, onSaved }: { providers: Row[]; onClose:
           <label>Desde<input type="date" className={field} value={f.valid_from} onChange={e => setF({ ...f, valid_from: e.target.value })} /></label>
           <label>Hasta<input type="date" className={field} value={f.valid_to} onChange={e => setF({ ...f, valid_to: e.target.value })} /></label>
         </div>
-        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button className="px-4 py-2 bg-[#002855] text-white rounded-lg">Guardar</button></div>
+        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">Guardar</button></div>
       </form>
     </Modal>
   )
@@ -253,7 +253,7 @@ function QuoteModal({ providers, workOrders, onClose, onSaved }: { providers: Ro
           <label>Válida hasta<input type="date" className={field} value={f.valid_until} onChange={e => setF({ ...f, valid_until: e.target.value })} /></label>
         </div>
         <label className="block">Detalle<input className={field} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></label>
-        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button className="px-4 py-2 bg-[#002855] text-white rounded-lg">Guardar</button></div>
+        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">Guardar</button></div>
       </form>
     </Modal>
   )

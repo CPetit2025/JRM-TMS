@@ -16,7 +16,7 @@ type MarginInfo = {
   can_manage: boolean; history: MarginEntry[]
 }
 
-const field = 'w-full rounded-lg border border-slate-300 bg-white p-2 text-sm outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]'
+const field = 'w-full rounded-lg border border-slate-300 bg-white p-2 text-sm outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]'
 const fmtDate = (d: string | null) => d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString('es-PE') : ''
 
 /** Margen operativo de la partida de transporte (80 % por defecto). El Administrador del sistema o el Jefe de
@@ -81,14 +81,14 @@ export function TransportMarginPanel({ contractId, onChanged }: { contractId: st
             <History className="h-3.5 w-3.5" aria-hidden="true" />Historial ({info.history.length})</button>}
           {info.can_manage && info.current && <button type="button" onClick={revoke} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50">Revocar ampliación</button>}
           {info.can_manage && <button type="button" onClick={() => { setOpen(true); setScope(info.current?.scope || 'OT'); setPct(String(info.current ? info.current.operating_pct : 85)) }}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#002855] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#003a7a]"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Ampliar margen</button>}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#003a7a]"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Ampliar margen</button>}
         </div>
       </div>
 
       {open && (
         <div className="mt-3 grid gap-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3 md:grid-cols-2">
           <div className="md:col-span-2 flex items-center justify-between">
-            <p className="text-sm font-semibold text-[#002855]">Ampliar margen operativo de la partida</p>
+            <p className="text-sm font-semibold text-[#1F1D1B]">Ampliar margen operativo de la partida</p>
             <button type="button" aria-label="Cerrar" onClick={() => setOpen(false)} className="text-slate-500 hover:text-slate-800"><X className="h-4 w-4" /></button>
           </div>
           <label className="text-xs font-medium text-slate-700">Aplicar a
@@ -110,7 +110,7 @@ export function TransportMarginPanel({ contractId, onChanged }: { contractId: st
           <div className="flex items-end justify-end gap-2">
             <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-white">Cancelar</button>
             <button type="button" disabled={saving || reason.trim().length < 10 || !(Number(pct) > 80 && Number(pct) <= 100)} onClick={save}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#002855] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              className="inline-flex items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}Guardar ampliación</button>
           </div>
         </div>

@@ -37,14 +37,14 @@ export function OcultosPanel() {
           <label className="min-w-64 flex-1 text-xs font-semibold text-slate-600">Motivo
             <input required minLength={3} value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Ej. ingreso duplicado en el ERP" className="mt-1 block min-h-10 w-full rounded-lg border border-slate-300 px-2 text-sm" />
           </label>
-          <button type="submit" disabled={busy} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#002855] px-3 text-sm font-semibold text-white disabled:opacity-50"><EyeOff className="h-4 w-4" /> Ocultar</button>
+          <button type="submit" disabled={busy} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white disabled:opacity-50"><EyeOff className="h-4 w-4" /> Ocultar</button>
         </form>}
         {msg && <p role="status" className={`text-xs font-semibold ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</p>}
         <Table empty={!q.loading && !q.data?.filas.length} head={<tr><th className={th}>Contrato / OT</th><th className={th}>Motivo</th><th className={th}>Ocultó</th><th className={th}>Fecha</th><th className={`${th} text-right`}>Stock en APT</th>{puede && <th className={th} />}</tr>}>
           {q.data?.filas.map(o => <tr key={o.codigo} className="hover:bg-slate-50">
             <td className={`${td} font-semibold text-slate-800`}>{o.codigo}</td><td className={td}>{o.motivo}</td>
             <td className={td}>{o.usuario ?? '—'}</td><td className={`${td} whitespace-nowrap`}>{fmtDateTime(o.fecha)}</td><td className={tdNum}>{fmtPeso(o.stock_kg)}</td>
-            {puede && <td className={td}><button type="button" disabled={busy} onClick={() => guardar({ codigo: o.codigo, ocultar: false })} className="min-h-8 rounded-lg border border-slate-300 px-2 text-xs font-semibold text-[#002855] disabled:opacity-50">Mostrar de nuevo</button></td>}
+            {puede && <td className={td}><button type="button" disabled={busy} onClick={() => guardar({ codigo: o.codigo, ocultar: false })} className="min-h-8 rounded-lg border border-slate-300 px-2 text-xs font-semibold text-[#1F1D1B] disabled:opacity-50">Mostrar de nuevo</button></td>}
           </tr>)}
         </Table>
       </div>}

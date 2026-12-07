@@ -255,7 +255,7 @@ function DocumentaryQueue() {
     <div className="min-w-0 space-y-2.5">
       <PageHeader showTitle title="Documentos de Despacho" description="Salida y conformidad en un único espacio · documentos por servicio, parada y OT."
         actions={<><button onClick={() => void load()} className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm hover:bg-slate-50"><RefreshCw className="w-4 h-4" />Actualizar</button><Link href="/despacho/documentos/economico" className="flex h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cierre económico</Link><TorreControlButton /></>} />
-      <p role="note" className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-[#002855]"><b>Nuevo proceso:</b> el conductor carga el Packing List y la guía de remisión desde el app o el enlace de entrega. La salida a ruta ya no depende de la confirmación documentaria; esta bandeja queda como consulta y para documentos opcionales.</p>
+      <p role="note" className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-[#1F1D1B]"><b>Nuevo proceso:</b> el conductor carga el Packing List y la guía de remisión desde el app o el enlace de entrega. La salida a ruta ya no depende de la confirmación documentaria; esta bandeja queda como consulta y para documentos opcionales.</p>
       <div className="flex flex-wrap items-center gap-2">
         <TransportWorkflow current="documentos" torre={false} />
         {phase === 'salida' && <div className="ml-auto min-w-0"><InlineStatusBar label="Resumen documentario (filtra la tabla)" active={filter} loading={items === null} onChange={k => setFilter(k as typeof filter)}
@@ -298,7 +298,7 @@ function DocumentaryQueue() {
         </section>}
       <Modal isOpen={!!selected} onClose={() => setSelectedId(null)} title={`Documentos · ${selected?.dispatch_number || ''}${focused && selected?.stops[0] ? ` · ${selected.stops[0].ot_code ? `OT ${selected.stops[0].ot_code}` : referenceLabel(serviceTypes.get(selected.stops[0].request_id)) || selected.stops[0].request_number}` : ''}`} maxWidth="max-w-[1440px]"
 >
-        {selectedRoute && phase !== 'salida' && selectedRoute.stops.length > 1 && focusStop && <p className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-[#002855]">
+        {selectedRoute && phase !== 'salida' && selectedRoute.stops.length > 1 && focusStop && <p className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-[#1F1D1B]">
           <span>{focused ? <>Liquidación por servicio: se muestra <b>1 de {selectedRoute.stops.length}</b> servicios de la ruta {selectedRoute.dispatch_number}.</> : <>Ruta {selectedRoute.dispatch_number} completa · {selectedRoute.stops.length} servicios.</>}</span>
           <button type="button" onClick={() => setShowAllStops(v => !v)} className="min-h-9 rounded-lg border border-blue-300 bg-white px-3 font-semibold hover:bg-blue-100">{focused ? `Ver los ${selectedRoute.stops.length} servicios` : 'Ver solo este servicio'}</button>
         </p>}
@@ -449,11 +449,11 @@ function DispatchCard({ item, onClose, footerConfirm, canEdit, canPacking, canAt
   const h = hoursLeft(item.scheduled_departure)
   const urgent = !['LISTO', 'SALIO'].includes(item.doc_status) && h !== null && h < 2
   const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold lg:min-h-9'
-  const secondary = `${action} border border-slate-300 bg-white text-[#002855] hover:bg-slate-50`
+  const secondary = `${action} border border-slate-300 bg-white text-[#1F1D1B] hover:bg-slate-50`
   // Estado de cada documento requerido en una sola línea: verde listo, ámbar pendiente
   const chip = (title: string, ready: boolean, detail: string, optional = false) => <li className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ring-1 ring-inset ${ready ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : optional ? 'bg-slate-50 text-slate-600 ring-slate-200' : 'bg-amber-50 text-amber-800 ring-amber-200'}`}>{ready ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <Clock className="h-3.5 w-3.5 shrink-0" />}<span className="font-semibold">{title}</span><span>· {detail}</span></li>
   const beginUpload = (requestId: string | null, type: string, title: string) => setUpload({ requestId, type, label: title })
-  const uploadForm = (requestId: string | null) => upload && upload.requestId === requestId && (canPacking || canEdit || (canAttach && upload.type === 'OTRO')) && <div ref={uploadPanel} className="scroll-m-4 border-t border-blue-200 bg-blue-50/40 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h4 className="text-sm font-bold text-[#002855]">{DOC_LABEL[upload.type]} · {upload.label}</h4><p className="mt-0.5 text-xs text-slate-500">{upload.requestId ? 'El archivo se vincula únicamente a esta solicitud.' : 'Este archivo cubre todas las solicitudes y OT del despacho.'}</p></div><button type="button" onClick={() => setUpload(null)} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 lg:min-h-9">Cancelar</button></div><UploadForm key={`${upload.requestId}/${upload.type}`} dispatchId={item.id} requestId={upload.requestId} isPickup={item.is_pickup} canPacking={canPacking} canDocuments={canEdit || canAttach} documentType={upload.type} category={upload.type === 'OTRO' && tab === 'archivos' ? category : null} onUploaded={async () => { await onUploaded(); setUpload(null) }} /></div>
+  const uploadForm = (requestId: string | null) => upload && upload.requestId === requestId && (canPacking || canEdit || (canAttach && upload.type === 'OTRO')) && <div ref={uploadPanel} className="scroll-m-4 border-t border-blue-200 bg-blue-50/40 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h4 className="text-sm font-bold text-[#1F1D1B]">{DOC_LABEL[upload.type]} · {upload.label}</h4><p className="mt-0.5 text-xs text-slate-500">{upload.requestId ? 'El archivo se vincula únicamente a esta solicitud.' : 'Este archivo cubre todas las solicitudes y OT del despacho.'}</p></div><button type="button" onClick={() => setUpload(null)} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 lg:min-h-9">Cancelar</button></div><UploadForm key={`${upload.requestId}/${upload.type}`} dispatchId={item.id} requestId={upload.requestId} isPickup={item.is_pickup} canPacking={canPacking} canDocuments={canEdit || canAttach} documentType={upload.type} category={upload.type === 'OTRO' && tab === 'archivos' ? category : null} onUploaded={async () => { await onUploaded(); setUpload(null) }} /></div>
   // Contexto que la bandeja no trae (retorno, quién subió, tamaño, categoría) y costos de solo consulta (misma fuente que el Cierre económico)
   const ctx = useModalContext(item.id, item.documents.length)
   const economic = useEconomicDetail(item.id, !packingOnly)
@@ -560,26 +560,26 @@ function DispatchCard({ item, onClose, footerConfirm, canEdit, canPacking, canAt
     {/* Cabecera y pestañas fijas: el contenido se desplaza debajo */}
     <div className="sticky -top-4 z-20 -mx-4 -mt-4 space-y-3 bg-white px-4 pb-3 pt-4 sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-5">
       <dl className="flex flex-wrap items-center gap-x-10 gap-y-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5">
-        <div className="flex items-center gap-3"><Truck aria-hidden className="h-6 w-6 text-[#002855]" /><div><dt className="sr-only">Unidad</dt>
+        <div className="flex items-center gap-3"><Truck aria-hidden className="h-6 w-6 text-[#1F1D1B]" /><div><dt className="sr-only">Unidad</dt>
           <dd className="text-sm font-bold text-slate-900">{item.is_pickup ? 'Unidad del cliente' : item.vehicle_plate || 'Sin unidad'}</dd>
           <dd className="text-xs text-slate-500">{item.is_pickup ? 'Recojo por el cliente' : item.modalidad === 'TERCERO' ? 'Transporte contratado por JRM' : 'Transporte JRM'}</dd></div></div>
-        <div className="flex items-center gap-3"><UserIcon aria-hidden className="h-6 w-6 text-[#002855]" /><div><dt className="text-xs text-slate-500">Conductor</dt>
+        <div className="flex items-center gap-3"><UserIcon aria-hidden className="h-6 w-6 text-[#1F1D1B]" /><div><dt className="text-xs text-slate-500">Conductor</dt>
           <dd className="text-sm font-bold uppercase text-slate-900">{item.is_pickup ? 'No aplica' : item.driver_name || 'Sin conductor registrado'}</dd></div></div>
-        <div className="flex items-center gap-3"><CalendarDays aria-hidden className="h-6 w-6 text-[#002855]" /><div><dt className="text-xs text-slate-500">Salida</dt>
+        <div className="flex items-center gap-3"><CalendarDays aria-hidden className="h-6 w-6 text-[#1F1D1B]" /><div><dt className="text-xs text-slate-500">Salida</dt>
           <dd className={`text-sm font-bold ${urgent ? 'text-red-700' : 'text-slate-900'}`}>{fmtDate(item.scheduled_departure, true)}{urgent && <span className="ml-1 text-xs font-medium">· {h !== null && h < 0 ? 'atrasada' : 'próxima'}</span>}</dd></div></div>
-        {ctx?.returned_at && <div className="flex items-center gap-3"><CalendarDays aria-hidden className="h-6 w-6 text-[#002855]" /><div><dt className="text-xs text-slate-500">Retorno</dt>
+        {ctx?.returned_at && <div className="flex items-center gap-3"><CalendarDays aria-hidden className="h-6 w-6 text-[#1F1D1B]" /><div><dt className="text-xs text-slate-500">Retorno</dt>
           <dd className="text-sm font-bold text-slate-900">{fmtDate(ctx.returned_at, true)}</dd></div></div>}
-        {firstStop && <div className="flex items-center gap-3"><MapPin aria-hidden className="h-6 w-6 text-[#002855]" /><div><dt className="text-xs text-slate-500">Origen</dt>
+        {firstStop && <div className="flex items-center gap-3"><MapPin aria-hidden className="h-6 w-6 text-[#1F1D1B]" /><div><dt className="text-xs text-slate-500">Origen</dt>
           <dd className="max-w-40 truncate text-sm font-bold text-slate-900" title={firstStop.origin || undefined}>{firstStop.origin ? districtOf(firstStop.origin) : '—'}</dd></div></div>}
         {firstStop && <ArrowRight aria-hidden className="h-6 w-6 text-slate-700" />}
-        {lastStop && <div className="flex items-center gap-3"><MapPin aria-hidden className="h-6 w-6 text-[#002855]" /><div><dt className="text-xs text-slate-500">Destino</dt>
+        {lastStop && <div className="flex items-center gap-3"><MapPin aria-hidden className="h-6 w-6 text-[#1F1D1B]" /><div><dt className="text-xs text-slate-500">Destino</dt>
           <dd className="max-w-40 truncate text-sm font-bold text-slate-900" title={lastStop.delivery || undefined}>{lastStop.delivery ? districtOf(lastStop.delivery) : '—'}{item.stops.length > 1 ? ` (+${item.stops.length - 1})` : ''}</dd></div></div>}
         <div className="sm:ml-auto"><dt className="sr-only">Estado de la ruta</dt><dd title={`${dispatchStatusLabel(item.status)} · ${badge.label}`} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold ring-1 ring-inset ${operative.cls}`}><CheckCircle2 className="h-4 w-4" />{operative.label}</dd></div>
       </dl>
       {item.docs_reissue && <p className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Reemisión: {item.docs_reissue_reason || 'Actualizar los documentos del servicio.'}</p>}
       <div role="tablist" aria-label="Secciones de documentos del despacho" className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1.5">
         {tabs.map(([value, label, count, alert]) => { const Icon = TAB_ICON[value]; return <button key={value} id={`dispatch-doc-tab-${value}`} type="button" role="tab" aria-selected={tab === value} aria-controls={`dispatch-doc-panel-${value}`} tabIndex={tab === value ? 0 : -1} onClick={() => setTab(value)} onKeyDown={onTabKeyDown}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-5 text-sm font-semibold transition-colors ${tab === value ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-white hover:text-[#002855]'}`}>
+          className={`inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-5 text-sm font-semibold transition-colors ${tab === value ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-white hover:text-[#1F1D1B]'}`}>
           <Icon className="h-5 w-5" aria-hidden />{label}{count !== null && <span className={`min-w-6 rounded-full px-2 py-0.5 text-xs font-bold ${tab === value ? 'bg-white text-blue-700' : 'bg-blue-100 text-blue-700'}`}>{count}</span>}{alert && <PendingDot />}</button> })}
       </div>
     </div>
@@ -587,7 +587,7 @@ function DispatchCard({ item, onClose, footerConfirm, canEdit, canPacking, canAt
     {tab === 'servicios' && <section id="dispatch-doc-panel-servicios" role="tabpanel" aria-labelledby="dispatch-doc-tab-servicios" aria-label="Servicios" className="space-y-5">
       <ServicesOverview detail={economic} dispatchId={item.id} onGuides={() => setTab(packingOnly ? 'archivos' : 'guias')} />
       <details className="group rounded-xl border border-slate-200 bg-white" open={packingOnly || !economic}>
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-[#002855] [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-[#1F1D1B] [&::-webkit-details-marker]:hidden">
           <span>Documentos por OT y solicitud <span className="font-normal text-slate-500">· {item.stops.length}{item.is_pickup ? ' · Recojo por el cliente' : ''}</span></span><ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" /></summary>
         <div className="space-y-3 border-t border-slate-100 p-3">
       {!item.stops.length && <p className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">Este despacho no tiene solicitudes asociadas.</p>}
@@ -602,7 +602,7 @@ function DispatchCard({ item, onClose, footerConfirm, canEdit, canPacking, canAt
         const kind = check?.kind || settlementKind(serviceTypes.get(s.request_id), item.is_pickup)
         return <article key={s.request_id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
-            <div className="min-w-0"><p className="break-words font-bold text-[#002855]">{reference} <span className="text-sm font-semibold text-slate-600">· {s.request_number}</span> <span className="text-xs font-normal text-slate-500">· Parada {s.sequence || i + 1}</span></p><p className="mt-0.5 break-words text-sm text-slate-700">{s.client || 'Sin cliente registrado'}</p></div>
+            <div className="min-w-0"><p className="break-words font-bold text-[#1F1D1B]">{reference} <span className="text-sm font-semibold text-slate-600">· {s.request_number}</span> <span className="text-xs font-normal text-slate-500">· Parada {s.sequence || i + 1}</span></p><p className="mt-0.5 break-words text-sm text-slate-700">{s.client || 'Sin cliente registrado'}</p></div>
             <ul aria-label="Documentos requeridos" className="flex flex-wrap gap-1.5">
               {kind === 'ENTREGA' && chip('Packing List', !!packing || !!check?.packing, packing ? `${packing.request_id ? 'Cargado' : 'Consolidado'}${packing.auditor_name ? ` · ${packing.auditor_name}` : ''}` : check?.packing ? 'Cargado' : 'Pendiente')}
               {kind === 'RECOJO_CLIENTE' && chip('Nota de Despacho', !!note || !!check?.note, note || check?.note ? 'Cargada' : 'Pendiente (Asistente)')}
@@ -624,7 +624,7 @@ function DispatchCard({ item, onClose, footerConfirm, canEdit, canPacking, canAt
             </div>
           </div>
           {(canPacking || canEdit || consolidated || (!packingOnly && !item.is_pickup && delivery)) && <div className="flex flex-wrap gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
-            {canPacking && <button type="button" onClick={() => beginUpload(s.request_id, 'PACKING_LIST', title)} className={`${action} bg-[#002855] text-white hover:bg-[#003b7a]`}><Upload className="h-4 w-4" />{packing ? 'Actualizar Packing List' : 'Cargar Packing List'}</button>}
+            {canPacking && <button type="button" onClick={() => beginUpload(s.request_id, 'PACKING_LIST', title)} className={`${action} bg-[#1F1D1B] text-white hover:bg-[#003b7a]`}><Upload className="h-4 w-4" />{packing ? 'Actualizar Packing List' : 'Cargar Packing List'}</button>}
             {canEdit && item.is_pickup && <button type="button" onClick={() => beginUpload(s.request_id, 'NOTA_DESPACHO', title)} className={secondary}><Upload className="h-4 w-4" />{note ? 'Nueva Nota de Despacho' : 'Cargar Nota de Despacho'}</button>}
             {canEdit && <button type="button" onClick={() => beginUpload(s.request_id, 'OTRO', title)} className={secondary}><Upload className="h-4 w-4" />Otro documento</button>}
             {consolidated && <button type="button" onClick={() => onOpen(consolidated.file_path)} className={secondary}><FileText className="h-4 w-4" />Packing List consolidado</button>}
@@ -660,9 +660,9 @@ function DispatchCard({ item, onClose, footerConfirm, canEdit, canPacking, canAt
     {/* Pie fijo: acción secundaria de la pestaña, Cerrar y Guardar cambios */}
     <div className="sticky -bottom-4 z-20 -mx-4 -mb-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
       <div>
-        {(tab === 'servicios' || tab === 'liquidacion') && !packingOnly && <button type="button" onClick={() => setHistory(true)} className={`${btn} border border-slate-300 bg-white text-[#002855] hover:bg-slate-50`}><History className="h-4 w-4" />Ver historia de cambios</button>}
-        {tab === 'guias' && children && <button type="button" onClick={() => setLinking(v => !v)} className={`${btn} border border-slate-300 bg-white text-[#002855] hover:bg-slate-50`}><Link2 className="h-4 w-4" />Vincular números</button>}
-        {tab === 'archivos' && <button type="button" onClick={() => setOtFiles(true)} className={`${btn} border border-slate-300 bg-white text-[#002855] hover:bg-slate-50`}><History className="h-4 w-4" />Ver todos los archivos de la OT</button>}
+        {(tab === 'servicios' || tab === 'liquidacion') && !packingOnly && <button type="button" onClick={() => setHistory(true)} className={`${btn} border border-slate-300 bg-white text-[#1F1D1B] hover:bg-slate-50`}><History className="h-4 w-4" />Ver historia de cambios</button>}
+        {tab === 'guias' && children && <button type="button" onClick={() => setLinking(v => !v)} className={`${btn} border border-slate-300 bg-white text-[#1F1D1B] hover:bg-slate-50`}><Link2 className="h-4 w-4" />Vincular números</button>}
+        {tab === 'archivos' && <button type="button" onClick={() => setOtFiles(true)} className={`${btn} border border-slate-300 bg-white text-[#1F1D1B] hover:bg-slate-50`}><History className="h-4 w-4" />Ver todos los archivos de la OT</button>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {footerConfirm}
@@ -876,9 +876,9 @@ function UploadForm({ dispatchId, requestId, isPickup, canPacking, canDocuments,
         className="mt-1 min-h-11 w-full max-w-48 border border-slate-300 rounded-lg px-3 text-sm" /></label>}
       <label className="block w-full min-w-0 text-xs text-slate-600 sm:flex-1">{multiple ? 'Archivos · PDF, imagen o Excel · máximo 15 MB cada uno' : 'Archivo · máximo 15 MB'}<input disabled={saving} key={inputKey} type="file" multiple={multiple} accept={packing ? PACKING_ACCEPT : allowSheet ? OTHER_ACCEPT : '.pdf'}
         onChange={e => { const picked = Array.from(e.target.files || []); setFiles(multiple ? prev => [...prev, ...picked.filter(p => !prev.some(f => f.name === p.name && f.size === p.size))] : picked.slice(0, 1)); setInputKey(k => k + 1) }}
-        className="mt-2 block min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-slate-50 text-xs file:mr-3 file:min-h-11 file:border-0 file:bg-slate-200 file:px-3 file:font-semibold file:text-[#002855]" /></label>
+        className="mt-2 block min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-slate-50 text-xs file:mr-3 file:min-h-11 file:border-0 file:bg-slate-200 file:px-3 file:font-semibold file:text-[#1F1D1B]" /></label>
       <button onClick={submit} disabled={saving}
-        className="min-h-11 px-3 rounded-lg bg-[#002855] text-white font-semibold disabled:opacity-50 flex items-center gap-1.5">
+        className="min-h-11 px-3 rounded-lg bg-[#1F1D1B] text-white font-semibold disabled:opacity-50 flex items-center gap-1.5">
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}{saving ? 'Cargando…' : files.length > 1 ? `Subir ${files.length} archivos` : 'Subir archivo'}
       </button>
       {!!files.length && (

@@ -66,24 +66,24 @@ export function EvidenceForm({ busy, guide: initialGuide = '', requireOdometer =
     } catch (err) { setError(err instanceof Error ? err.message : (err as { message?: string } | null)?.message || 'No se pudo enviar la guía. Revise la conexión e intente de nuevo.') }
     finally { setPreparing(false) }
   }}>
-    <p className="text-sm font-semibold text-[#002855]">Guía de remisión firmada · obligatoria</p>
+    <p className="text-sm font-semibold text-[#1F1D1B]">Guía de remisión firmada · obligatoria</p>
     {photoPicker(add)}
     {thumbs(previews, 'Guía', index => setFiles(files.filter((_, i) => i !== index)))}
     <div className="space-y-2 border-t pt-3">
-      <p className="text-sm font-semibold text-[#002855]">Packing List · si el servicio lo tiene</p>
+      <p className="text-sm font-semibold text-[#1F1D1B]">Packing List · si el servicio lo tiene</p>
       {photoPicker(addPacking)}
       {thumbs(packingPreviews, 'Packing List', index => setPacking(packing.filter((_, i) => i !== index)))}
     </div>
     <label className="block text-sm">Nombre de quien recibió<input required maxLength={120} value={receiver} onChange={e => { setReceiver(e.target.value); setOperation(crypto.randomUUID()) }} className="mt-1 w-full rounded-lg border bg-white p-3" /></label>
     <label className="block text-sm">Número de guía * <span className="text-xs text-slate-500">serie-correlativo</span><input required maxLength={19} value={guide} placeholder="T001-6591" autoCapitalize="characters" spellCheck={false} onChange={e => { setGuide(e.target.value.toUpperCase().replace(/\s+/g, '')); setOperation(crypto.randomUUID()) }} className="mt-1 w-full rounded-lg border bg-white p-3 font-mono" /></label>
     {requireOdometer && <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
-      <p className="text-sm font-semibold text-[#002855]">Kilometraje de esta parada (obligatorio para unidad propia)</p>
+      <p className="text-sm font-semibold text-[#1F1D1B]">Kilometraje de esta parada (obligatorio para unidad propia)</p>
       <label className="block text-sm">Odómetro que marca el tablero (km)<input required inputMode="decimal" placeholder="Ej.: 125430" value={odometer} onChange={e => { setOdometer(e.target.value.replace(/[^0-9.,]/g, '')); setOperation(crypto.randomUUID()) }} className="mt-1 w-full rounded-lg border bg-white p-3" /></label>
     </div>}
     <label className="block text-sm">Observación<textarea maxLength={1000} value={note} onChange={e => { setNote(e.target.value); setOperation(crypto.randomUUID()) }} className="mt-1 w-full rounded-lg border bg-white p-3" rows={2} /></label>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     <div className="flex gap-2">{onCancel && <button type="button" disabled={busy || preparing} onClick={onCancel} className="rounded-lg border p-3 text-sm">Cancelar</button>}
-      <button disabled={busy || preparing} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#002855] px-3 font-bold text-white disabled:opacity-60">{(busy || preparing) && <Loader2 className="h-4 w-4 animate-spin" />}Enviar guía para validación</button>
+      <button disabled={busy || preparing} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#1F1D1B] px-3 font-bold text-white disabled:opacity-60">{(busy || preparing) && <Loader2 className="h-4 w-4 animate-spin" />}Enviar guía para validación</button>
     </div>
     <p className="text-xs text-slate-500">Adjunta hasta cinco fotos legibles de la guía completa (con firma o sello de recepción) y, si corresponde, hasta cinco del Packing List. El servicio no avanza hasta que el Supervisor de Transporte apruebe la guía.</p>
   </form>

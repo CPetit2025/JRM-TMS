@@ -117,7 +117,7 @@ export default function AptHeatmapPage() {
                   {d.rows.map(r => (
                     <tr key={r.clave} onClick={() => open(r)} className="group cursor-pointer">
                       <td className="sticky left-0 z-10 max-w-[260px] border-b border-slate-100 bg-white px-3 py-1.5 group-hover:bg-slate-50">
-                        <p className="truncate font-semibold text-[#002855]" title={r.clave}>{r.clave}</p>
+                        <p className="truncate font-semibold text-[#1F1D1B]" title={r.clave}>{r.clave}</p>
                         {showSub && r.etiqueta && <p className="truncate text-[10px] text-slate-400" title={r.etiqueta}>{r.etiqueta}</p>}
                       </td>
                       {r.celdas.map((c, i) => {

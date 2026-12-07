@@ -84,19 +84,19 @@ function Tabs() {
           return (
             <Link key={s.key} href={withQs(s.tabs[0].href, s.key)} title={s.desc}
               className={`flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2 text-xs font-black uppercase tracking-wider transition-colors ${
-                active ? 'bg-[#002855] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}>
+                active ? 'bg-[#1F1D1B] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}>
               <Icon className="h-3.5 w-3.5" /> {s.label}
             </Link>
           )
         })}
       </div>
-      <nav className="-mb-px flex gap-1 overflow-x-auto border-t-2 border-[#002855] bg-slate-50/70 px-2">
+      <nav className="-mb-px flex gap-1 overflow-x-auto border-t-2 border-[#1F1D1B] bg-slate-50/70 px-2">
         {current.tabs.map(t => {
           const active = tabActive(t.href, pathname)
           return (
             <Link key={t.href} href={withQs(t.href, current.key)}
               className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-bold uppercase tracking-wide transition-colors ${
-                active ? 'border-[#cf152d] text-[#002855]' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'}`}>
+                active ? 'border-[#cf152d] text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'}`}>
               {t.label}
             </Link>
           )
@@ -144,7 +144,7 @@ export default function AptLayout({ children }: { children: React.ReactNode }) {
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className={isGantt ? 'hidden' : 'flex flex-wrap items-center justify-between gap-3 px-5 pt-4'}>
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#002855] to-[#0b3d7a] text-white shadow">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#1F1D1B] to-[#0b3d7a] text-white shadow">
               <Warehouse className="h-5 w-5" />
             </div>
             <div>
@@ -153,7 +153,7 @@ export default function AptLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="flex items-center gap-1.5 rounded-lg border border-[#002855]/20 bg-[#002855]/5 px-3 py-1.5 font-semibold text-[#002855]">
+            <span className="flex items-center gap-1.5 rounded-lg border border-[#1F1D1B]/20 bg-[#1F1D1B]/5 px-3 py-1.5 font-semibold text-[#1F1D1B]">
               <CalendarClock className="h-3.5 w-3.5" /> Corte del modelo: {fmtDate(st?.cutoff)}
               {info?.settings.cutoff_date ? <span className="rounded bg-amber-100 px-1 text-[10px] text-amber-700">manual</span> : null}
             </span>
@@ -170,7 +170,7 @@ export default function AptLayout({ children }: { children: React.ReactNode }) {
                 <AlertTriangle className="h-3.5 w-3.5" /> Secuencia de fechas incompleta
               </Link>
             )}
-            <Link href="/apt" className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-[#002855] hover:bg-slate-50">
+            <Link href="/apt" className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-[#1F1D1B] hover:bg-slate-50">
               <Boxes className="h-3.5 w-3.5" /> Inventario multi‑almacén
             </Link>
             {info?.can_load && (

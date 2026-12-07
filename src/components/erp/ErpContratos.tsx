@@ -153,7 +153,7 @@ export function ErpConfigModal({ open, onClose, config, onSaved }: { open: boole
   return (
     <Modal isOpen={open} onClose={onClose} title="OT activa según el ERP" maxWidth="max-w-xl"
       footer={editable ? <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="min-h-11 rounded-lg px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-        <button type="button" disabled={saving} onClick={save} className="min-h-11 rounded-lg bg-[#002855] px-5 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar'}</button></div> : undefined}>
+        <button type="button" disabled={saving} onClick={save} className="min-h-11 rounded-lg bg-[#1F1D1B] px-5 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar'}</button></div> : undefined}>
       <div className="space-y-4 text-sm text-slate-700">
         <p>Una OT está <strong>activa</strong> si tuvo un despacho (el más reciente entre el ERP y las rutas del TMS) dentro del umbral. Además, la reactivan los eventos marcados aunque no haya despacho reciente. Un contrato nuevo sin despachos cuenta desde su fecha de contrato.</p>
         <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Ejemplo: una OT sin despachos hace 200 días está inactiva. Si se registra una <strong>garantía</strong> (en el ERP o en el TMS) y ese evento está marcado, vuelve a figurar activa con el motivo «garantía» hasta que pasen {umbral || 90} días desde la garantía. La marca solo informa y filtra: no bloquea solicitudes ni libera partidas.</p>
@@ -236,7 +236,7 @@ export function ErpSinAltaModal({ open, onClose, onAlta, onAuto }: {
               {auto.sin_madre ? ` ${fmtN(auto.sin_madre)} esperan a su OT madre.` : ''}</p>
             <button type="button" onClick={() => setAuto(null)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3">Cancelar</button>
             {auto.madres + auto.hijos > 0 && <button type="button" disabled={autoBusy} onClick={() => void runAuto(false)}
-              className="min-h-9 rounded-lg bg-[#002855] px-3 font-semibold text-white disabled:opacity-50">{autoBusy ? 'Dando de alta…' : 'Confirmar alta'}</button>}
+              className="min-h-9 rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white disabled:opacity-50">{autoBusy ? 'Dando de alta…' : 'Confirmar alta'}</button>}
           </div>}
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -261,7 +261,7 @@ export function ErpSinAltaModal({ open, onClose, onAlta, onAuto }: {
                 {estado === 'listo' && !res?.filas.length && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">Sin documentos pendientes de alta con estos filtros.</td></tr>}
                 {estado === 'listo' && res?.filas.map(f => (
                   <tr key={f.documento}>
-                    <td className="px-3 py-2 font-semibold text-[#002855]">{f.documento}</td>
+                    <td className="px-3 py-2 font-semibold text-[#1F1D1B]">{f.documento}</td>
                     <td className="px-3 py-2">{f.tipo_erp}</td>
                     <td className="max-w-56 truncate px-3 py-2" title={`${f.cliente || ''} · RUC ${f.ruc || '—'}`}>{f.cliente || '—'}</td>
                     <td className="px-3 py-2">{fmtDate(f.fecha_contrato)}</td>
@@ -269,7 +269,7 @@ export function ErpSinAltaModal({ open, onClose, onAlta, onAuto }: {
                     <td className="px-3 py-2">{f.activa ? <span className="font-semibold text-sky-800">Activa{f.motivo && f.motivo !== 'DESPACHO' ? ` · ${MOTIVO_LABEL[f.motivo]}` : ''}</span> : <span className="text-slate-500">Inactiva</span>}</td>
                     <td className="px-3 py-2 text-right">{!f.tipo ? <span className="text-[11px] text-amber-700">Tipo ERP sin equivalencia: requiere revisión</span> : f.tipo !== 'CONTRATO' && !f.madre_en_tms
                       ? <span className="text-[11px] text-amber-700" title="Primero dé de alta la OT madre">Falta la madre {f.ot}</span>
-                      : <button type="button" onClick={() => onAlta(f)} className="min-h-9 rounded-lg bg-[#002855] px-3 text-xs font-semibold text-white">Dar de alta</button>}</td>
+                      : <button type="button" onClick={() => onAlta(f)} className="min-h-9 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white">Dar de alta</button>}</td>
                   </tr>))}
               </tbody>
             </table>
@@ -340,7 +340,7 @@ export function ErpCorreccionesModal({ open, onClose, canSync, onChanged }: { op
           <button type="button" disabled={busy} onClick={() => sync(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 disabled:opacity-50">
             <RefreshCw className="h-4 w-4" aria-hidden="true" />{busy ? 'Revisando…' : 'Revisar diferencias con el ERP'}</button>
           {preview && <span className="text-xs text-slate-600">{preview.corregidas} OT por corregir · {preview.ruc_invalido} con RUC no válido (no se tocan) · {preview.omitidas_revertidas} revertidas antes</span>}
-          {preview && preview.corregidas > 0 && <button type="button" disabled={busy} onClick={() => sync(false)} className="min-h-11 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">Corregir {preview.corregidas} OT</button>}
+          {preview && preview.corregidas > 0 && <button type="button" disabled={busy} onClick={() => sync(false)} className="min-h-11 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">Corregir {preview.corregidas} OT</button>}
         </div>}
         {preview && preview.detalle.length > 0 && <ul className="max-h-40 overflow-auto rounded-lg border border-slate-200 p-2 text-xs">{preview.detalle.map(d =>
           <li key={d.ot}><strong>{d.ot}</strong>: {d.cliente_tms || 'sin cliente'} → {d.cliente_erp} (RUC {d.ruc})</li>)}</ul>}
@@ -357,7 +357,7 @@ export function ErpCorreccionesModal({ open, onClose, canSync, onChanged }: { op
                 {pg.pageRows.map(c => (
                   <tr key={c.id}>
                     <td className="whitespace-nowrap px-3 py-2">{fmtDateTime(c.created_at)}<span className="block text-[10px] text-slate-400">{c.creado_por || ''}</span></td>
-                    <td className="px-3 py-2 font-semibold text-[#002855]">{c.ot}</td>
+                    <td className="px-3 py-2 font-semibold text-[#1F1D1B]">{c.ot}</td>
                     <td className="px-3 py-2">{c.old_client_name || 'Sin cliente'} → <strong>{c.new_client_name || c.cliente_erp}</strong>
                       <span className="block text-[10px] text-slate-500">RUC {c.ruc_erp}{c.client_created ? ' · cliente registrado desde el ERP' : ''}</span></td>
                     <td className="px-3 py-2">{c.abiertas} corregidas · {c.conservadas} conservadas{c.closed_applied_at ? ` · ${c.closed_applied ?? 0} aplicadas después` : ''}</td>

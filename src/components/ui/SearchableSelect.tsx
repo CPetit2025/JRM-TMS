@@ -55,7 +55,7 @@ export function SearchableSelect({
         aria-label={ariaLabel}
         aria-expanded={isOpen}
         disabled={disabled}
-        className={`w-full border border-slate-300 rounded-lg p-2.5 outline-none bg-white flex justify-between items-center ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer focus-within:ring-2 focus-within:ring-[#002855] focus-within:border-[#002855]'}`}
+        className={`w-full border border-slate-300 rounded-lg p-2.5 outline-none bg-white flex justify-between items-center ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer focus-within:ring-2 focus-within:ring-[#1F1D1B] focus-within:border-[#1F1D1B]'}`}
         onClick={() => { if (!disabled) { setSearchTerm(''); setIsOpen(!isOpen) } }}
       >
         <span className={`min-w-0 truncate text-left text-sm ${!selectedOption ? 'text-slate-500' : 'text-slate-900'}`}>
@@ -99,7 +99,7 @@ export function SearchableSelect({
                     type="button"
                     disabled={opt.disabled}
                     key={opt.value}
-                    className={`block w-full text-left px-3 py-2 text-sm cursor-pointer rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${value === opt.value ? 'bg-[#002855]/10 text-[#002855] font-medium' : 'text-slate-700 hover:bg-slate-100'}`}
+                    className={`block w-full text-left px-3 py-2 text-sm cursor-pointer rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${value === opt.value ? 'bg-[#1F1D1B]/10 text-[#1F1D1B] font-medium' : 'text-slate-700 hover:bg-slate-100'}`}
                     onClick={() => {
                       if (opt.disabled) return
                       onChange(opt.value)

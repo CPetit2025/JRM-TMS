@@ -211,7 +211,7 @@ export default function AprobacionesPage() {
                       <input type="checkbox" disabled={!canBulk(r)} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
                     </td>
                     <td className="p-3 whitespace-nowrap">{fmtDate(r.expense_date)}</td>
-                    <td className="p-3"><div className="font-semibold text-[#002855]">{r.dispatch?.dispatch_number || 'Sin viaje'}</div><div className="text-xs text-slate-500">{r.vehicle_plate}</div>
+                    <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{r.dispatch?.dispatch_number || 'Sin viaje'}</div><div className="text-xs text-slate-500">{r.vehicle_plate}</div>
                       {r.advance?.code && <div className="text-xs text-violet-700">Rinde {r.advance.code}</div>}</td>
                     <td className="p-3">{people[r.driver_id] || '—'}</td>
                     <td className="p-3">

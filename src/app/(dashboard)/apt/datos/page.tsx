@@ -219,7 +219,7 @@ export default function InventarioDatosPage() {
     <div className="space-y-4">
       {canLoad && <ChartCard title="Cargar datos del ERP" subtitle="Los dos Excel del ERP en una sola carga: Actualizable Despacho y Stock Bodega Despacho (actualícelos en Excel y súbalos juntos, una vez al día)">
         <div className="space-y-3">
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center hover:border-[#002855]">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center hover:border-[#1F1D1B]">
             <FileSpreadsheet className="h-8 w-8 text-slate-400" />
             <span className="text-sm font-semibold text-slate-700">Seleccione Actualizable_Despacho.xlsx y StockBodegaDespacho.xlsx</span>
             <span className="max-w-3xl text-xs text-slate-500">Con los dos, el TMS genera los movimientos del día (despachos por guía, traspasos entre 647 · 540 · ST, ingresos y ajustes) y actualiza el inventario, la estadía, el APT clásico, la Analítica y el peso de los servicios.</span>
@@ -254,7 +254,7 @@ export default function InventarioDatosPage() {
       </ChartCard>}
       {erpEstado.data && <ErpVigencia estado={erpEstado.data} />}
       {derivados.data && <ChartCard title="Movimientos generados desde el ERP" subtitle="Un día por carga: lo que cambió en el stock y las guías nuevas respecto del día anterior"
-        actions={canLoad ? <button type="button" onClick={() => void regenerar()} disabled={!!busy} className="rounded-lg border border-[#002855] px-3 py-1.5 text-xs font-semibold text-[#002855] disabled:opacity-60">Generar movimientos del día</button> : undefined}>
+        actions={canLoad ? <button type="button" onClick={() => void regenerar()} disabled={!!busy} className="rounded-lg border border-[#1F1D1B] px-3 py-1.5 text-xs font-semibold text-[#1F1D1B] disabled:opacity-60">Generar movimientos del día</button> : undefined}>
         <Table empty={!derivados.data.dias.length} head={<tr><th className={th}>Día</th><th className={th}>Base</th><th className={`${th} text-right`}>Guías</th><th className={`${th} text-right`}>Traspasos</th>
           <th className={`${th} text-right`}>Ingresos</th><th className={`${th} text-right`}>Ajustes</th><th className={th}>Bodegas</th><th className={th}>Generado</th></tr>}>
           {derivados.data.dias.map(d => d.es_base ? <tr key={d.fecha} className="text-slate-500"><td className={`${td} font-semibold`}>{fmtDate(d.fecha)}</td>

@@ -105,7 +105,7 @@ export default function InventarioPage() {
     <div className="space-y-3">
       <PageHeader showTitle title="Repuestos e inventario" description="Kardex con costo promedio ponderado, reservas por OT, reposición automática y garantías de repuestos instalados." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo repuesto</button>
+          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo repuesto</button>
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         </div>
 </>} />
@@ -116,7 +116,7 @@ export default function InventarioPage() {
       </div>
 
       <div className="flex flex-wrap gap-1 border-b">
-        {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#002855] text-[#002855] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>)}
+        {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#1F1D1B] text-[#1F1D1B] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>)}
       </div>
 
       {loading ? <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div> : (
@@ -263,7 +263,7 @@ function PartModal({ part, onClose, onSaved }: { part: StockRow | null; onClose:
         <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_active} onChange={e => setForm({ ...form, is_active: e.target.checked })} />Activo</label>
         <div className="md:col-span-2 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button>
-          <button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">{saving ? 'Guardando…' : 'Guardar'}</button>
+          <button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">{saving ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
     </Modal>
@@ -307,7 +307,7 @@ function MovementModal({ part, type, providers, onClose, onSaved }: { part: Stoc
         {type === 'AJUSTE' && <label className="block">Motivo (obligatorio)<input required className={field} value={reason} onChange={e => setReason(e.target.value)} placeholder="Conteo físico, merma…" /></label>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button>
-          <button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">{saving ? 'Registrando…' : 'Registrar'}</button>
+          <button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">{saving ? 'Registrando…' : 'Registrar'}</button>
         </div>
       </form>
     </Modal>

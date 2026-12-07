@@ -12,16 +12,16 @@ export function KpiCard({ label, value, unit, hint, tone = 'default', icon, onCl
   label: string; value: ReactNode; unit?: string; hint?: ReactNode; tone?: 'default' | 'navy' | 'warn' | 'crit' | 'ok'
   icon?: ReactNode; onClick?: () => void; active?: boolean
 }) {
-  const accent = { default: 'text-slate-900', navy: 'text-[#002855]', warn: 'text-amber-600', crit: 'text-red-600', ok: 'text-emerald-600' }[tone]
-  const bar = { default: 'bg-slate-300', navy: 'bg-[#002855]', warn: 'bg-amber-500', crit: 'bg-red-600', ok: 'bg-emerald-500' }[tone]
+  const accent = { default: 'text-slate-900', navy: 'text-[#1F1D1B]', warn: 'text-amber-600', crit: 'text-red-600', ok: 'text-emerald-600' }[tone]
+  const bar = { default: 'bg-slate-300', navy: 'bg-[#1F1D1B]', warn: 'bg-amber-500', crit: 'bg-red-600', ok: 'bg-emerald-500' }[tone]
   const Comp = onClick ? 'button' : 'div'
   return (
     <Comp onClick={onClick} className={`group relative overflow-hidden rounded-xl border bg-white p-4 text-left shadow-sm transition-all ${
-      onClick ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md' : ''} ${active ? 'border-[#002855] ring-2 ring-[#002855]/15' : 'border-slate-200'}`}>
+      onClick ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md' : ''} ${active ? 'border-[#1F1D1B] ring-2 ring-[#1F1D1B]/15' : 'border-slate-200'}`}>
       <span className={`absolute inset-x-0 top-0 h-1 ${bar} opacity-80`} />
       <div className="flex items-start justify-between gap-2">
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
-        {icon && <span className="text-slate-400 transition-colors group-hover:text-[#002855]">{icon}</span>}
+        {icon && <span className="text-slate-400 transition-colors group-hover:text-[#1F1D1B]">{icon}</span>}
       </div>
       <p className={`mt-2 text-2xl font-black tabular-nums tracking-tight ${accent}`}>
         {value}{unit && <span className="ml-1 text-sm font-semibold text-slate-400">{unit}</span>}
@@ -116,7 +116,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 }
 
 // Barra horizontal mínima para tablas (proporción de un valor contra el máximo)
-export function InlineBar({ value, max, color = '#002855' }: { value: number; max: number; color?: string }) {
+export function InlineBar({ value, max, color = '#1F1D1B' }: { value: number; max: number; color?: string }) {
   const pct = max > 0 ? Math.max(2, Math.min(100, (value / max) * 100)) : 0
   return (
     <div className="h-1.5 w-full rounded-full bg-slate-100">

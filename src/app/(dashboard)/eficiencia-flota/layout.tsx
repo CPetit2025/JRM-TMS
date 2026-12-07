@@ -39,7 +39,7 @@ function Periodo() {
       <span className="flex items-center gap-1.5 font-bold text-slate-500"><CalendarRange className="h-4 w-4" /> Periodo</span>
       <label className="flex items-center gap-1">Desde <input type="month" value={d} onChange={e => setD(e.target.value)} className="h-8 rounded-lg border border-slate-200 px-2" aria-label="Desde" /></label>
       <label className="flex items-center gap-1">Hasta <input type="month" value={h} onChange={e => setH(e.target.value)} className="h-8 rounded-lg border border-slate-200 px-2" aria-label="Hasta" /></label>
-      <button type="submit" className="h-8 rounded-lg bg-[#002855] px-3 font-bold text-white hover:bg-[#0b3d7a]">Aplicar</button>
+      <button type="submit" className="h-8 rounded-lg bg-[#1F1D1B] px-3 font-bold text-white hover:bg-[#0b3d7a]">Aplicar</button>
       {(sp.get('d') || sp.get('h')) && (
         <button type="button" onClick={() => { setD(''); setH(''); apply(undefined, '', '') }} className="flex h-8 items-center gap-1 rounded-lg px-2 font-semibold text-slate-500 hover:bg-slate-100">
           <RotateCcw className="h-3.5 w-3.5" /> Base del módulo
@@ -54,11 +54,11 @@ function Tabs() {
   const sp = useSearchParams()
   const qs = ['d', 'h'].filter(k => sp.get(k)).map(k => `${k}=${sp.get(k)}`).join('&')
   return (
-    <nav className="-mb-px flex gap-1 overflow-x-auto border-t-2 border-[#002855] bg-slate-50/70 px-2">
+    <nav className="-mb-px flex gap-1 overflow-x-auto border-t-2 border-[#1F1D1B] bg-slate-50/70 px-2">
       {TABS.map(t => (
         <Link key={t.href} href={qs ? `${t.href}?${qs}` : t.href}
           className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-bold uppercase tracking-wide transition-colors ${
-            active(t.href, pathname) ? 'border-[#cf152d] text-[#002855]' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'}`}>
+            active(t.href, pathname) ? 'border-[#cf152d] text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'}`}>
           {t.label}
         </Link>
       ))}
@@ -84,7 +84,7 @@ export default function EficienciaFlotaLayout({ children }: { children: React.Re
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#002855] to-[#0b3d7a] text-white shadow">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#1F1D1B] to-[#0b3d7a] text-white shadow">
               <Gauge className="h-5 w-5" />
             </div>
             <div>

@@ -28,7 +28,7 @@ export default function CombustiblePage() {
       <PageHeader showTitle title="Control de combustible" description={<>Cargas, rendimiento km/galón, grifos y conciliación de facturas de crédito. Para registrar una carga use <Link href="/caja/gastos" className="text-blue-600 hover:underline">Registro de gastos</Link> (categoría Combustible) o la app del conductor.</>} />
       <div className="flex bg-white border rounded-xl overflow-hidden text-sm font-semibold w-fit">
         {([['cargas', 'Cargas'], ['rendimiento', 'Rendimiento por unidad'], ['grifos', 'Grifos'], ['facturas', 'Facturas y conciliación']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2.5 ${tab === k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2.5 ${tab === k ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{l}</button>
         ))}
       </div>
       {tab === 'cargas' && <Loads />}
@@ -177,7 +177,7 @@ function Efficiency({ canManage }: { canManage: boolean }) {
                   await rpcOk(supabase, 'set_vehicle_fuel_params', { p_plate: edit.plate, p_tank_capacity: edit.tank === '' ? null : Number(edit.tank), p_expected_km_per_gallon: edit.kmpg === '' ? null : Number(edit.kmpg) })
                   toast.success('Parámetros guardados'); setEdit(null); void load()
                 } catch (e) { toast.error(errorMessage(e)) }
-              }} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold">Guardar</button>
+              }} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold">Guardar</button>
             </div>
           </div>
         </Modal>
@@ -202,7 +202,7 @@ function Stations({ canManage }: { canManage: boolean }) {
   }
   return (
     <div className="space-y-3">
-      {canManage && <button onClick={() => setEdit({ name: '', ruc: '', has_credit: true, billing_cycle: 'MENSUAL', is_active: true })} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo grifo</button>}
+      {canManage && <button onClick={() => setEdit({ name: '', ruc: '', has_credit: true, billing_cycle: 'MENSUAL', is_active: true })} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo grifo</button>}
       <div className="bg-white border rounded-xl overflow-auto">
         <DataTable className="w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-3 text-left">Grifo</th><th className="p-3 text-left">RUC</th><th className="p-3 text-left">Crédito</th><th className="p-3 text-left">Facturación</th><th className="p-3 text-left">Estado</th><th className="p-3" /></tr></thead>
@@ -235,7 +235,7 @@ function Stations({ canManage }: { canManage: boolean }) {
               </label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={edit.is_active !== false} onChange={e => setEdit({ ...edit, is_active: e.target.checked })} />Activo</label>
             </div>
-            <div className="flex justify-end"><button disabled={!String(edit.name).trim()} onClick={save} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50">Guardar</button></div>
+            <div className="flex justify-end"><button disabled={!String(edit.name).trim()} onClick={save} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50">Guardar</button></div>
           </div>
         </Modal>
       )}
@@ -275,7 +275,7 @@ function Invoices({ canManage }: { canManage: boolean }) {
   return (
     <div className="space-y-3">
       {canManage && <button onClick={() => setForm({ station_id: stations[0]?.id || '', series: '', number: '', issue_date: todayLima(), period_start: '', period_end: todayLima(), amount: '', gallons: '' })}
-        className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Registrar factura de grifo</button>}
+        className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Registrar factura de grifo</button>}
       <div className="bg-white border rounded-xl overflow-auto">
         <DataTable className="w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr>
@@ -316,7 +316,7 @@ function Invoices({ canManage }: { canManage: boolean }) {
               <label className="block"><span className="text-xs font-bold text-slate-600">Galones</span><input type="number" min="0" step="0.01" value={form.gallons} onChange={e => setForm({ ...form, gallons: e.target.value })} className="caja-input" /></label>
               <label className="block col-span-3"><span className="text-xs font-bold text-slate-600">Importe total (S/)</span><input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} className="caja-input font-bold" /></label>
             </div>
-            <div className="flex justify-end"><button disabled={!form.station_id || !form.series || !form.number || !form.period_start || !(Number(form.amount) > 0)} onClick={create} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50">Registrar</button></div>
+            <div className="flex justify-end"><button disabled={!form.station_id || !form.series || !form.number || !form.period_start || !(Number(form.amount) > 0)} onClick={create} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50">Registrar</button></div>
           </div>
         </Modal>
       )}
@@ -327,7 +327,7 @@ function Invoices({ canManage }: { canManage: boolean }) {
             <textarea value={recon.notes} onChange={e => setRecon({ ...recon, notes: e.target.value })} rows={2} className="caja-input" placeholder="Explicación de la diferencia" />
             <div className="flex justify-end gap-2">
               <button onClick={() => reconcile(recon)} className="px-3 py-2 border rounded-lg">Volver a conciliar</button>
-              <button disabled={!recon.notes.trim()} onClick={() => reconcile(recon, true, recon.notes)} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50">Aceptar diferencia</button>
+              <button disabled={!recon.notes.trim()} onClick={() => reconcile(recon, true, recon.notes)} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50">Aceptar diferencia</button>
             </div>
           </div>
         </Modal>

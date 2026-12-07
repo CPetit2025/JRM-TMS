@@ -75,7 +75,7 @@ function Conclusiones({ d }: { d: FeResumen }) {
     <Panel title="Conclusiones del periodo">
       <ol className="space-y-2 text-sm text-slate-700">
         {items.map((t, i) => (
-          <li key={i} className="flex gap-3"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#002855] font-mono text-[10px] font-bold text-white">{i + 1}</span>
+          <li key={i} className="flex gap-3"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1F1D1B] font-mono text-[10px] font-bold text-white">{i + 1}</span>
             <span dangerouslySetInnerHTML={{ __html: t }} /></li>
         ))}
       </ol>
@@ -91,7 +91,7 @@ function Resumen() {
   if (error && !d) return <ErrorBlock message={error} onRetry={reload} />
   if (!d) return null
   if (!d.transporte.length && !d.equipos.length) {
-    return <EmptyState title="Aún no hay datos para analizar">Cargue el Excel histórico en <Link href="/eficiencia-flota/datos" className="font-bold text-[#002855] underline">Datos y parámetros</Link> o registre combustible, órdenes de trabajo y despachos en el TMS.</EmptyState>
+    return <EmptyState title="Aún no hay datos para analizar">Cargue el Excel histórico en <Link href="/eficiencia-flota/datos" className="font-bold text-[#1F1D1B] underline">Datos y parámetros</Link> o registre combustible, órdenes de trabajo y despachos en el TMS.</EmptyState>
   }
   const k = d.kpis
   const ahorro = (k.ahorro_reemplazo ?? 0) + (k.ahorro_alquiler ?? 0)
@@ -123,7 +123,7 @@ function Resumen() {
             <tbody className="divide-y divide-slate-100">
               {rows.map(r => (
                 <tr key={r.code} className="align-top hover:bg-slate-50">
-                  <td className="px-3 py-2"><Link href={r.href} className="font-bold text-[#002855] hover:underline">{r.code}</Link><span className="block text-xs text-slate-500">{r.nombre}</span></td>
+                  <td className="px-3 py-2"><Link href={r.href} className="font-bold text-[#1F1D1B] hover:underline">{r.code}</Link><span className="block text-xs text-slate-500">{r.nombre}</span></td>
                   <td className="px-3 py-2"><RecPill rec={r.rec} /></td>
                   <td className="px-3 py-2">{r.confianza ? <ConfianzaPill c={r.confianza} /> : <span className="text-xs text-slate-400">—</span>}</td>
                   <td className="px-3 py-2 text-right font-mono tabular-nums">{r.edad ?? '—'}</td>

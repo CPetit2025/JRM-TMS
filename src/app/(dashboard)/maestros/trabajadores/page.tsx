@@ -164,7 +164,7 @@ export default function TrabajadoresPage() {
             <input
               type="text"
               placeholder="Buscar por nombre o DNI..."
-              className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#002855] focus:border-transparent transition-colors sm:text-sm"
+              className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#1F1D1B] focus:border-transparent transition-colors sm:text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -182,7 +182,7 @@ export default function TrabajadoresPage() {
             <div>
               <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Estado</label>
               <select
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
               >
@@ -248,7 +248,7 @@ export default function TrabajadoresPage() {
                   <td className="px-6 py-4 text-right">
                     <button 
                       onClick={() => openEdit(t)}
-                      className="p-2 text-slate-400 hover:text-[#002855] transition-colors rounded hover:bg-blue-50"
+                      className="p-2 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded hover:bg-blue-50"
                       title="Editar"
                     >
                       <Edit2 className="w-4 h-4" />

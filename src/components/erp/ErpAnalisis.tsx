@@ -19,7 +19,7 @@ import type { ErpAnalisis, ErpAnalisisDoc, ErpAnalisisFiltros, ErpAnalisisOt, Er
 const input = 'min-h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm'
 const btn = 'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50'
 const ratio = (v: number | null | undefined) => v == null ? '—' : fmtPct(Number(v) * 100)
-const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs font-semibold ${on ? 'bg-[#002855] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`
+const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs font-semibold ${on ? 'bg-[#1F1D1B] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`
 
 export const CRUCE: Record<ErpCruce, { label: string; hint: string; tone: string }> = {
   COINCIDE: { label: 'Coincide', hint: 'Lote = documento, mismo producto y misma unidad', tone: 'bg-emerald-100 text-emerald-800' },
@@ -177,7 +177,7 @@ export function AnalisisSection() {
           <option value="">Todos</option>{(Object.keys(CRUCE) as ErpCruce[]).map(c => <option key={c} value={c}>{CRUCE[c].label}</option>)}</select></label>
         <label className="flex min-h-10 items-center gap-1.5 text-xs text-slate-700"><input type="checkbox" checked={!!form.solo_pendiente} onChange={ev => set('solo_pendiente', ev.target.checked)} />Solo con pendiente</label>
         <label className="flex min-h-10 items-center gap-1.5 text-xs text-slate-700"><input type="checkbox" checked={!!form.vencida} onChange={ev => set('vencida', ev.target.checked)} />Fecha de vencimiento superada</label>
-        <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Aplicar</button>
+        <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Aplicar</button>
         <button type="button" onClick={() => { setForm({ solo_pendiente: true }); apply({ solo_pendiente: true }) }} className={btn}>Limpiar</button>
         {d && !d.sin_datos && <button type="button" onClick={exportXlsx} disabled={!!exporting} className={`ml-auto ${btn}`}><Download className="h-4 w-4" />{exporting ?? 'Excel (todo el filtro)'}</button>}
       </form>
@@ -220,7 +220,7 @@ export function AnalisisSection() {
               <th className={`${th} text-right`}>Contratado</th><th className={`${th} text-right`}>Despachado</th><th className={`${th} text-right`}>Pendiente</th>
               <th className={`${th} text-right`}>Stock coincidente</th><th className={`${th} text-right`}>Faltante</th><th className={`${th} text-right`}>Cobertura</th><th className={`${th} text-right`}>Vcto. superado</th></tr>}>
               {(d.filas as ErpAnalisisOt[]).map(r => <tr key={`${r.ot}|${r.tipo_documento}|${r.unidad}`}>
-                <td className={`${td} font-bold text-[#002855]`}>{r.ot}</td><td className={td}>{r.tipo_documento ?? '—'}</td><td className={td}>{r.unidad}</td><td className={`${td} max-w-56`}>{r.cliente ?? '—'}</td>
+                <td className={`${td} font-bold text-[#1F1D1B]`}>{r.ot}</td><td className={td}>{r.tipo_documento ?? '—'}</td><td className={td}>{r.unidad}</td><td className={`${td} max-w-56`}>{r.cliente ?? '—'}</td>
                 <td className={tdNum}><Qty v={r.contratado} parcial={r.incompletas} /></td><td className={tdNum}><Qty v={r.despachado} parcial={r.incompletas} /></td>
                 <td className={tdNum}><Qty v={r.pendiente} parcial={r.incompletas} /></td>
                 <td className={tdNum}>{r.stock == null && r.validas > 0 ? '—' : <Qty v={r.stock} parcial={r.incompletas} />}</td><td className={tdNum}><Qty v={r.faltante} parcial={r.incompletas} /></td><td className={tdNum}>{ratio(r.cobertura)}</td><td className={tdNum}>{fmtN(r.vencidas)}</td>
@@ -232,7 +232,7 @@ export function AnalisisSection() {
               {(d.filas as ErpAnalisisDoc[]).map(r => { const key = `${r.documento}|${r.cod_producto}|${r.unidad}`
                 return <Fragment key={key}>
                   <tr className="cursor-pointer hover:bg-slate-50" onClick={() => setOpen(open === key ? null : key)}>
-                    <td className={td}><span className="inline-flex items-center gap-1 font-semibold text-[#002855]">{open === key ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}{r.documento}</span>
+                    <td className={td}><span className="inline-flex items-center gap-1 font-semibold text-[#1F1D1B]">{open === key ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}{r.documento}</span>
                       <span className="block text-[11px] text-slate-500">{r.tipo_documento}{r.lineas > 1 ? ` · ${r.lineas} líneas` : ''}</span></td>
                     <td className={`${td} max-w-72`}>{r.cod_producto}<span className="block text-[11px] text-slate-500">{r.producto}</span>{r.cliente && <span className="block text-[11px] text-slate-400">{r.cliente}</span>}</td>
                     <td className={td}>{r.unidad}</td>
@@ -417,7 +417,7 @@ export function DiccionarioSection() {
       <Table head={<tr><th className={th}>Indicador</th><th className={th}>Base</th><th className={th}>Fórmula</th><th className={th}>Granularidad</th><th className={th}>Dónde</th></tr>}>
         {ERP_INDICADORES.map(i => <Fragment key={i.nombre}>
           <tr className="cursor-pointer hover:bg-slate-50" onClick={() => setOpen(open === i.nombre ? null : i.nombre)}>
-            <td className={`${td} font-semibold text-[#002855]`}>{i.nombre}<span className="block text-[11px] font-normal text-slate-500">{i.proposito}</span></td>
+            <td className={`${td} font-semibold text-[#1F1D1B]`}>{i.nombre}<span className="block text-[11px] font-normal text-slate-500">{i.proposito}</span></td>
             <td className={td}><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${i.base === 'Reglas v1 heredadas' ? 'bg-amber-100 text-amber-800' : i.base === 'Cruce exacto' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>{i.base}</span></td>
             <td className={`${td} max-w-md`}>{i.formula}</td><td className={`${td} max-w-xs`}>{i.granularidad}</td><td className={td}>{i.donde}</td>
           </tr>

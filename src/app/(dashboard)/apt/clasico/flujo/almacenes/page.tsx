@@ -31,7 +31,7 @@ export default function FlujoAlmacenesPage() {
         return (
           <button key={a ?? 'todos'} role="tab" aria-selected={on} onClick={() => pick(a)}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${on ? 'text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}
-            style={on ? { background: a ? ALMACEN_COLOR[a] : '#002855' } : undefined}>
+            style={on ? { background: a ? ALMACEN_COLOR[a] : '#1F1D1B' } : undefined}>
             {a && !on && <span className="h-2 w-2 rounded-full" style={{ background: ALMACEN_COLOR[a] }} />}
             {a ? ALMACEN_LABEL[a] : 'Todos'}
             {saldo !== undefined && <span className={`tabular-nums font-semibold ${on ? 'text-white/80' : 'text-slate-400'}`}>{fmtTn(saldo)}</span>}
@@ -48,7 +48,7 @@ export default function FlujoAlmacenesPage() {
     return (
       <EmptyState title="Aún no hay datos del flujo multi-almacén">
         Cargue producción, traspasos, despachos y consumos para reconstruir el saldo de cada almacén.{' '}
-        <Link href="/apt/clasico/cargas" className="font-semibold text-[#002855] underline">Ir a Cargas y parámetros</Link>
+        <Link href="/apt/clasico/cargas" className="font-semibold text-[#1F1D1B] underline">Ir a Cargas y parámetros</Link>
       </EmptyState>
     )
   }
@@ -113,7 +113,7 @@ export default function FlujoAlmacenesPage() {
           <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Ver saldo por">
             {(['lote', 'glosa'] as const).map(v => (
               <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                className={`rounded-md px-3 py-1 text-xs font-bold ${view === v ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
+                className={`rounded-md px-3 py-1 text-xs font-bold ${view === v ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
                 {v === 'glosa' ? 'Por glosa' : 'Por lote'}
               </button>
             ))}
@@ -125,7 +125,7 @@ export default function FlujoAlmacenesPage() {
         ) : (
           <div className="p-4">
             <EmptyState title={view === 'glosa' ? 'Sin glosas con saldo' : 'Sin lotes con saldo'}>
-              {hasFilters && <button onClick={() => setFilters(sel ? { almacen: sel } : {})} className="font-semibold text-[#002855] underline">Quitar filtros</button>}
+              {hasFilters && <button onClick={() => setFilters(sel ? { almacen: sel } : {})} className="font-semibold text-[#1F1D1B] underline">Quitar filtros</button>}
             </EmptyState>
           </div>
         )}

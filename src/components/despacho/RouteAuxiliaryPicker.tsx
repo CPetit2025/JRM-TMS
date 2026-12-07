@@ -40,7 +40,7 @@ export function RouteAuxiliaryPicker({ people, value, onChange, driverId, loadin
     </div>
     {value.length > 0 && <ul aria-label="Auxiliares de la ruta" className="mb-2 flex flex-wrap gap-2">{value.map(id => {
       const person = people.find(candidate => candidate.person_id === id)
-      return <li key={id} className="flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 py-1 pl-3 pr-1 text-xs font-semibold text-[#002855]">
+      return <li key={id} className="flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 py-1 pl-3 pr-1 text-xs font-semibold text-[#1F1D1B]">
         {person ? label(person) : 'Persona seleccionada'}
         <button type="button" aria-label={`Quitar a ${person?.name || 'auxiliar'}`} onClick={() => onChange(value.filter(selected => selected !== id))} className="rounded-full p-1 hover:bg-blue-100"><X className="h-3.5 w-3.5" /></button>
       </li>

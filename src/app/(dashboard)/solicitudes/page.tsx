@@ -971,7 +971,7 @@ export default function SolicitudesPage() {
   return (
     <div className="flex min-h-0 w-full flex-col gap-2.5 mx-auto lg:h-full">
       <PageHeader showTitle title="Solicitud de Transporte" description="Control de servicios programados" actions={<>
-        <a href="/manuales/manual-solicitud-transporte.pdf" download className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#002855] hover:bg-slate-50">
+        <a href="/manuales/manual-solicitud-transporte.pdf" download className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#1F1D1B] hover:bg-slate-50">
           <FileDown className="h-4 w-4" />Manual de uso</a>
         {canWrite('solicitudes') && (
           <button 
@@ -1037,7 +1037,7 @@ export default function SolicitudesPage() {
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <Briefcase className="h-5 w-5 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1"><b>Aún no tienes OT asignadas.</b> Elige tus OT como Responsable de OT en Contratos y OTs para solicitar transporte con ellas, o registra una nueva desde «Nueva solicitud».</p>
-          <Link href="/contratos" className="inline-flex min-h-10 items-center rounded-lg bg-[#002855] px-3 font-semibold text-white hover:bg-[#001d3d]">Ir a Contratos y OTs</Link>
+          <Link href="/contratos" className="inline-flex min-h-10 items-center rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white hover:bg-[#45413D]">Ir a Contratos y OTs</Link>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -1072,7 +1072,7 @@ export default function SolicitudesPage() {
           <DataTable dense className="block w-full table-fixed text-left lg:min-w-[940px] lg:table"><caption className="sr-only">Solicitud de Transporte: fechas, tipo de servicio, OT, punto de atención, estado y acciones</caption>
             <thead className="sticky top-0 z-10 hidden bg-slate-50 text-xs text-slate-500 lg:table-header-group"><tr>
               {[{ title: 'Solicitada', key: 'created_at', width: 'w-[10%]' }, { title: 'Atención', key: 'required_date', width: 'w-[10%]' }, { title: 'Servicio', key: 'service', width: 'w-[11%]' }, { title: 'OT / Ref.', key: 'ot', width: 'w-[7%]' }, { title: 'Solicitante', key: 'requester', width: 'w-[13%]' }, { title: 'Empresa', key: 'client', width: 'w-[14%] 2xl:w-[12%]' }, { title: 'Punto de atención', key: 'address', width: 'w-[13%] 2xl:w-[11%]' }, { title: 'Estado', key: 'status', width: 'w-[12%]' }, { title: 'Acciones', width: 'w-[10%] 2xl:w-[14%]' }].map(column => <th key={column.title} scope="col" className={column.width} aria-sort={column.key && sort.key === column.key ? sort.direction === 'asc' ? 'ascending' : 'descending' : undefined}>
-                {column.key ? <button type="button" onClick={() => changeSort(column.key as typeof sort.key)} aria-label={`Ordenar por ${column.title.toLowerCase()}`} className="flex min-h-8 items-center gap-1.5 text-left hover:text-[#002855]">{column.title}{sort.key === column.key ? sort.direction === 'asc' ? <ArrowUp className="h-3 w-3 shrink-0" /> : <ArrowDown className="h-3 w-3 shrink-0" /> : <ArrowUpDown className="h-3 w-3 shrink-0 text-slate-400" />}</button> : column.title}
+                {column.key ? <button type="button" onClick={() => changeSort(column.key as typeof sort.key)} aria-label={`Ordenar por ${column.title.toLowerCase()}`} className="flex min-h-8 items-center gap-1.5 text-left hover:text-[#1F1D1B]">{column.title}{sort.key === column.key ? sort.direction === 'asc' ? <ArrowUp className="h-3 w-3 shrink-0" /> : <ArrowDown className="h-3 w-3 shrink-0" /> : <ArrowUpDown className="h-3 w-3 shrink-0 text-slate-400" />}</button> : column.title}
               </th>)}
             </tr></thead>
             <tbody className="block divide-y divide-slate-100 lg:table-row-group">
@@ -1099,7 +1099,7 @@ export default function SolicitudesPage() {
                     return <span title={note || undefined} className={`whitespace-nowrap ${lead?.enough === false ? 'font-semibold text-red-700' : req.status === 'REPROGRAMADA' ? 'font-semibold text-amber-700' : 'text-slate-700'}`}>{req.required_at ? cellDateTime(req.required_at) : serviceDate(req.required_date)}</span>
                   })()}</td>
                   <td className={cell}>{label('Servicio')}<ServiceTypeBadge request={req} /></td>
-                  <td className={cell}>{label('OT / Ref.')}<span className="whitespace-nowrap font-semibold text-[#002855]" title={[`Solicitud ${req.request_number}`, req.contracts?.code && referenceLabel(req)].filter(Boolean).join(' · ')}>{req.contracts?.code || (req.contract_id ? 'OT vinculada' : referenceLabel(req) || 'Sin OT')}</span>{referenceSupplierPending(req) && <span className="mt-1 block text-[11px] font-semibold text-amber-700">Proveedor de referencia pendiente</span>}</td>
+                  <td className={cell}>{label('OT / Ref.')}<span className="whitespace-nowrap font-semibold text-[#1F1D1B]" title={[`Solicitud ${req.request_number}`, req.contracts?.code && referenceLabel(req)].filter(Boolean).join(' · ')}>{req.contracts?.code || (req.contract_id ? 'OT vinculada' : referenceLabel(req) || 'Sin OT')}</span>{referenceSupplierPending(req) && <span className="mt-1 block text-[11px] font-semibold text-amber-700">Proveedor de referencia pendiente</span>}</td>
                   <td className={cell}>{label('Solicitante')}<p className="truncate text-slate-700" title={[req.requester_name, req.department].filter(Boolean).join(' · ') || undefined}>{req.requester_name || 'Sin solicitante'}</p></td>
                   <td className={cell}>{label('Empresa')}{(() => { const party = partyName(req, (req.request_client?.business_name || req.contracts?.clients?.business_name), req.suppliers?.business_name); return <p className="truncate text-slate-700" title={party ? `${requiresSupplier(req) ? 'Proveedor' : 'Cliente'}: ${party}` : undefined}>{party || <button type="button" onClick={e => { e.stopPropagation(); setLinkRequest(req) }} className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-100" title="Sin esto no se puede programar">{requiresSupplier(req) ? 'Proveedor sin vincular' : 'Sin cliente'} · vincular</button>}</p> })()}</td>
                   <td className={`${cell} col-span-2`}>{label('Punto de atención')}<div title={addresses.map(place => `${place.label}: ${place.address}`).join(' → ')} className="text-slate-700">
@@ -1132,7 +1132,7 @@ export default function SolicitudesPage() {
             <button type="button" disabled={isCreatingComponent} onClick={() => setIsModalOpen(false)} className="rounded-lg px-4 py-2 font-medium text-slate-600 transition-colors hover:bg-slate-100">Cancelar</button>
             <button type="submit" form="request-form"
               disabled={isSubmitting || isCreatingComponent || (requiresDeliveryLeadTime && !leadTimeLoaded) || !requiredAt || (requiresDeliveryLeadTime && leadTimeEvaluation.enough === false) || componentsLoading || (!referenceRequired && !newRequest.contract_id) || (referenceRequired && !referenceComplete) || (Boolean(newRequest.contract_id) && selectedOptions.length === 0)}
-              className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 font-medium text-white transition-colors hover:bg-[#001d3d] disabled:opacity-50">
+              className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 font-medium text-white transition-colors hover:bg-[#45413D] disabled:opacity-50">
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {editingRequestId ? 'Actualizar solicitud' : 'Enviar solicitud'}
             </button>
@@ -1144,7 +1144,7 @@ export default function SolicitudesPage() {
             {draftFound && !editingRequestId && <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
               <FilePen aria-hidden className="h-5 w-5 shrink-0" />
               <span className="min-w-0 flex-1">Tiene un borrador sin enviar del {fullDateTime(draftFound.saved_at)}{draftFound.request.cargo_description ? ` · «${draftFound.request.cargo_description.slice(0, 60)}»` : ''}.</span>
-              <button type="button" onClick={() => resumeDraft(draftFound)} className="rounded-lg bg-[#002855] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#001d3d]">Retomar borrador</button>
+              <button type="button" onClick={() => resumeDraft(draftFound)} className="rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#45413D]">Retomar borrador</button>
               <button type="button" onClick={clearDraft} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-blue-900 hover:bg-blue-100">Descartar</button>
             </div>}
             <FormSection id="req-servicio" step={1} title="Servicio" hint="Tipo de servicio, modalidad y solicitante">
@@ -1152,7 +1152,7 @@ export default function SolicitudesPage() {
                 {REQUEST_TYPE_OPTIONS.map(option => {
                   const active = newRequest.request_type === option.value
                   return <button key={option.value} type="button" role="radio" aria-checked={active} onClick={() => changeRequestType(option.value)}
-                    className={`rounded-lg border p-3 text-left transition-colors ${active ? 'border-[#002855] bg-blue-50 ring-1 ring-[#002855]' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}>
+                    className={`rounded-lg border p-3 text-left transition-colors ${active ? 'border-[#1F1D1B] bg-blue-50 ring-1 ring-[#1F1D1B]' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}>
                     <ServiceTypeBadge kind={option.value === 'DESPACHO' ? (newRequest.contract_id ? 'ENTREGA_OT' : 'ENTREGA') : option.kind} />
                     <span className="mt-1.5 block text-sm font-semibold text-slate-900">{option.title}</span>
                     <span className="block text-xs text-slate-500">{option.hint}</span>
@@ -1327,7 +1327,7 @@ export default function SolicitudesPage() {
                   const active = newRequest.delivery_address.trim().toLocaleLowerCase('es-PE') === d.address.toLocaleLowerCase('es-PE')
                   return <button key={`${d.address}|${d.district}`} type="button" title={`${d.address} · usado ${d.count} ${d.count === 1 ? 'vez' : 'veces'}`}
                     onClick={() => setNewRequest(prev => ({ ...prev, delivery_address: d.address, delivery_department: d.department, delivery_province: d.province, delivery_district: d.district, delivery_zone: d.zone || prev.delivery_zone }))}
-                    className={`max-w-xs truncate rounded-full border px-2.5 py-1 text-xs transition-colors ${active ? 'border-[#002855] bg-blue-50 font-semibold text-[#002855]' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}>
+                    className={`max-w-xs truncate rounded-full border px-2.5 py-1 text-xs transition-colors ${active ? 'border-[#1F1D1B] bg-blue-50 font-semibold text-[#1F1D1B]' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'}`}>
                     <b>{d.district || 'Sin distrito'}</b> · {d.address}</button>
                 })}</div>
               </div>}
@@ -1362,12 +1362,12 @@ export default function SolicitudesPage() {
                   <span className="mb-1 block text-sm font-medium text-slate-700">Documento de referencia {referenceRequired ? '(obligatorio: OC, OS o RQ)' : '(opcional)'}</span>
                   <div className="flex gap-2">
                     <select required={referenceRequired} aria-label="Tipo de documento" value={newRequest.reference_type} onChange={e => setNewRequest({ ...newRequest, reference_type: e.target.value, reference_number: e.target.value ? newRequest.reference_number : '', reference_supplier_id: e.target.value === newRequest.reference_type ? newRequest.reference_supplier_id : '' })}
-                      className="w-36 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]">
+                      className="w-36 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]">
                       <option value="">{referenceRequired ? "Seleccione OC, OS o RQ" : "Sin documento"}</option>
                       {(Object.keys(REFERENCE_TYPES) as ReferenceType[]).map(k => <option key={k} value={k}>{k} · {REFERENCE_TYPES[k]}</option>)}
                     </select>
                     <input type="text" required={referenceRequired || Boolean(newRequest.reference_type)} aria-label="Número de documento" maxLength={100} disabled={!newRequest.reference_type} placeholder={newRequest.reference_type ? `Número de ${newRequest.reference_type}` : newRequest.purchase_order ? `Registrado antes: ${newRequest.purchase_order}` : 'Elija el tipo'}
-                      className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:ring-2 focus:ring-[#002855] disabled:bg-slate-100"
+                      className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B] disabled:bg-slate-100"
                       value={newRequest.reference_number} onChange={e => setNewRequest({ ...newRequest, reference_number: e.target.value })} />
                   </div>
                   {newRequest.reference_type && !needsSupplier && <label className="mt-3 block text-sm font-medium text-slate-700">Proveedor de {newRequest.reference_type} *
@@ -1413,7 +1413,7 @@ export default function SolicitudesPage() {
                 <p className="text-xs text-slate-500 mb-2">Montacargas, grúa, estiba u otros en el punto de entrega. Mantienen su costo a cargo de JRM, incluso cuando el cliente recoge.</p>
                 <div className="flex gap-4 mb-2">
                   {(['NO', 'SI'] as const).map(v => (
-                    <label key={v} className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer ${unloadingAnswer === v ? 'border-[#002855] bg-blue-50 font-semibold text-[#002855]' : 'border-slate-300 text-slate-700'}`}>
+                    <label key={v} className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer ${unloadingAnswer === v ? 'border-[#1F1D1B] bg-blue-50 font-semibold text-[#1F1D1B]' : 'border-slate-300 text-slate-700'}`}>
                       <input type="radio" name="unloading_required" checked={unloadingAnswer === v} onChange={() => {
                         setUnloadingAnswer(v)
                         if (v === 'SI' && unloading.length === 0) setUnloading([{ concept: 'MONTACARGAS', estimated_pen: '', description: '' }])
@@ -1437,7 +1437,7 @@ export default function SolicitudesPage() {
                               const kind = l.actual_pen != null ? 'real' : l.planned_pen != null ? 'planificado' : 'estimado'
                               return `${UNLOADING_LABEL[l.concept] || l.concept}${Number(amount) > 0 ? ` S/ ${Number(amount).toLocaleString('es-PE')} ${kind}` : ' (sin monto)'}`
                             }).join(' · ') : 'no requirió descarga'}</span>
-                            <button type="button" onClick={() => applyUnloadingReference(h)} className="text-xs font-semibold text-[#002855] underline">Usar como referencia</button>
+                            <button type="button" onClick={() => applyUnloadingReference(h)} className="text-xs font-semibold text-[#1F1D1B] underline">Usar como referencia</button>
                           </li>
                         )
                       })}
@@ -1483,7 +1483,7 @@ export default function SolicitudesPage() {
                     </div>
                   ))}
                   <button type="button" onClick={() => setUnloading(list => [...list, { concept: 'MONTACARGAS', estimated_pen: '', description: '' }])}
-                    className="text-sm text-[#002855] font-medium hover:underline">+ Agregar recurso de descarga</button>
+                    className="text-sm text-[#1F1D1B] font-medium hover:underline">+ Agregar recurso de descarga</button>
                   {unloadingTotal > 0 && <span className="ml-3 text-xs text-slate-600">Total descarga: S/ {unloadingTotal.toLocaleString('es-PE')}</span>}
                   {!quoting && unloading.some(u => !u.source) && <span className="ml-3 text-xs font-semibold text-amber-700">{unloading.filter(u => !u.source).length} sin tarifa (por cotizar, no es S/ 0)</span>}
                 </>}
@@ -1547,7 +1547,7 @@ export default function SolicitudesPage() {
             {selectedRequestDetails.contract_id && <div><span className="block text-xs text-slate-500">Saldo actual OT raíz</span><strong>{requestSummaries[selectedRequestDetails.id]?.root_balance_pen == null ? 'Sin registrar' : `S/ ${Number(requestSummaries[selectedRequestDetails.id].root_balance_pen).toLocaleString('es-PE')}`}</strong></div>}
           </div>
           <section className="space-y-3"><h3 className="font-semibold text-slate-900">Ejecución del servicio · kilómetros y peso sustentado</h3><p className="text-xs leading-5 text-slate-500">Los kilómetros pertenecen al tramo de esta solicitud; el retorno y el total de la ruta no se reparten entre sus OT. El peso real requiere guía validada y peso completo de SALIDA APT. Recojos y guías compartidas quedan pendientes de sustento específico.</p>
-            {detailsLoading ? <p className="text-slate-500">Consultando viajes y mediciones…</p> : executionError ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">No se pudo consultar la ejecución: {executionError}</p> : !detailExecution?.legs.length ? <p className="rounded-lg bg-slate-50 p-3 text-slate-500">Sin viajes vinculados; aún no hay kilómetros ni peso transportado registrados.</p> : <div className="overflow-hidden rounded-lg border border-slate-200"><DataTable className="block w-full text-left md:table"><thead className="hidden bg-slate-50 text-xs text-slate-500 md:table-header-group"><tr>{['Viaje / Unidad','Estado / Guía','KM del tramo','Peso real transportado'].map(t => <th key={t} className="p-3" scope="col">{t}</th>)}</tr></thead><tbody className="block divide-y md:table-row-group">{detailExecution.legs.map(leg => <tr key={leg.dispatch_id} className="grid grid-cols-1 sm:grid-cols-2 md:table-row"><td className="p-3 align-top"><p className="break-words text-xs font-bold text-[#002855]">{leg.dispatch_number}</p><p className="mt-1 text-xs">{leg.vehicle_plate || 'Sin unidad'} · {leg.driver_name || 'Sin conductor'}</p><p className="mt-1 text-xs text-slate-500">Parada {leg.sequence ?? 'sin orden'}</p></td><td className="p-3 align-top"><p className="text-xs font-semibold">{leg.dispatch_status} · {leg.conformity}</p><p className="mt-1 text-xs text-slate-500">Guía: {leg.guide_number || 'Sin guía registrada'}</p></td><td className="p-3 align-top"><p className="mb-1 text-xs text-slate-500 md:hidden">KM del tramo</p><p className="font-semibold">{leg.actual_km == null ? 'Sin medición' : `${Number(leg.actual_km).toLocaleString('es-PE',{maximumFractionDigits:3})} km`}</p><p className="mt-1 text-xs text-slate-500">{leg.actual_km == null ? leg.modalidad === 'TERCERO' ? 'Proveedor sin trazado GPS registrado' : 'Sin trazado GPS registrado' : leg.gps_complete === true ? 'GPS completo' : 'GPS parcial · no es el recorrido completo'}</p></td><td className="p-3 align-top"><p className="mb-1 text-xs text-slate-500 md:hidden">Peso real transportado</p><p className="font-semibold">{leg.actual_weight_kg == null ? 'Sin peso real sustentado' : `${Number(leg.actual_weight_kg).toLocaleString('es-PE')} kg`}</p><p className="mt-1 max-w-64 text-xs leading-5 text-slate-500">{executionWeightLabels[leg.weight_status] || 'Origen del peso no identificado'}</p></td></tr>)}</tbody></DataTable></div>}
+            {detailsLoading ? <p className="text-slate-500">Consultando viajes y mediciones…</p> : executionError ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">No se pudo consultar la ejecución: {executionError}</p> : !detailExecution?.legs.length ? <p className="rounded-lg bg-slate-50 p-3 text-slate-500">Sin viajes vinculados; aún no hay kilómetros ni peso transportado registrados.</p> : <div className="overflow-hidden rounded-lg border border-slate-200"><DataTable className="block w-full text-left md:table"><thead className="hidden bg-slate-50 text-xs text-slate-500 md:table-header-group"><tr>{['Viaje / Unidad','Estado / Guía','KM del tramo','Peso real transportado'].map(t => <th key={t} className="p-3" scope="col">{t}</th>)}</tr></thead><tbody className="block divide-y md:table-row-group">{detailExecution.legs.map(leg => <tr key={leg.dispatch_id} className="grid grid-cols-1 sm:grid-cols-2 md:table-row"><td className="p-3 align-top"><p className="break-words text-xs font-bold text-[#1F1D1B]">{leg.dispatch_number}</p><p className="mt-1 text-xs">{leg.vehicle_plate || 'Sin unidad'} · {leg.driver_name || 'Sin conductor'}</p><p className="mt-1 text-xs text-slate-500">Parada {leg.sequence ?? 'sin orden'}</p></td><td className="p-3 align-top"><p className="text-xs font-semibold">{leg.dispatch_status} · {leg.conformity}</p><p className="mt-1 text-xs text-slate-500">Guía: {leg.guide_number || 'Sin guía registrada'}</p></td><td className="p-3 align-top"><p className="mb-1 text-xs text-slate-500 md:hidden">KM del tramo</p><p className="font-semibold">{leg.actual_km == null ? 'Sin medición' : `${Number(leg.actual_km).toLocaleString('es-PE',{maximumFractionDigits:3})} km`}</p><p className="mt-1 text-xs text-slate-500">{leg.actual_km == null ? leg.modalidad === 'TERCERO' ? 'Proveedor sin trazado GPS registrado' : 'Sin trazado GPS registrado' : leg.gps_complete === true ? 'GPS completo' : 'GPS parcial · no es el recorrido completo'}</p></td><td className="p-3 align-top"><p className="mb-1 text-xs text-slate-500 md:hidden">Peso real transportado</p><p className="font-semibold">{leg.actual_weight_kg == null ? 'Sin peso real sustentado' : `${Number(leg.actual_weight_kg).toLocaleString('es-PE')} kg`}</p><p className="mt-1 max-w-64 text-xs leading-5 text-slate-500">{executionWeightLabels[leg.weight_status] || 'Origen del peso no identificado'}</p></td></tr>)}</tbody></DataTable></div>}
           </section>
           <div>
             <h3 className="font-semibold text-slate-900 mb-2">Historial</h3>
@@ -1572,7 +1572,7 @@ export default function SolicitudesPage() {
               type="date" 
               required
               min={limaInputParts(new Date().toISOString()).date}
-              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
               value={newRescheduleDate}
               onChange={(e) => setNewRescheduleDate(e.target.value)}
             />
@@ -1582,7 +1582,7 @@ export default function SolicitudesPage() {
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Causa de la reprogramación</label>
             <select required value={rescheduleCause} onChange={(e) => setRescheduleCause(e.target.value)}
-              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none">
+              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none">
               <option value="">Seleccionar…</option>
               <option value="CLIENTE">Pedido del cliente</option>
               <option value="ALMACEN_SIN_STOCK">Almacén sin stock / material no listo</option>
@@ -1597,7 +1597,7 @@ export default function SolicitudesPage() {
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Detalle {rescheduleCause === 'OTRO' ? '(obligatorio)' : '(opcional)'}</label>
             <input type="text" required={rescheduleCause === 'OTRO'} value={rescheduleDetail} onChange={(e) => setRescheduleDetail(e.target.value)}
-              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none" />
+              className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none" />
           </div>
           <div className="pt-4 flex justify-end gap-3 border-t border-slate-200">
             <button 
@@ -1628,6 +1628,6 @@ const REQUEST_TYPE_OPTIONS: { value: string; kind: ServiceKind; title: string; h
   { value: 'RECOJO', kind: 'RECOJO', title: 'Recojo', hint: 'Del proveedor hacia planta' },
   { value: 'TRASLADO', kind: 'PUNTO_A_PUNTO', title: 'Punto a punto', hint: 'Entre dos puntos externos' },
 ]
-const field = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855] disabled:bg-slate-100 disabled:text-slate-500'
-const fieldSm = 'mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]'
+const field = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B] disabled:bg-slate-100 disabled:text-slate-500'
+const fieldSm = 'mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]'
 

@@ -122,12 +122,12 @@ export function TrazaGuia({ d }: { d: FlowTraceGuia }) {
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Guía de remisión</p>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h2 className="font-mono text-2xl font-black text-[#002855]">{g.documento}</h2>
+            <h2 className="font-mono text-2xl font-black text-[#1F1D1B]">{g.documento}</h2>
             <span className="text-sm font-semibold text-slate-600">{fmtDate(g.fecha)}</span>
           </div>
           <p className="mt-1 text-sm text-slate-700">{g.cliente || 'Cliente no identificado'}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-lg bg-[#002855] px-2.5 py-1 font-black tabular-nums text-white">{fmtTn(g.tn)} TN</span>
+            <span className="rounded-lg bg-[#1F1D1B] px-2.5 py-1 font-black tabular-nums text-white">{fmtTn(g.tn)} TN</span>
             <span className="text-slate-500">{fmtInt(g.filas)} filas · lotes:</span>
             {g.lotes.map(l => <TraceLink key={l} q={l} className="text-xs" />)}
           </div>

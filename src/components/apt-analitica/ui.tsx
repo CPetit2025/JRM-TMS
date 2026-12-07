@@ -53,7 +53,7 @@ export function KpiTile({ kpi, extra }: { kpi: Kpi; extra?: ReactNode }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label={`${kpi.label}: ${fmtKpi(kpi)}. Ver definición y registros`}
-        className="group flex min-h-[8.5rem] flex-col rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#002855]/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#002855]">
+        className="group flex min-h-[8.5rem] flex-col rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#1F1D1B]/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1F1D1B]">
         <div className="flex w-full items-start justify-between gap-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">{kpi.label}</p>
           <StatusBadge status={kpi.status} />
@@ -63,7 +63,7 @@ export function KpiTile({ kpi, extra }: { kpi: Kpi; extra?: ReactNode }) {
         </p>
         <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-600">{kpi.value === null ? kpi.missing : kpi.hint}</p>
         {extra}
-        <span className="mt-auto pt-2 text-[11px] font-semibold text-[#002855] opacity-80 group-hover:opacity-100">Definición y registros →</span>
+        <span className="mt-auto pt-2 text-[11px] font-semibold text-[#1F1D1B] opacity-80 group-hover:opacity-100">Definición y registros →</span>
       </button>
       {open && <KpiDrawer kpi={kpi} onClose={() => setOpen(false)} />}
     </>
@@ -77,7 +77,7 @@ export function KpiDrawer({ kpi, onClose }: { kpi: Kpi; onClose: () => void }) {
     <Modal isOpen onClose={onClose} title={kpi.label} maxWidth="max-w-2xl"
       footer={<div className="flex flex-wrap justify-end gap-2">
         {kpi.recordIds.length > 0 && <button type="button" onClick={() => { onClose(); openDrill(kpi.label, kpi.recordIds) }}
-          className="min-h-10 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white">Ver {kpi.recordIds.length.toLocaleString('es-PE')} registro(s)</button>}
+          className="min-h-10 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white">Ver {kpi.recordIds.length.toLocaleString('es-PE')} registro(s)</button>}
         <button type="button" onClick={onClose} className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm">Cerrar</button>
       </div>}>
       <div className="space-y-4 text-sm text-slate-700">
@@ -152,7 +152,7 @@ export function MultiSelect({ label, options, value, onChange, placeholder = 'To
       <span id={`${id}-l`} className="mb-0.5 block text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</span>
       <button type="button" aria-labelledby={`${id}-l`} aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen(o => !o)}
         onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}
-        className={`flex h-9 w-full min-w-0 items-center justify-between gap-1 rounded-lg border px-2 text-left text-xs ${value.length ? 'border-[#002855] bg-[#002855]/5 font-semibold text-[#002855]' : 'border-slate-300 bg-white text-slate-700'}`}>
+        className={`flex h-9 w-full min-w-0 items-center justify-between gap-1 rounded-lg border px-2 text-left text-xs ${value.length ? 'border-[#1F1D1B] bg-[#1F1D1B]/5 font-semibold text-[#1F1D1B]' : 'border-slate-300 bg-white text-slate-700'}`}>
         <span className="min-w-0 truncate">{text}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden />
       </button>
       {open && <div className="absolute left-0 z-40 mt-1 w-72 max-w-[85vw] rounded-lg border border-slate-200 bg-white p-2 shadow-xl">
@@ -175,7 +175,7 @@ export function MultiSelect({ label, options, value, onChange, placeholder = 'To
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: Array<{ id: T; label: string }>; onChange: (v: T) => void; label: string }) {
   return <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap rounded-lg border border-slate-300 bg-white p-0.5">
     {options.map(o => <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}
-      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${value === o.id ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{o.label}</button>)}
+      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${value === o.id ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{o.label}</button>)}
   </div>
 }
 

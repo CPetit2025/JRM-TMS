@@ -99,7 +99,7 @@ function ReporteMensual() {
   const sortTh = (k: keyof UnitMonth, children: React.ReactNode, right = false) => <th key={k} className={`px-2 py-2 ${right ? 'text-right' : ''}`}>
     <button type="button" onClick={() => setSort(s => ({ key: k, dir: s.key === k ? (s.dir * -1) as 1 | -1 : -1 }))} className="font-semibold uppercase">{children}{sort.key === k ? (sort.dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>
 
-  const control = 'h-9 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-[#002855] focus:ring-1 focus:ring-[#002855]'
+  const control = 'h-9 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-[#1F1D1B] focus:ring-1 focus:ring-[#1F1D1B]'
   return <div className="min-w-0 space-y-3">
     <PageHeader showTitle title={`Reporte mensual de flota · ${title}`} description="Resumen operativo, kilometraje, carga y costos de toda la flota"
       actions={<>
@@ -145,7 +145,7 @@ function ReporteMensual() {
           {sortTh('tn', 'Carga', true)}{sortTh('tn_apt', 'APT', true)}{sortTh('cost', 'Costo real', true)}{sortTh('saving', 'Ahorro', true)}{sortTh('status', 'Estado')}{sortTh('incidents', 'Incidencias', true)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{!units.length && <tr><td colSpan={11} className="p-6 text-center text-slate-500">Sin unidades con operación en el mes.</td></tr>}
             {units.map(u => <tr key={u.plate} className="hover:bg-slate-50">
-              <td className="px-2 py-1.5 font-semibold"><Link href={tableHref(u.plate)} className="text-[#002855] underline">{u.plate}</Link>{u.maintenance > 0 && <span className="ml-1 inline-flex items-center text-amber-700" title="Mantenimiento pendiente"><Wrench className="h-3.5 w-3.5" /></span>}</td>
+              <td className="px-2 py-1.5 font-semibold"><Link href={tableHref(u.plate)} className="text-[#1F1D1B] underline">{u.plate}</Link>{u.maintenance > 0 && <span className="ml-1 inline-flex items-center text-amber-700" title="Mantenimiento pendiente"><Wrench className="h-3.5 w-3.5" /></span>}</td>
               <td className="px-2 py-1.5">{u.driver || '—'}</td><td className="px-2 py-1.5 text-right tabular-nums">{u.routes}</td>
               <td className="px-2 py-1.5 text-right tabular-nums">{formatKm(u.km_odo)}</td><td className="px-2 py-1.5 text-right tabular-nums">{formatKm(u.km_gps)}</td>
               <td className="px-2 py-1.5 text-right tabular-nums">{tn(u.tn)}</td><td className="px-2 py-1.5 text-right tabular-nums">{tn(u.tn_apt)}</td>
@@ -157,7 +157,7 @@ function ReporteMensual() {
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <section className="rounded-lg border border-slate-200 bg-white p-2.5"><h2 className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-slate-800"><Trophy className="h-4 w-4" />Top 5</h2>
           <div className="mb-1.5 flex flex-wrap gap-1">{(Object.keys(RANK) as RankKey[]).map(k => <button key={k} type="button" onClick={() => setRank(k)} aria-pressed={rank === k}
-            className={`rounded-md px-2.5 py-1 text-xs font-semibold ${rank === k ? 'bg-[#002855] text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>{RANK[k]}</button>)}</div>
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold ${rank === k ? 'bg-[#1F1D1B] text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>{RANK[k]}</button>)}</div>
           {!ranking.length ? <p className="text-sm text-slate-500">{rank === 'saving' ? 'Sin ahorro valorizado en el mes.' : 'Sin datos.'}</p>
             : <ol className="space-y-1 text-sm">{ranking.map((u, i) => <li key={u.plate} className="flex justify-between border-b border-slate-100 py-1"><span>{i + 1}. <b>{u.plate}</b></span><span className="tabular-nums">{fmtRank(rank, u)}</span></li>)}</ol>}</section>
 

@@ -18,7 +18,7 @@ export default function PerfilPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Cabecera del perfil */}
-      <div className="bg-[#002855] pb-24 pt-8 px-6 text-center text-white relative">
+      <div className="bg-[#1F1D1B] pb-24 pt-8 px-6 text-center text-white relative">
         <h1 className="text-xl font-bold mb-6">Mi Perfil</h1>
       </div>
 
@@ -26,7 +26,7 @@ export default function PerfilPage() {
       <div className="px-4 -mt-16">
         <div className="bg-white rounded-2xl shadow-md p-6 relative flex flex-col items-center">
           {/* Avatar (Placeholder) */}
-          <div className="w-24 h-24 bg-blue-100 rounded-full border-4 border-white shadow-sm flex items-center justify-center text-[#002855] text-3xl font-bold -mt-16 mb-4">
+          <div className="w-24 h-24 bg-blue-100 rounded-full border-4 border-white shadow-sm flex items-center justify-center text-[#1F1D1B] text-3xl font-bold -mt-16 mb-4">
             {driverInfo.first_name ? getInitials() : <User className="w-12 h-12" />}
           </div>
 
@@ -35,7 +35,7 @@ export default function PerfilPage() {
 
           <div className="w-full space-y-4">
             <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <div className="p-2 bg-blue-100 text-[#002855] rounded-lg">
+              <div className="p-2 bg-blue-100 text-[#1F1D1B] rounded-lg">
                 <Truck className="w-5 h-5" />
               </div>
               <div className="flex-1">
@@ -56,7 +56,7 @@ export default function PerfilPage() {
             </div>
 
             {trip && <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-xl border border-blue-100">
-              <div className="p-2 bg-blue-100 text-[#002855] rounded-lg"><Truck className="w-5 h-5" /></div>
+              <div className="p-2 bg-blue-100 text-[#1F1D1B] rounded-lg"><Truck className="w-5 h-5" /></div>
               <div className="flex-1"><p className="text-xs text-slate-500 font-medium">Unidad asignada</p><p className="text-sm font-semibold text-slate-800">{trip.vehicle_plate || 'Pendiente'}</p></div>
             </div>}
 

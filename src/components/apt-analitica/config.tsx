@@ -78,7 +78,7 @@ function AreaRow({ row, admin, onSave }: { row: { bodega: string; area: Area | n
       <option value="">Fuera del análisis</option>{(['APT', 'APT_LB', 'DIST'] as Area[]).map(a => <option key={a} value={a}>{AREA_LABEL[a]}</option>)}</select></td>
     <td><label className="flex items-center gap-1"><input type="checkbox" disabled={!admin} checked={conf} onChange={e => setConf(e.target.checked)} />{conf ? 'Confirmada' : <span className="font-semibold text-violet-800">Pendiente de confirmación</span>}</label></td>
     <td><input disabled={!admin} value={note} onChange={e => setNote(e.target.value)} className="h-8 w-full rounded border border-slate-300 px-1 disabled:bg-slate-50" aria-label={`Nota de ${row.bodega}`} /></td>
-    <td>{admin && dirty && <button type="button" onClick={() => void onSave(area || null, conf, note)} className="flex items-center gap-1 font-semibold text-[#002855]"><Save className="h-3.5 w-3.5" aria-hidden />Guardar</button>}</td>
+    <td>{admin && dirty && <button type="button" onClick={() => void onSave(area || null, conf, note)} className="flex items-center gap-1 font-semibold text-[#1F1D1B]"><Save className="h-3.5 w-3.5" aria-hidden />Guardar</button>}</td>
   </tr>
 }
 
@@ -91,7 +91,7 @@ function ClassRow({ row, admin, onSave }: { row: { tipo: string; clase: DocClass
     <td><select disabled={!admin} value={clase} onChange={e => setClase(e.target.value as DocClass)} className="h-8 rounded border border-slate-300 bg-white px-1 disabled:bg-slate-50" aria-label={`Clase de ${row.tipo}`}>
       {(Object.keys(CLASS_LABEL) as DocClass[]).map(c => <option key={c} value={c}>{CLASS_LABEL[c]}</option>)}</select></td>
     <td>{row.suggested ? <span className="text-violet-800">Sugerida (sin guardar)</span> : <label className="flex items-center gap-1"><input type="checkbox" disabled={!admin} checked={conf} onChange={e => setConf(e.target.checked)} />{conf ? 'Confirmada' : 'Por confirmar'}</label>}</td>
-    <td>{admin && dirty && <button type="button" onClick={() => void onSave(clase, row.suggested ? false : conf)} className="flex items-center gap-1 font-semibold text-[#002855]"><Save className="h-3.5 w-3.5" aria-hidden />Guardar</button>}</td>
+    <td>{admin && dirty && <button type="button" onClick={() => void onSave(clase, row.suggested ? false : conf)} className="flex items-center gap-1 font-semibold text-[#1F1D1B]"><Save className="h-3.5 w-3.5" aria-hidden />Guardar</button>}</td>
   </tr>
 }
 
@@ -104,7 +104,7 @@ function Conversions({ admin, call, units }: { admin: boolean; call: Call; units
     {(meta?.conversions ?? []).length === 0 ? <Empty title="Sin equivalencias registradas" /> : <ul className="space-y-1 text-xs">
       {meta!.conversions.map(c => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-2 py-1">
         <span>1 {c.fromUnit} = <b>{fmtNum(Number(c.factor), 6)}</b> {c.toUnit} · {c.producto ?? 'todos los productos'} · {c.verified ? <b className="text-emerald-800">verificada</b> : <span className="text-amber-800">sin verificar (no se usa)</span>}</span>
-        {admin && <span className="flex gap-2">{!c.verified && <button type="button" className="font-semibold text-[#002855]" onClick={() => void call('apa_conversion_save', { p: { ...c, verified: true } }, 'Equivalencia verificada')}>Marcar verificada</button>}
+        {admin && <span className="flex gap-2">{!c.verified && <button type="button" className="font-semibold text-[#1F1D1B]" onClick={() => void call('apa_conversion_save', { p: { ...c, verified: true } }, 'Equivalencia verificada')}>Marcar verificada</button>}
           <button type="button" className="text-[#cf152d]" onClick={() => void call('apa_conversion_delete', { p_id: c.id }, 'Equivalencia eliminada')}>Eliminar</button></span>}
       </li>)}</ul>}
     {admin && <form className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3" onSubmit={e => { e.preventDefault(); void call('apa_conversion_save', { p: { ...f, factor: Number(f.factor) } }, 'Equivalencia registrada') }}>
@@ -114,7 +114,7 @@ function Conversions({ admin, call, units }: { admin: boolean; call: Call; units
       <input value={f.factor} onChange={e => setF({ ...f, factor: e.target.value })} inputMode="decimal" placeholder="Factor (1 de = factor a)" className="h-8 rounded border border-slate-300 px-2" aria-label="Factor" />
       <input value={f.note} onChange={e => setF({ ...f, note: e.target.value })} placeholder="Fuente de la verificación" className="h-8 rounded border border-slate-300 px-2" aria-label="Fuente" />
       <label className="flex items-center gap-1"><input type="checkbox" checked={f.verified} onChange={e => setF({ ...f, verified: e.target.checked })} />Verificada</label>
-      <button type="submit" disabled={!(Number(f.factor) > 0)} className="col-span-2 flex h-8 items-center justify-center gap-1 rounded bg-[#002855] font-semibold text-white disabled:opacity-50 sm:col-span-1"><Plus className="h-3.5 w-3.5" aria-hidden />Agregar</button>
+      <button type="submit" disabled={!(Number(f.factor) > 0)} className="col-span-2 flex h-8 items-center justify-center gap-1 rounded bg-[#1F1D1B] font-semibold text-white disabled:opacity-50 sm:col-span-1"><Plus className="h-3.5 w-3.5" aria-hidden />Agregar</button>
     </form>}
   </Card>
 }
@@ -137,7 +137,7 @@ function Methodology({ admin, call }: { admin: boolean; call: Call }) {
         <input disabled={!admin} type="date" value={ref} onChange={e => setRef(e.target.value)} className="mt-1 h-8 rounded border border-slate-300 px-2 disabled:bg-slate-50" /></label>
       {admin && <><input value={note} onChange={e => setNote(e.target.value)} placeholder="Motivo del cambio" className="h-8 w-full rounded border border-slate-300 px-2" aria-label="Motivo del cambio" />
         <button type="button" onClick={() => void call('apa_settings_set', { p: { sameDayOrder: order, ageBuckets: buckets.split(/[,\s]+/).filter(Boolean), defaultRefDate: ref, note } }, 'Metodología actualizada')}
-          className="flex h-8 items-center gap-1 rounded bg-[#002855] px-3 font-semibold text-white"><Save className="h-3.5 w-3.5" aria-hidden />Guardar metodología</button></>}
+          className="flex h-8 items-center gap-1 rounded bg-[#1F1D1B] px-3 font-semibold text-white"><Save className="h-3.5 w-3.5" aria-hidden />Guardar metodología</button></>}
     </div>
   </Card>
 }
@@ -166,7 +166,7 @@ function Links({ operate, admin, call }: { operate: boolean; admin: boolean; cal
       <select value={f.origin} onChange={e => setF({ ...f, origin: e.target.value as LinkOrigin })} className="h-8 rounded border border-slate-300 bg-white" aria-label="Origen del vínculo">
         <option value="MANUAL">Asignación manual</option>{admin && <option value="REGLA">Regla verificada</option>}<option value="SISTEMA">Sistema fuente</option></select>
       <input value={f.note} onChange={e => setF({ ...f, note: e.target.value })} placeholder="Nota / sustento" className="h-8 rounded border border-slate-300 px-2" aria-label="Nota" />
-      <button type="submit" disabled={!f.fromRef.trim() || !f.toRef.trim()} className="col-span-2 flex h-8 items-center justify-center gap-1 rounded bg-[#002855] font-semibold text-white disabled:opacity-50 md:col-span-1"><Plus className="h-3.5 w-3.5" aria-hidden />Registrar vínculo</button>
+      <button type="submit" disabled={!f.fromRef.trim() || !f.toRef.trim()} className="col-span-2 flex h-8 items-center justify-center gap-1 rounded bg-[#1F1D1B] font-semibold text-white disabled:opacity-50 md:col-span-1"><Plus className="h-3.5 w-3.5" aria-hidden />Registrar vínculo</button>
     </form>}
   </Card>
 }

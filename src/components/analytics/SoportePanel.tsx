@@ -53,7 +53,7 @@ export default function SoportePanel() {
     <div className="space-y-4 p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Timer className="h-6 w-6 text-[#002855]" />Soporte Mecánico</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Timer className="h-6 w-6 text-[#1F1D1B]" />Soporte Mecánico</h1>
           <p className="text-sm text-slate-500">Capacidad de respuesta ante fallas e incidencias, índice de eficiencia del mes e informe mensual.</p>
         </div>
         {tab === 'desempeno' && (
@@ -62,7 +62,7 @@ export default function SoportePanel() {
       </div>
       <div className="flex gap-1 overflow-x-auto border-b">
         {tabs.map(([k, label, Icon]) => (
-          <button key={k} onClick={() => go(k)} className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm ${tab === k ? 'border-[#002855] font-semibold text-[#002855]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+          <button key={k} onClick={() => go(k)} className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm ${tab === k ? 'border-[#1F1D1B] font-semibold text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
@@ -79,7 +79,7 @@ function Indice({ k }: { k: Row }) {
   const [label, cls] = CALIF[k.calificacion] || CALIF.SIN_DATOS
   return (
     <div className="grid gap-4 rounded-xl border bg-white p-4 md:grid-cols-[220px_1fr]">
-      <div className="flex flex-col items-center justify-center rounded-lg bg-[#002855] p-4 text-white">
+      <div className="flex flex-col items-center justify-center rounded-lg bg-[#1F1D1B] p-4 text-white">
         <div className="text-xs uppercase tracking-wide opacity-80">Índice de eficiencia</div>
         <div className="text-5xl font-extrabold">{k.indice ?? '—'}</div>
         <span className={`mt-1 rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>
@@ -117,7 +117,7 @@ function Desempeno({ mes, usuario, onVolver }: { mes: string; usuario: { id: str
   const loading = res?.key !== key
   const k = res?.key === key ? res.data : null
   const load = () => setNonce(n => n + 1)
-  if (loading && !k) return <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#002855]" /></div>
+  if (loading && !k) return <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#1F1D1B]" /></div>
   if (!k) return <p className="p-8 text-center text-sm text-slate-500">Sin datos.</p>
   const f = k.fallas || {}, inf = k.informe || {}
   const tiles: Array<[string, string, string, boolean?]> = [
@@ -155,7 +155,7 @@ function Desempeno({ mes, usuario, onVolver }: { mes: string; usuario: { id: str
         <div className="rounded-xl border bg-white p-3 text-sm">
           <div className="mb-1 font-semibold text-slate-800">Equipo en el mes</div>
           <div className="text-slate-600">{fmt(k.equipo?.recibidas)} fallas recibidas · <span className={(k.equipo?.sin_atender ?? 0) > 0 ? 'font-semibold text-[#cf152d]' : ''}>{fmt(k.equipo?.sin_atender)} sin atender</span> ({fmt(k.equipo?.sin_atender_fuera_sla)} fuera de plazo)</div>
-          <Link href="/mantenimiento/fallas" className="text-xs font-semibold text-[#002855] hover:underline">Ir a Fallas y Backlog →</Link>
+          <Link href="/mantenimiento/fallas" className="text-xs font-semibold text-[#1F1D1B] hover:underline">Ir a Fallas y Backlog →</Link>
         </div>
       </div>
       <div className="overflow-x-auto rounded-xl border bg-white">
@@ -240,7 +240,7 @@ export function InformeSoporte() {
   const inf = k?.informe || {}
   const bloqueado = actual?.estado === 'REVISADO'
   const field = 'w-full rounded-lg border px-3 py-2 text-sm'
-  if (loadedKey !== requestKey) return <div className="min-w-0 space-y-3 rounded-xl border bg-white p-4 text-sm"><label>Mes del informe <input type="month" max={prev.slice(0, 7)} value={periodo.slice(0, 7)} onChange={e => e.target.value && setPeriodo(`${e.target.value}-01`)} className="rounded-lg border p-2" /></label>{failure?.key === requestKey ? <div role="alert"><p>{failure.message}</p><button onClick={() => void load()} className="font-semibold text-[#002855]">Reintentar</button></div> : <p role="status">Cargando el informe del período seleccionado…</p>}</div>
+  if (loadedKey !== requestKey) return <div className="min-w-0 space-y-3 rounded-xl border bg-white p-4 text-sm"><label>Mes del informe <input type="month" max={prev.slice(0, 7)} value={periodo.slice(0, 7)} onChange={e => e.target.value && setPeriodo(`${e.target.value}-01`)} className="rounded-lg border p-2" /></label>{failure?.key === requestKey ? <div role="alert"><p>{failure.message}</p><button onClick={() => void load()} className="font-semibold text-[#1F1D1B]">Reintentar</button></div> : <p role="status">Cargando el informe del período seleccionado…</p>}</div>
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-3 rounded-xl border bg-white p-4 text-sm">
@@ -261,7 +261,7 @@ export function InformeSoporte() {
         <label className="block">Trabajos realizados y logros del mes *<textarea disabled={bloqueado} className={field} rows={5} value={form.logros} onChange={e => setForm({ ...form, logros: e.target.value })} placeholder="Fallas atendidas, OT cerradas, apoyo en ruta, preventivos ejecutados…" /></label>
         <label className="block">Problemas o limitaciones<textarea disabled={bloqueado} className={field} rows={3} value={form.problemas} onChange={e => setForm({ ...form, problemas: e.target.value })} placeholder="Repuestos que faltaron, demoras de proveedores, unidades con fallas repetidas…" /></label>
         <label className="block">Acciones y propuestas para el próximo mes<textarea disabled={bloqueado} className={field} rows={3} value={form.acciones} onChange={e => setForm({ ...form, acciones: e.target.value })} /></label>
-        {!bloqueado && <button disabled={saving} onClick={enviar} className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 font-semibold text-white">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{actual ? 'Corregir y reenviar' : 'Enviar informe'}</button>}
+        {!bloqueado && <button disabled={saving} onClick={enviar} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 font-semibold text-white">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{actual ? 'Corregir y reenviar' : 'Enviar informe'}</button>}
       </div>
       <div className="space-y-3">
         <div className="rounded-xl border bg-white p-3 text-sm">
@@ -310,7 +310,7 @@ function Equipo({ mes, setMes, onVer }: { mes: string; setMes: (m: string) => vo
     if (error || !data?.success) return toast.error(error?.message || data?.error)
     toast.success(estado === 'REVISADO' ? 'Informe revisado' : 'Informe observado: se avisó al técnico'); load()
   }
-  if (res?.key !== key) return <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#002855]" /></div>
+  if (res?.key !== key) return <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#1F1D1B]" /></div>
   if (!d) return <div role="alert" className="p-6 text-sm"><p>{res.error || 'No se pudo cargar el equipo.'}</p><button onClick={load}>Reintentar</button></div>
   return (
     <div className="space-y-4">
@@ -338,7 +338,7 @@ function Equipo({ mes, setMes, onVer }: { mes: string; setMes: (m: string) => vo
                     <td className="p-2 text-right">{fmt(t.fallas?.reincidencias)}</td>
                     <td className="p-2 text-right">{fmt(t.backlog?.abiertas)}{t.backlog?.envejecidas ? <span className="text-[#cf152d]"> ({t.backlog.envejecidas})</span> : null}</td>
                     <td className={`p-2 text-xs ${ecls}`}>{est}{t.informe?.dias_atraso ? ` · ${t.informe.dias_atraso} d` : ''}</td>
-                    <td className="p-2"><button onClick={() => onVer({ id: t.usuario, nombre: t.nombre })} className="rounded-lg border px-2 py-1 text-xs font-semibold text-[#002855]">Ver detalle</button></td>
+                    <td className="p-2"><button onClick={() => onVer({ id: t.usuario, nombre: t.nombre })} className="rounded-lg border px-2 py-1 text-xs font-semibold text-[#1F1D1B]">Ver detalle</button></td>
                   </tr>
                 )
               })}
@@ -407,7 +407,7 @@ function Plazos() {
             <input type="number" min={0} className={field} value={p.valor} onChange={e => setPar(par.map((x, j) => j === i ? { ...x, valor: e.target.value } : x))} /></label>
         ))}
       </div>
-      <button disabled={saving} onClick={guardar} className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 text-sm font-semibold text-white">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Guardar plazos</button>
+      <button disabled={saving} onClick={guardar} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 text-sm font-semibold text-white">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Guardar plazos</button>
     </div>
   )
 }

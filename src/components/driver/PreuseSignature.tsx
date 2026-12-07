@@ -8,7 +8,7 @@ export function PreuseSignature({ value, onChange, disabled = false }: { value: 
   const active = useRef<SignaturePoint[] | null>(null)
   useEffect(() => {
     const context = canvas.current?.getContext('2d'); if (!context) return
-    context.clearRect(0, 0, 600, 180); context.strokeStyle = '#002855'; context.lineWidth = 2.5; context.lineCap = 'round'
+    context.clearRect(0, 0, 600, 180); context.strokeStyle = '#1F1D1B'; context.lineWidth = 2.5; context.lineCap = 'round'
     for (const stroke of value) { context.beginPath(); stroke.forEach((p,i) => i ? context.lineTo(p.x * 600, p.y * 180) : context.moveTo(p.x * 600, p.y * 180)); context.stroke() }
   }, [value])
   const point = (event: React.PointerEvent<HTMLCanvasElement>) => { const rect = event.currentTarget.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)), y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)) } }

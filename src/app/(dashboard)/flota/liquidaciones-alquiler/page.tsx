@@ -128,7 +128,7 @@ export default function LiquidacionesAlquilerPage() {
               <div key={p.c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span><b>{p.c.vehicles?.plate}</b> · {p.c.carriers?.business_name} · <span className="text-slate-600">{!p.s ? 'falta calcular y registrar' : p.s.status === 'BORRADOR' ? 'registrada, falta aprobar y enviar' : 'aprobada, falta enviar'}</span></span>
                 {p.s ? (
-                  <button onClick={() => setViewing(p.s!.id)} className="flex items-center gap-1 rounded-lg bg-[#002855] px-3 py-1.5 text-xs font-semibold text-white"><Mail className="h-3.5 w-3.5" />Abrir y enviar</button>
+                  <button onClick={() => setViewing(p.s!.id)} className="flex items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-xs font-semibold text-white"><Mail className="h-3.5 w-3.5" />Abrir y enviar</button>
                 ) : (
                   <button onClick={() => { setForm(f => ({ ...f, contract_id: p.c.id, period_start: p.ini, period_end: p.fin })); setPreview(null) }} className="flex items-center gap-1 rounded-lg border bg-white px-3 py-1.5 text-xs font-semibold"><Calculator className="h-3.5 w-3.5" />Preparar cálculo</button>
                 )}
@@ -152,7 +152,7 @@ export default function LiquidacionesAlquilerPage() {
         </div>
         <div className="flex gap-2">
           <button disabled={busy} onClick={calculate} className="px-4 py-2 border rounded-lg flex items-center gap-2">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}Calcular</button>
-          {preview && <button disabled={busy} onClick={register} className="px-4 py-2 bg-[#002855] text-white rounded-lg">Registrar liquidación</button>}
+          {preview && <button disabled={busy} onClick={register} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">Registrar liquidación</button>}
           {preview && <button onClick={() => { const k = contracts.find(c => c.id === form.contract_id); void descargarLiquidacionExcel(preview, { plate: preview.vehicle_plate, arrendador: k?.carriers?.business_name, contrato: k?.contract_code, estado: 'Cálculo sin registrar' }).catch(e => toast.error(String(e?.message || e))) }}
             className="px-4 py-2 border rounded-lg flex items-center gap-2"><FileSpreadsheet className="w-4 h-4" />Exportar preliquidación</button>}
         </div>
@@ -182,7 +182,7 @@ export default function LiquidacionesAlquilerPage() {
                       <button title="Aprobar" onClick={() => decide(s, 'APROBADA')} className="p-1.5 border rounded-lg text-emerald-700"><Check className="w-4 h-4" /></button>
                       <button title="Anular" onClick={() => decide(s, 'ANULADA')} className="p-1.5 border rounded-lg text-red-600"><X className="w-4 h-4" /></button>
                     </>}
-                    <button title="Ver documento, descargar PDF y enviar" onClick={() => setViewing(s.id)} className="flex items-center gap-1 px-2 py-1.5 border rounded-lg text-xs font-semibold text-[#002855]"><FileText className="w-4 h-4" />Documento</button>
+                    <button title="Ver documento, descargar PDF y enviar" onClick={() => setViewing(s.id)} className="flex items-center gap-1 px-2 py-1.5 border rounded-lg text-xs font-semibold text-[#1F1D1B]"><FileText className="w-4 h-4" />Documento</button>
                   </div></td>
                 </tr>
               ))}

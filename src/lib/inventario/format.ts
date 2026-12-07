@@ -7,7 +7,7 @@ export const KIND_LABEL: Record<InvKind, string> = {
   TERCERO: 'Tercero / servicio', OBRA: 'Obra / cliente', OTRO: 'Otro',
 }
 export const KIND_COLOR: Record<InvKind, string> = {
-  MATERIA_PRIMA: '#7c3aed', PRODUCCION: '#ea580c', PRODUCTO_TERMINADO: '#002855', DESPACHO: '#0d9488', PERNERIA: '#2563eb',
+  MATERIA_PRIMA: '#7c3aed', PRODUCCION: '#ea580c', PRODUCTO_TERMINADO: '#1F1D1B', DESPACHO: '#0d9488', PERNERIA: '#2563eb',
   MRO: '#0891b2', MANTENIMIENTO: '#64748b', HERRAMIENTAS: '#a16207', ACTIVOS: '#475569', TERCERO: '#db2777', OBRA: '#16a34a', OTRO: '#94a3b8',
 }
 export const KINDS = Object.keys(KIND_LABEL) as InvKind[]

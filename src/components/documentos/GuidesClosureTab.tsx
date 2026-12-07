@@ -250,8 +250,8 @@ export function GuidesClosureTab(p: Props) {
     } catch (e) { toast.error(errorMessage(e)) } finally { setBusy(false) }
   }
 
-  const btn = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#002855] hover:bg-slate-50'
-  const iconBtn = 'grid h-9 w-9 place-items-center rounded-lg border border-slate-300 bg-white text-[#002855] hover:bg-slate-50'
+  const btn = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#1F1D1B] hover:bg-slate-50'
+  const iconBtn = 'grid h-9 w-9 place-items-center rounded-lg border border-slate-300 bg-white text-[#1F1D1B] hover:bg-slate-50'
   const canAct = p.canUpload && p.executed
   const vincular: TableAction[] = [
     { id: 'vincular', label: 'Vincular número de GR o Nota', onSelect: p.onToggleLinking },
@@ -263,7 +263,7 @@ export function GuidesClosureTab(p: Props) {
     <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3"><SectionIcon icon={FileText} /><div>
-          <h3 className="text-base font-bold text-[#002855]">1. Guías de remisión y notas de despacho</h3>
+          <h3 className="text-base font-bold text-[#1F1D1B]">1. Guías de remisión y notas de despacho</h3>
           <p className="text-sm text-slate-500">Documentos registrados para el cierre documentario de la ruta y cada servicio.</p></div></div>
         <div className="flex items-stretch overflow-hidden rounded-lg bg-blue-600 text-white">
           <button type="button" onClick={() => (canAct ? setUpload({ kind: p.stops[0]?.kind === 'RECOJO_CLIENTE' ? 'NOTA' : 'GUIA', requestId: p.stops[0]?.request_id }) : p.onToggleLinking())} disabled={!p.stops.length}
@@ -318,7 +318,7 @@ export function GuidesClosureTab(p: Props) {
     <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-3"><SectionIcon icon={Truck} /><div>
-          <h3 className="text-base font-bold text-[#002855]">2. Cierre documentario por servicio</h3>
+          <h3 className="text-base font-bold text-[#1F1D1B]">2. Cierre documentario por servicio</h3>
           <p className="text-sm text-slate-500">Valida los documentos obligatorios y el cumplimiento de la entrega.</p></div></div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2"><CheckCircle2 className="h-6 w-6 text-emerald-600" /><div><p className="text-sm font-semibold text-slate-900">{done} de {mandatory.length} obligatorios completos</p><p className="text-xs text-slate-500">Documentos requeridos</p></div></div>
@@ -333,8 +333,8 @@ export function GuidesClosureTab(p: Props) {
         return <div key={s.request_id} className="overflow-hidden rounded-xl border border-slate-200">
           <div className="flex flex-wrap items-center gap-2 bg-white px-4 py-3">
             <button type="button" onClick={() => setOpen(o => ({ ...o, [s.request_id]: !isOpen }))} aria-expanded={isOpen} className="flex items-center gap-3 text-left">
-              <ChevronDown className={`h-4 w-4 text-[#002855] transition-transform ${isOpen ? '' : '-rotate-90'}`} />
-              <span className="text-base"><b className="text-[#002855]">{s.ot} - {s.request_number}</b><span className="text-slate-700"> · {s.client || 'Sin cliente'}</span></span></button>
+              <ChevronDown className={`h-4 w-4 text-[#1F1D1B] transition-transform ${isOpen ? '' : '-rotate-90'}`} />
+              <span className="text-base"><b className="text-[#1F1D1B]">{s.ot} - {s.request_number}</b><span className="text-slate-700"> · {s.client || 'Sin cliente'}</span></span></button>
             <span className="ml-auto flex flex-wrap items-center gap-2">{doc && <DocumentaryBadge closure={doc} compact />}
               {p.canManual && s.checklist?.manual && <button type="button" onClick={() => { setReasonFor({ action: 'undo', requestId: s.request_id }); setReason('') }} className="text-xs font-semibold text-slate-600 hover:underline">Deshacer cierre manual</button>}
               {p.canManual && doc?.status === 'COMPLETO' && <button type="button" onClick={() => { setReasonFor({ action: 'reopen', requestId: s.request_id }); setReason('') }} className="text-xs font-semibold text-red-700 hover:underline">Reabrir</button>}</span>
@@ -364,7 +364,7 @@ export function GuidesClosureTab(p: Props) {
         </div>
       })}
       <div className="overflow-hidden rounded-xl border border-slate-200">
-        <h4 className="flex items-center gap-2 px-4 py-3 text-base font-bold text-[#002855]"><History className="h-5 w-5" />Historial del cierre documentario</h4>
+        <h4 className="flex items-center gap-2 px-4 py-3 text-base font-bold text-[#1F1D1B]"><History className="h-5 w-5" />Historial del cierre documentario</h4>
         <div className="overflow-x-auto"><table className="w-full min-w-[46rem] text-sm">
           <thead className="bg-slate-50 text-left text-sm font-medium text-slate-600"><tr><th className="px-4 py-2">Fecha</th><th className="px-3 py-2">Usuario</th><th className="px-3 py-2">Acción</th><th className="px-3 py-2">Detalle</th></tr></thead>
           <tbody className="divide-y divide-slate-100">

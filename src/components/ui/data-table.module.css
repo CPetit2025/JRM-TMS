@@ -52,8 +52,8 @@
     user-select: none;
     white-space: nowrap;
   }
-  .table[data-sortable] > thead > tr > th[data-auto-sort]:hover { color: #002855; }
-  .table[data-sortable] > thead > tr > th[data-auto-sort]:focus-visible { outline: 2px solid #002855; outline-offset: -2px; }
+  .table[data-sortable] > thead > tr > th[data-auto-sort]:hover { color: #1F1D1B; }
+  .table[data-sortable] > thead > tr > th[data-auto-sort]:focus-visible { outline: 2px solid #1F1D1B; outline-offset: -2px; }
   .table[data-sortable] > thead > tr > th[data-auto-sort]::after {
     content: '↕';
     margin-left: 0.3em;

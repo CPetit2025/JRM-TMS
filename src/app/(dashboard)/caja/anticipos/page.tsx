@@ -99,7 +99,7 @@ export default function AnticiposPage() {
       <PageHeader showTitle title="Anticipos" description="Dinero entregado al conductor a rendir: viáticos del viaje o anticipos por la unidad u otro motivo (neumático, mecánica, trámites), con sus propias reglas de aprobación y rendición." actions={<>
 <div className="flex gap-2">
           <button onClick={load} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2 hover:bg-slate-50"><RefreshCw className="w-4 h-4" />Actualizar</button>
-          {canManage && <button onClick={() => setCreating(true)} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo anticipo</button>}
+          {canManage && <button onClick={() => setCreating(true)} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo anticipo</button>}
         </div>
 </>} />
 
@@ -113,7 +113,7 @@ export default function AnticiposPage() {
 
       <div className="flex flex-wrap gap-2 items-center">
         {['ABIERTOS', 'POR_APROBAR', 'APP', 'POR_LIQUIDAR', 'SOLICITADO', 'ENTREGADO', 'RENDIDO', 'ANULADO', 'TODOS'].map(s => (
-          <button key={s} onClick={() => setStatus(s)} className={`px-3 py-1.5 rounded-full text-sm border ${status === s ? 'bg-[#002855] text-white' : 'bg-white'}`}>
+          <button key={s} onClick={() => setStatus(s)} className={`px-3 py-1.5 rounded-full text-sm border ${status === s ? 'bg-[#1F1D1B] text-white' : 'bg-white'}`}>
             {s === 'APP' ? `Pedidos del app (${appPending})` : s === 'POR_APROBAR' ? `Por aprobar (${toApprove})` : s === 'POR_LIQUIDAR' ? `Sin viaje por liquidar (${toSettle})` : s.charAt(0) + s.slice(1).toLowerCase()}
           </button>
         ))}
@@ -244,7 +244,7 @@ function NewAdvance({ reasons, onClose, onDone }: { reasons: AdvanceReason[]; on
     <Modal isOpen onClose={onClose} title="Nuevo anticipo" maxWidth="max-w-2xl">
       <div className="flex gap-2 mb-4 text-sm">
         {([['VIAJE', 'Viáticos de un viaje'], ['MOTIVO', 'Por la unidad u otro motivo (sin viaje)']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setMode(k)} className={`px-3 py-1.5 rounded-full border ${mode === k ? 'bg-[#002855] text-white' : 'bg-white'}`}>{l}</button>
+          <button key={k} onClick={() => setMode(k)} className={`px-3 py-1.5 rounded-full border ${mode === k ? 'bg-[#1F1D1B] text-white' : 'bg-white'}`}>{l}</button>
         ))}
       </div>
       {mode === 'MOTIVO' ? <UnitAdvanceBody reasons={reasons.filter(r => r.is_active && !r.requires_trip)} onClose={onClose} onDone={onDone} /> :
@@ -278,7 +278,7 @@ function NewAdvance({ reasons, onClose, onDone }: { reasons: AdvanceReason[]; on
         <label className="block"><span className="text-xs font-bold text-slate-600">Notas</span><input value={notes} onChange={e => setNotes(e.target.value)} className="caja-input" /></label>
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-3 py-2 rounded-lg hover:bg-slate-100">Cancelar</button>
-          <button disabled={busy || !tripId || !(Number(amount) > 0)} onClick={submit} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">
+          <button disabled={busy || !tripId || !(Number(amount) > 0)} onClick={submit} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">
             {busy && <Loader2 className="w-4 h-4 animate-spin" />}Solicitar anticipo
           </button>
         </div>
@@ -333,7 +333,7 @@ function UnitAdvanceBody({ reasons, onClose, onDone }: { reasons: AdvanceReason[
       <div className="flex justify-end gap-2">
         <button onClick={onClose} className="px-3 py-2 rounded-lg hover:bg-slate-100">Cancelar</button>
         <button disabled={busy || !form.driver_id || !r || !(Number(form.amount) > 0) || !form.reason.trim() || (r.charge_to === 'UNIDAD' && !form.plate)} onClick={submit}
-          className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">{busy && <Loader2 className="w-4 h-4 animate-spin" />}Registrar anticipo</button>
+          className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">{busy && <Loader2 className="w-4 h-4 animate-spin" />}Registrar anticipo</button>
       </div>
     </div>
   )
@@ -395,7 +395,7 @@ function SettleAdvance({ advance, onClose, onDone }: { advance: Row; onClose: ()
           <div className="flex justify-end gap-2">
             <button onClick={onClose} className="px-3 py-2 rounded-lg hover:bg-slate-100">Cancelar</button>
             <button disabled={busy || blocking.length > 0 || (needsBox && !form.box_id) || (form.resolution === 'DESCUENTO_PLANILLA' && !form.notes.trim())} onClick={submit}
-              className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">{busy && <Loader2 className="w-4 h-4 animate-spin" />}Cerrar liquidación</button>
+              className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">{busy && <Loader2 className="w-4 h-4 animate-spin" />}Cerrar liquidación</button>
           </div>
         </div>
       )}

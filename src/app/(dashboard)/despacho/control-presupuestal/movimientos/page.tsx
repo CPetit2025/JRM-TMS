@@ -100,7 +100,7 @@ function Movimientos() {
         : !data ? <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{loading ? 'Cargando…' : 'Sin datos.'}</p>
         : <>
           <section aria-label="Posición de la OT" className="grid gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
-            <div><p className="text-xs text-slate-500">OT</p><p className="font-bold text-[#002855]">{data.contract.code}</p><p className="text-xs text-slate-500">{data.contract.client || '—'} · asignado {money(Number(data.position.allocated_pen))}</p></div>
+            <div><p className="text-xs text-slate-500">OT</p><p className="font-bold text-[#1F1D1B]">{data.contract.code}</p><p className="text-xs text-slate-500">{data.contract.client || '—'} · asignado {money(Number(data.position.allocated_pen))}</p></div>
             <div><p className="text-xs text-slate-500">Comprometido vigente</p><p className="font-bold tabular-nums">{money(Number(data.position.reserved_pen))}</p>
               <p className="text-xs text-slate-500">Estado actual (no tiene historia por fecha)</p></div>
             <div><p className="text-xs text-slate-500">Ejecutado {to ? `al ${to}` : 'acumulado'}</p><p className="font-bold tabular-nums">{money(Number(data.period.closing_consumed_pen))}</p>
@@ -139,7 +139,7 @@ function Movimientos() {
                       <td className="px-3 py-2 text-right tabular-nums">{money(Number(m.amount_pen))}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{signed(m.reserved_pen)}</td>
                       <td className={`px-3 py-2 text-right tabular-nums ${Number(m.consumed_pen) < 0 ? 'text-emerald-700' : ''}`}>{signed(m.consumed_pen)}</td>
-                      <td className="px-3 py-2 text-right">{href && <Link href={href} className="whitespace-nowrap text-xs font-semibold text-[#002855] underline">
+                      <td className="px-3 py-2 text-right">{href && <Link href={href} className="whitespace-nowrap text-xs font-semibold text-[#1F1D1B] underline">
                         {m.dispatch_id ? 'Costos de la ruta' : 'Registro de Servicios'}</Link>}</td>
                     </tr>
                   })}

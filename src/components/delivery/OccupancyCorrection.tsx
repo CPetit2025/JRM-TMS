@@ -25,7 +25,7 @@ export function OccupancyCorrection({ dispatchId, requestId }: { dispatchId: str
     {editing ? <div className="flex flex-wrap items-center gap-2">
       <label className="font-semibold">Ocupación real de la unidad (%)<input type="number" min="1" max="100" inputMode="numeric" value={draft} onChange={e => setDraft(e.target.value)} className="ml-2 min-h-11 w-20 rounded-lg border bg-white px-2 text-right" /></label>
       <button type="button" disabled={busy} onClick={() => setEditing(false)} className="min-h-11 rounded-lg border bg-white px-3">Cancelar</button>
-      <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 rounded-lg bg-[#002855] px-3 font-semibold text-white">{busy ? 'Guardando…' : 'Guardar'}</button>
+      <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white">{busy ? 'Guardando…' : 'Guardar'}</button>
     </div> : <p>Ocupación de la unidad en esta parada: <b>{pct == null ? 'sin registrar' : `${pct} %`}</b>
       <button type="button" onClick={() => { setDraft(pct == null ? '' : String(pct)); setEditing(true) }} className="ml-2 min-h-9 font-semibold text-blue-700 underline">Corregir</button></p>}
     {error && <p role="alert" className="mt-1 text-red-700">{error}</p>}

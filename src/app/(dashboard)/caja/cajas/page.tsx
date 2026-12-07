@@ -74,7 +74,7 @@ export default function CajasPage() {
       <PageHeader showTitle title="Cajas y fondos" description="Saldos, movimientos, arqueo diario y reposición de cada caja. Los movimientos no se editan: se revierten." actions={<>
 <div className="flex gap-2">
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2 hover:bg-slate-50"><RefreshCw className="w-4 h-4" />Actualizar</button>
-          {canManage && <button onClick={() => setModal('box')} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nueva caja</button>}
+          {canManage && <button onClick={() => setModal('box')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nueva caja</button>}
         </div>
 </>} />
 
@@ -85,7 +85,7 @@ export default function CajasPage() {
           {boxes.map(b => {
             const low = Number(b.balance) < Number(b.min_balance)
             return (
-              <button key={b.box_id} onClick={() => setSelected(b.box_id)} className={`text-left bg-white border rounded-xl p-4 transition ${selected === b.box_id ? 'ring-2 ring-[#002855]' : 'hover:border-blue-300'} ${!b.is_active ? 'opacity-60' : ''}`}>
+              <button key={b.box_id} onClick={() => setSelected(b.box_id)} className={`text-left bg-white border rounded-xl p-4 transition ${selected === b.box_id ? 'ring-2 ring-[#1F1D1B]' : 'hover:border-blue-300'} ${!b.is_active ? 'opacity-60' : ''}`}>
                 <div className="flex justify-between text-xs text-slate-500"><span>{BOX_TYPES[b.box_type]} · {b.code}</span>{!b.is_active && <span>Inactiva</span>}</div>
                 <div className="font-semibold text-slate-800">{b.name}</div>
                 <div className={`text-2xl font-bold mt-1 ${Number(b.balance) < 0 ? 'text-red-600' : 'text-slate-900'}`}>{money(b.balance)}</div>
@@ -114,7 +114,7 @@ export default function CajasPage() {
             {canManage && box.is_active && <>
               <button onClick={() => setModal('movement')} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-1.5"><ArrowDownLeft className="w-4 h-4" />Ingreso / retiro</button>
               <button onClick={() => setModal('reposicion')} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-1.5"><ClipboardList className="w-4 h-4" />Solicitud de reposición</button>
-              <button onClick={() => setModal('arqueo')} className="px-3 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-1.5"><Scale className="w-4 h-4" />Arqueo</button>
+              <button onClick={() => setModal('arqueo')} className="px-3 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-1.5"><Scale className="w-4 h-4" />Arqueo</button>
             </>}
           </div>
           <div className="overflow-auto max-h-[28rem]">
@@ -198,7 +198,7 @@ function BoxForm({ onClose, onDone }: { onClose: () => void; onDone: () => void 
         <p className="text-xs text-slate-500">Las cajas de efectivo no permiten egresos mayores al saldo; las cuentas bancarias y tarjetas sí (se concilian aparte).</p>
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-3 py-2 rounded-lg hover:bg-slate-100">Cancelar</button>
-          <button disabled={busy || !f.code.trim() || !f.name.trim()} onClick={save} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50">Crear caja</button>
+          <button disabled={busy || !f.code.trim() || !f.name.trim()} onClick={save} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50">Crear caja</button>
         </div>
       </div>
     </Modal>
@@ -235,7 +235,7 @@ function MovementForm({ box, onClose, onDone }: { box: Row; onClose: () => void;
         <label className="block"><span className="text-xs font-bold text-slate-600">{f.type === 'RETIRO' ? 'Motivo (obligatorio)' : 'Descripción'}</span><input value={f.description} onChange={e => setF({ ...f, description: e.target.value })} className="caja-input" /></label>
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-3 py-2 rounded-lg hover:bg-slate-100">Cancelar</button>
-          <button disabled={busy || !(Number(f.amount) > 0) || (f.type === 'RETIRO' && !f.description.trim())} onClick={save} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50">Registrar</button>
+          <button disabled={busy || !(Number(f.amount) > 0) || (f.type === 'RETIRO' && !f.description.trim())} onClick={save} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50">Registrar</button>
         </div>
       </div>
     </Modal>
@@ -265,7 +265,7 @@ function ArqueoForm({ box, onClose, onDone }: { box: Row; onClose: () => void; o
         <p className="text-xs text-slate-500">Una diferencia se registra como ajuste de arqueo en el libro. Solo se permite un arqueo por caja y día.</p>
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-3 py-2 rounded-lg hover:bg-slate-100">Cancelar</button>
-          <button disabled={busy || counted === '' || (diff !== 0 && !notes.trim())} onClick={save} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50">Cerrar arqueo</button>
+          <button disabled={busy || counted === '' || (diff !== 0 && !notes.trim())} onClick={save} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50">Cerrar arqueo</button>
         </div>
       </div>
     </Modal>
@@ -313,7 +313,7 @@ function Reposicion({ box, onClose }: { box: Row; onClose: () => void }) {
           <button onClick={() => exportXlsx(`reposicion_${box.code}_${todayLima()}.xlsx`, {
             Solicitud: [{ Caja: box.name, Código: box.code, 'Saldo actual': Number(box.balance), 'Fondo fijo': box.max_balance ? Number(box.max_balance) : '', 'Monto solicitado': target }],
             Sustento: outs.map(m => ({ Fecha: fmtDate(m.created_at, true), Tipo: TYPES[m.movement_type], Descripción: m.description || '', Referencia: m.reference || '', Monto: Number(m.amount) })),
-          })} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold flex items-center gap-2"><Download className="w-4 h-4" />Descargar para Finanzas</button>
+          })} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold flex items-center gap-2"><Download className="w-4 h-4" />Descargar para Finanzas</button>
         </div>
       </div>
     </Modal>

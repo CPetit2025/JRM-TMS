@@ -95,7 +95,7 @@ function PriorityTable({ rows, unit }: { rows: ReturnType<typeof useOpen>['list'
     <tbody>{pg.pageRows.map((r, i) => <tr key={r.key} className="border-t border-slate-100">
       <td className="py-1.5 font-bold tabular-nums">{(pg.page - 1) * pg.pageSize + i + 1}</td><td>{r.bodega}</td><td className="max-w-[16rem] truncate" title={`${r.producto} · ${r.glosa ?? ''}`}>{r.producto}<span className="block truncate text-[10px] text-slate-500">{r.glosa}</span></td>
       <td>{r.lote}</td><td className="text-right font-semibold tabular-nums">{fmtNum(r.qty)}</td><td className="text-right tabular-nums">{fmtNum(r.age, 1)}</td><td className="text-right">{fmtDate(r.oldest)}</td>
-      <td className="whitespace-nowrap"><button type="button" className="font-semibold text-[#002855]" onClick={() => openDrill(`Entradas abiertas de ${r.producto} · lote ${r.lote}`, r.ids)}>Ver ({r.ids.length})</button>
+      <td className="whitespace-nowrap"><button type="button" className="font-semibold text-[#1F1D1B]" onClick={() => openDrill(`Entradas abiertas de ${r.producto} · lote ${r.lote}`, r.ids)}>Ver ({r.ids.length})</button>
         {r.ids[0] !== undefined && <button type="button" className="ml-2 text-slate-600 underline" onClick={() => setRawRow(r.ids[0])}>fila original</button>}</td></tr>)}</tbody>
   </table></div>
   {pg.total > 25 && <TablePagination compact total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="registros" />}</>

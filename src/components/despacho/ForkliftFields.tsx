@@ -62,7 +62,7 @@ export function ForkliftFields({ value: f, onChange, stops, embedded }: { value:
   } catch (e) { toast.error((e as { message?: string }).message || 'No se pudo crear el proveedor') } finally { setBusy(false) }
  }
  return <div className={embedded ? "space-y-3" : "space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"}>
-  {!embedded && <label className="flex items-center gap-2 text-sm font-semibold text-[#002855]"><input type="checkbox" checked={f.enabled} onChange={e => set('enabled', e.target.checked)} />Montacarga · requiere apoyo</label>}
+  {!embedded && <label className="flex items-center gap-2 text-sm font-semibold text-[#1F1D1B]"><input type="checkbox" checked={f.enabled} onChange={e => set('enabled', e.target.checked)} />Montacarga · requiere apoyo</label>}
   {f.enabled && <>
    {stops && <div className="space-y-1">
     <label className="block text-xs font-semibold text-slate-600">Punto de entrega donde se usará el montacarga *</label>
@@ -74,7 +74,7 @@ export function ForkliftFields({ value: f, onChange, stops, embedded }: { value:
    <SearchableSelect ariaLabel="Proveedor de montacarga" value={f.supplier_id} onChange={id => onChange({ ...f, supplier_id: id, person_id: '', supplier_personnel_id: '', operator_name: '', document_number: '', license_number: '', license_expiration: '', phone: '' })} options={suppliers.map(s => ({ value: s.id, label: `${s.business_name} · ${s.tax_id}` }))} placeholder="Buscar proveedor por razón social o RUC…" />
    {creating && <div className="grid gap-2 rounded-lg border bg-white p-3 sm:grid-cols-2">
     {(['tax_id', 'business_name', 'contact_name', 'contact_phone'] as const).map((key, i) => <label key={key} className="text-xs">{['RUC *', 'Razón social *', 'Contacto', 'Teléfono'][i]}<input aria-label={`Nuevo proveedor · ${['RUC', 'Razón social', 'Contacto', 'Teléfono'][i]}`} className={input} maxLength={key === 'tax_id' ? 11 : 200} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} /></label>)}
-    <button type="button" disabled={busy} onClick={() => void createSupplier()} className="min-h-10 rounded-lg bg-[#002855] px-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Guardando…' : 'Registrar proveedor'}</button>
+    <button type="button" disabled={busy} onClick={() => void createSupplier()} className="min-h-10 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Guardando…' : 'Registrar proveedor'}</button>
    </div>}
    <label className="block text-xs font-semibold text-slate-600">Tarifa del servicio (S/ por hora) *
     <input aria-label="Tarifa montacarga por hora" className={input} type="number" min="0.01" step="0.01" value={f.hourly_rate} onChange={e => set('hourly_rate', e.target.value)} placeholder="0.00" />

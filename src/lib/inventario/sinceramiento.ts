@@ -9,7 +9,7 @@ export const SINC_MOTIVO: Record<SincMotivo, string> = {
 }
 export const SINC_ESTADO: Record<SincEstado, { label: string; cls: string }> = {
   PROPUESTA: { label: 'Por autorizar', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-  AUTORIZADA: { label: 'En almacén SF', cls: 'bg-blue-50 text-[#002855] border-blue-200' },
+  AUTORIZADA: { label: 'En almacén SF', cls: 'bg-blue-50 text-[#1F1D1B] border-blue-200' },
   REGULARIZADA: { label: 'Regularizada en ERP', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   RECHAZADA: { label: 'Rechazada', cls: 'bg-red-50 text-red-700 border-red-200' },
   ANULADA: { label: 'Anulada', cls: 'bg-slate-100 text-slate-600 border-slate-200' },

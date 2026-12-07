@@ -33,13 +33,13 @@ export function PortalDocButtons({ row, access, emptyText = 'La guía aparece cu
   const guides = Math.min(row.signed_photos || 0, 5)
   return <div className="flex flex-wrap items-center gap-1.5">
     {packing.map(d => <button key={d.id} type="button" disabled={busy === d.id} onClick={() => void open(d.id, { kind: 'DOC', id: d.id })} title={d.name || 'Packing List'}
-      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#002855] hover:bg-slate-50 disabled:opacity-60">
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#1F1D1B] hover:bg-slate-50 disabled:opacity-60">
       {busy === d.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileSpreadsheet className="h-3.5 w-3.5" />}Packing List
     </button>)}
     {Array.from({ length: driverPacking }, (_, n) => {
       const key = `${row.dispatch_id}-${row.request_id}-pk${n}`
       return <button key={key} type="button" disabled={busy === key} onClick={() => void open(key, { kind: 'PACKING', dispatchId: row.dispatch_id, requestId: row.request_id, index: n + 1 })}
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#002855] hover:bg-slate-50 disabled:opacity-60">
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#1F1D1B] hover:bg-slate-50 disabled:opacity-60">
         {busy === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileSpreadsheet className="h-3.5 w-3.5" />}Packing List{driverPacking > 1 ? ` ${n + 1}` : ''}
       </button>
     })}

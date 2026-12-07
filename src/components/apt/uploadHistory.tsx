@@ -34,7 +34,7 @@ function KindCells({ k }: { k?: AptUploadSummaryKind }) {
         {k.excluidas > 0 && <span className="ml-1 text-[11px] text-amber-600" title="Filas excluidas">({fmtInt(k.excluidas)})</span>}
       </td>
       <td className="whitespace-nowrap px-2 py-2 tabular-nums text-slate-600">{fmtDate(k.desde)} – {fmtDate(k.hasta)}</td>
-      <td className="px-2 py-2 text-right font-semibold tabular-nums text-[#002855]">{fmtTn(k.tn)}</td>
+      <td className="px-2 py-2 text-right font-semibold tabular-nums text-[#1F1D1B]">{fmtTn(k.tn)}</td>
       <td className="px-2 py-2 text-right tabular-nums text-slate-600">{fmtInt(k.reemplazadas)}</td>
     </>
   )

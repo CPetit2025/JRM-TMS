@@ -103,7 +103,7 @@ export default function CentroControlPage() {
               {categories.length === 0 ? <p className="text-sm text-slate-500">Sin costos en el periodo.</p> : (
                 <ul className="space-y-2 text-sm">{categories.map(([c, v]) => (
                   <li key={c}><div className="flex justify-between"><span>{CATEGORY_LABEL[c] || c}</span><b>{money(v)}</b></div>
-                    <div className="h-2 rounded bg-slate-100"><div className="h-2 rounded bg-[#002855]" style={{ width: `${(Number(v) / maxCat) * 100}%` }} /></div></li>))}</ul>
+                    <div className="h-2 rounded bg-slate-100"><div className="h-2 rounded bg-[#1F1D1B]" style={{ width: `${(Number(v) / maxCat) * 100}%` }} /></div></li>))}</ul>
               )}
             </div>
             <div className="bg-white border rounded-xl p-4">
@@ -121,7 +121,7 @@ export default function CentroControlPage() {
           {kpi.recurrent_failures?.length > 0 && (
             <div className="bg-white border rounded-xl p-4">
               <h3 className="font-semibold mb-2">Fallas recurrentes (≥3 reportes en 90 días)</h3>
-              <ul className="text-sm space-y-1">{kpi.recurrent_failures.map((r: Row) => <li key={r.vehicle_plate}><Link href={`/mantenimiento/flota/${r.vehicle_plate}`} className="font-semibold text-[#002855]">{r.vehicle_plate}</Link> · {r.reports_90d} reportes · <span className="text-slate-500">{r.descriptions}</span></li>)}</ul>
+              <ul className="text-sm space-y-1">{kpi.recurrent_failures.map((r: Row) => <li key={r.vehicle_plate}><Link href={`/mantenimiento/flota/${r.vehicle_plate}`} className="font-semibold text-[#1F1D1B]">{r.vehicle_plate}</Link> · {r.reports_90d} reportes · <span className="text-slate-500">{r.descriptions}</span></li>)}</ul>
             </div>
           )}
 
@@ -134,7 +134,7 @@ export default function CentroControlPage() {
               <tbody className="divide-y">
                 {(kpi.per_vehicle || []).map((v: Row) => (
                   <tr key={v.plate}>
-                    <td className="p-3"><Link href={`/mantenimiento/flota/${v.plate}`} className="font-semibold text-[#002855]">{v.plate}</Link><div className="text-xs text-slate-500">{v.type} · {v.status}</div></td>
+                    <td className="p-3"><Link href={`/mantenimiento/flota/${v.plate}`} className="font-semibold text-[#1F1D1B]">{v.plate}</Link><div className="text-xs text-slate-500">{v.type} · {v.status}</div></td>
                     <td className={`p-3 text-right font-semibold ${Number(v.availability_pct) < 90 ? 'text-red-600' : Number(v.availability_pct) < 97 ? 'text-amber-600' : 'text-emerald-700'}`}>{num(v.availability_pct, 2)}%</td>
                     <td className="p-3 text-right">{num(v.downtime_hours)} h</td><td className="p-3 text-right">{v.failures}</td>
                     <td className="p-3 text-right">{v.mtbf_hours != null ? `${num(v.mtbf_hours)} h` : '—'}</td><td className="p-3 text-right">{num(v.km, 0)}</td>

@@ -38,11 +38,11 @@ export function VerificationPanel({ v, full = false }: { v: InvVerify; full?: bo
     })),
   })
   return (
-    <ChartCard title={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#002855]" /> Confiabilidad de las cifras</span>}
+    <ChartCard title={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#1F1D1B]" /> Confiabilidad de las cifras</span>}
       subtitle={`${v.ok} de ${v.total} controles cumplen · datos ${fmtDate(v.desde)} – ${fmtDate(v.corte)}${v.snapshot_cutoff ? ` · foto de stock al ${fmtDate(v.snapshot_cutoff)}` : ' · sin foto de stock'}`}
       actions={<div className="flex items-center gap-2"><span className={`text-2xl font-black tabular-nums ${tone}`}>{score} %</span>
-        {full ? <button type="button" onClick={exportCuadre} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855]"><Download className="h-3.5 w-3.5" /> Excel</button>
-          : <Link href="/apt/datos" className="text-xs font-semibold text-[#002855] underline">Ver detalle</Link>}</div>}>
+        {full ? <button type="button" onClick={exportCuadre} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B]"><Download className="h-3.5 w-3.5" /> Excel</button>
+          : <Link href="/apt/datos" className="text-xs font-semibold text-[#1F1D1B] underline">Ver detalle</Link>}</div>}>
       <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
         {v.checks.map(c => {
           const s = STATE[c.estado]

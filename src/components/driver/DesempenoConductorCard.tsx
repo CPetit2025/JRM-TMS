@@ -30,11 +30,11 @@ export function DesempenoConductorCard() {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <button type="button" onClick={() => setOpen(o => !o)} className="flex w-full items-center gap-3 text-left">
-        <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-[#002855] text-white">
+        <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-[#1F1D1B] text-white">
           <span className="text-xl font-black leading-none">{k.indice ?? '—'}</span><span className="text-[9px] opacity-70">/ 100</span>
         </span>
         <span className="flex-1">
-          <span className="flex items-center gap-1.5 font-black text-slate-800"><Gauge className="h-4 w-4 text-[#002855]" />Mi desempeño del mes</span>
+          <span className="flex items-center gap-1.5 font-black text-slate-800"><Gauge className="h-4 w-4 text-[#1F1D1B]" />Mi desempeño del mes</span>
           <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{label}</span>
           {ant.indice != null && <span className="ml-2 text-xs text-slate-500">Mes anterior: {ant.indice}</span>}
         </span>

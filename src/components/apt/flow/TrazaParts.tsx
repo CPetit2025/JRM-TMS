@@ -46,7 +46,7 @@ export function TraceLink({ q, children, className = '' }: { q: string | null | 
   if (!q) return <span className="text-slate-400">—</span>
   return (
     <Link href={traceHref(q)} title={`Ver trazabilidad de ${q}`}
-      className={`font-mono font-semibold text-[#002855] underline decoration-slate-300 underline-offset-2 hover:decoration-[#002855] ${className}`}>
+      className={`font-mono font-semibold text-[#1F1D1B] underline decoration-slate-300 underline-offset-2 hover:decoration-[#1F1D1B] ${className}`}>
       {children ?? q}
     </Link>
   )

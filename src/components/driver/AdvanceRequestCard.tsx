@@ -75,8 +75,8 @@ export function AdvanceRequestCard({ dispatchId, spent, canRequest }: { dispatch
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
       <div className="p-3 grid grid-cols-3 text-center">
-        <div><p className="text-[9px] font-bold uppercase text-slate-500">Anticipo</p><p className="font-black text-[#002855] text-sm">{soles(received)}</p></div>
-        <div><p className="text-[9px] font-bold uppercase text-slate-500">Gastado</p><p className="font-black text-[#002855] text-sm">{soles(spent)}</p></div>
+        <div><p className="text-[9px] font-bold uppercase text-slate-500">Anticipo</p><p className="font-black text-[#1F1D1B] text-sm">{soles(received)}</p></div>
+        <div><p className="text-[9px] font-bold uppercase text-slate-500">Gastado</p><p className="font-black text-[#1F1D1B] text-sm">{soles(spent)}</p></div>
         <div><p className="text-[9px] font-bold uppercase text-slate-500">{received - spent >= 0 ? 'Te queda' : 'A tu favor'}</p>
           <p className={`font-black text-sm ${received - spent >= 0 ? 'text-emerald-700' : 'text-blue-700'}`}>{soles(Math.abs(received - spent))}</p></div>
       </div>
@@ -106,12 +106,12 @@ export function AdvanceRequestCard({ dispatchId, spent, canRequest }: { dispatch
           <label className="block">
             <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Monto que necesitas (S/)</span>
             <input type="number" step="0.01" min="0" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)}
-              className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#002855] outline-none font-bold bg-white" />
+              className="w-full px-3 py-3 rounded-xl border-2 border-slate-200 focus:border-[#1F1D1B] outline-none font-bold bg-white" />
           </label>
           <label className="block">
             <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">¿Para qué es?</span>
             <textarea rows={2} value={reason} onChange={e => setReason(e.target.value)} placeholder="Ej. Peajes y alimentación del retorno"
-              className="w-full px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-[#002855] outline-none text-sm bg-white" />
+              className="w-full px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-[#1F1D1B] outline-none text-sm bg-white" />
           </label>
           <button type="button" onClick={() => setShowSplit(v => !v)} className="text-[11px] font-bold text-blue-700 flex items-center gap-1">
             {showSplit ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}Detallar por concepto (opcional)
@@ -131,13 +131,13 @@ export function AdvanceRequestCard({ dispatchId, spent, canRequest }: { dispatch
           )}
           <div className="flex gap-2 pt-1">
             <button onClick={() => setOpen(false)} className="flex-1 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-white border">Cancelar</button>
-            <button disabled={sending} onClick={send} className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-[#002855] flex items-center justify-center gap-1 disabled:opacity-50">
+            <button disabled={sending} onClick={send} className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-[#1F1D1B] flex items-center justify-center gap-1 disabled:opacity-50">
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}Enviar a Caja
             </button>
           </div>
         </div>
       ) : (
-        <button onClick={() => setOpen(true)} className="w-full border-t border-slate-100 py-3 text-sm font-bold text-[#002855] flex items-center justify-center gap-2 hover:bg-slate-50">
+        <button onClick={() => setOpen(true)} className="w-full border-t border-slate-100 py-3 text-sm font-bold text-[#1F1D1B] flex items-center justify-center gap-2 hover:bg-slate-50">
           <Banknote className="w-4 h-4" />Solicitar anticipo
         </button>
       ))}

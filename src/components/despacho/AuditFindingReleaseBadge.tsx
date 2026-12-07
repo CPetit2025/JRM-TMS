@@ -54,7 +54,7 @@ export function AuditFindingReleaseBadge({ dispatchId, status }: { dispatchId: s
       footer={<div className="flex justify-end gap-2">
         <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold">Cancelar</button>
         <button type="button" disabled={busy || reason.trim().length < 20 || !finding} onClick={() => void grant()}
-          className="min-h-11 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">Autorizar salida</button>
+          className="min-h-11 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">Autorizar salida</button>
       </div>}>
       <div className="space-y-3 text-sm">
         <p className="text-slate-600">La excepción queda registrada en el historial del hallazgo y del despacho. Los hallazgos de seguridad no admiten excepción.</p>

@@ -69,7 +69,7 @@ export function BudgetDeviations({ onChanged }: { onChanged: () => void }) {
             {d.recommend != null && <p className="text-xs text-slate-600">Jefe ({d.recommended_by}): {d.recommend ? 'recomienda aprobar' : 'no recomienda'}{d.recommendation ? ` · ${d.recommendation}` : ''}</p>}
             <div className="mt-1 flex flex-wrap gap-1">
               {list.can_support && d.status === 'PENDIENTE_SUSTENTO' && d.kind !== 'EMERGENCIA_SIN_RATIFICAR' &&
-                <button type="button" disabled={busy} onClick={() => void act(d, 'SUSTENTAR', 'Causa del desvío (mínimo 10 caracteres)', true)} className={`${btn} border-[#002855] text-[#002855]`}>Sustentar</button>}
+                <button type="button" disabled={busy} onClick={() => void act(d, 'SUSTENTAR', 'Causa del desvío (mínimo 10 caracteres)', true)} className={`${btn} border-[#1F1D1B] text-[#1F1D1B]`}>Sustentar</button>}
               {list.can_recommend && d.status === 'SUSTENTADO' && <>
                 <button type="button" disabled={busy} onClick={() => void act(d, 'RECOMENDAR', 'Comentario (opcional)')} className={`${btn} border-blue-300 text-blue-800`}>Recomendar aprobar</button>
                 <button type="button" disabled={busy} onClick={() => void act(d, 'NO_RECOMENDAR', 'Por qué no se recomienda')} className={`${btn} border-red-300 text-red-700`}>No recomendar</button></>}

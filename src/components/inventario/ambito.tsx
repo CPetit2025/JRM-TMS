@@ -33,7 +33,7 @@ export function aptAlmacen(bodega: string | null | undefined): AptAlmacen | null
 }
 export const ALMACENES: AptAlmacen[] = ['647', '540', 'ST']
 export const ALMACEN_LABEL: Record<AptAlmacen, string> = { '647': '647 · ALM PT', '540': '540 · APT LB / MAT. CONFO', ST: 'ST · Ventas' }
-export const ALMACEN_COLOR: Record<AptAlmacen, string> = { '647': '#002855', '540': '#2563eb', ST: '#0d9488' }
+export const ALMACEN_COLOR: Record<AptAlmacen, string> = { '647': '#1F1D1B', '540': '#2563eb', ST: '#0d9488' }
 
 export function AmbitoSwitch() {
   const ambito = useAmbito()
@@ -41,7 +41,7 @@ export function AmbitoSwitch() {
     <div role="group" aria-label="Ámbito" className="flex rounded-lg border border-slate-300 p-0.5 text-xs font-semibold">
       {([['apt', 'APT 647 · 540 · ST'], ['todas', 'Todas las bodegas']] as const).map(([v, label]) => (
         <button key={v} type="button" aria-pressed={ambito === v} onClick={() => setAmbito(v)}
-          className={`min-h-8 whitespace-nowrap rounded-md px-3 ${ambito === v ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
+          className={`min-h-8 whitespace-nowrap rounded-md px-3 ${ambito === v ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
       ))}
     </div>
   )

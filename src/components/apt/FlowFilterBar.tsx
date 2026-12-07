@@ -43,15 +43,15 @@ export function FlowFilterBar() {
           <CalendarRange className="h-3.5 w-3.5" /> Periodo
         </span>
         <input type="date" value={filters.desde || ''} onChange={e => patchFilters({ desde: e.target.value || undefined })}
-          className="h-9 rounded-lg border border-slate-200 px-2 text-xs text-slate-700 outline-none focus:border-[#002855]" aria-label="Desde" />
+          className="h-9 rounded-lg border border-slate-200 px-2 text-xs text-slate-700 outline-none focus:border-[#1F1D1B]" aria-label="Desde" />
         <span className="text-xs text-slate-400">a</span>
         <input type="date" value={filters.hasta || ''} onChange={e => patchFilters({ hasta: e.target.value || undefined })}
-          className="h-9 rounded-lg border border-slate-200 px-2 text-xs text-slate-700 outline-none focus:border-[#002855]" aria-label="Hasta" />
+          className="h-9 rounded-lg border border-slate-200 px-2 text-xs text-slate-700 outline-none focus:border-[#1F1D1B]" aria-label="Hasta" />
         <select value="" onChange={e => {
             const p = presets()[Number(e.target.value)]
             if (p) patchFilters({ desde: p.desde, hasta: p.hasta })
           }}
-          className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 outline-none focus:border-[#002855]" aria-label="Periodo rápido">
+          className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 outline-none focus:border-[#1F1D1B]" aria-label="Periodo rápido">
           <option value="">Rápido…</option>
           {presets().map((p, i) => <option key={p.label} value={i}>{p.label}</option>)}
         </select>
@@ -80,11 +80,11 @@ function TextFilters({ ot: ot0, lote: lote0, onApply }: { ot: string; lote: stri
   return (
     <form className="flex items-center gap-2" onSubmit={e => { e.preventDefault(); apply() }}>
       <input value={ot} onChange={e => setOt(e.target.value)} onBlur={apply} placeholder="OT madre (16339)"
-        className="h-9 w-36 rounded-lg border border-slate-200 px-2 text-xs outline-none focus:border-[#002855]" />
+        className="h-9 w-36 rounded-lg border border-slate-200 px-2 text-xs outline-none focus:border-[#1F1D1B]" />
       <div className="relative">
         <Search className="pointer-events-none absolute left-2 top-2.5 h-3.5 w-3.5 text-slate-400" />
         <input value={lote} onChange={e => setLote(e.target.value)} onBlur={apply} placeholder="Lote contiene…"
-          className="h-9 w-40 rounded-lg border border-slate-200 pl-7 pr-2 text-xs outline-none focus:border-[#002855]" />
+          className="h-9 w-40 rounded-lg border border-slate-200 pl-7 pr-2 text-xs outline-none focus:border-[#1F1D1B]" />
       </div>
     </form>
   )

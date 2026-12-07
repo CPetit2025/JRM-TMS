@@ -14,21 +14,21 @@ import { COUNT_STYLE, countLabel, useMenuCounts, type MenuCount } from '@/lib/na
 // Menú lateral: secciones plegables (una abierta), buscador (Ctrl + K), favoritos, recientes y dos paletas.
 // Fijado: siempre visible. Sin fijar: oculto; aparece al acercar el mouse al borde izquierdo, con ☰ o con Ctrl + B.
 // En celular y tablet es un panel deslizable. Contadores de pendientes por pantalla (menu_pending_counts).
-// Identidad del login: azul #002855 con franja roja; la sección donde está la página actual va en un bloque resaltado
+// Estilo Redwood: menú gris cálido oscuro con acento cobre; la sección donde está la página actual va en un bloque resaltado
 // con la línea roja del login delante del nombre, aunque esté plegada.
 
 const PALETTE: Record<SidebarTheme, Record<string, string>> = {
   azul: {
-    '--sb-bg': '#002855', '--sb-line': '#123e74', '--sb-field': '#05336a', '--sb-fg': '#d4e0f2', '--sb-strong': '#ffffff',
-    '--sb-muted': '#9fb4d3', '--sb-label': '#8fa6c8', '--sb-hover': 'rgba(255,255,255,0.08)', '--sb-active': '#ffffff',
-    '--sb-active-fg': '#002855', '--sb-red': '#cf152d', '--sb-bar': '#e0283f',
+    '--sb-bg': '#2E2B28', '--sb-line': '#45413D', '--sb-field': '#3A3632', '--sb-fg': '#E4E0DB', '--sb-strong': '#ffffff',
+    '--sb-muted': '#B8B2AB', '--sb-label': '#ADA69F', '--sb-hover': 'rgba(255,255,255,0.08)', '--sb-active': '#ffffff',
+    '--sb-active-fg': '#1F1D1B', '--sb-red': '#E0A066', '--sb-bar': '#E0A066',
     '--sb-sec': 'rgba(255,255,255,0.08)', '--sb-sec-line': 'rgba(255,255,255,0.12)',
   },
   claro: {
-    '--sb-bg': '#ffffff', '--sb-line': '#e3e8f0', '--sb-field': '#f4f6fa', '--sb-fg': '#334155', '--sb-strong': '#0f1d36',
-    '--sb-muted': '#64748b', '--sb-label': '#5b6880', '--sb-hover': '#f1f4f9', '--sb-active': '#e8eff9',
-    '--sb-active-fg': '#002855', '--sb-red': '#cf152d', '--sb-bar': '#cf152d',
-    '--sb-sec': '#f3f6fb', '--sb-sec-line': '#dfe6f1',
+    '--sb-bg': '#ffffff', '--sb-line': '#E2DED9', '--sb-field': '#F5F4F2', '--sb-fg': '#45413D', '--sb-strong': '#1F1D1B',
+    '--sb-muted': '#6B655F', '--sb-label': '#5E5954', '--sb-hover': '#F5F4F2', '--sb-active': '#EFECE8',
+    '--sb-active-fg': '#1F1D1B', '--sb-red': '#A85A1E', '--sb-bar': '#A85A1E',
+    '--sb-sec': '#FAF9F7', '--sb-sec-line': '#E2DED9',
   },
 }
 
@@ -152,7 +152,7 @@ export function Sidebar() {
             <img src="/logo-jrm.png" alt="JRM" className="h-7 w-auto shrink-0 object-contain" />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-[13px] font-extrabold text-[var(--sb-strong)]">JRM TMS</span>
-              <span className="block truncate text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--sb-muted)]">Control Tower</span>
+              <span className="block truncate text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--sb-muted)]">Torre de control</span>
             </span>
           </Link>
           <button type="button" onClick={() => setSidebar(s => ({ pinned: !s.pinned, overlay: false }))}

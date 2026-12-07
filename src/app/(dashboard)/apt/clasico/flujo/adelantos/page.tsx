@@ -44,8 +44,8 @@ export default function AdelantosPage() {
       <div className="space-y-4">{header}
         <EmptyState title={filterKey ? 'Sin movimientos con los filtros aplicados' : 'Aún no hay movimientos del flujo multi‑almacén'}>
           {filterKey
-            ? <button onClick={() => setFilters({})} className="mt-1 font-semibold text-[#002855] underline">Quitar filtros</button>
-            : <>Cargue las hojas de traspasos y consumos en <Link href="/apt/clasico/cargas" className="font-semibold text-[#002855] underline">Cargas y parámetros</Link>.</>}
+            ? <button onClick={() => setFilters({})} className="mt-1 font-semibold text-[#1F1D1B] underline">Quitar filtros</button>
+            : <>Cargue las hojas de traspasos y consumos en <Link href="/apt/clasico/cargas" className="font-semibold text-[#1F1D1B] underline">Cargas y parámetros</Link>.</>}
         </EmptyState>
       </div>
     )

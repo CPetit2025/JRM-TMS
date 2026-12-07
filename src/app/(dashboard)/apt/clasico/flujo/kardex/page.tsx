@@ -127,7 +127,7 @@ function KardexPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-black text-slate-900"><BookOpenCheck className="h-5 w-5 text-[#002855]" /> Kardex de trazabilidad</h2>
+          <h2 className="flex items-center gap-2 text-base font-black text-slate-900"><BookOpenCheck className="h-5 w-5 text-[#1F1D1B]" /> Kardex de trazabilidad</h2>
           <p className="text-xs text-slate-500">Cada movimiento del ERP (producción, traspasos, guías, consumos, devoluciones) con su saldo acumulado. El saldo
             inicial incluye el stock previo inferido y los movimientos anteriores al periodo.</p>
         </div>
@@ -148,8 +148,8 @@ function KardexPage() {
           footer={
             <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-200/70 pt-3 text-[11px] text-slate-500">
               <span>{filters.variantes?.length ? `Mostrando: ${filters.variantes.map(v => OT_VARIANTE_LABEL[v]).join(', ')}.` : 'Mostrando todas las vertientes de la OT.'}</span>
-              {!!filters.variantes?.length && <button type="button" onClick={() => go({ k: { ...filters, variantes: undefined } })} className="font-bold text-[#002855] hover:underline">Ver todas</button>}
-              <Link href={`/apt/clasico/flujo/trazabilidad?q=${encodeURIComponent(familia.ot)}`} className="ml-auto font-bold text-[#002855] hover:underline">Ficha de la familia →</Link>
+              {!!filters.variantes?.length && <button type="button" onClick={() => go({ k: { ...filters, variantes: undefined } })} className="font-bold text-[#1F1D1B] hover:underline">Ver todas</button>}
+              <Link href={`/apt/clasico/flujo/trazabilidad?q=${encodeURIComponent(familia.ot)}`} className="ml-auto font-bold text-[#1F1D1B] hover:underline">Ficha de la familia →</Link>
             </div>
           } />
       )}
@@ -159,11 +159,11 @@ function KardexPage() {
         <div className="flex rounded-lg border border-slate-200 p-0.5">
           {NIVELES.map(n => (
             <button key={n.k} type="button" title={n.hint} onClick={() => go({ n: n.k })}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold ${nivel === n.k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{n.label}</button>
+              className={`rounded-md px-3 py-1.5 text-xs font-bold ${nivel === n.k ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{n.label}</button>
           ))}
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600">
-          <input type="checkbox" checked={porAlmacen} onChange={e => go({ a: e.target.checked })} className="h-4 w-4 accent-[#002855]" />
+          <input type="checkbox" checked={porAlmacen} onChange={e => go({ a: e.target.checked })} className="h-4 w-4 accent-[#1F1D1B]" />
           Separar por almacén
         </label>
         <span className="text-[11px] text-slate-400">{porAlmacen ? 'Cada almacén lleva su propio saldo.' : 'Consolidado 647 + 540 + ST: un traspaso entre ellos suma cero.'}</span>
@@ -193,7 +193,7 @@ function KardexPage() {
                   <div><p className="text-slate-400">Inicial</p><p className="font-bold text-slate-700">{fmtTn(a.inicial_tn)}</p></div>
                   <div><p className="text-slate-400">Entradas</p><p className="font-bold text-emerald-700">+{fmtTn(a.entradas_tn)}</p></div>
                   <div><p className="text-slate-400">Salidas</p><p className="font-bold text-amber-700">−{fmtTn(a.salidas_tn)}</p></div>
-                  <div><p className="text-slate-400">Saldo</p><p className="font-black text-[#002855]">{fmtTn(a.saldo_tn)}</p></div>
+                  <div><p className="text-slate-400">Saldo</p><p className="font-black text-[#1F1D1B]">{fmtTn(a.saldo_tn)}</p></div>
                 </div>
               </button>
             ))}
@@ -228,7 +228,7 @@ function FiltersPanel({ filters, opts, onApply }: { filters: KardexFilters; opts
     <label className="flex flex-col gap-1">
       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</span>
       <input value={f[k] || ''} onChange={e => set({ [k]: e.target.value || undefined })} placeholder={ph}
-        className={`h-9 ${w} rounded-lg border border-slate-200 px-2 text-xs outline-none focus:border-[#002855]`} />
+        className={`h-9 ${w} rounded-lg border border-slate-200 px-2 text-xs outline-none focus:border-[#1F1D1B]`} />
     </label>
   )
   return (
@@ -272,7 +272,7 @@ function FiltersPanel({ filters, opts, onApply }: { filters: KardexFilters; opts
         <span className="ml-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Movimiento</span>
         {TIPOS.map(t => (
           <button key={t} type="button" onClick={() => set({ tipos: toggle<KardexTipo>(f.tipos, t) })}
-            className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${f.tipos?.includes(t) ? TIPO_STYLE[t] + ' ring-2 ring-offset-1 ring-[#002855]/30' : 'border-slate-200 bg-white text-slate-500'}`}>
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${f.tipos?.includes(t) ? TIPO_STYLE[t] + ' ring-2 ring-offset-1 ring-[#1F1D1B]/30' : 'border-slate-200 bg-white text-slate-500'}`}>
             {KARDEX_TIPO_LABEL[t]}
           </button>
         ))}
@@ -280,7 +280,7 @@ function FiltersPanel({ filters, opts, onApply }: { filters: KardexFilters; opts
           <button type="button" onClick={() => { setF({}); onApply({}) }} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-500 hover:bg-slate-50">
             <RotateCcw className="h-3.5 w-3.5" /> Limpiar
           </button>
-          <button type="submit" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#002855] px-4 text-xs font-bold text-white hover:bg-[#0b3d7a]">
+          <button type="submit" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-4 text-xs font-bold text-white hover:bg-[#0b3d7a]">
             <Search className="h-3.5 w-3.5" /> Aplicar
           </button>
         </div>
@@ -320,8 +320,8 @@ function KardexTable({ rows, nivel, onGuia }: { rows: KardexRow[]; nivel: Kardex
         </thead>
         <tbody className="divide-y divide-slate-100">
           {items.map((it, i) => 'head' in it ? (
-            <tr key={`h-${i}`} className="bg-[#002855]/5">
-              <td colSpan={showCant ? 16 : 12} className="px-3 py-1.5 text-[11px] font-black text-[#002855]">
+            <tr key={`h-${i}`} className="bg-[#1F1D1B]/5">
+              <td colSpan={showCant ? 16 : 12} className="px-3 py-1.5 text-[11px] font-black text-[#1F1D1B]">
                 {it.head} <span className="ml-2 font-semibold text-slate-500">saldo anterior {kgf(it.antes)} kg</span>
               </td>
             </tr>
@@ -340,7 +340,7 @@ function KardexTable({ rows, nivel, onGuia }: { rows: KardexRow[]; nivel: Kardex
                 {it.lote_rel && <span className="ml-1 rounded bg-amber-50 px-1 text-[10px] font-semibold text-amber-700">lote {it.lote_rel}</span>}
               </td>
               <td className="whitespace-nowrap px-3 py-1.5">
-                <Link href={`/apt/clasico/flujo/trazabilidad?q=${encodeURIComponent(it.lote)}`} className="font-mono font-semibold text-[#002855] hover:underline">{it.lote}</Link>
+                <Link href={`/apt/clasico/flujo/trazabilidad?q=${encodeURIComponent(it.lote)}`} className="font-mono font-semibold text-[#1F1D1B] hover:underline">{it.lote}</Link>
                 {it.variante && it.variante !== 'MADRE' && <span className="ml-1.5"><VarianteBadge v={it.variante} /></span>}
               </td>
               <td className="whitespace-nowrap px-3 py-1.5 font-mono text-slate-700">{it.producto}</td>
@@ -354,7 +354,7 @@ function KardexTable({ rows, nivel, onGuia }: { rows: KardexRow[]; nivel: Kardex
               </>}
               <td className="px-3 py-1.5 text-right tabular-nums text-emerald-700">{kgf(it.kg_in)}</td>
               <td className="px-3 py-1.5 text-right tabular-nums text-amber-700">{kgf(it.kg_out)}</td>
-              <td className={`px-3 py-1.5 text-right font-black tabular-nums ${it.saldo_kg < -0.5 ? 'text-red-600' : 'text-[#002855]'}`}>{kgf(it.saldo_kg)}</td>
+              <td className={`px-3 py-1.5 text-right font-black tabular-nums ${it.saldo_kg < -0.5 ? 'text-red-600' : 'text-[#1F1D1B]'}`}>{kgf(it.saldo_kg)}</td>
             </tr>
           ))}
         </tbody>

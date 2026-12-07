@@ -10,8 +10,8 @@ import type { CorreccionBandeja, DefCambio, Enlace, Equipo, EstadoCorreccion, Kp
 import { EQUIPOS, equipoTxt, ESTADOS_DATOS, fechaHoraTxt, fechaTxt, motivoTxt, num } from '@/lib/indicadores/format'
 
 const msg = (e: unknown, def: string) => e instanceof Error ? e.message : def
-const boton = 'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#002855] disabled:opacity-50'
-const campo = 'w-full rounded-lg border px-2 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#002855]'
+const boton = 'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F1D1B] disabled:opacity-50'
+const campo = 'w-full rounded-lg border px-2 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F1D1B]'
 
 /** Carga una lista y expone recargar; los errores salen por toast. */
 function useLista<T>(fn: () => Promise<T[]>, deps: unknown[]) {
@@ -51,7 +51,7 @@ export function CorreccionesPanel({ onChange }: { onChange: () => void }) {
       : <div className="overflow-x-auto rounded-xl border bg-white"><DataTable dense className="w-full min-w-[900px] text-xs">
         <thead className="bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Indicador</th><th className="p-2">Registro</th><th className="p-2">Cambio</th><th className="p-2">Motivo</th><th className="p-2">Propuesto</th><th className="p-2">Estado</th><th className="p-2"><span className="sr-only">Acciones</span></th></tr></thead>
         <tbody>{items.map(c => <tr key={c.id} className="border-t align-top">
-          <td className="p-2"><p className="font-semibold text-[#002855]">{c.kpi_nombre}</p><p className="text-slate-500">{equipoTxt(c.equipo)}</p></td>
+          <td className="p-2"><p className="font-semibold text-[#1F1D1B]">{c.kpi_nombre}</p><p className="text-slate-500">{equipoTxt(c.equipo)}</p></td>
           <td className="p-2"><p className="font-mono">{c.ref}</p><p>{c.etiqueta} · {fechaTxt(c.fecha)}</p></td>
           <td className="p-2">{c.accion === 'EXCLUIR' ? 'Excluir del cálculo' : `${valorCorr(c.num_orig, c.den_orig)} → ${valorCorr(c.num_nuevo, c.den_nuevo)}`}</td>
           <td className="p-2"><p>{motivoTxt(c.motivo)}</p>{c.detalle && <p className="text-slate-500">{c.detalle}</p>}</td>
@@ -105,12 +105,12 @@ export function EnlacesPanel({ equipos }: { equipos: Equipo[] }) {
   }
   return <div className="space-y-4">
     <form onSubmit={crear} className="space-y-3 rounded-xl border bg-white p-4 text-sm">
-      <h2 className="font-semibold text-[#002855]">Nuevo enlace de solo lectura</h2>
+      <h2 className="font-semibold text-[#1F1D1B]">Nuevo enlace de solo lectura</h2>
       <p className="text-xs text-slate-500">Muestra solo periodos cerrados, sin detalle por registro ni nombres de personas. Se pide nombre y PIN al ingresar.</p>
       <label className="block font-semibold text-slate-700">Etiqueta<input className={`${campo} mt-1`} maxLength={80} value={etiqueta} onChange={e => setEtiqueta(e.target.value)} placeholder="Ej.: Gerencia de Operaciones" /></label>
       <fieldset><legend className="font-semibold text-slate-700">Equipos visibles</legend><div className="mt-1 flex flex-wrap gap-4">
         {EQUIPOS.filter(([id]) => equipos.includes(id)).map(([id, l]) => <label key={id} className="flex items-center gap-2"><input type="checkbox" checked={sel.includes(id)} onChange={e => setSel(s => e.target.checked ? [...s, id] : s.filter(x => x !== id))} />{l}</label>)}</div></fieldset>
-      <button disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 font-semibold text-white disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" aria-hidden />}Crear enlace</button>
+      <button disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 font-semibold text-white disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" aria-hidden />}Crear enlace</button>
     </form>
     {nuevo && <div role="status" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
       <p className="font-semibold text-amber-900">Guarde el PIN ahora: no se volverá a mostrar.</p>
@@ -162,11 +162,11 @@ function ConfigEditor({ kpis, onSaved }: { kpis: KpiDefConfig[]; onSaved: () => 
   }
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-slate-500">Todos los indicadores, sin importar la frecuencia. Los cambios aplican a los periodos abiertos.</p>
-      <button onClick={guardar} disabled={busy || !cambiadas.length} className="inline-flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" aria-hidden />}Guardar{cambiadas.length ? ` (${cambiadas.length})` : ''}</button></div>
+      <button onClick={guardar} disabled={busy || !cambiadas.length} className="inline-flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" aria-hidden />}Guardar{cambiadas.length ? ` (${cambiadas.length})` : ''}</button></div>
     <div className="overflow-x-auto rounded-xl border bg-white"><DataTable dense sortable={false} className="w-full min-w-[1000px] text-xs">
       <thead className="bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Indicador</th><th className="p-2">Meta</th><th className="p-2">Tolerancia</th><th className="p-2">Responsable</th><th className="p-2">Estado de datos</th><th className="p-2">Nota de datos</th></tr></thead>
       <tbody>{filas.map(f => <tr key={f.codigo} className="border-t align-top">
-        <td className="p-2"><p className="font-semibold text-[#002855]">{f.nombre}</p><p className="text-slate-500">{equipoTxt(f.equipo)} · {f.unidad} · {f.frecuencias}</p>{f.actualizado && <p className="text-slate-400">{f.actualizado}</p>}</td>
+        <td className="p-2"><p className="font-semibold text-[#1F1D1B]">{f.nombre}</p><p className="text-slate-500">{equipoTxt(f.equipo)} · {f.unidad} · {f.frecuencias}</p>{f.actualizado && <p className="text-slate-400">{f.actualizado}</p>}</td>
         <td className="w-24 p-2"><input aria-label={`Meta de ${f.nombre}`} inputMode="decimal" className={campo} value={f.meta} onChange={e => set(f.codigo, { meta: e.target.value })} /></td>
         <td className="w-24 p-2"><input aria-label={`Tolerancia de ${f.nombre}`} inputMode="decimal" className={campo} value={f.tolerancia} onChange={e => set(f.codigo, { tolerancia: e.target.value })} /></td>
         <td className="w-40 p-2"><input aria-label={`Responsable de ${f.nombre}`} className={campo} maxLength={120} value={f.responsable} onChange={e => set(f.codigo, { responsable: e.target.value })} /></td>

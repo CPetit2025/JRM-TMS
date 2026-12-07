@@ -37,8 +37,8 @@ export function DesgloseKpi({ kpi, filas, filtros, onFiltros }: { kpi: KpiResult
   return <div className="space-y-3">
     {Object.keys(filtros).length > 0 && <div className="flex flex-wrap items-center gap-2" aria-label="Filtros activos">
       {Object.entries(filtros).map(([k, v]) => <button key={k} type="button" onClick={() => onFiltros(sin(filtros, k))}
-        className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#002855] px-3 text-xs font-semibold text-white">{k.replace(/_/g, ' ')}: {v}<X className="h-3.5 w-3.5" aria-label="Quitar filtro" /></button>)}
-      <button type="button" onClick={() => onFiltros({})} className="min-h-9 text-xs font-semibold text-[#002855] underline">Limpiar filtros</button>
+        className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#1F1D1B] px-3 text-xs font-semibold text-white">{k.replace(/_/g, ' ')}: {v}<X className="h-3.5 w-3.5" aria-label="Quitar filtro" /></button>)}
+      <button type="button" onClick={() => onFiltros({})} className="min-h-9 text-xs font-semibold text-[#1F1D1B] underline">Limpiar filtros</button>
       <span className="text-xs text-slate-600">Filtrado: {total.estado || valorTxt(total.valor, kpi.unidad)} · {total.n} registros · cobertura {total.cobertura == null ? '—' : `${num(total.cobertura)} %`}</span>
     </div>}
     <div className="grid gap-3 sm:grid-cols-2">{claves.map(k => {
@@ -50,8 +50,8 @@ export function DesgloseKpi({ kpi, filas, filtros, onFiltros }: { kpi: KpiResult
         <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Por {k.replace(/_/g, ' ')}</h4>
         <ul className="space-y-1">{grupos.map(g => <li key={g.v}>
           <button type="button" aria-pressed={filtros[k] === g.v} onClick={() => onFiltros(filtros[k] === g.v ? sin(filtros, k) : { ...filtros, [k]: g.v })}
-            className={`grid min-h-9 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded px-1 text-left text-xs ${filtros[k] === g.v ? 'bg-blue-50 ring-1 ring-[#002855]' : 'hover:bg-slate-50'}`}>
-            <span className="min-w-0"><span className="block truncate">{g.v}</span><span className="mt-0.5 block h-1.5 rounded bg-[#002855]/70" style={{ width: `${Math.max(4, 100 * g.r.n / max)}%` }} aria-hidden /></span>
+            className={`grid min-h-9 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded px-1 text-left text-xs ${filtros[k] === g.v ? 'bg-blue-50 ring-1 ring-[#1F1D1B]' : 'hover:bg-slate-50'}`}>
+            <span className="min-w-0"><span className="block truncate">{g.v}</span><span className="mt-0.5 block h-1.5 rounded bg-[#1F1D1B]/70" style={{ width: `${Math.max(4, 100 * g.r.n / max)}%` }} aria-hidden /></span>
             <span className="whitespace-nowrap text-slate-700">{g.r.estado || valorTxt(g.r.valor, kpi.unidad)} · {g.r.n}</span>
           </button></li>)}</ul>
       </section>

@@ -14,7 +14,7 @@ import { Modal } from '@/components/ui/modal'
 const supabase = createClient()
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
-const NAVY = '#002855'
+const NAVY = '#1F1D1B'
 const ORANGE = '#f5a000'
 const INK = '#1e293b'
 const MUTED = '#64748b'
@@ -403,7 +403,7 @@ export function LiquidacionAlquilerView({ settlementId, onBack, onChanged }: { s
           <button disabled={busy} onClick={downloadPdf} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Descargar PDF</button>
           <button onClick={() => void descargarLiquidacionExcel({ ...d.settlement, ...(d.calc || {}) }, { plate: d.vehicle.plate, arrendador: d.lessor.name, contrato: d.contract.code, estado: d.settlement.status }).catch(e => toast.error('No se pudo generar el Excel: ' + (e as Error).message))}
             className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><FileSpreadsheet className="h-4 w-4" />Exportar Excel</button>
-          <button onClick={() => setSending(true)} className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 text-sm font-semibold text-white"><Mail className="h-4 w-4" />Enviar por correo</button>
+          <button onClick={() => setSending(true)} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 text-sm font-semibold text-white"><Mail className="h-4 w-4" />Enviar por correo</button>
         </div>
       </div>
       <div className="overflow-x-auto px-4 py-6 print:p-0 [&_.liq-page]:shadow-md">
@@ -503,7 +503,7 @@ function EnvioModal({ d, me, fileName, makePdf, onClose, onSent }: { d: Doc; me:
         <div className="rounded-lg border bg-slate-50 p-3">
           <div className="mb-2 text-xs font-semibold uppercase text-slate-500">1 · Enviar</div>
           <div className="flex flex-wrap gap-2">
-            {canShare && <button onClick={share} className="flex items-center gap-2 rounded-lg bg-[#002855] px-3 py-2 text-white"><Share2 className="h-4 w-4" />Compartir PDF (adjunto)</button>}
+            {canShare && <button onClick={share} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 py-2 text-white"><Share2 className="h-4 w-4" />Compartir PDF (adjunto)</button>}
             <button onClick={() => openMail('outlook')} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2"><Mail className="h-4 w-4" />Outlook web</button>
             <button onClick={() => openMail('gmail')} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2"><Mail className="h-4 w-4" />Gmail</button>
             <button onClick={() => openMail('mailto')} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2"><Send className="h-4 w-4" />Programa de correo</button>

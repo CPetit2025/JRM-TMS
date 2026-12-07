@@ -91,16 +91,16 @@ export default function AptIngresosPage() {
   return <div className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 className="flex items-center gap-2 text-lg font-bold text-[#002855]"><PackagePlus className="h-5 w-5" />Ingresos APT</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold text-[#1F1D1B]"><PackagePlus className="h-5 w-5" />Ingresos APT</h2>
         <p className="text-xs text-slate-500">Ingresos de producción (P/E Producción) por OT, lote, cliente y glosa.{d ? ` Datos cargados del ${fmtDate(d.min)} al ${fmtDate(d.max)}.` : ''}</p>
       </div>
-      <button type="button" onClick={() => void exportXlsx()} disabled={!d || exporting || !d.totales.ingresos} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#002855] px-3 text-xs font-semibold text-white disabled:opacity-40">{exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Exportar Excel (con filtros)</button>
+      <button type="button" onClick={() => void exportXlsx()} disabled={!d || exporting || !d.totales.ingresos} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white disabled:opacity-40">{exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Exportar Excel (con filtros)</button>
     </div>
 
     <form onSubmit={applyPeriod} className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3">
       <label className="text-xs text-slate-600">Desde<input type="date" value={desde} onChange={e => setPeriodDraft({ ...periodDraft, desde: e.target.value })} className={input} /></label>
       <label className="text-xs text-slate-600">Hasta<input type="date" value={hasta} onChange={e => setPeriodDraft({ ...periodDraft, hasta: e.target.value })} className={input} /></label>
-      <button type="submit" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Consultar período</button>
+      <button type="submit" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white"><Search className="h-4 w-4" />Consultar período</button>
       <button type="button" onClick={reset} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm text-slate-600"><RotateCcw className="h-4 w-4" />Restablecer todo</button>
       {loading && d && <span className="inline-flex items-center gap-1 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" />Actualizando…</span>}
     </form>
@@ -123,7 +123,7 @@ export default function AptIngresosPage() {
       </div>
 
       <details className="rounded-xl border border-slate-200 bg-white" open>
-        <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-[#002855]">Ingresos por cliente <span className="font-normal text-slate-500">· clic en un cliente para filtrar</span></summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-[#1F1D1B]">Ingresos por cliente <span className="font-normal text-slate-500">· clic en un cliente para filtrar</span></summary>
         <div className={`overflow-x-auto border-t border-slate-100 ${loading ? 'opacity-60' : ''}`}><table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500">
             <tr><th className="px-3 py-2 text-left">Cliente</th><th className="px-3 py-2 text-right">OT</th><th className="px-3 py-2 text-right">Lotes</th><th className="px-3 py-2 text-right">Cantidad</th><th className="px-3 py-2 text-right">TN</th></tr>
@@ -143,7 +143,7 @@ export default function AptIngresosPage() {
       <div className="rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <div className="inline-flex rounded-lg bg-slate-100 p-1" role="tablist">
-            {([['resumen', 'Resumen por lote y glosa'], ['detalle', 'Detalle por ingreso']] as const).map(([v, label]) => <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => { setVista(v); setPage(0) }} className={`min-h-9 rounded-md px-3 text-xs font-semibold ${vista === v ? 'bg-white text-[#002855] shadow-sm' : 'text-slate-600'}`}>{label}</button>)}
+            {([['resumen', 'Resumen por lote y glosa'], ['detalle', 'Detalle por ingreso']] as const).map(([v, label]) => <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => { setVista(v); setPage(0) }} className={`min-h-9 rounded-md px-3 text-xs font-semibold ${vista === v ? 'bg-white text-[#1F1D1B] shadow-sm' : 'text-slate-600'}`}>{label}</button>)}
           </div>
           <div className="flex items-center gap-3 text-xs text-slate-600">
             <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={sinCliente} onChange={e => { setSinCliente(e.target.checked); setPage(0) }} className="h-4 w-4 rounded border-slate-300" />Solo sin cliente</label>
@@ -166,10 +166,10 @@ export default function AptIngresosPage() {
             </tr>
           </thead>
           <tbody>
-            {!d.rows.length && <tr><td colSpan={8} className="px-3 py-8"><EmptyState title="Sin ingresos para estos filtros"><button type="button" onClick={clearColumns} className="font-semibold text-[#002855] underline">Quitar filtros</button>{' · '}<Link href="/apt/clasico/cargas" className="font-semibold text-[#002855] underline">Revisar cargas</Link></EmptyState></td></tr>}
+            {!d.rows.length && <tr><td colSpan={8} className="px-3 py-8"><EmptyState title="Sin ingresos para estos filtros"><button type="button" onClick={clearColumns} className="font-semibold text-[#1F1D1B] underline">Quitar filtros</button>{' · '}<Link href="/apt/clasico/cargas" className="font-semibold text-[#1F1D1B] underline">Revisar cargas</Link></EmptyState></td></tr>}
             {d.rows.map((r, i) => <tr key={`${r.lote}-${r.producto}-${r.fecha ?? ''}-${i}`} className="border-t border-slate-100 align-top">
               {vista === 'detalle' && <td className="whitespace-nowrap px-3 py-2">{fmtDate(r.fecha)}</td>}
-              <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#002855]">{r.ot}</td>
+              <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#1F1D1B]">{r.ot}</td>
               <td className="whitespace-nowrap px-3 py-2"><Link href={`/apt/clasico/lote/${encodeURIComponent(r.lote)}`} className="hover:underline">{r.lote}</Link></td>
               <td className={`min-w-40 px-3 py-2 ${r.cliente === SIN_CLIENTE ? 'italic text-amber-800' : ''}`}>{r.cliente}</td>
               <td className="min-w-64 px-3 py-2">{r.glosa || '—'}<span className="block text-[11px] text-slate-400">{r.producto}</span></td>

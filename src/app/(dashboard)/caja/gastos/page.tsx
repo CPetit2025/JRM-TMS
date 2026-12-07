@@ -205,8 +205,8 @@ export default function GastosPage() {
       <PageHeader showTitle title="Registro de gastos" description="Gastos de viaje o de la unidad pagados por Caja, la empresa o el conductor. Todo gasto queda pendiente hasta que lo apruebe el Jefe de Distribución o el Administrador." />
 
       <div className="flex bg-white border border-slate-200 rounded-xl overflow-hidden text-sm font-semibold">
-        <button onClick={() => setTab('nuevo')} className={`flex-1 py-2.5 ${tab === 'nuevo' ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{editing ? 'Corregir gasto' : 'Nuevo gasto'}</button>
-        <button onClick={() => setTab('mis')} className={`flex-1 py-2.5 ${tab === 'mis' ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>Mis gastos</button>
+        <button onClick={() => setTab('nuevo')} className={`flex-1 py-2.5 ${tab === 'nuevo' ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{editing ? 'Corregir gasto' : 'Nuevo gasto'}</button>
+        <button onClick={() => setTab('mis')} className={`flex-1 py-2.5 ${tab === 'mis' ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>Mis gastos</button>
       </div>
 
       {tab === 'nuevo' ? (
@@ -355,7 +355,7 @@ export default function GastosPage() {
               <input ref={fileRef} type="file" className="hidden" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" onChange={e => pickFile(e.target.files?.[0])} />
               <p className="text-xs text-slate-500">Las imágenes se leen automáticamente para completar RUC, serie, número e importe. El archivo se guarda en un almacenamiento privado.</p>
             </Card>
-            <button type="submit" disabled={saving || ocrBusy} className="w-full bg-[#002855] text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+            <button type="submit" disabled={saving || ocrBusy} className="w-full bg-[#1F1D1B] text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">
               {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}{editing ? 'Guardar corrección' : 'Registrar gasto'}
             </button>
             {plate && <p className="text-xs text-center text-slate-500">Se cargará al costo de la unidad <b>{plate}</b> cuando se apruebe.</p>}

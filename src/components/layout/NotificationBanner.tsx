@@ -23,7 +23,7 @@ export function NotificationBanner() {
             <span className="min-w-0 truncate">{a.titulo}{a.cuerpo ? ` — ${a.cuerpo}` : ''}</span>
             {a.link && (
               <button type="button" onClick={() => { void markRead([a.id]); router.push(a.link!) }}
-                className="flex shrink-0 items-center gap-0.5 text-xs font-bold text-[#002855] hover:text-[#cf152d]">
+                className="flex shrink-0 items-center gap-0.5 text-xs font-bold text-[#1F1D1B] hover:text-[#cf152d]">
                 Ver <ArrowRight className="h-3 w-3" />
               </button>
             )}

@@ -42,7 +42,7 @@ export function SincProponer({ ot, cliente, filas, ots, puedeAutorizar, onClose,
   }
   if (hecho) return <Modal isOpen onClose={onClose} title={hecho.directo ? 'Transferido al almacén SF' : 'Propuesta registrada'}
     footer={<div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold">Cerrar</button>
-      <Link href="/apt/sinceramiento" className="flex min-h-10 items-center rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white">Ver sinceramientos</Link></div>}>
+      <Link href="/apt/sinceramiento" className="flex min-h-10 items-center rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white">Ver sinceramientos</Link></div>}>
     <p className="text-sm text-slate-700">{hecho.directo
       ? <>Se autorizaron <b>{fmtN(hecho.actas.length)}</b> acta(s){hecho.bloque ? <> del bloque <b>{hecho.bloque}</b></> : ''}. El stock pasa al almacén virtual SF en el próximo recálculo (unos 2 minutos).</>
       : <>Quedaron <b>{fmtN(hecho.actas.length)}</b> acta(s) por autorizar{hecho.bloque ? <> en el bloque <b>{hecho.bloque}</b></> : ''}. El stock pasa al almacén virtual SF solo cuando la Jefatura las autoriza.</>}</p>

@@ -65,14 +65,14 @@ export function Personal() {
                 <td className="p-2.5 text-xs">{fmtNum(p.daily_hours, 2)} h/día · divisor {fmtNum(p.monthly_hours, 2)} h<p className={p.divisor_confirmed ? 'text-emerald-700' : 'font-semibold text-amber-700'}>{p.divisor_confirmed ? 'Divisor confirmado' : 'Divisor sin confirmar'}</p></td>
                 {showPay && <><td className="p-2.5 text-right tabular-nums">{p.rate_ready ? fmtMoney(p.base_hour_cost) : '—'}</td>
                   {RECARGOS.map(r => <td key={r.key} className="p-2.5 text-right tabular-nums">{p.rate_ready && p.base_hour_cost != null ? fmtMoney(p.base_hour_cost * r.factor) : '—'}</td>)}</>}
-                <td className="p-2.5 text-right tabular-nums">{p.comp_balance ? <button type="button" className="font-semibold text-[#002855] underline" onClick={() => setBank(p)}>{fmtHours(p.comp_balance)}</button> : <span className="text-slate-400">—</span>}</td>
+                <td className="p-2.5 text-right tabular-nums">{p.comp_balance ? <button type="button" className="font-semibold text-[#1F1D1B] underline" onClick={() => setBank(p)}>{fmtHours(p.comp_balance)}</button> : <span className="text-slate-400">—</span>}</td>
                 <td className="p-2.5">{!p.active ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold">Inactivo</span>
                   : p.rate_ready ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">Ficha completa</span>
                   : <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">Costo pendiente: completar ficha</span>}</td>
                 <td className="p-2.5 text-right"><div className="flex justify-end gap-1">
-                  {ctx.caps.people && <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-[#002855] underline" onClick={() => setEdit(p)}>Editar ficha</button>}
-                  {showPay && <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-[#002855] underline" onClick={() => setHistory(p)}>Historial</button>}
-                  <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-[#002855] underline" onClick={() => setBank(p)}>Bolsa</button>
+                  {ctx.caps.people && <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-[#1F1D1B] underline" onClick={() => setEdit(p)}>Editar ficha</button>}
+                  {showPay && <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-[#1F1D1B] underline" onClick={() => setHistory(p)}>Historial</button>}
+                  <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-[#1F1D1B] underline" onClick={() => setBank(p)}>Bolsa</button>
                 </div></td>
               </tr>)}
             </tbody>
@@ -106,7 +106,7 @@ function SortTh({ k, label, right = false, sort, onSort }: { k: SortKey; label: 
   const on = sort.key === k, Icon = on ? (sort.dir === 1 ? ArrowUp : ArrowDown) : ArrowUpDown
   return <th className="p-0" aria-sort={on ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
     <button type="button" onClick={() => onSort(k)} title={`Ordenar por ${label.toLowerCase()}`}
-      className={`flex w-full items-center gap-1 whitespace-nowrap p-2.5 uppercase tracking-wide hover:text-slate-800 ${right ? 'justify-end' : ''} ${on ? 'text-[#002855]' : ''}`}>
+      className={`flex w-full items-center gap-1 whitespace-nowrap p-2.5 uppercase tracking-wide hover:text-slate-800 ${right ? 'justify-end' : ''} ${on ? 'text-[#1F1D1B]' : ''}`}>
       {label}<Icon className={`h-3.5 w-3.5 shrink-0 ${on ? '' : 'opacity-40'}`} /></button></th>
 }
 
@@ -185,7 +185,7 @@ function PersonForm({ person, onClose, onSaved }: { person: Person | null; onClo
             <dl className="grid gap-2 text-sm">
               <div className="flex justify-between"><dt className="text-slate-500">Base computable mensual</dt><dd className="font-semibold tabular-nums">{fmtMoney(base)}</dd></div>
               <div className="flex justify-between"><dt className="text-slate-500">Divisor mensual</dt><dd className="tabular-nums">{fmtNum(divisor, 2)} h</dd></div>
-              <div className="flex justify-between border-t border-slate-100 pt-2"><dt className="font-semibold">Hora normal</dt><dd className="font-bold tabular-nums text-[#002855]">{rate != null ? fmtMoney(rate) : '—'}</dd></div>
+              <div className="flex justify-between border-t border-slate-100 pt-2"><dt className="font-semibold">Hora normal</dt><dd className="font-bold tabular-nums text-[#1F1D1B]">{rate != null ? fmtMoney(rate) : '—'}</dd></div>
               {RECARGOS.map(r => <div key={r.key} className="flex justify-between"><dt className="text-slate-500">HHEE al {r.label}</dt><dd className="font-semibold tabular-nums">{rate != null ? fmtMoney(rate * r.factor) : '—'}</dd></div>)}
             </dl>
             {!usable && <p className="mt-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{rate == null ? 'Ingrese al menos un concepto computable con importe.' : 'Confirme el divisor mensual para usar estas tarifas.'} Mientras tanto, las solicitudes mostrarán «Costo pendiente: completar ficha».</p>}
@@ -195,7 +195,7 @@ function PersonForm({ person, onClose, onSaved }: { person: Person | null; onClo
               {([['m25', '25 %'], ['m35', '35 %'], ['m100', '100 %']] as const).map(([k, l]) => <Field key={k} label={`Horas ${l}`}>
                 <input className={`${inputCls} text-right`} type="number" min={0} step={0.5} value={sim[k]} onChange={e => setSim(s => ({ ...s, [k]: e.target.value }))} /></Field>)}
             </div>
-            <p className="mt-3 text-sm">Costo aproximado: <strong className="tabular-nums text-[#002855]">{simCost != null ? fmtMoney(Math.round(simCost * 100) / 100) : 'Costo pendiente'}</strong></p>
+            <p className="mt-3 text-sm">Costo aproximado: <strong className="tabular-nums text-[#1F1D1B]">{simCost != null ? fmtMoney(Math.round(simCost * 100) / 100) : 'Costo pendiente'}</strong></p>
           </Card>
         </div>
       </div>
@@ -307,7 +307,7 @@ function UnifyModal({ onClose, onDone }: { onClose: () => void; onDone: () => Pr
       {!rep ? <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Cruzando por DNI…</p> : <>
         <div className="grid gap-3 sm:grid-cols-4">
           {[['Fichas de personal', s!.people], ['Enlazadas a Flota', s!.linked_driver], ['Enlazadas a Maestros', s!.linked_profile], ['Conductores activos en Flota', s!.drivers_active]]
-            .map(([k, v]) => <div key={k} className="rounded-xl border border-slate-200 bg-white p-3"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{k}</p><p className="mt-1 text-2xl font-black text-[#002855]">{v}</p></div>)}
+            .map(([k, v]) => <div key={k} className="rounded-xl border border-slate-200 bg-white p-3"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{k}</p><p className="mt-1 text-2xl font-black text-[#1F1D1B]">{v}</p></div>)}
         </div>
         <Card title="Acciones">
           <div className="flex flex-wrap items-end gap-3">

@@ -38,7 +38,7 @@ const LEVEL: Record<Level, { label: string; cls: string }> = {
 const LEVEL_ORDER: Record<Level, number> = { NORMAL: 0, ALERTA: 1, BLOQUEO: 2, EXCEDIDO: 3, SIN_PARTIDA: 4 }
 const limaDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
 const firstDay = (day: string) => `${day.slice(0, 7)}-01`
-const field = 'h-9 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-[#002855] focus:ring-1 focus:ring-[#002855]'
+const field = 'h-9 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-[#1F1D1B] focus:ring-1 focus:ring-[#1F1D1B]'
 const cell = 'px-2.5 py-2 text-right tabular-nums'
 
 function exportCsv(rows: Position[], periodRows: PeriodPosition[], from: string, to: string) {
@@ -122,10 +122,10 @@ export default function ControlPresupuestalPage() {
   const count = (l: Level) => searched.filter(r => r.level === l).length
   const toggle = (l: Level) => setLevel(cur => cur === l ? '' : l)
   const changeSort = (key: SortKey) => setSort(cur => ({ key, direction: cur.key === key && cur.direction === 'asc' ? 'desc' : 'asc' }))
-  const sortButton = (key: SortKey, label: string, right = false) => <button type="button" onClick={() => changeSort(key)} className={`inline-flex items-center gap-1 ${right ? 'justify-end' : ''} hover:text-[#002855]`}>{label}<ArrowDownUp aria-hidden className={`h-3 w-3 ${sort.key === key ? 'text-[#002855]' : 'text-slate-400'}`} /></button>
+  const sortButton = (key: SortKey, label: string, right = false) => <button type="button" onClick={() => changeSort(key)} className={`inline-flex items-center gap-1 ${right ? 'justify-end' : ''} hover:text-[#1F1D1B]`}>{label}<ArrowDownUp aria-hidden className={`h-3 w-3 ${sort.key === key ? 'text-[#1F1D1B]' : 'text-slate-400'}`} /></button>
 
   const statusFilter = (key: Level | '', label: string, value: number, cls: string) => <button type="button" onClick={() => key ? toggle(key) : setLevel('')}
-    aria-pressed={level === key} className={`min-w-0 border-b-2 px-2.5 py-2 text-left transition-colors ${level === key ? 'border-[#002855] bg-blue-50/60' : 'border-transparent hover:bg-slate-50'}`}>
+    aria-pressed={level === key} className={`min-w-0 border-b-2 px-2.5 py-2 text-left transition-colors ${level === key ? 'border-[#1F1D1B] bg-blue-50/60' : 'border-transparent hover:bg-slate-50'}`}>
     <span className="block truncate text-[11px] font-medium text-slate-500">{label}</span><span className={`block text-lg font-semibold tabular-nums ${cls}`}>{rows === null ? '—' : value}</span></button>
 
   return <div className="min-w-0 space-y-3">
@@ -168,11 +168,11 @@ export default function ControlPresupuestalPage() {
       <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2"><div><h2 className="text-sm font-semibold text-slate-900">Cartera de OT</h2><p className="text-[10px] text-slate-500">Importes en soles · consumo = ejecutado acumulado + comprometido vigente</p></div><span className="text-xs tabular-nums text-slate-500">{shown.length} de {searched.length}</span></div>
       {rows === null ? <p className="p-8 text-center text-sm text-slate-500">Cargando cartera…</p> : !shown.length ? <p className="p-8 text-center text-sm text-slate-500">No hay OT para los filtros seleccionados.</p> : <>
         <div className="space-y-2 p-2 lg:hidden">{pg.pageRows.map(r => <article key={r.contract_id} className="rounded-md border border-slate-200 p-2.5">
-          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><Link href={`/despacho/control-presupuestal/${r.contract_id}`} className="font-semibold text-[#002855] underline">{r.code}</Link><p className="truncate text-xs text-slate-600">{r.client || 'Sin cliente'}</p></div><span className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-semibold ${LEVEL[r.level].cls}`}>{LEVEL[r.level].label}</span></div>
+          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><Link href={`/despacho/control-presupuestal/${r.contract_id}`} className="font-semibold text-[#1F1D1B] underline">{r.code}</Link><p className="truncate text-xs text-slate-600">{r.client || 'Sin cliente'}</p></div><span className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-semibold ${LEVEL[r.level].cls}`}>{LEVEL[r.level].label}</span></div>
           <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3"><span className="text-slate-500">Presupuesto <b className="float-right text-slate-800">{money(Number(r.allocated_pen))}</b></span><span className="text-slate-500">Límite <b className="float-right text-slate-800">{money(Number(r.cap_pen))}</b></span>
             <span className="text-slate-500">Ejecutado <b className="float-right text-slate-800">{money(Number(r.consumed_pen))}</b></span><span className="text-slate-500">Comprometido <b className="float-right text-slate-800">{money(Number(r.reserved_pen))}</b></span>
             <span className="text-slate-500">Disponible al límite <b className={`float-right ${Number(r.available_to_cap_pen) < 0 ? 'text-red-700' : 'text-slate-800'}`}>{money(Number(r.available_to_cap_pen))}</b></span><span className="text-slate-500">Consumo <b className="float-right text-slate-800">{r.used_pct == null ? '—' : `${r.used_pct} %`}</b></span></div>
-          {['ALERTA', 'BLOQUEO'].includes(r.level) && <Link href={`/despacho/control-presupuestal/pendientes?solicitar=${r.contract_id}&codigo=${encodeURIComponent(r.code)}`} className="mt-2 inline-block text-xs font-semibold text-[#002855] underline">Solicitar autorización</Link>}
+          {['ALERTA', 'BLOQUEO'].includes(r.level) && <Link href={`/despacho/control-presupuestal/pendientes?solicitar=${r.contract_id}&codigo=${encodeURIComponent(r.code)}`} className="mt-2 inline-block text-xs font-semibold text-[#1F1D1B] underline">Solicitar autorización</Link>}
         </article>)}</div>
         <div className="hidden overflow-x-auto lg:block"><DataTable dense sortable={false} className="w-full table-fixed text-xs">
           <colgroup><col className="w-[8%]"/><col className="w-[16%]"/><col className="w-[10%]"/><col className="w-[10%]"/><col className="w-[9%]"/><col className="w-[10%]"/><col className="w-[11%]"/><col className="w-[8%]"/><col className="w-[9%]"/><col className="w-[9%]"/></colgroup>
@@ -183,7 +183,7 @@ export default function ControlPresupuestalPage() {
             <th className={`${cell} whitespace-nowrap`}>{sortButton('available_to_cap_pen', 'Disponible al límite', true)}</th><th className={`${cell} whitespace-nowrap`}>{sortButton('used_pct', 'Consumo', true)}</th>
             <th className="px-2.5 py-2 text-left">{sortButton('level', 'Riesgo')}</th><th className="px-2.5 py-2 text-right">Análisis</th>
           </tr></thead><tbody className="divide-y divide-slate-100">{pg.pageRows.map(r => <tr key={r.contract_id} className="hover:bg-slate-50">
-            <td className="px-2.5 py-2"><Link href={`/despacho/control-presupuestal/${r.contract_id}`} className="font-semibold text-[#002855] underline">{r.code}</Link>{r.override && <span title={r.override.reason || undefined} className="block truncate text-[9px] text-slate-500">Margen pactado {r.override.pct} %</span>}</td>
+            <td className="px-2.5 py-2"><Link href={`/despacho/control-presupuestal/${r.contract_id}`} className="font-semibold text-[#1F1D1B] underline">{r.code}</Link>{r.override && <span title={r.override.reason || undefined} className="block truncate text-[9px] text-slate-500">Margen pactado {r.override.pct} %</span>}</td>
             <td className="px-2.5 py-2"><span className="block truncate" title={r.client || undefined}>{r.client || '—'}</span></td>
             <td className={cell}>{money(Number(r.allocated_pen))}</td><td className={cell}>{money(Number(r.cap_pen))}</td>
             <td className={cell}><Link href={`/despacho/control-presupuestal/movimientos?ot=${r.contract_id}&efecto=EJECUTADO`} className="underline decoration-dotted">{money(Number(r.consumed_pen))}</Link></td>
@@ -191,7 +191,7 @@ export default function ControlPresupuestalPage() {
             <td className={`${cell} ${Number(r.available_to_cap_pen) < 0 ? 'font-semibold text-red-700' : ''}`}>{money(Number(r.available_to_cap_pen))}</td>
             <td className={cell}>{r.used_pct == null ? '—' : `${r.used_pct} %`}</td><td className="px-2.5 py-2"><span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold ${LEVEL[r.level].cls}`}>{LEVEL[r.level].label}</span>
               {Number(r.authorized_over_cap_pen) > 0 && <span className="mt-1 block text-[9px] text-slate-500">Autorizado {money(Number(r.authorized_over_cap_pen))}</span>}{Number(r.pending_authorizations) > 0 && <Link href="/despacho/control-presupuestal/pendientes" className="mt-1 block text-[9px] font-semibold text-amber-800 underline">{r.pending_authorizations} pendiente(s)</Link>}</td>
-            <td className="px-2.5 py-2 text-right"><Link href={`/despacho/control-presupuestal/${r.contract_id}`} className="font-semibold text-[#002855] underline">Analizar</Link>
+            <td className="px-2.5 py-2 text-right"><Link href={`/despacho/control-presupuestal/${r.contract_id}`} className="font-semibold text-[#1F1D1B] underline">Analizar</Link>
               {['ALERTA', 'BLOQUEO'].includes(r.level) && <Link href={`/despacho/control-presupuestal/pendientes?solicitar=${r.contract_id}&codigo=${encodeURIComponent(r.code)}`} className="mt-1 block text-[9px] text-slate-600 underline">Autorizar</Link>}</td>
           </tr>)}</tbody></DataTable></div>
         <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="OT" compact />

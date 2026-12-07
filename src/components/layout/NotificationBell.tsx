@@ -55,7 +55,7 @@ export function NotificationBell() {
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => { setOpen(o => !o); if (!open) reload() }} aria-label={`Notificaciones${unread ? ` (${unread} sin leer)` : ''}`}
         aria-expanded={open}
-        className="relative grid h-11 w-11 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#002855]">
+        className="relative grid h-11 w-11 place-items-center rounded-lg text-[#E4E0DB] transition-colors hover:bg-white/10 hover:text-white">
         <Bell className="h-5 w-5" />
         {unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-[#cf152d] px-1 text-[10px] font-bold leading-none text-white">
@@ -66,7 +66,7 @@ export function NotificationBell() {
 
       {open && (
         <div role="region" aria-label="Centro de notificaciones" className="fixed inset-x-3 top-16 z-50 flex max-h-[min(520px,calc(100dvh-5rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[380px] sm:max-w-[calc(100vw-2rem)]">
-          <div className="flex items-center justify-between border-b border-slate-100 bg-[#002855] px-3 py-2.5 text-white">
+          <div className="flex items-center justify-between border-b border-slate-100 bg-[#1F1D1B] px-3 py-2.5 text-white">
             <h3 className="text-sm font-bold">Notificaciones</h3>
             <div className="flex items-center gap-1">
               <button type="button" onClick={marcarTodas} className="flex items-center gap-1 rounded px-2 py-1 text-xs text-sky-100 hover:bg-white/10">
@@ -87,7 +87,7 @@ export function NotificationBell() {
                 return (
                   <label key={c.id} className="flex cursor-pointer items-center justify-between rounded-lg px-2 py-2 text-sm hover:bg-slate-50">
                     <span className="font-medium text-slate-700">{c.label}</span>
-                    <input type="checkbox" className="h-4 w-4 accent-[#002855]" checked={!muted} onChange={() => void setMuted(c.id, !muted)} />
+                    <input type="checkbox" className="h-4 w-4 accent-[#1F1D1B]" checked={!muted} onChange={() => void setMuted(c.id, !muted)} />
                   </label>
                 )
               })}
@@ -100,7 +100,7 @@ export function NotificationBell() {
                   const act = tab === c.id
                   return (
                     <button key={c.id} type="button" onClick={() => setTab(c.id)}
-                      className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${act ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
+                      className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${act ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
                       {c.label}
                       {n > 0 && <span className={`rounded-full px-1.5 text-[10px] ${act ? 'bg-white/20' : 'bg-[#cf152d] text-white'}`}>{n}</span>}
                     </button>
@@ -123,11 +123,11 @@ export function NotificationBell() {
                           <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-400">
                             <span>{NOTIF_CATEGORIAS.find(c => c.id === n.categoria)?.label} · {hace(n.created_at)}{n.para_mi ? ' · para ti' : ''}</span>
                             {n.link ? (
-                              <button type="button" onClick={() => void ir(n)} className="flex items-center gap-0.5 font-semibold text-[#002855] hover:text-[#cf152d]">
+                              <button type="button" onClick={() => void ir(n)} className="flex items-center gap-0.5 font-semibold text-[#1F1D1B] hover:text-[#cf152d]">
                                 Ver <ArrowRight className="h-3 w-3" />
                               </button>
                             ) : !n.leida && (
-                              <button type="button" onClick={() => void markRead([n.id])} className="font-semibold text-slate-500 hover:text-[#002855]">Leída</button>
+                              <button type="button" onClick={() => void markRead([n.id])} className="font-semibold text-slate-500 hover:text-[#1F1D1B]">Leída</button>
                             )}
                           </div>
                         </div>

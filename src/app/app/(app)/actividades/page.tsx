@@ -69,7 +69,7 @@ export default function ActividadesPage() {
   }
 
   if (driver) return <div className="mx-auto max-w-lg space-y-4 p-4">
-    <div><h1 className="text-xl font-black text-[#002855]">Actividades</h1><p className="text-sm text-slate-500">Acciones vinculadas al viaje y a tu unidad.</p></div>
+    <div><h1 className="text-xl font-black text-[#1F1D1B]">Actividades</h1><p className="text-sm text-slate-500">Acciones vinculadas al viaje y a tu unidad.</p></div>
     <div className="grid grid-cols-2 gap-3">
       {[
         { href: '/app/checklist', label: 'Checklist', icon: ClipboardCheck },
@@ -78,7 +78,7 @@ export default function ActividadesPage() {
         { href: '/app/gastos', label: 'Gastos', icon: DollarSign },
         { href: '/app/anticipos', label: 'Anticipos', icon: Banknote },
         { href: '/app/fallas', label: 'Fallas e incidencias', icon: Wrench },
-      ].map(item => <Link key={item.href} href={item.href} className="flex min-h-28 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 font-bold text-[#002855] shadow-sm"><item.icon className="h-7 w-7" />{item.label}</Link>)}
+      ].map(item => <Link key={item.href} href={item.href} className="flex min-h-28 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 font-bold text-[#1F1D1B] shadow-sm"><item.icon className="h-7 w-7" />{item.label}</Link>)}
     </div>
     <section className="rounded-2xl border border-slate-200 bg-white p-4"><h2 className="font-bold text-slate-800">Estado del viaje</h2>{trip ? <div className="mt-3 space-y-2">{trip.stops.map(stop => <div key={stop.transport_request_id} className="flex items-center justify-between gap-3 border-t border-slate-100 py-2 text-sm"><span>{stop.delivery_address || stop.request_number}</span><b className={stop.status === 'ENTREGADO' ? 'text-emerald-700' : 'text-amber-700'}>{stop.status}</b></div>)}</div> : <p className="mt-2 text-sm text-slate-500">No existe un viaje activo.</p>}</section>
   </div>
@@ -86,7 +86,7 @@ export default function ActividadesPage() {
   if (loading || contextLoading) {
     return (
       <div className="flex justify-center items-center h-full pt-20">
-        <Loader2 className="w-8 h-8 animate-spin text-[#002855]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#1F1D1B]" />
       </div>
     )
   }
@@ -94,14 +94,14 @@ export default function ActividadesPage() {
   return (
     <div className="p-4 bg-slate-50 min-h-full">
       <div className="mb-6">
-        <h1 className="text-2xl font-black text-[#002855] flex items-center gap-2">
+        <h1 className="text-2xl font-black text-[#1F1D1B] flex items-center gap-2">
           <CalendarClock className="w-7 h-7" />
           Mi Jornada
         </h1>
         <p className="text-sm text-slate-500">Historial de turnos y actividades</p>
       </div>
 
-      <Link href="/app/equipos" className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 font-bold text-[#002855] shadow-sm">
+      <Link href="/app/equipos" className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 font-bold text-[#1F1D1B] shadow-sm">
         <Forklift className="h-6 w-6" />Equipos: horómetro y checklist
       </Link>
 

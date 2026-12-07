@@ -86,7 +86,7 @@ export function Tablero({ t, onRol }: { t: Row; onRol: (rol: string) => void }) 
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
         {roles.map(r => (
-          <button key={r.rol} onClick={() => onRol(r.rol)} className="flex flex-col justify-start gap-2 rounded-xl border bg-white p-4 text-left hover:border-[#002855]/40 hover:shadow-sm">
+          <button key={r.rol} onClick={() => onRol(r.rol)} className="flex flex-col justify-start gap-2 rounded-xl border bg-white p-4 text-left hover:border-[#1F1D1B]/40 hover:shadow-sm">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-800"><span className="h-3 w-3 shrink-0 rounded-full" style={{ background: ROL_COLOR[r.rol] }} />{ROL_CORTO[r.rol] || r.nombre}</div>
             <div className="flex items-end justify-between">
               <div className="text-4xl font-extrabold text-slate-900">{r.promedio ?? '—'}</div>
@@ -153,7 +153,7 @@ export function Equipo({ t, rol, setRol, onVer }: { t: Row; rol: string; setRol:
     <div className="space-y-4">
       <div className="flex flex-wrap gap-1">
         {ROLES.filter(([k]) => (t.roles || []).some((x: Row) => x.rol === k)).map(([k, l]) => (
-          <button key={k} onClick={() => setRol(k)} className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${rol === k ? 'border-[#002855] bg-[#002855] text-white' : 'bg-white text-slate-600'}`}>
+          <button key={k} onClick={() => setRol(k)} className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${rol === k ? 'border-[#1F1D1B] bg-[#1F1D1B] text-white' : 'bg-white text-slate-600'}`}>
             <span className="h-2 w-2 rounded-full" style={{ background: ROL_COLOR[k] }} />{l}
           </button>
         ))}
@@ -176,7 +176,7 @@ export function Equipo({ t, rol, setRol, onVer }: { t: Row; rol: string; setRol:
                     <td className="p-2">{m.indice != null && <div className="h-1.5 rounded bg-slate-100"><div className="h-1.5 rounded" style={{ width: `${m.indice}%`, background: CALIF_BAR[m.calificacion] || '#94a3b8' }} /></div>}</td>
                     <td className="p-2 text-xs text-slate-600">{(m.por_mejorar || []).length ? m.por_mejorar.map((x: Row) => `${x.nombre} (${valorTxt(x)})`).join(' · ') : '—'}</td>
                     {r?.informe && <td className={`p-2 text-xs ${ecls}`}>{est}{m.informe?.dias_atraso ? ` · ${m.informe.dias_atraso} d` : ''}</td>}
-                    <td className="p-2"><button onClick={() => onVer(m)} className="rounded-lg border px-2 py-1 text-xs font-semibold text-[#002855]">Ver detalle</button></td>
+                    <td className="p-2"><button onClick={() => onVer(m)} className="rounded-lg border px-2 py-1 text-xs font-semibold text-[#1F1D1B]">Ver detalle</button></td>
                   </tr>
                 )
               })}
@@ -210,7 +210,7 @@ export function Informes({ t, onCambio }: { t: Row; onCambio: () => void }) {
     <div className="space-y-3">
       <div className="flex gap-1">
         {([['pendientes', `Por revisar (${todos.filter(i => i.estado === 'ENVIADO').length})`], ['todos', `3 meses hasta ${mesTxt(t.periodo)}`]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setFiltro(k)} className={`rounded-full border px-3 py-1 text-sm ${filtro === k ? 'border-[#002855] bg-[#002855] text-white' : 'bg-white text-slate-600'}`}>{l}</button>
+          <button key={k} onClick={() => setFiltro(k)} className={`rounded-full border px-3 py-1 text-sm ${filtro === k ? 'border-[#1F1D1B] bg-[#1F1D1B] text-white' : 'bg-white text-slate-600'}`}>{l}</button>
         ))}
       </div>
       <div className="rounded-xl border bg-white">

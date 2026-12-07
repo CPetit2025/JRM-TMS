@@ -36,8 +36,8 @@ export default function ContratosPage() {
           <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-2"><Search className="h-4 w-4 text-slate-400" />
             <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Ej. 16339 o 16339-S005" inputMode="search" className="w-full text-sm outline-none" /></span>
         </label>
-        <button type="submit" className="min-h-10 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white">Ver ficha</button>
-        {ot && <button type="button" onClick={() => { setDraft(''); open('') }} className="flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#002855]"><ArrowLeft className="h-4 w-4" /> Todas las OT</button>}
+        <button type="submit" className="min-h-10 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white">Ver ficha</button>
+        {ot && <button type="button" onClick={() => { setDraft(''); open('') }} className="flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#1F1D1B]"><ArrowLeft className="h-4 w-4" /> Todas las OT</button>}
         <p className="max-w-md text-xs text-slate-500">La OT reúne su lote madre y sus subcontratos (16339, 16339-S001…) en los almacenes 647, 540 y ST.</p>
       </form>
       {ot ? <Ficha q={ot} onOpen={q => { setDraft(q); open(q) }} /> : <Lista onOpen={q => { setDraft(q); open(q) }} />}
@@ -150,7 +150,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
       actions={<div className="flex flex-wrap gap-2">
         {puedeSinc && <button type="button" onClick={() => setBloque(true)} disabled={!selSinc.size} title={ver === 'producto' ? 'Marque los productos de OT que físicamente ya no tienen stock' : 'Marque las OT que físicamente ya no tienen stock'}
           className="flex min-h-9 items-center rounded-lg border border-red-300 bg-white px-3 text-xs font-semibold text-[#cf152d] disabled:opacity-50">{autoriza ? 'Sincerar a SF' : 'Proponer sinceramiento'}{selSinc.size ? ` (${fmtN(selSinc.size)} ${ver === 'producto' ? 'productos' : 'OT'})` : ''}</button>}
-        <button type="button" onClick={exportar} disabled={!rows.length} className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button></div>}>
+        <button type="button" onClick={exportar} disabled={!rows.length} className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button></div>}>
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <label className="text-xs font-semibold text-slate-600">Ver
           <select value={ver} onChange={e => { setVer(e.target.value as 'ot' | 'producto'); setSelSinc(new Set()) }} className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-2 text-sm">
@@ -183,8 +183,8 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
         {H('fecha_entrega', 'Entrega', true)}{H('a_tiempo_pct', 'A tiempo')}{H('ultimo_ingreso', 'Último ingreso', true)}{H('ultima_salida', 'Última salida', true)}{estado === 'sincerar' && <th className={th}>Por qué</th>}</tr>}>
         {rows.map(c => <tr key={esProducto(c) ? `${c.ot}|${c.producto}` : c.ot} className="hover:bg-slate-50">
           {puedeSinc && <td className={td}><input type="checkbox" aria-label={esProducto(c) ? `Elegir ${c.producto} de la OT ${c.ot} para sincerar` : `Elegir la OT ${c.ot} para sincerar`} className="h-4 w-4" checked={selSinc.has(kSel(c))} onChange={() => elegir(kSel(c))} /></td>}
-          <td className={td}><button type="button" onClick={() => setLotesDe({ ot: c.ot, producto: esProducto(c) ? c.producto : undefined })} title="Ver el stock disponible de la OT" className="font-bold text-[#002855] underline">{c.ot}</button>
-            <p className="text-[10px] text-slate-500">{esProducto(c) ? '' : `${fmtN(c.productos)} ID · `}<button type="button" onClick={() => setLotesDe({ ot: c.ot, producto: esProducto(c) ? c.producto : undefined })} title="Ver el stock disponible de los lotes" className="font-semibold text-[#002855] underline">{fmtN(c.lotes)} lotes</button></p></td>
+          <td className={td}><button type="button" onClick={() => setLotesDe({ ot: c.ot, producto: esProducto(c) ? c.producto : undefined })} title="Ver el stock disponible de la OT" className="font-bold text-[#1F1D1B] underline">{c.ot}</button>
+            <p className="text-[10px] text-slate-500">{esProducto(c) ? '' : `${fmtN(c.productos)} ID · `}<button type="button" onClick={() => setLotesDe({ ot: c.ot, producto: esProducto(c) ? c.producto : undefined })} title="Ver el stock disponible de los lotes" className="font-semibold text-[#1F1D1B] underline">{fmtN(c.lotes)} lotes</button></p></td>
           <td className={td}><p className="max-w-56 truncate" title={c.cliente ?? ''}>{c.cliente ?? '—'}</p></td>
           {esProducto(c) && <><td className={`${td} whitespace-nowrap font-semibold`}>{c.producto}</td>
             <td className={td}><p className="max-w-64 truncate" title={c.glosa ?? ''}>{c.glosa ?? '—'}</p></td></>}
@@ -192,7 +192,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
           <td className={tdNum}>{fmtPeso(c.ingresado_kg)}{pct(c.ingresado_kg, c)}</td>
           {!esProducto(c) && <td className={`${tdNum} font-semibold`}>{pf(c) === null ? '—' : pf(c)! > 0 ? fmtPeso(pf(c)!) : <span className="text-teal-700">Completo</span>}</td>}
           <td className={tdNum}>{fmtPeso(c.despachado_kg)}{pct(c.despachado_kg, c)}</td>
-          <td className={`${td} min-w-28`}><div className="flex items-center gap-2"><InlineBar value={c.avance_pct ?? 0} max={100} color={(c.avance_pct ?? 0) >= 100 ? '#0d9488' : '#002855'} /><span className="tabular-nums">{c.avance_pct === null ? '—' : `${fmtN(c.avance_pct)} %`}</span></div></td>
+          <td className={`${td} min-w-28`}><div className="flex items-center gap-2"><InlineBar value={c.avance_pct ?? 0} max={100} color={(c.avance_pct ?? 0) >= 100 ? '#0d9488' : '#1F1D1B'} /><span className="tabular-nums">{c.avance_pct === null ? '—' : `${fmtN(c.avance_pct)} %`}</span></div></td>
           <td className={`${tdNum} font-semibold`}>{sk(c) > 0 ? fmtPeso(sk(c)) : '—'}</td>
           {esProducto(c) && <td className={`${tdNum} font-semibold`}>{su(c) > 0 ? <>{fmtQty(su(c))} <span className="text-[10px] font-normal text-slate-500">{c.unidad ?? 'und'}</span></> : '—'}</td>}
           {ALMACENES.filter(ver1).map(a => <td key={a} className={tdNum}>{c[KG[a]] > 0 ? fmtPeso(c[KG[a]]) : '—'}</td>)}
@@ -245,7 +245,7 @@ function Ficha({ q, onOpen }: { q: string; onOpen: (q: string) => void }) {
   if (!d) return null
   if (!d.encontrado || !d.resumen) {
     return <>
-      <EmptyState title={`La OT ${d.ot} no tiene movimientos en el APT`}>Revise el número o búsquelo en <Link href={`/apt/trazabilidad?q=${encodeURIComponent(q)}`} className="font-semibold text-[#002855] underline">Trazabilidad</Link> (todas las bodegas).</EmptyState>
+      <EmptyState title={`La OT ${d.ot} no tiene movimientos en el APT`}>Revise el número o búsquelo en <Link href={`/apt/trazabilidad?q=${encodeURIComponent(q)}`} className="font-semibold text-[#1F1D1B] underline">Trazabilidad</Link> (todas las bodegas).</EmptyState>
       <AvanceContrato q={q} ot={d.ot} productos={[]} />
     </>
   }
@@ -254,15 +254,15 @@ function Ficha({ q, onOpen }: { q: string; onOpen: (q: string) => void }) {
     <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div>
         <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Contrato / OT</p>
-        <h2 className="text-2xl font-black text-[#002855]">{d.ot}</h2>
+        <h2 className="text-2xl font-black text-[#1F1D1B]">{d.ot}</h2>
         <p className="text-sm font-semibold text-slate-700">{s.cliente ?? 'Cliente no identificado'}</p>
         <p className="mt-1 text-xs text-slate-500">{fmtN(s.productos)} ID · {fmtN(s.lotes)} lotes · {fmtN(s.guias)} guías · corte {fmtDate(d.corte)}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => verKardex('')} className="flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855]">Ingresos, salidas y saldo</button>
-        <Link href={`/apt/estadia?ver=producto&ot=${encodeURIComponent(d.ot)}`} className="flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855]">Estadía por ID</Link>
-        <Link href={`/apt/trazabilidad?q=${encodeURIComponent(d.ot)}`} className="flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855]">Trazabilidad</Link>
-        <button type="button" onClick={() => exportFicha(d)} className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855]"><Download className="h-4 w-4" /> Excel</button>
+        <button type="button" onClick={() => verKardex('')} className="flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B]">Ingresos, salidas y saldo</button>
+        <Link href={`/apt/estadia?ver=producto&ot=${encodeURIComponent(d.ot)}`} className="flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B]">Estadía por ID</Link>
+        <Link href={`/apt/trazabilidad?q=${encodeURIComponent(d.ot)}`} className="flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B]">Trazabilidad</Link>
+        <button type="button" onClick={() => exportFicha(d)} className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B]"><Download className="h-4 w-4" /> Excel</button>
       </div>
     </div>
     {d.stock_al_dia === false && <p className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"><AlertTriangle className="h-4 w-4" /> El stock es del último recálculo; hay cargas pendientes de recalcular.</p>}
@@ -279,13 +279,13 @@ function Ficha({ q, onOpen }: { q: string; onOpen: (q: string) => void }) {
       <Table empty={!d.guias?.length} head={<tr><th className={th}>Guía</th><th className={th}>Fecha</th><th className={th}>Almacén</th><th className={th}>Cliente</th><th className={`${th} text-right`}>Peso</th>
         <th className={th}>Entrega comprometida</th><th className={th}>Cumplimiento</th><th className={th}>Viaje TMS</th></tr>}>
         {d.guias?.map(g => <tr key={g.numero} className="hover:bg-slate-50">
-          <td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(g.numero)}`} className="font-semibold text-[#002855] underline">{g.numero}</Link><p className="text-[10px] text-slate-500">{fmtN(g.lineas)} líneas</p></td>
+          <td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(g.numero)}`} className="font-semibold text-[#1F1D1B] underline">{g.numero}</Link><p className="text-[10px] text-slate-500">{fmtN(g.lineas)} líneas</p></td>
           <td className={td}>{fmtDate(g.fecha)}</td><td className={td}><AlmacenTag almacen={g.almacen} /></td>
           <td className={td}><p className="max-w-52 truncate" title={g.cliente ?? ''}>{g.cliente ?? '—'}</p></td><td className={tdNum}>{fmtPeso(g.kg)}</td>
           <td className={td}>{fmtDate(g.fecha_entrega)}</td>
           <td className={td}>{g.a_tiempo === null ? '—' : <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${g.a_tiempo ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{g.a_tiempo ? 'A tiempo' : 'Fuera de plazo'}</span>}</td>
           <td className={td}>{g.tms ? <>
-            <Link href={`/despacho/documentos?despacho=${g.tms.dispatch_id}&vista=historial${g.tms.programado ? `&desde=${g.tms.programado.slice(0, 10)}` : ''}`} className="font-semibold text-[#002855] underline">{g.tms.numero ?? 'Viaje'}</Link>
+            <Link href={`/despacho/documentos?despacho=${g.tms.dispatch_id}&vista=historial${g.tms.programado ? `&desde=${g.tms.programado.slice(0, 10)}` : ''}`} className="font-semibold text-[#1F1D1B] underline">{g.tms.numero ?? 'Viaje'}</Link>
             <p className="text-[10px] text-slate-500">{[g.tms.estado, g.tms.placa, g.tms.conductor].filter(Boolean).join(' · ')}</p>
           </> : <span className="text-slate-400">Sin registro</span>}</td>
         </tr>)}
@@ -294,13 +294,13 @@ function Ficha({ q, onOpen }: { q: string; onOpen: (q: string) => void }) {
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <ChartCard title="Lotes de la OT">
         <Table empty={!d.lotes?.length} head={<tr><th className={th}>Lote</th><th className={`${th} text-right`}>Líneas</th><th className={`${th} text-right`}>Ingresado</th><th className={`${th} text-right`}>Despachado</th></tr>}>
-          {d.lotes?.map(l => <tr key={l.lote}><td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(l.lote)}`} className="font-semibold text-[#002855] underline">{l.lote}</Link></td>
+          {d.lotes?.map(l => <tr key={l.lote}><td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(l.lote)}`} className="font-semibold text-[#1F1D1B] underline">{l.lote}</Link></td>
             <td className={tdNum}>{fmtN(l.lineas)}</td><td className={tdNum}>{fmtPeso(l.ingresado_kg)}</td><td className={tdNum}>{fmtPeso(l.despachado_kg)}</td></tr>)}
         </Table>
       </ChartCard>
       <ChartCard title="OT parecidas" subtitle="Un dígito de diferencia: revise si algún lote se digitó mal" info="Lotes del APT cuya OT difiere en un dígito de esta (por ejemplo 16339 y 16389).">
         <Table empty={!d.sospechosos?.length} head={<tr><th className={th}>OT</th><th className={th}>Lotes</th><th className={`${th} text-right`}>Líneas</th></tr>}>
-          {d.sospechosos?.map(x => <tr key={x.ot}><td className={td}><button type="button" onClick={() => onOpen(x.ot)} className="font-semibold text-[#002855] underline">{x.ot}</button></td>
+          {d.sospechosos?.map(x => <tr key={x.ot}><td className={td}><button type="button" onClick={() => onOpen(x.ot)} className="font-semibold text-[#1F1D1B] underline">{x.ot}</button></td>
             <td className={td}><p className="max-w-72 text-[11px] text-slate-600">{x.lotes.join(', ')}</p></td><td className={tdNum}>{fmtN(x.lineas)}</td></tr>)}
         </Table>
       </ChartCard>

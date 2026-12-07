@@ -36,7 +36,7 @@ export default function FlujoResumenPage() {
     return (
       <EmptyState title="Aún no hay datos del flujo multi-almacén">
         Cargue las hojas de producción, traspasos, despachos y consumos para reconstruir el flujo 647 → ST VENTAS → cliente.{' '}
-        <Link href="/apt/clasico/cargas" className="font-semibold text-[#002855] underline">Ir a Cargas y parámetros</Link>
+        <Link href="/apt/clasico/cargas" className="font-semibold text-[#1F1D1B] underline">Ir a Cargas y parámetros</Link>
       </EmptyState>
     )
   }
@@ -59,7 +59,7 @@ export default function FlujoResumenPage() {
   if (k.produccion_tn === 0 && k.despacho_tn === 0 && saldoTotal === 0 && hasFilters) {
     return (
       <EmptyState title="Sin movimientos con los filtros aplicados">
-        <button onClick={() => setFilters({})} className="mt-1 font-semibold text-[#002855] underline">Quitar filtros</button>
+        <button onClick={() => setFilters({})} className="mt-1 font-semibold text-[#1F1D1B] underline">Quitar filtros</button>
       </EmptyState>
     )
   }
@@ -117,7 +117,7 @@ export default function FlujoResumenPage() {
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
           <span className="flex items-center gap-1"><ArrowLeftRight className="h-3 w-3" />Cambio de lote en el traspaso: <b className="tabular-nums text-slate-700">{fmtTn(k.cambio_lote_tn)} TN</b></span>
           <span>Asignación de contrato (adelanto → contrato): <b className="tabular-nums text-slate-700">{fmtTn(k.asignacion_tn)} TN</b>{' '}
-            <Link href={hrefWith('/apt/clasico/flujo/adelantos')} className="font-semibold text-[#002855] underline">ver adelantos</Link></span>
+            <Link href={hrefWith('/apt/clasico/flujo/adelantos')} className="font-semibold text-[#1F1D1B] underline">ver adelantos</Link></span>
         </div>
       </ChartCard>
 
@@ -125,7 +125,7 @@ export default function FlujoResumenPage() {
       <section>
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-500">Dónde está el saldo hoy</h3>
-          <Link href={almHref(undefined)} className="text-xs font-semibold text-[#002855] hover:underline">Ver stock por almacén →</Link>
+          <Link href={almHref(undefined)} className="text-xs font-semibold text-[#1F1D1B] hover:underline">Ver stock por almacén →</Link>
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {alm.map(a => <ResumenAlmacenCard key={a.almacen} card={a} total={saldoTotal} href={almHref(a.almacen)} />)}

@@ -43,7 +43,7 @@ function Lectura({ equipos, onSaved }: { equipos: FeEquipo[]; onSaved: () => voi
         <input type="date" value={f} max={new Date().toISOString().slice(0, 10)} onChange={e => setF(e.target.value)} className="h-9 rounded-lg border border-slate-200 px-2 text-sm" /></label>
       <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">Horómetro (h)
         <input type="number" min={0} step="0.1" value={h} onChange={e => setH(e.target.value)} placeholder={sel?.horometro != null ? `Última: ${fmt(sel.horometro)}` : ''} className="h-9 w-40 rounded-lg border border-slate-200 px-2 text-sm" /></label>
-      <button type="submit" disabled={saving} className="h-9 rounded-lg bg-[#002855] px-4 text-sm font-bold text-white hover:bg-[#0b3d7a] disabled:opacity-50">{saving ? 'Guardando…' : 'Registrar lectura'}</button>
+      <button type="submit" disabled={saving} className="h-9 rounded-lg bg-[#1F1D1B] px-4 text-sm font-bold text-white hover:bg-[#0b3d7a] disabled:opacity-50">{saving ? 'Guardando…' : 'Registrar lectura'}</button>
       {sel?.horometro_fecha && <span className="text-xs text-slate-500">Última lectura: {fmt(sel.horometro)} h el {fecha(sel.horometro_fecha)}</span>}
     </form>
   )
@@ -104,7 +104,7 @@ function Equipos() {
             <tbody className="divide-y divide-slate-100">
               {d.equipos.map(e => (
                 <tr key={e.code} className="align-top">
-                  <td className="px-2 py-2 font-bold text-[#002855]">{e.code}<span className="block text-xs font-normal text-slate-500">{CLASE_LABEL[e.clase]}{e.anio_fab ? ` · ${e.anio_fab}` : ''}</span></td>
+                  <td className="px-2 py-2 font-bold text-[#1F1D1B]">{e.code}<span className="block text-xs font-normal text-slate-500">{CLASE_LABEL[e.clase]}{e.anio_fab ? ` · ${e.anio_fab}` : ''}</span></td>
                   <td className="px-2 py-2 text-right font-mono">{e.edad ?? '—'}</td><td className="px-2 py-2 text-right font-mono">{fmt(e.horas_anio)}</td>
                   <td className="px-2 py-2 text-right font-mono">{e.lecturas ?? 0}</td><td className="px-2 py-2 text-right font-mono">{soles(e.costo_anual)}</td>
                   <td className="px-2 py-2 text-right font-mono">{soles(e.propiedad_anual)}{e.valor_ref && <span className="block text-[10px] font-sans text-amber-700">valor referencial</span>}</td>

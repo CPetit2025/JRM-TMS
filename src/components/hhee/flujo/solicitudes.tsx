@@ -62,7 +62,7 @@ export function Solicitudes() {
         <div className="mb-3 flex flex-wrap items-end gap-2">
           <div role="group" aria-label="Estado" className="flex flex-wrap gap-1">
             {FILTERS.filter(([v]) => v !== 'pendientes' || ctx.caps.approve).map(([v, l]) => <button key={v} type="button" aria-pressed={status === v} onClick={() => setStatus(v)}
-              className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${status === v ? 'bg-[#002855] text-white' : 'border border-slate-300 bg-white text-slate-600'}`}>{l}{v === 'pendientes' && pending ? ` (${pending})` : ''}</button>)}
+              className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${status === v ? 'bg-[#1F1D1B] text-white' : 'border border-slate-300 bg-white text-slate-600'}`}>{l}{v === 'pendientes' && pending ? ` (${pending})` : ''}</button>)}
           </div>
           <Field label="Desde"><input type="date" className={`${inputCls} w-40`} value={from} onChange={e => setFrom(e.target.value)} /></Field>
           <Field label="Hasta"><input type="date" className={`${inputCls} w-40`} value={to} onChange={e => setTo(e.target.value)} /></Field>
@@ -70,7 +70,7 @@ export function Solicitudes() {
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="N.°, actividad, trabajador o referencia" className="min-h-9 w-full text-sm outline-none" /></span></Field>
         </div>
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-blue-100 bg-blue-50/60 p-2.5 text-xs text-blue-950">
-          <Files className="h-4 w-4 shrink-0 text-[#002855]" />
+          <Files className="h-4 w-4 shrink-0 text-[#1F1D1B]" />
           {selected.size ? <span><strong>{selected.size}</strong> solicitud(es) aprobada(s) seleccionada(s) · {fmtHours(selectedMinutes)}</span>
             : <span>Marque dos o más solicitudes aprobadas para generar un solo informe consolidado (use «Aprobadas» y el rango de fechas).</span>}
           <div className="ml-auto flex gap-2">
@@ -91,7 +91,7 @@ export function Solicitudes() {
                 {pg.pageRows.map(r => { const st = STATUS[statusOf(r)]; return <tr key={r.id} className={`cursor-pointer hover:bg-slate-50 ${selected.has(r.id) ? 'bg-blue-50/60' : ''}`} onClick={() => setOpen(r.id)}>
                   <td className="p-2.5" onClick={e => e.stopPropagation()}>{selectable(r) && <input type="checkbox" aria-label={`Incluir HE-${String(r.sequence).padStart(5, '0')} en el consolidado`} className="h-4 w-4"
                     checked={selected.has(r.id)} onChange={() => toggle(r)} />}</td>
-                  <td className="whitespace-nowrap p-2.5 font-mono text-xs font-semibold text-[#002855]">HE-{String(r.sequence).padStart(5, '0')}</td>
+                  <td className="whitespace-nowrap p-2.5 font-mono text-xs font-semibold text-[#1F1D1B]">HE-{String(r.sequence).padStart(5, '0')}</td>
                   <td className="whitespace-nowrap p-2.5">{fmtDate(r.work_date)}</td>
                   <td className="p-2.5"><p className="max-w-72 truncate font-medium text-slate-800">{isPendingText(r.activity) ? <span className="text-amber-800">Completar actividad y motivo</span> : r.activity}</p>
                     <p className="text-[11px] text-slate-500">{r.cause} · {r.area}{r.auto_dispatch_id && <span className="ml-1.5 rounded-full bg-blue-50 px-1.5 py-0.5 font-semibold text-blue-800">Automática · ruta {r.auto_dispatch_number}</span>}</p></td>
@@ -209,7 +209,7 @@ function RequestDetail({ id, onClose, onChanged, onEdit }: { id: string; onClose
         busy={busy} act={act} />}
       {d.authorizations.length > 0 && <Card title="Informe de autorización" subtitle={`${d.authorizations.length} versión(es). Cada nueva aprobación genera una nueva versión.`}>
         <div className="grid gap-2">{d.authorizations.map(a => <div key={a.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
-          <span className="font-semibold text-[#002855]">{folio(a.snapshot)} · versión {a.revision}{a === latest ? ' (vigente)' : ''}</span>
+          <span className="font-semibold text-[#1F1D1B]">{folio(a.snapshot)} · versión {a.revision}{a === latest ? ' (vigente)' : ''}</span>
           <span className="text-xs text-slate-500">Aprobada por {a.approver} el {fmtDateTime(a.approved_at)} · {fmtHours(a.snapshot.totals.minutes)}{d.cost_visible && a.snapshot.totals.cost != null ? ` · ${fmtMoney(a.snapshot.totals.cost)}` : ''}</span>
           <div className="ml-auto flex flex-wrap gap-2">
             <button type="button" className={btn2Cls} onClick={() => void downloadPdf(a.snapshot, d.cost_visible)}><FileDown className="h-4 w-4" /> Descargar PDF de autorización</button>
@@ -282,10 +282,10 @@ function ConsolidatedModal({ ids, onClose }: { ids: string[]; onClose: () => voi
       <div className="grid gap-3 sm:grid-cols-4">
         {[['Período', c.from === c.to ? fmtDate(c.from) : `${fmtDate(c.from)} – ${fmtDate(c.to)}`], ['Trabajadores', String(c.workers.length)], ['Horas autorizadas', fmtHours(c.tot.m)],
           withCost ? ['Costo aproximado', fmtMoney(Math.round(c.tot.cost * 100) / 100)] : ['25 % · 35 % · 100 %', `${fmtHours(c.tot.m25)} · ${fmtHours(c.tot.m35)} · ${fmtHours(c.tot.m100)}`]]
-          .map(([k, v]) => <div key={k} className="rounded-xl border border-slate-200 bg-white p-3"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{k}</p><p className="mt-1 text-lg font-black text-[#002855]">{v}</p></div>)}
+          .map(([k, v]) => <div key={k} className="rounded-xl border border-slate-200 bg-white p-3"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{k}</p><p className="mt-1 text-lg font-black text-[#1F1D1B]">{v}</p></div>)}
       </div>
       <Card title="Autorizaciones incluidas">
-        <ul className="grid gap-1 text-sm">{c.sorted.map(s => <li key={s.request.id} className="flex flex-wrap gap-2"><span className="font-mono text-xs font-semibold text-[#002855]">{folio(s)} v{s.revision}</span>
+        <ul className="grid gap-1 text-sm">{c.sorted.map(s => <li key={s.request.id} className="flex flex-wrap gap-2"><span className="font-mono text-xs font-semibold text-[#1F1D1B]">{folio(s)} v{s.revision}</span>
           <span>{fmtDate(s.request.work_date)}{s.holiday ? ` · feriado` : ''}</span><span className="text-slate-600">{s.cause} · {s.request.activity}</span><span className="ml-auto tabular-nums">{fmtHours(s.totals.minutes)}</span></li>)}</ul>
       </Card>
       <Card title="Resumen por trabajador">

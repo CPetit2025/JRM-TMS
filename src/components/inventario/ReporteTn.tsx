@@ -87,9 +87,9 @@ export function ReporteTnVista({ data, anterior, anteriorNombre, periodo, ver, f
       <p className="text-xs text-slate-500">Horizontal · A4 · {fmtN(filas.length)} OT · mismo filtro que la tabla</p>
       <div className="flex gap-2">{error && <p role="alert" className="self-center text-xs text-red-700">{error}</p>}
         <button type="button" onClick={onClose} className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold">Cerrar</button>
-        <button type="button" disabled={busy} onClick={() => void descargar()} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#002855] disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={() => void descargar()} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#1F1D1B] disabled:opacity-60">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />} Excel</button>
-        <button type="button" onClick={() => imprimirHoja(hoja.current, `${titulo} ${periodo.nombre}`, 'landscape')} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white">
+        <button type="button" onClick={() => imprimirHoja(hoja.current, `${titulo} ${periodo.nombre}`, 'landscape')} className="flex min-h-10 items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white">
           <Printer className="h-4 w-4" aria-hidden /> Imprimir</button></div>
     </div>}>
     <div className="max-h-[70vh] overflow-auto rounded-lg bg-slate-200 p-4">
@@ -97,33 +97,33 @@ export function ReporteTnVista({ data, anterior, anteriorNombre, periodo, ver, f
         <div className="flex items-stretch gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-jrm-sia.png" alt="JRM" className="h-14 w-auto object-contain" />
-          <div className="flex-1"><p className="text-xl font-bold text-[#002855]">{titulo}</p>
+          <div className="flex-1"><p className="text-xl font-bold text-[#1F1D1B]">{titulo}</p>
             <p className="text-sm font-bold text-[#d71920]">{periodo.nombre} · {ddmm(periodo.desde)} al {ddmm(periodo.hasta)}</p></div>
           <div className="space-y-0.5 text-right text-[10px] text-slate-900">
             <p><b className="text-slate-500">Corte inventario:</b> {data.corte ? ddmm(data.corte) : '—'}</p><p><b className="text-slate-500">Generado:</b> {fecha(generado)}</p>
             <p className="max-w-72"><b className="text-slate-500">Filtros:</b> {filtros.join(' · ')}</p></div>
         </div>
-        <div className="mt-2 h-1 bg-[#002855]" /><div className="mb-3 h-0.5 bg-[#d71920]" />
+        <div className="mt-2 h-1 bg-[#1F1D1B]" /><div className="mb-3 h-0.5 bg-[#d71920]" />
         <div className={`mb-3 grid gap-2 text-[10px] ${resumen.length > 2 ? 'grid-cols-4' : 'grid-cols-2'}`}>
-          {resumen.map(([k, v, h]) => <div key={k} className="rounded border border-slate-200 border-t-2 border-t-[#002855] px-2 py-1">
-            <p className="font-bold uppercase text-slate-500">{k}</p><p className="text-base font-bold text-[#002855]">{v}{k.startsWith('TN') ? ' TN' : ''}</p><p className="text-slate-600">{h}</p></div>)}
+          {resumen.map(([k, v, h]) => <div key={k} className="rounded border border-slate-200 border-t-2 border-t-[#1F1D1B] px-2 py-1">
+            <p className="font-bold uppercase text-slate-500">{k}</p><p className="text-base font-bold text-[#1F1D1B]">{v}{k.startsWith('TN') ? ' TN' : ''}</p><p className="text-slate-600">{h}</p></div>)}
         </div>
         <table className="mb-3 border-collapse text-[10px] text-slate-900">
-          <thead><tr><th className="border border-slate-200 bg-[#002855] px-1.5 py-1 text-left text-white">{porSemana(periodo) ? 'SEMANA' : 'DÍA'}</th>
-            {serie.map(s => <th key={s.nombre} className="border border-slate-200 bg-[#002855] px-1.5 py-1 text-right text-white">{s.nombre}</th>)}
-            <th className="border border-slate-200 bg-[#002855] px-1.5 py-1 text-right text-white">TOTAL</th></tr></thead>
+          <thead><tr><th className="border border-slate-200 bg-[#1F1D1B] px-1.5 py-1 text-left text-white">{porSemana(periodo) ? 'SEMANA' : 'DÍA'}</th>
+            {serie.map(s => <th key={s.nombre} className="border border-slate-200 bg-[#1F1D1B] px-1.5 py-1 text-right text-white">{s.nombre}</th>)}
+            <th className="border border-slate-200 bg-[#1F1D1B] px-1.5 py-1 text-right text-white">TOTAL</th></tr></thead>
           <tbody>{lados(ver, t).map(([l, k, total]) =>
-            <tr key={k} className="border-b border-slate-200"><td className="px-1.5 py-0.5 font-bold text-[#002855]">{l}</td>
+            <tr key={k} className="border-b border-slate-200"><td className="px-1.5 py-0.5 font-bold text-[#1F1D1B]">{l}</td>
               {serie.map(s => <td key={s.nombre} className="px-1.5 py-0.5 text-right tabular-nums">{tn(s[k])}</td>)}
               <td className="px-1.5 py-0.5 text-right font-bold tabular-nums">{tn(total)}</td></tr>)}</tbody>
         </table>
         <table className="w-full border-collapse text-[10px] text-slate-900">
-          <thead><tr>{cols.map(i => <th key={HEAD[i]} className={`border border-slate-200 bg-[#002855] px-1.5 py-1 text-white ${NUM.has(i) ? 'text-right' : 'text-left'}`}>{HEAD[i]}</th>)}</tr></thead>
+          <thead><tr>{cols.map(i => <th key={HEAD[i]} className={`border border-slate-200 bg-[#1F1D1B] px-1.5 py-1 text-white ${NUM.has(i) ? 'text-right' : 'text-left'}`}>{HEAD[i]}</th>)}</tr></thead>
           <tbody>
             {filas.map((c, idx) => <tr key={c.ot ?? 'sin-ot'} className={`border-b border-slate-200 align-top ${idx % 2 ? '' : 'bg-[#fbfcfe]'}`}>
-              {cols.map(i => [celdas(c)[i], i] as const).map(([v, i]) => <td key={i} className={`px-1.5 py-0.5 ${NUM.has(i) ? 'text-right tabular-nums' : ''} ${i === 0 ? 'font-bold text-[#002855]' : ''} ${i === 2 ? 'max-w-72' : ''}`}>{fmtCelda(v, i)}</td>)}
+              {cols.map(i => [celdas(c)[i], i] as const).map(([v, i]) => <td key={i} className={`px-1.5 py-0.5 ${NUM.has(i) ? 'text-right tabular-nums' : ''} ${i === 0 ? 'font-bold text-[#1F1D1B]' : ''} ${i === 2 ? 'max-w-72' : ''}`}>{fmtCelda(v, i)}</td>)}
             </tr>)}
-            <tr className="border-t-2 border-[#002855] bg-[#e8eef7] font-bold text-[#002855]"><td colSpan={3} className="px-1.5 py-1">TOTAL · {fmtN(filas.length)} OT</td>
+            <tr className="border-t-2 border-[#1F1D1B] bg-[#e8eef7] font-bold text-[#1F1D1B]"><td colSpan={3} className="px-1.5 py-1">TOTAL · {fmtN(filas.length)} OT</td>
               {totales(tot, cols).map(([i, v]) => <td key={i} className="px-1.5 text-right tabular-nums">{i === 8 ? fmtN(v) : tn(v * 1000)}</td>)}<td colSpan={2} /></tr>
           </tbody>
         </table>

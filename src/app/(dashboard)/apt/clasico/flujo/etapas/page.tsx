@@ -69,7 +69,7 @@ function EtapasView() {
     <div className={`space-y-4 transition-opacity ${q.loading ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-lg font-black text-[#002855]">Tiempos por etapa · producción → guía</h2>
+          <h2 className="text-lg font-black text-[#1F1D1B]">Tiempos por etapa · producción → guía</h2>
           <p className="text-xs text-slate-500">
             Despachos del {fmtDate(d.desde)} al {fmtDate(d.hasta)} · días ponderados por TN (Σ TN×días / Σ TN)
           </p>
@@ -132,7 +132,7 @@ function EtapasView() {
         })} />
 
       <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#002855]" />
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1F1D1B]" />
         <p>
           <b>Cómo leer:</b> los días son <b>ponderados por TN</b> (Σ TN×días / Σ TN), así los lotes grandes pesan más que los retazos.
           “Antes del último almacén” va de la producción a la llegada al almacén desde el que se guía (normalmente 647 → ST);
@@ -207,7 +207,7 @@ function DimSection({ dim, setDim, rows, clickable, onSelect, exportar }: {
             <label className="relative">
               <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar…"
-                className="h-8 w-40 rounded-lg border border-slate-200 pl-7 pr-2 text-xs outline-none focus:border-[#002855]" />
+                className="h-8 w-40 rounded-lg border border-slate-200 pl-7 pr-2 text-xs outline-none focus:border-[#1F1D1B]" />
             </label>
             <ExportButton onClick={exportar} disabled={!all.length} />
           </>}>
@@ -230,12 +230,12 @@ function DimSection({ dim, setDim, rows, clickable, onSelect, exportar }: {
                     className={`border-b border-slate-100 hover:bg-slate-50 ${clickable && dim !== 'lote' ? 'cursor-pointer' : ''}`}>
                     <td className="max-w-[280px] px-3 py-2">
                       {dim === 'lote'
-                        ? <Link href={traceHref(r.clave)} className="font-bold text-[#002855] hover:text-[#cf152d] hover:underline">{r.clave}</Link>
+                        ? <Link href={traceHref(r.clave)} className="font-bold text-[#1F1D1B] hover:text-[#cf152d] hover:underline">{r.clave}</Link>
                         : <span className="block truncate font-semibold text-slate-800" title={r.label}>{r.label}</span>}
                     </td>
                     <td className="px-3 py-2 text-right">
                       <div className="flex min-w-[90px] flex-col items-end gap-1">
-                        <span className="font-bold tabular-nums text-[#002855]">{fmtTn(r.tn)}</span>
+                        <span className="font-bold tabular-nums text-[#1F1D1B]">{fmtTn(r.tn)}</span>
                         <InlineBar value={r.tn} max={maxTn} />
                       </div>
                     </td>

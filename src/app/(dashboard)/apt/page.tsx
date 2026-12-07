@@ -32,7 +32,7 @@ function AptResumen() {
   if (q.loading) return <LoadingBlock label="Cargando el resumen del APT…" className="h-96" />
   if (q.error) return <ErrorBlock message={q.error} onRetry={q.reload} />
   if (!d || !d.corte) {
-    return <EmptyState title="Aún no hay movimientos cargados">Suba el Actualizable Despacho y el Stock Bodega Despacho en <Link href="/apt/datos" className="font-semibold text-[#002855] underline">Cargar datos del ERP</Link>.</EmptyState>
+    return <EmptyState title="Aún no hay movimientos cargados">Suba el Actualizable Despacho y el Stock Bodega Despacho en <Link href="/apt/datos" className="font-semibold text-[#1F1D1B] underline">Cargar datos del ERP</Link>.</EmptyState>
   }
   const sum = (k: 'stock_kg' | 'kg_libre' | 'kg_comprometido' | 'ingresado_kg_30' | 'despachado_kg_30') => d.almacenes.reduce((t, a) => t + a[k], 0)
   const stock = sum('stock_kg')
@@ -53,9 +53,9 @@ function AptResumen() {
         {d.almacenes.map(a => <section key={a.almacen} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <header className="flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800"><span className="h-2.5 w-2.5 rounded-full" style={{ background: ALMACEN_COLOR[a.almacen] }} />{ALMACEN_LABEL[a.almacen]}</h3>
-            <Link href={`/apt/stock?almacen=${a.almacen}`} className="text-xs font-semibold text-[#002855] underline">Ver stock</Link>
+            <Link href={`/apt/stock?almacen=${a.almacen}`} className="text-xs font-semibold text-[#1F1D1B] underline">Ver stock</Link>
           </header>
-          <p className="mt-2 text-2xl font-black tabular-nums text-[#002855]">{fmtPeso(a.stock_kg)}</p>
+          <p className="mt-2 text-2xl font-black tabular-nums text-[#1F1D1B]">{fmtPeso(a.stock_kg)}</p>
           <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
             <dt className="text-slate-500">Productos·lote</dt><dd className="text-right font-semibold tabular-nums">{fmtN(a.claves)}</dd>
             <dt className="text-slate-500">OT con stock</dt><dd className="text-right font-semibold tabular-nums">{fmtN(a.ots)}</dd>
@@ -78,10 +78,10 @@ function AptResumen() {
         </ResponsiveContainer>
       </ChartCard>
       <ChartCard title="OT con más stock en el APT" subtitle="Abra una OT para ver sus IDs, guías y lotes"
-        actions={<Link href="/apt/contratos" className="text-xs font-semibold text-[#002855] underline">Todas las OT</Link>}>
+        actions={<Link href="/apt/contratos" className="text-xs font-semibold text-[#1F1D1B] underline">Todas las OT</Link>}>
         <Table empty={!d.top_ot.length} head={<tr><th className={th}>OT</th><th className={th}>Cliente</th><th className={`${th} text-right`}>Stock</th><th className={`${th} text-right`}>647</th><th className={`${th} text-right`}>540</th><th className={`${th} text-right`}>ST</th><th className={`${th} text-right`}>Avance</th><th className={`${th} text-right`}>Días</th><th className={th}>Entrega</th></tr>}>
           {d.top_ot.map(c => <tr key={c.ot} className="hover:bg-slate-50">
-            <td className={td}><Link href={`/apt/contratos?ot=${encodeURIComponent(c.ot)}`} className="font-bold text-[#002855] underline">{c.ot}</Link></td>
+            <td className={td}><Link href={`/apt/contratos?ot=${encodeURIComponent(c.ot)}`} className="font-bold text-[#1F1D1B] underline">{c.ot}</Link></td>
             <td className={td}><p className="max-w-60 truncate" title={c.cliente ?? ''}>{c.cliente ?? '—'}</p></td>
             <td className={`${tdNum} font-semibold`}>{fmtPeso(c.stock_kg)}</td><td className={tdNum}>{c.stock_647_kg ? fmtPeso(c.stock_647_kg) : '—'}</td>
             <td className={tdNum}>{c.stock_540_kg ? fmtPeso(c.stock_540_kg) : '—'}</td><td className={tdNum}>{c.stock_st_kg ? fmtPeso(c.stock_st_kg) : '—'}</td>
@@ -90,7 +90,7 @@ function AptResumen() {
           </tr>)}
         </Table>
       </ChartCard>
-      <p className="text-xs text-slate-500">Para producción, pernería, MRO y las demás bodegas use <button type="button" onClick={() => setAmbito('todas')} className="font-semibold text-[#002855] underline">Todas las bodegas</button>.</p>
+      <p className="text-xs text-slate-500">Para producción, pernería, MRO y las demás bodegas use <button type="button" onClick={() => setAmbito('todas')} className="font-semibold text-[#1F1D1B] underline">Todas las bodegas</button>.</p>
     </div>
   )
 }
@@ -104,7 +104,7 @@ function PanoramaTodas() {
   if (q.loading) return <LoadingBlock label="Calculando el panorama…" className="h-96" />
   if (q.error) return <ErrorBlock message={q.error} onRetry={q.reload} />
   if (!d || !d.state.data_max) {
-    return <EmptyState title="Aún no hay movimientos cargados">Suba el Actualizable Despacho y el Stock Bodega Despacho en <Link href="/apt/datos" className="font-semibold text-[#002855] underline">Cargar datos del ERP</Link>.</EmptyState>
+    return <EmptyState title="Aún no hay movimientos cargados">Suba el Actualizable Despacho y el Stock Bodega Despacho en <Link href="/apt/datos" className="font-semibold text-[#1F1D1B] underline">Cargar datos del ERP</Link>.</EmptyState>
   }
   const kg = d.bodegas.reduce((t, b) => t + b.kg, 0)
   const libre = d.bodegas.reduce((t, b) => t + b.kg_libre, 0)
@@ -140,7 +140,7 @@ function PanoramaTodas() {
               <Tooltip formatter={(v, n) => [fmtPeso(Number(v)), String(n)]} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Bar dataKey="libre" name="Libre" stackId="a" fill="#0d9488" />
-              <Bar dataKey="comprometido" name="Comprometido" stackId="a" fill="#002855" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="comprometido" name="Comprometido" stackId="a" fill="#1F1D1B" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer> : <p className="text-sm text-slate-400">Sin stock con peso.</p>}
         </ChartCard>
@@ -167,7 +167,7 @@ function PanoramaTodas() {
             <td className={tdNum}>{fmtN(b.claves)}</td><td className={tdNum}>{fmtPeso(b.kg)}</td><td className={tdNum}>{fmtPeso(b.kg_libre)}</td>
             <td className={tdNum}>{fmtN(b.claves_sin_peso)}</td><td className={tdNum}>{b.claves_inferidas ? <span className="text-amber-700">{fmtN(b.claves_inferidas)}</span> : '0'}</td>
             <td className={tdNum}>{b.edad_max === null ? '—' : `${fmtN(b.edad_max)} d`}</td>
-            <td className={td}><Link href={`/apt/stock?bodega=${encodeURIComponent(b.bodega)}`} className="font-semibold text-[#002855] underline">Ver stock</Link></td>
+            <td className={td}><Link href={`/apt/stock?bodega=${encodeURIComponent(b.bodega)}`} className="font-semibold text-[#1F1D1B] underline">Ver stock</Link></td>
           </tr>)}
         </Table>
       </ChartCard>
@@ -185,7 +185,7 @@ function PanoramaTodas() {
           info="Guías de salida a servicio de terceros (GS SERV TERCEROS) y los ingresos que las referencian (PE SERV TERCEROS con RefNumero).">
           <Table empty={!d.terceros.detalle.length} head={<tr><th className={th}>Guía</th><th className={th}>Fecha</th><th className={th}>Proveedor</th><th className={th}>Lotes</th><th className={`${th} text-right`}>Enviado</th><th className={`${th} text-right`}>Retornado</th></tr>}>
             {d.terceros.detalle.slice(0, 15).map(t => <tr key={t.numero}>
-              <td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(t.numero)}`} className="text-[#002855] underline">{t.numero}</Link></td>
+              <td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(t.numero)}`} className="text-[#1F1D1B] underline">{t.numero}</Link></td>
               <td className={td}>{fmtDate(t.fecha)}</td><td className={td}>{t.proveedor ?? '—'}</td><td className={td}>{t.lotes ?? '—'}</td>
               <td className={tdNum}>{fmtPeso(t.kg)}</td><td className={tdNum}>{t.kg_retorno ? fmtPeso(t.kg_retorno) : <span className="text-amber-700">Pendiente</span>}</td>
             </tr>)}

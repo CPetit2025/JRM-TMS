@@ -16,7 +16,7 @@ import { SincActa, SincActaBloque } from './SincActa'
 
 type Accion = 'autorizar' | 'rechazar' | 'anular' | 'revertir'
 const ACCION: Record<Accion, { label: string; cls: string; motivo: boolean; texto: string }> = {
-  autorizar: { label: 'Autorizar', cls: 'bg-[#002855] text-white', motivo: false, texto: 'El stock de estos lotes sale del APT hacia el almacén virtual SF en el próximo recálculo (unos 2 minutos).' },
+  autorizar: { label: 'Autorizar', cls: 'bg-[#1F1D1B] text-white', motivo: false, texto: 'El stock de estos lotes sale del APT hacia el almacén virtual SF en el próximo recálculo (unos 2 minutos).' },
   rechazar: { label: 'Rechazar', cls: 'border border-red-300 bg-white text-red-700', motivo: true, texto: 'La propuesta queda sin efecto; el stock no cambia.' },
   anular: { label: 'Anular', cls: 'border border-slate-300 bg-white text-slate-700', motivo: false, texto: 'Retira su propuesta; el stock no cambia.' },
   revertir: { label: 'Revertir', cls: 'border border-amber-300 bg-white text-amber-800', motivo: true, texto: 'El stock vuelve del almacén SF al APT en el próximo recálculo.' },
@@ -60,7 +60,7 @@ export function SinceramientoPanel() {
     <ChartCard title={vista === 'bandeja' ? 'Bandeja de autorización' : vista === 'sf' ? 'Stock en el almacén virtual SF' : 'Historial de sinceramientos'}
       subtitle={vista === 'bandeja' ? (d?.puede_autorizar ? 'Autoriza la Jefatura de Distribución; nadie autoriza lo que propuso' : 'Solo la Jefatura de Distribución autoriza') : vista === 'sf' ? 'Stock que salió del APT por no existir físicamente' : `${fmtN(filas.length)} actas`}
       actions={<div className="flex flex-wrap gap-2">{vista === 'sf' && <button type="button" onClick={() => exportarSf(filas)} disabled={!filas.length}
-        className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#002855] disabled:opacity-50"><Download className="h-4 w-4" aria-hidden /> Pendientes ERP (Excel)</button>}
+        className="flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1F1D1B] disabled:opacity-50"><Download className="h-4 w-4" aria-hidden /> Pendientes ERP (Excel)</button>}
         <label className="flex min-h-9 w-64 items-center gap-2 rounded-lg border border-slate-300 px-2 text-sm"><Search className="h-4 w-4 text-slate-400" aria-hidden />
         <input value={txt} onChange={e => setTxt(e.target.value)} placeholder="Acta, OT, cliente, lote o producto" aria-label="Buscar sinceramientos" className="w-full outline-none" /></label></div>}>
       <p className="mb-3 text-xs text-slate-500">En Contratos / OT: abra la OT y marque sus lotes, o marque varias OT en la lista para sincerarlas en bloque. Cuando una carga del ERP ya trae ese saldo ajustado, el acta pasa sola a «Regularizada en ERP».
@@ -68,7 +68,7 @@ export function SinceramientoPanel() {
       {vista === 'sf'
         ? <Table empty={!filas.length} head={<tr><th className={th}>Acta</th><th className={th}>OT</th><th className={th}>Bodega de origen</th><th className={th}>Producto · lote</th><th className={`${th} text-right`}>En SF</th><th className={`${th} text-right`}>Regularizado en ERP</th><th className={`${th} text-right`}>Peso en SF</th><th className={th}>Autorizado</th></tr>}>
             {filas.flatMap(s => s.lineas.map((l, i) => <tr key={`${s.id}|${i}`} className="hover:bg-slate-50">
-              <td className={td}><button type="button" onClick={() => setActa(s)} className="font-semibold text-[#002855] underline">{s.numero}</button></td>
+              <td className={td}><button type="button" onClick={() => setActa(s)} className="font-semibold text-[#1F1D1B] underline">{s.numero}</button></td>
               <td className={td}><p className="font-semibold">{s.ot}</p><p className="text-[11px] text-slate-500">{s.cliente ?? ''}</p></td>
               <td className={td}>{l.bodega}</td>
               <td className={td}><p className="font-semibold">{l.lote}</p><p className="font-mono text-[11px] text-slate-500">{l.producto}</p><p className="max-w-72 text-slate-700">{l.glosa ?? '—'}</p></td>
@@ -80,8 +80,8 @@ export function SinceramientoPanel() {
           </Table>
         : <Table empty={!filas.length} head={<tr><th className={th}>Acta</th><th className={th}>OT</th><th className={th}>Motivo</th><th className={`${th} text-right`}>Lotes</th><th className={`${th} text-right`}>Peso</th><th className={th}>Estado</th><th className={th}>Propuso</th><th className={th}>Decidió</th><th className={th}>Acciones</th></tr>}>
             {filas.map(s => <tr key={s.id} className="hover:bg-slate-50">
-              <td className={td}><p className="font-bold text-[#002855]">{s.numero}</p>{s.bloque && <p className="text-[11px] text-slate-500">Bloque {s.bloque}</p>}
-                {s.directo && <span className="rounded bg-blue-50 px-1 text-[10px] font-semibold text-[#002855]">Directo Jefatura</span>}</td>
+              <td className={td}><p className="font-bold text-[#1F1D1B]">{s.numero}</p>{s.bloque && <p className="text-[11px] text-slate-500">Bloque {s.bloque}</p>}
+                {s.directo && <span className="rounded bg-blue-50 px-1 text-[10px] font-semibold text-[#1F1D1B]">Directo Jefatura</span>}</td>
               <td className={td}><p className="font-semibold">{s.ot}</p><p className="text-[11px] text-slate-500">{s.cliente ?? ''}</p></td>
               <td className={td}><p>{SINC_MOTIVO[s.motivo]}</p><p className="max-w-64 truncate text-[11px] text-slate-500" title={s.observacion}>{s.observacion}</p></td>
               <td className={tdNum}>{fmtN(s.lineas.length)}</td>
@@ -90,8 +90,8 @@ export function SinceramientoPanel() {
               <td className={td}>{s.proponente ?? '—'}<p className="text-[11px] text-slate-500">{fmtDateTime(s.propuesto_at)}</p></td>
               <td className={td}>{s.estado === 'REVERTIDA' ? s.revertidor : s.decisor ?? '—'}<p className="text-[11px] text-slate-500">{fmtDateTime(s.estado === 'REVERTIDA' ? s.revertido_at : s.decidido_at)}</p></td>
               <td className={td}><div className="flex flex-wrap gap-1">
-                <button type="button" onClick={() => setActa(s)} className="flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-[#002855]"><FileText className="h-3.5 w-3.5" aria-hidden /> Acta</button>
-                {s.bloque && <button type="button" onClick={() => setBloque(s.bloque)} className="flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-[#002855]"><FileText className="h-3.5 w-3.5" aria-hidden /> Acta del bloque</button>}
+                <button type="button" onClick={() => setActa(s)} className="flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-[#1F1D1B]"><FileText className="h-3.5 w-3.5" aria-hidden /> Acta</button>
+                {s.bloque && <button type="button" onClick={() => setBloque(s.bloque)} className="flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-[#1F1D1B]"><FileText className="h-3.5 w-3.5" aria-hidden /> Acta del bloque</button>}
                 {acciones(s).map(a => <button key={a} type="button" onClick={() => setDec({ s, a })} className={`min-h-8 rounded-lg px-2 text-xs font-semibold ${ACCION[a].cls}`}>{ACCION[a].label}</button>)}
               </div></td>
             </tr>)}

@@ -55,7 +55,7 @@ export function DispatchExecutionActions({ dispatch, onChanged }: {
   const departure = action.nextStatus === 'EN_CURSO'
   return <>{departure && <AuditFindingReleaseBadge dispatchId={dispatch.id} status={dispatch.status} />}
   {departure && <WmsDepartureNotice dispatchId={dispatch.id} onBlocked={setWmsBlocked} />}<button type="button" disabled={busy || (departure && wmsBlocked)}onClick={() => void execute()}
-    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white hover:bg-[#001d3d] disabled:opacity-50">
+    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white hover:bg-[#45413D] disabled:opacity-50">
     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : action.rpc === 'close_dispatch_route' ? <CheckCircle2 className="h-4 w-4" /> : <PlayCircle className="h-4 w-4" />}
     {action.label}
   </button></>

@@ -76,7 +76,7 @@ export function DispatchFreightStages({ dispatchId, onSaved, settings = DEFAULT_
     } catch (e) { toast.error(errorMessage(e)) } finally { setSaving(false) }
   }
 
-  const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]'
+  const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]'
   return (
     <div className="space-y-3">
       <h3 className="font-bold text-slate-800 flex items-center gap-2"><Truck className="w-4 h-4" />Flete por etapas</h3>
@@ -119,7 +119,7 @@ export function DispatchFreightStages({ dispatchId, onSaved, settings = DEFAULT_
           </table>
         </div>
       )}
-      {readOnly && data.can_register_final && <p className="text-xs text-slate-600">El flete final se registra en el Cierre económico.{onEconomic && <> <button type="button" onClick={onEconomic} className="font-semibold text-[#002855] underline">Ir al cierre económico</button></>}</p>}
+      {readOnly && data.can_register_final && <p className="text-xs text-slate-600">El flete final se registra en el Cierre económico.{onEconomic && <> <button type="button" onClick={onEconomic} className="font-semibold text-[#1F1D1B] underline">Ir al cierre económico</button></>}</p>}
       {canRegister && (
         <div className="rounded-lg border border-slate-200 bg-white p-3">
           <p className="text-xs font-bold text-slate-700">{data.final_pen == null ? 'Registrar flete final' : 'Corregir flete final'}</p>

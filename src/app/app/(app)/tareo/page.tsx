@@ -271,7 +271,7 @@ export default function TareoPage() {
   if (loading && !turnoActivo) {
     return (
       <div className="flex flex-col items-center justify-center h-full pt-20">
-        <Loader2 className="w-10 h-10 animate-spin text-[#002855]" />
+        <Loader2 className="w-10 h-10 animate-spin text-[#1F1D1B]" />
         <p className="mt-4 text-sm text-slate-500 font-medium">Cargando tu jornada...</p>
       </div>
     )
@@ -280,7 +280,7 @@ export default function TareoPage() {
   return (
     <div className="p-4 flex flex-col h-full bg-slate-50 relative pb-20">
       <div className="mb-6">
-        <h1 className="text-2xl font-black text-[#002855]">Tareo Móvil</h1>
+        <h1 className="text-2xl font-black text-[#1F1D1B]">Tareo Móvil</h1>
         <p className="text-sm text-slate-500">Formato FR-DT.005 Digital</p>
       </div>
 
@@ -321,7 +321,7 @@ export default function TareoPage() {
         <div className="flex flex-col gap-4">
           
           {/* Tarjeta del Cronómetro General */}
-          <div className="bg-[#002855] rounded-3xl p-6 text-white text-center shadow-xl relative overflow-hidden">
+          <div className="bg-[#1F1D1B] rounded-3xl p-6 text-white text-center shadow-xl relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-10">
               <Clock className="w-24 h-24" />
             </div>
@@ -353,7 +353,7 @@ export default function TareoPage() {
               </div>
             </div>
             
-            <p className="text-lg font-black text-[#002855] bg-blue-50/50 p-4 rounded-xl border border-blue-100 text-center mb-4">
+            <p className="text-lg font-black text-[#1F1D1B] bg-blue-50/50 p-4 rounded-xl border border-blue-100 text-center mb-4">
               {actividadActiva?.tipo_actividad || 'Ninguna (Seleccione abajo)'}
             </p>
 

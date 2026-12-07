@@ -104,7 +104,7 @@ export function OtPicker({ nodes, value, onSelect, onClear, disabled, loading = 
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-slate-900">{selected.code}</span>
             <TypeBadge type={selected.type} />
-            <span className="truncate text-sm text-[#002855]">{selected.client_name || 'Sin cliente'}</span>
+            <span className="truncate text-sm text-[#1F1D1B]">{selected.client_name || 'Sin cliente'}</span>
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
             {(selected.destination_district || selected.destination_address) && (
@@ -115,7 +115,7 @@ export function OtPicker({ nodes, value, onSelect, onClear, disabled, loading = 
           </div>
         </div>
         {!disabled && <>
-          <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-[#002855] hover:underline">Cambiar</button>
+          <button type="button" onClick={() => setOpen(true)} className="text-xs font-medium text-[#1F1D1B] hover:underline">Cambiar</button>
           <button type="button" onClick={onClear} className="rounded p-1 text-slate-400 hover:bg-white hover:text-red-600" title="Quitar OT" aria-label="Quitar OT"><X className="h-4 w-4" /></button>
         </>}
       </div>
@@ -137,7 +137,7 @@ export function OtPicker({ nodes, value, onSelect, onClear, disabled, loading = 
             if (e.key === 'Enter') { e.preventDefault(); if (query === searchQuery && results[0]) choose(results[0].root.id, results[0].kidHits.length === 1 ? results[0].kidHits[0].id : undefined) }
           }}
           placeholder="Buscar OT por código (madre, sub o error), cliente o destino…"
-          className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-9 text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]"
+          className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-9 text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]"
         />
         <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
       </div>
@@ -152,7 +152,7 @@ export function OtPicker({ nodes, value, onSelect, onClear, disabled, loading = 
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-slate-900">{root.code}</span>
                     <TypeBadge type={root.type} />
-                    <span className="truncate text-sm text-[#002855]">{root.client_name || 'Sin cliente'}</span>
+                    <span className="truncate text-sm text-[#1F1D1B]">{root.client_name || 'Sin cliente'}</span>
                   </div>
                   {(root.destination_district || root.destination_address) && (
                     <div className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500"><MapPin className="h-3 w-3 shrink-0" />{[root.destination_district, root.destination_address].filter(Boolean).join(' · ')}</div>

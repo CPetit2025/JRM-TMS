@@ -89,25 +89,25 @@ export default function SoporteTablero() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-[#002855]"><Timer className="h-6 w-6" />Soporte Mecánico</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-[#1F1D1B]"><Timer className="h-6 w-6" />Soporte Mecánico</h1>
           <p className="text-sm text-slate-500">Atención de fallas e incidencias del equipo: capacidad de respuesta frente a los plazos, backlog y fallas por atender.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {([['mes', 'Este mes'], ['3m', 'Últimos 3 meses'], ['12m', 'Últimos 12 meses'], ['anio', 'Este año']] as Array<[Periodo, string]>).map(([p, l]) => (
-            <button key={p} onClick={() => setPeriodo(p)} className={`rounded-full border px-3 py-1 ${periodo === p ? 'border-[#002855] bg-[#002855] text-white' : 'bg-white text-slate-600'}`}>{l}</button>
+            <button key={p} onClick={() => setPeriodo(p)} className={`rounded-full border px-3 py-1 ${periodo === p ? 'border-[#1F1D1B] bg-[#1F1D1B] text-white' : 'bg-white text-slate-600'}`}>{l}</button>
           ))}
           <button onClick={() => setNonce(n => n + 1)} title="Actualizar" className="rounded-lg border bg-white p-1.5 text-slate-600"><RefreshCw className={`h-4 w-4 ${cargando ? 'animate-spin' : ''}`} /></button>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3 text-sm font-semibold text-[#002855]">
+      <div className="flex flex-wrap gap-3 text-sm font-semibold text-[#1F1D1B]">
         <Link href="/mantenimiento/fallas" className="inline-flex items-center gap-1 rounded-lg border bg-white px-3 py-1.5"><Wrench className="h-4 w-4" />Atender fallas</Link>
         <Link href="/reportes?section=desempeno&tab=soporte" className="inline-flex items-center gap-1 rounded-lg border bg-white px-3 py-1.5"><ClipboardList className="h-4 w-4" />Informe mensual, desempeño por técnico y plazos</Link>
       </div>
 
       <MiAvanceWidget />
 
-      {!res ? <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#002855]" /></div>
+      {!res ? <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#1F1D1B]" /></div>
         : !d ? <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">{res.error || 'No se pudo cargar el tablero de Soporte Mecánico.'}</div>
         : <>
           {(d.diagnostico || []).length > 0 && (
@@ -183,7 +183,7 @@ export default function SoporteTablero() {
                   <tbody className="divide-y">
                     {d.abiertas.map((f: Row) => (
                       <tr key={f.id} className={f.fuera_sla ? 'bg-red-50/50' : ''}>
-                        <td className="p-2 font-bold text-[#002855]">{f.placa}</td>
+                        <td className="p-2 font-bold text-[#1F1D1B]">{f.placa}</td>
                         <td className="p-2"><span className={`rounded px-2 py-0.5 text-xs font-bold ${SEV[f.criticidad] || ''}`}>{SEV_TXT[f.criticidad] || f.criticidad}</span></td>
                         <td className="max-w-[320px] p-2 text-xs text-slate-700">{f.descripcion}</td>
                         <td className="p-2 text-xs text-slate-500">{f.reporto}</td>
@@ -192,7 +192,7 @@ export default function SoporteTablero() {
                         <td className="p-2 text-xs">{f.tecnico || <span className="text-amber-700">Sin técnico</span>}</td>
                         <td className="p-2 text-right">
                           {puedeTomar && !f.atendida_at && (
-                            <button disabled={busy === f.id} onClick={() => tomar(f)} className="inline-flex items-center gap-1 rounded-lg bg-[#002855] px-2.5 py-1 text-xs font-semibold text-white">
+                            <button disabled={busy === f.id} onClick={() => tomar(f)} className="inline-flex items-center gap-1 rounded-lg bg-[#1F1D1B] px-2.5 py-1 text-xs font-semibold text-white">
                               {busy === f.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Hand className="h-3.5 w-3.5" />}Tomar
                             </button>
                           )}

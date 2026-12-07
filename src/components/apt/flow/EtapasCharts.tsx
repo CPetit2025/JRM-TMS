@@ -75,7 +75,7 @@ export function EtapasTimeline({ k }: { k: FlowLeadtime['kpis'] }) {
           </div>
           <div className="mt-1 flex justify-between text-[10px] font-semibold uppercase tracking-wide text-slate-400">
             <span>0 d</span>
-            <span className="flex items-center gap-1 text-slate-600">Total ponderado <b className="text-[#002855]">{fmtD1(k.dias_total)}</b></span>
+            <span className="flex items-center gap-1 text-slate-600">Total ponderado <b className="text-[#1F1D1B]">{fmtD1(k.dias_total)}</b></span>
           </div>
         </div>
         <Node icon={<FileCheck2 className="h-4 w-4" />} title="Guía" sub="Despacho al cliente" />
@@ -114,7 +114,7 @@ export function EtapasTimeline({ k }: { k: FlowLeadtime['kpis'] }) {
 function Node({ icon, title, sub }: { icon: ReactNode; title: string; sub: string }) {
   return (
     <div className="hidden w-24 shrink-0 flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-center sm:flex">
-      <span className="text-[#002855]">{icon}</span>
+      <span className="text-[#1F1D1B]">{icon}</span>
       <span className="mt-1 text-xs font-bold text-slate-800">{title}</span>
       <span className="text-[10px] leading-tight text-slate-500">{sub}</span>
     </div>

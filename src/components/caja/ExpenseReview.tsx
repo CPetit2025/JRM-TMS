@@ -172,7 +172,7 @@ export function ExpenseReview({ expense, people, catLabel, isAdmin, me, tripLink
             <div className="flex justify-end gap-2">
               <button onClick={() => setAction(null)} className="px-3 py-2 rounded-lg hover:bg-slate-200">Cancelar</button>
               <button disabled={busy || (needsComment && !comment.trim()) || (action === 'APROBAR' && al.length > 0 && !ack)} onClick={submit}
-                className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">
+                className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />}Confirmar
               </button>
             </div>
@@ -223,7 +223,7 @@ export function TripExpenses({ dispatchId, onClose, onChanged }: { dispatchId: s
         return <li key={e.id} className="flex flex-wrap items-center gap-2 p-3 text-sm">
           <span className="min-w-0 flex-1"><b>{catLabel[e.expense_type] || e.expense_type}</b> · {money(e.approved_amount ?? e.amount)}<span className="block text-xs text-slate-500">{fmtDate(e.expense_date)}{e.description ? ` · ${e.description}` : ''}</span></span>
           <span className={`rounded px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
-          <button type="button" onClick={() => setOpen(e)} className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-[#002855] hover:bg-slate-50">{canReview ? 'Revisar' : 'Ver'}</button>
+          <button type="button" onClick={() => setOpen(e)} className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-[#1F1D1B] hover:bg-slate-50">{canReview ? 'Revisar' : 'Ver'}</button>
         </li> })}</ul>}
     {!canReview && rows?.some(e => e.status === 'PENDIENTE') && <p className="mt-2 text-xs text-slate-500">Los gastos pendientes los aprueba el Administrador o el Jefe de Distribución (permiso de aprobación de Caja).</p>}
     {open && <ExpenseReview expense={open} tripLink={false} people={{}} catLabel={catLabel} isAdmin={role === 'admin'} me={me} onClose={() => setOpen(null)}

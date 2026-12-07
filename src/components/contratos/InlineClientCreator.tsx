@@ -7,7 +7,7 @@ import { FOREIGN_COUNTRIES, foreignCountry, normalizeForeignTaxId } from '@/lib/
 
 export type CreatedClient = { id: string; business_name: string; tax_id: string; country_code?: string | null }
 
-const field = 'w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]'
+const field = 'w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]'
 
 /** Registro del cliente dentro del Alta de OT: RUC → SUNAT → razón social y dirección, sin salir del modal; o cliente
  *  extranjero (país + documento tributario de su país, sin SUNAT).
@@ -90,12 +90,12 @@ export function InlineClientCreator({ onCreated, onCancel }: { onCreated: (clien
 
   return <div className="space-y-3 rounded-lg border-2 border-blue-200 bg-blue-50/40 p-3">
     <div className="flex items-center justify-between gap-2">
-      <p className="flex items-center gap-2 text-sm font-semibold text-[#002855]"><UserPlus className="h-4 w-4" />Nuevo cliente</p>
+      <p className="flex items-center gap-2 text-sm font-semibold text-[#1F1D1B]"><UserPlus className="h-4 w-4" />Nuevo cliente</p>
       <button type="button" onClick={onCancel} aria-label="Cerrar registro de cliente" className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-white"><X className="h-4 w-4" /></button>
     </div>
     <div className="inline-flex rounded-lg bg-white p-1 ring-1 ring-slate-200" role="radiogroup" aria-label="Origen del cliente">
       {([[false, 'Perú (RUC)'], [true, 'Extranjero']] as const).map(([value, label]) => <button key={label} type="button" role="radio" aria-checked={foreign === value}
-        onClick={() => setForeign(value)} className={`min-h-8 rounded-md px-3 text-xs font-semibold ${foreign === value ? 'bg-[#002855] text-white' : 'text-slate-600'}`}>{label}</button>)}
+        onClick={() => setForeign(value)} className={`min-h-8 rounded-md px-3 text-xs font-semibold ${foreign === value ? 'bg-[#1F1D1B] text-white' : 'text-slate-600'}`}>{label}</button>)}
     </div>
     {foreign ? <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-xs font-medium text-slate-700">País <span className="text-red-500">*</span>
@@ -107,7 +107,7 @@ export function InlineClientCreator({ onCreated, onCancel }: { onCreated: (clien
       <label className="mb-1 block text-xs font-medium text-slate-700">RUC <span className="text-red-500">*</span></label>
       <div className="flex gap-2">
         <input inputMode="numeric" value={ruc} onChange={e => setRuc(e.target.value.replace(/\D/g, '').slice(0, 11))} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void lookup() } }} placeholder="20XXXXXXXXX" className={`${field} font-mono`} />
-        <button type="button" onClick={() => void lookup()} disabled={searching || ruc.length !== 11} className="flex shrink-0 items-center gap-2 rounded-lg bg-[#002855] px-3 text-sm font-semibold text-white disabled:opacity-50">{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}SUNAT</button>
+        <button type="button" onClick={() => void lookup()} disabled={searching || ruc.length !== 11} className="flex shrink-0 items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white disabled:opacity-50">{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}SUNAT</button>
       </div>
       {verified ? <p className="mt-1 flex items-center gap-1 text-xs text-emerald-700"><CheckCircle2 className="h-3 w-3" />Verificado en SUNAT{sunat?.status ? ` · ${sunat.status}` : ''}</p>
         : <p className="mt-1 text-xs text-slate-500">{sunatDown ? 'SUNAT no responde: complete la razón social manualmente.' : 'Consulte SUNAT para completar la razón social y la dirección.'}</p>}

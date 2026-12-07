@@ -59,7 +59,7 @@ export function SavingsTable({ rows, showOt = true }: { rows: SavingRow[]; showO
       <th className="px-3 py-2 text-right">Valor independiente</th><th className="px-3 py-2 text-right">Costo marginal</th><th className="px-3 py-2 text-right">Ahorro</th>
     </tr></thead>
     <tbody className="divide-y divide-slate-100">{rows.map(r => <tr key={`${r.dispatch_id}:${r.request_id}`} className={r.principal ? 'bg-slate-50/60 text-slate-500' : ''}>
-      <td className="whitespace-nowrap px-3 py-2 text-xs">{r.date.split('-').reverse().join('/')}<Link href={`/torre-control?despacho=${r.dispatch_id}`} className="block font-semibold text-[#002855] underline">{r.dispatch_number}</Link>
+      <td className="whitespace-nowrap px-3 py-2 text-xs">{r.date.split('-').reverse().join('/')}<Link href={`/torre-control?despacho=${r.dispatch_id}`} className="block font-semibold text-[#1F1D1B] underline">{r.dispatch_number}</Link>
         <span className="text-slate-500">{r.modalidad === 'TERCERO' ? 'Tercero' : 'Flota propia'}</span></td>
       <td className="px-3 py-2 text-xs"><b>{r.request_number}</b> · {TYPE[r.request_type] || r.request_type}
         <span className={`mt-0.5 block w-fit rounded px-1.5 text-[10px] font-semibold ${STATE[r.state].cls}`}>{STATE[r.state].label}</span>
@@ -118,11 +118,11 @@ export function HourCostsEditor({ onSaved }: { onSaved?: () => void }) {
   }
   if (!cfg) return null
   return <details className="rounded-xl border border-slate-200 bg-white p-3">
-    <summary className="cursor-pointer text-sm font-semibold text-[#002855]">Costos por hora (unidad y tripulación){keys.some(([k]) => cfg.costs[k] == null) ? ' · faltan valores' : ''}</summary>
+    <summary className="cursor-pointer text-sm font-semibold text-[#1F1D1B]">Costos por hora (unidad y tripulación){keys.some(([k]) => cfg.costs[k] == null) ? ' · faltan valores' : ''}</summary>
     <p className="mt-2 text-xs text-slate-500">Se usan para valorizar las horas extra de la flota propia. Mientras falte alguno, esas horas no suman y el reporte lo indica.{!cfg.can_edit && ' Los define el Administrador o Gerencia.'}</p>
     <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{keys.map(([key, label]) => <label key={key} className="text-xs font-semibold text-slate-600">{label} (S/ por hora)
       <span className="mt-1 flex gap-1"><input type="number" min="0" step="0.01" value={draft[key] ?? ''} disabled={!cfg.can_edit} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))}
         className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm disabled:bg-slate-50" />
-        {cfg.can_edit && String(cfg.costs[key] ?? '') !== (draft[key] ?? '') && <button type="button" onClick={() => void save(key)} className="h-9 rounded-lg bg-[#002855] px-3 text-xs font-semibold text-white">Guardar</button>}</span></label>)}</div>
+        {cfg.can_edit && String(cfg.costs[key] ?? '') !== (draft[key] ?? '') && <button type="button" onClick={() => void save(key)} className="h-9 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white">Guardar</button>}</span></label>)}</div>
   </details>
 }

@@ -37,7 +37,7 @@ export function RouteIncidents({ dispatchId, stops }: { dispatchId: string; stop
 
   return <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Incidencias del viaje">
     <div className="flex items-center justify-between gap-2">
-      <p className="flex items-center gap-2 font-semibold text-[#002855]"><AlertTriangle className="h-4 w-4 text-rose-600" aria-hidden />Incidencias del viaje</p>
+      <p className="flex items-center gap-2 font-semibold text-[#1F1D1B]"><AlertTriangle className="h-4 w-4 text-rose-600" aria-hidden />Incidencias del viaje</p>
       {!open && <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-lg border border-rose-300 px-3 text-sm font-semibold text-rose-800">Reportar incidencia</button>}
     </div>
     {open && <div className="mt-3 space-y-2 text-sm">

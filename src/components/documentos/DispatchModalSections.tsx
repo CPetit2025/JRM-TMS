@@ -98,7 +98,7 @@ export function ServicesOverview({ detail, dispatchId, onGuides }: { detail: Eco
   const icon = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg'
   return <>
     <section aria-label="Resumen de costos de la ruta">
-      <h3 className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[15px] font-bold text-[#002855]">Resumen de costos de la ruta
+      <h3 className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[15px] font-bold text-[#1F1D1B]">Resumen de costos de la ruta
         <a href={`/torre-control?despacho=${dispatchId}`} className="text-xs font-semibold underline">Cierre del servicio en Torre de Control</a></h3>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className={`${card} border-blue-200 bg-blue-50/60`}><span className={`${icon} bg-white text-blue-600 ring-1 ring-blue-200`}><Info className="h-5 w-5" /></span>
@@ -112,7 +112,7 @@ export function ServicesOverview({ detail, dispatchId, onGuides }: { detail: Eco
       </div>
     </section>
     <section aria-label="Listado de servicios">
-      <h3 className="mb-3 text-[15px] font-bold text-[#002855]">Listado de servicios</h3>
+      <h3 className="mb-3 text-[15px] font-bold text-[#1F1D1B]">Listado de servicios</h3>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[52rem] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600"><tr>
@@ -155,7 +155,7 @@ const GUIDE_STATUS: Record<GuideRow['status'], { label: string; cls: string }> =
 export function GuidesTable({ rows, onOpen, multipleStops }: { rows: GuideRow[]; onOpen: (path: string) => void; multipleStops: boolean }) {
   return (
     <section aria-label="Guías de remisión vinculadas" className="space-y-3">
-      <h3 className="text-[15px] font-bold text-[#002855]">Guías de remisión vinculadas</h3>
+      <h3 className="text-[15px] font-bold text-[#1F1D1B]">Guías de remisión vinculadas</h3>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[46rem] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600"><tr>
@@ -174,9 +174,9 @@ export function GuidesTable({ rows, onOpen, multipleStops }: { rows: GuideRow[];
                 <td className="px-3 py-2.5"><span className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${s.cls}`}>{s.label}</span></td>
                 <td className="px-3 py-2.5">{r.file ? <button type="button" onClick={() => onOpen(r.file!.path)} className="inline-flex max-w-56 items-center gap-2 text-slate-700 hover:underline"><FileIcon name={r.file.name} /><span className="truncate">{r.file.name}</span></button> : <span className="text-slate-400">—</span>}</td>
                 <td className="px-3 py-2.5 text-right">{r.onReview && !r.file
-                  ? <button type="button" onClick={r.onReview} className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-[#002855] hover:bg-slate-50">{r.status === 'POR_VALIDAR' || r.status === 'FALTA' ? 'Validar' : 'Ver'}</button>
-                  : r.file ? <button type="button" onClick={() => onOpen(r.file!.path)} aria-label={`Descargar ${r.file.name}`} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-[#002855] hover:bg-slate-50"><Download className="h-4 w-4" /></button>
-                  : r.onReview ? <button type="button" onClick={r.onReview} className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-[#002855] hover:bg-slate-50">Ver</button> : null}</td>
+                  ? <button type="button" onClick={r.onReview} className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-[#1F1D1B] hover:bg-slate-50">{r.status === 'POR_VALIDAR' || r.status === 'FALTA' ? 'Validar' : 'Ver'}</button>
+                  : r.file ? <button type="button" onClick={() => onOpen(r.file!.path)} aria-label={`Descargar ${r.file.name}`} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-[#1F1D1B] hover:bg-slate-50"><Download className="h-4 w-4" /></button>
+                  : r.onReview ? <button type="button" onClick={r.onReview} className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-[#1F1D1B] hover:bg-slate-50">Ver</button> : null}</td>
               </tr>
             })}
           </tbody>
@@ -200,7 +200,7 @@ export function LiquidationDetail({ detail, dispatchId }: { detail: EconomicDeta
   const edit = () => router.push(economicHref(dispatchId))
   return <>
     <section aria-label="Detalle de liquidación por servicio">
-      <h3 className="mb-3 text-[15px] font-bold text-[#002855]">Detalle de liquidación por servicio</h3>
+      <h3 className="mb-3 text-[15px] font-bold text-[#1F1D1B]">Detalle de liquidación por servicio</h3>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[52rem] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600"><tr>
@@ -221,7 +221,7 @@ export function LiquidationDetail({ detail, dispatchId }: { detail: EconomicDeta
                 <td className="px-3 py-2.5 text-right tabular-nums">{rate(i) == null ? '—' : money(Number(rate(i)))}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{i.final_pen == null ? '—' : money(Number(i.final_pen))}</td>
                 <td className={`px-3 py-2.5 text-xs ${warn || 'text-slate-600'}`}>{pend ? 'Pendiente de validar' : observationOf(i)}</td>
-                <td className="px-2 py-2.5 text-right"><button type="button" onClick={edit} aria-label={`Validar ${itemLabel(i)} en Cierre económico`} title="Validar en Cierre económico" className="grid h-8 w-8 place-items-center rounded-lg text-[#002855] hover:bg-slate-100"><Pencil className="h-4 w-4" /></button></td>
+                <td className="px-2 py-2.5 text-right"><button type="button" onClick={edit} aria-label={`Validar ${itemLabel(i)} en Cierre económico`} title="Validar en Cierre económico" className="grid h-8 w-8 place-items-center rounded-lg text-[#1F1D1B] hover:bg-slate-100"><Pencil className="h-4 w-4" /></button></td>
               </tr>
             })}
           </tbody>
@@ -229,7 +229,7 @@ export function LiquidationDetail({ detail, dispatchId }: { detail: EconomicDeta
       </div>
     </section>
     <section aria-label="Totales">
-      <h3 className="mb-2 text-[15px] font-bold text-[#002855]">Totales</h3>
+      <h3 className="mb-2 text-[15px] font-bold text-[#1F1D1B]">Totales</h3>
       <dl className="grid divide-y rounded-xl border border-slate-200 bg-slate-50/70 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         <div className="p-4"><dt className="text-xs text-slate-600">Referencial</dt><dd className="mt-1 text-xl font-bold tabular-nums text-slate-900">{soles(st.referential_pen)}</dd></div>
         <div className="p-4"><dt className="text-xs text-slate-600">Acordado</dt><dd className="mt-1 text-xl font-bold tabular-nums text-slate-900">{soles(st.agreed_pen)}</dd>
@@ -263,23 +263,23 @@ export function FilesSection({ rows, canUpload, staged, onStage, onUnstage, cate
   const [over, setOver] = useState(false)
   const inputId = useId()
   return <section aria-label="Archivos del despacho" className="space-y-3">
-    <div><h3 className="text-[15px] font-bold text-[#002855]">Archivos del despacho</h3>
+    <div><h3 className="text-[15px] font-bold text-[#1F1D1B]">Archivos del despacho</h3>
       <p className="text-xs text-slate-500">Documentos relacionados a la ruta, servicios, comprobantes, fotos y otros.</p></div>
     {canUpload && <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
       <div onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
         onDrop={e => { e.preventDefault(); setOver(false); onStage(Array.from(e.dataTransfer.files || [])) }}
         className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center ${over ? 'border-blue-400 bg-blue-50' : 'border-slate-300 bg-white'}`}>
-        <UploadCloud className="h-6 w-6 text-[#002855]" aria-hidden />
+        <UploadCloud className="h-6 w-6 text-[#1F1D1B]" aria-hidden />
         <p className="text-sm font-semibold text-slate-800">Arrastra archivos aquí</p><p className="-mt-1 text-xs text-blue-700">o selecciona desde tu equipo</p>
         <div className="flex items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white">
-          <label htmlFor={inputId} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs font-semibold text-[#002855] hover:bg-slate-50"><FileText className="h-4 w-4" />Seleccionar archivos</label>
+          <label htmlFor={inputId} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs font-semibold text-[#1F1D1B] hover:bg-slate-50"><FileText className="h-4 w-4" />Seleccionar archivos</label>
           <input id={inputId} type="file" multiple accept={FILE_ACCEPT} className="sr-only" onChange={e => { onStage(Array.from(e.target.files || [])); e.target.value = '' }} />
           <select aria-label="Categoría de los archivos" value={category} onChange={e => onCategory(e.target.value)} className="border-l border-slate-300 bg-white px-2 text-xs text-slate-700">
             {Object.entries(FILE_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         </div>
         {extra}
       </div>
-      <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs text-slate-700"><p className="font-semibold text-[#002855]">Tipos de archivo permitidos</p>
+      <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs text-slate-700"><p className="font-semibold text-[#1F1D1B]">Tipos de archivo permitidos</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-4"><li>PDF, JPG, PNG, Excel (XLS/XLSX)</li><li>Tamaño máximo por archivo: {MAX_FILE_MB} MB</li><li>Hasta {MAX_FILES} archivos por carga</li></ul></div>
     </div>}
     {staged.length > 0 && <ul aria-label="Archivos por guardar" className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
@@ -303,7 +303,7 @@ export function FilesSection({ rows, canUpload, staged, onStage, onUnstage, cate
             <td className="px-3 py-2.5 text-slate-700">{r.date ? new Date(r.date).toLocaleDateString('es-PE', { timeZone: 'America/Lima' }) : '—'}</td>
             <td className="px-3 py-2.5 text-slate-700">{r.by || '—'}</td>
             <td className="px-3 py-2.5"><div className="flex items-center justify-center gap-2">
-              <button type="button" onClick={r.onOpen} aria-label={`Descargar ${r.name}`} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-[#002855] hover:bg-slate-50">{r.type === 'Evidencia' ? <Eye className="h-4 w-4" /> : <Download className="h-4 w-4" />}</button>
+              <button type="button" onClick={r.onOpen} aria-label={`Descargar ${r.name}`} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-[#1F1D1B] hover:bg-slate-50">{r.type === 'Evidencia' ? <Eye className="h-4 w-4" /> : <Download className="h-4 w-4" />}</button>
               {r.onVoid && <button type="button" onClick={r.onVoid} aria-label={`Anular ${r.name}`} className="grid h-8 w-8 place-items-center rounded-lg text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>}
             </div></td>
           </tr>)}

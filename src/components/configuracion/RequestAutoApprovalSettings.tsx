@@ -41,7 +41,7 @@ export function RequestAutoApprovalSettings() {
   if (!state && !error) return <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Consultando aprobación automática…</p>
 
   return <div className="space-y-4">
-    <div><h2 className="font-semibold text-[#002855]">Aprobación de solicitudes</h2>
+    <div><h2 className="font-semibold text-[#1F1D1B]">Aprobación de solicitudes</h2>
       <p className="mt-1 text-sm text-slate-600">Define si las solicitudes de transporte esperan la aprobación del Supervisor de Despacho o se aprueban al registrarse.</p></div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {state && <>

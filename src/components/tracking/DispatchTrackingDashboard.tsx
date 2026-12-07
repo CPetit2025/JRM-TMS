@@ -66,7 +66,7 @@ function Kpi({ icon: Icon, label, value, note, accent = 'blue', percent }: { ico
 }
 
 function EvidenceButton({ path, label, onOpen }: { path: string | null | undefined; label: string; onOpen: (path: string) => void }) {
-  return path ? <button type="button" onClick={() => onOpen(path)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-[#002855] hover:bg-blue-50"><MapPin className="h-3.5 w-3.5" />{label}</button>
+  return path ? <button type="button" onClick={() => onOpen(path)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-[#1F1D1B] hover:bg-blue-50"><MapPin className="h-3.5 w-3.5" />{label}</button>
     : <span className="text-xs text-slate-400">Sin foto</span>
 }
 
@@ -78,9 +78,9 @@ function DocumentButtons({ row, access }: { row: PortalStop; access: PortalAcces
   }
   const signed = Math.min(row.signed_photos || 0, 5), packing = Math.min(row.packing_photos || 0, 5)
   return <div className="flex flex-wrap items-center gap-1">
-    {(row.documents || []).map(doc => <button key={doc.id} type="button" disabled={busy} onClick={() => void open({ kind: 'DOC', id: doc.id })} className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-[#002855] disabled:opacity-50">{doc.type === 'PACKING_LIST' ? 'Packing List' : 'Guía'}{doc.number ? ` ${doc.number}` : ''}</button>)}
+    {(row.documents || []).map(doc => <button key={doc.id} type="button" disabled={busy} onClick={() => void open({ kind: 'DOC', id: doc.id })} className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-[#1F1D1B] disabled:opacity-50">{doc.type === 'PACKING_LIST' ? 'Packing List' : 'Guía'}{doc.number ? ` ${doc.number}` : ''}</button>)}
     {Array.from({ length: signed }, (_, index) => <button key={`guide-${row.request_id}-${index}`} type="button" disabled={busy} onClick={() => void open({ kind: 'FIRMA', dispatchId: row.dispatch_id, requestId: row.request_id, index: index + 1 })} className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 disabled:opacity-50">Guía {row.guide_number || ''}</button>)}
-    {Array.from({ length: packing }, (_, index) => <button key={`packing-${row.request_id}-${index}`} type="button" disabled={busy} onClick={() => void open({ kind: 'PACKING', dispatchId: row.dispatch_id, requestId: row.request_id, index: index + 1 })} className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-[#002855] disabled:opacity-50">Packing {index + 1}</button>)}
+    {Array.from({ length: packing }, (_, index) => <button key={`packing-${row.request_id}-${index}`} type="button" disabled={busy} onClick={() => void open({ kind: 'PACKING', dispatchId: row.dispatch_id, requestId: row.request_id, index: index + 1 })} className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-[#1F1D1B] disabled:opacity-50">Packing {index + 1}</button>)}
     {!row.documents?.length && !signed && !packing && <span className="text-xs text-slate-400">{row.guide_number || 'Sin guía'}</span>}
   </div>
 }
@@ -99,7 +99,7 @@ function ServiceDetail({ route, access, onPhoto }: { route: DashboardRoute; acce
         const state = stateTone(route, [stop])
         return <tr key={`${route.key}/${stop.request_number}`} className="align-top hover:bg-slate-50">
           <td className="px-2 py-2 text-right tabular-nums">{stop.portal?.sequence_order || stop.sequence || index + 1}</td>
-          <td className="px-2 py-2 font-semibold text-[#002855]">{stop.request_number}</td>
+          <td className="px-2 py-2 font-semibold text-[#1F1D1B]">{stop.request_number}</td>
           <td className="px-2 py-2">{stop.type || stop.portal?.request_type || '—'}</td>
           <td className="px-2 py-2">{stop.ot || stop.portal?.ot_code || '—'}</td>
           <td className="px-2 py-2"><span className="block font-medium">{ref}</span><span className="block truncate text-slate-500" title={supplier || undefined}>{supplier || 'Proveedor —'}</span></td>
@@ -117,7 +117,7 @@ function ServiceDetail({ route, access, onPhoto }: { route: DashboardRoute; acce
     <div className="divide-y md:hidden">{stops.map((stop, index) => {
       const state = stateTone(route, [stop])
       return <article key={`${route.key}/mobile/${stop.request_number}`} className="space-y-2 p-3 text-xs">
-        <div className="flex items-center justify-between gap-2"><strong className="text-sm text-[#002855]">{index + 1}. {stop.request_number}</strong><StatusTag label={state.label} cls={state.cls} /></div>
+        <div className="flex items-center justify-between gap-2"><strong className="text-sm text-[#1F1D1B]">{index + 1}. {stop.request_number}</strong><StatusTag label={state.label} cls={state.cls} /></div>
         <p><b>OT:</b> {stop.ot || stop.portal?.ot_code || '—'} · <b>Tipo:</b> {stop.type || stop.portal?.request_type || '—'}</p>
         <p><b>Ref.:</b> {stop.ref_type && stop.ref_number ? `${stop.ref_type} ${stop.ref_number}` : stop.portal?.purchase_order || '—'} · <b>Proveedor:</b> {stop.reference_supplier || stop.portal?.supplier_name || '—'}</p>
         <p><b>Cliente:</b> {stop.client || stop.portal?.client_name || '—'}</p>
@@ -232,9 +232,9 @@ export function DispatchTrackingDashboard({ site, rows, anchor, onAnchor, refres
         {mode === 'MES' ? <input aria-label="Mes del seguimiento" type="month" value={anchor.slice(0, 7)} onChange={e => changeDate(e.target.value)} className="h-9 rounded-lg border border-slate-300 px-2 text-sm" />
           : <input aria-label="Fecha del seguimiento" type="date" value={anchor} onChange={e => changeDate(e.target.value)} className="h-9 rounded-lg border border-slate-300 px-2 text-sm" />}
         <button type="button" aria-label="Período siguiente" onClick={() => shiftRange(1)} className="grid h-9 w-9 place-items-center rounded-lg border text-lg text-slate-700">›</button>
-        <button type="button" onClick={() => onAnchor(todayLima())} className="h-9 rounded-lg border px-2.5 text-xs font-semibold text-[#002855]">Hoy</button>
+        <button type="button" onClick={() => onAnchor(todayLima())} className="h-9 rounded-lg border px-2.5 text-xs font-semibold text-[#1F1D1B]">Hoy</button>
       </div>
-      <div className="flex items-center gap-2 text-xs text-slate-500"><span>Actualizado {lastUpdate} · hora Lima</span><button type="button" onClick={() => { setOpen({}); onRefresh() }} className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 font-semibold text-[#002855]"><RefreshCw className="h-3.5 w-3.5" />Actualizar</button></div>
+      <div className="flex items-center gap-2 text-xs text-slate-500"><span>Actualizado {lastUpdate} · hora Lima</span><button type="button" onClick={() => { setOpen({}); onRefresh() }} className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 font-semibold text-[#1F1D1B]"><RefreshCw className="h-3.5 w-3.5" />Actualizar</button></div>
     </div>
 
     {error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{error}</p>}

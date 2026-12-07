@@ -86,8 +86,8 @@ export default function InventarioStockPage() {
             <option value="kg">Peso</option><option value="edad">Antigüedad</option><option value="qty">Cantidad</option>
           </select>
         </label>
-        <button type="submit" className="min-h-10 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white">Aplicar</button>
-        <button type="button" onClick={exportAll} disabled={exporting || !d?.total} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#002855] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button>
+        <button type="submit" className="min-h-10 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white">Aplicar</button>
+        <button type="button" onClick={exportAll} disabled={exporting || !d?.total} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#1F1D1B] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button>
       </form>
       {q.loading ? <LoadingBlock label="Calculando el stock…" /> : q.error ? <ErrorBlock message={q.error} onRetry={q.reload} /> : d && <>
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -102,7 +102,7 @@ export default function InventarioStockPage() {
             {d.filas.map(r => <tr key={`${r.bodega}|${r.producto}|${r.lote}`} className="hover:bg-slate-50">
               <td className={td}><p className="font-semibold text-slate-800">{r.bodega}</p>{apt ? <AlmacenTag almacen={aptAlmacen(r.bodega)} /> : <KindBadge kind={r.kind} />}</td>
               <td className={td}><p className="font-mono text-[11px] text-slate-500">{r.producto}</p><p className="max-w-80 text-slate-800">{r.glosa ?? '—'}</p></td>
-              <td className={td}>{r.lote ? <Link href={`/apt/trazabilidad?q=${encodeURIComponent(r.lote)}`} className="font-semibold text-[#002855] underline">{r.lote}</Link> : <span className="text-slate-400">Sin lote</span>}
+              <td className={td}>{r.lote ? <Link href={`/apt/trazabilidad?q=${encodeURIComponent(r.lote)}`} className="font-semibold text-[#1F1D1B] underline">{r.lote}</Link> : <span className="text-slate-400">Sin lote</span>}
                 <p className="mt-0.5"><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${r.ot ? 'bg-blue-50 text-blue-800' : 'bg-emerald-50 text-emerald-800'}`}>{r.ot ? `OT ${r.ot}` : 'Libre'}</span></p>
                 {r.cliente && <p className="mt-0.5 max-w-52 truncate text-[11px] text-slate-500" title={r.cliente}>{r.cliente}</p>}</td>
               <td className={tdNum}>{fmtQty(r.qty)} <span className="text-slate-400">{r.unidad ?? ''}</span>

@@ -126,7 +126,7 @@ export default function SeguimientoPage() {
         <nav aria-label="Vistas" className="mt-3 flex gap-1 overflow-x-auto border-t border-slate-100 px-2">
           {([...(isLoaded && canSeeDispatchDashboard ? [['dispatches', 'Despachos', Truck] as const] : []), ['calendar', 'Calendario', CalendarDays] as const, ['route', 'Ruta del día', Route] as const]).map(([key, label, Icon]) =>
             <button key={key} type="button" onClick={() => setTab(key)} aria-current={tab === key ? 'page' : undefined}
-              className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-bold uppercase tracking-wide ${tab === key ? 'border-[#cf152d] text-[#002855]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+              className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-bold uppercase tracking-wide ${tab === key ? 'border-[#cf152d] text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
               <Icon className="h-4 w-4" />{label}
             </button>)}
         </nav>

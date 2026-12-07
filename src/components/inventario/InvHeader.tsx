@@ -32,7 +32,7 @@ export function InvHeader() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#002855] to-[#0b3d7a] text-white shadow">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#1F1D1B] to-[#0b3d7a] text-white shadow">
           <Boxes className="h-5 w-5" />
         </div>
         <div>
@@ -41,7 +41,7 @@ export function InvHeader() {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="flex items-center gap-1.5 rounded-lg border border-[#002855]/20 bg-[#002855]/5 px-3 py-1.5 font-semibold text-[#002855]">
+        <span className="flex items-center gap-1.5 rounded-lg border border-[#1F1D1B]/20 bg-[#1F1D1B]/5 px-3 py-1.5 font-semibold text-[#1F1D1B]">
           <CalendarClock className="h-3.5 w-3.5" /> Datos: {fmtDate(s?.data_min)} – {fmtDate(s?.data_max)}
         </span>
         <span className={`hidden items-center gap-1.5 rounded-lg border px-3 py-1.5 md:flex ${s?.snapshot_cutoff ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}
@@ -55,7 +55,7 @@ export function InvHeader() {
           </span>
         )}
         {st?.can_load && (
-          <button type="button" onClick={run} disabled={busy} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-[#002855] hover:bg-slate-50 disabled:opacity-60">
+          <button type="button" onClick={run} disabled={busy} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-[#1F1D1B] hover:bg-slate-50 disabled:opacity-60">
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Recalcular
           </button>
         )}

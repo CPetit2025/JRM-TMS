@@ -59,7 +59,7 @@ function TipCumplimiento({ active, payload }: { active?: boolean; payload?: Arra
 function GraficoCumplimiento({ kpis }: { kpis: KpiResultado[] }) {
   const datos = serieCumplimiento(kpis)
   return <section className="rounded-xl border bg-white p-4" aria-labelledby="g-cumplimiento">
-    <h3 id="g-cumplimiento" className="text-sm font-semibold text-[#002855]">Indicadores en meta por periodo</h3>
+    <h3 id="g-cumplimiento" className="text-sm font-semibold text-[#1F1D1B]">Indicadores en meta por periodo</h3>
     <p className="text-xs text-slate-500">% de los KPI evaluados que cumplen su meta. Los pendientes de datos no cuentan.</p>
     {datos.filter(d => d.pct != null).length < 2
       ? <p className="py-10 text-center text-xs text-slate-400">Aún no hay periodos suficientes para la tendencia.</p>
@@ -70,7 +70,7 @@ function GraficoCumplimiento({ kpis }: { kpis: KpiResultado[] }) {
             <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
             <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} width={40} tickFormatter={v => `${v} %`} />
             <Tooltip content={<TipCumplimiento />} cursor={{ stroke: '#cbd5e1' }} />
-            <Line type="monotone" dataKey="pct" stroke="#002855" strokeWidth={2} connectNulls isAnimationActive={false} dot={{ r: 4, fill: '#002855', stroke: '#fff', strokeWidth: 2 }} />
+            <Line type="monotone" dataKey="pct" stroke="#1F1D1B" strokeWidth={2} connectNulls isAnimationActive={false} dot={{ r: 4, fill: '#1F1D1B', stroke: '#fff', strokeWidth: 2 }} />
           </LineChart>
         </ResponsiveContainer>
       </div>}
@@ -83,7 +83,7 @@ function EquiposBarra({ kpis }: { kpis: KpiResultado[] }) {
     ['Cumple', '#047857', k => k.estado === 'CUMPLE'], ['Alerta', '#b45309', k => k.estado === 'ALERTA'],
     ['No cumple', '#b91c1c', k => k.estado === 'NO_CUMPLE'], ['Sin evaluar', '#cbd5e1', k => !EVALUADO.includes(k.estado)]]
   return <section className="rounded-xl border bg-white p-4" aria-labelledby="g-equipos">
-    <h3 id="g-equipos" className="text-sm font-semibold text-[#002855]">Situación por equipo</h3>
+    <h3 id="g-equipos" className="text-sm font-semibold text-[#1F1D1B]">Situación por equipo</h3>
     <div className="mt-1 flex flex-wrap gap-3 text-xs text-slate-600">{tramos.map(([l, c]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{l}</span>)}</div>
     <div className="mt-3 space-y-3">{EQUIPOS.map(([id, label]) => {
       const g = kpis.filter(k => k.equipo === id)
@@ -118,7 +118,7 @@ export function TableroEjecutivo({ kpis, onSelect }: { kpis: KpiResultado[]; onS
 
     <section className="overflow-hidden rounded-xl border bg-white" aria-labelledby="t-evaluados">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b p-4">
-        <h3 id="t-evaluados" className="text-sm font-semibold text-[#002855]">Indicadores evaluados ({evaluados.length})</h3>
+        <h3 id="t-evaluados" className="text-sm font-semibold text-[#1F1D1B]">Indicadores evaluados ({evaluados.length})</h3>
         {onSelect && <p className="text-xs text-slate-500">Seleccione una fila para ver el detalle por registro y proponer correcciones.</p>}
       </div>
       {!evaluados.length ? <p className="p-6 text-center text-sm text-slate-500">Ningún indicador tiene datos suficientes para evaluarse en este periodo.</p>
@@ -131,7 +131,7 @@ export function TableroEjecutivo({ kpis, onSelect }: { kpis: KpiResultado[]; onS
               onKeyDown={onSelect ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(k) } } : undefined}
               tabIndex={onSelect ? 0 : undefined} aria-label={onSelect ? `Ver ficha de ${k.nombre}` : undefined}>
               <td className="p-3 text-xs text-slate-500">{i === 0 ? label : ''}</td>
-              <td className="p-3"><p className="font-semibold text-[#002855]">{k.nombre}</p><p className="text-xs text-slate-400">{k.codigo}{k.correcciones_pendientes ? ` · ${k.correcciones_pendientes} corrección(es) pendiente(s)` : ''}</p></td>
+              <td className="p-3"><p className="font-semibold text-[#1F1D1B]">{k.nombre}</p><p className="text-xs text-slate-400">{k.codigo}{k.correcciones_pendientes ? ` · ${k.correcciones_pendientes} corrección(es) pendiente(s)` : ''}</p></td>
               <td className="p-3 text-right text-lg font-bold tabular-nums text-slate-900">{valorTxt(k.valor, k.unidad)}</td>
               <td className="p-3 text-xs text-slate-600">{metaTxt(k)}</td>
               <td className="p-3"><EstadoBadge estado={k.estado} /></td>
@@ -143,7 +143,7 @@ export function TableroEjecutivo({ kpis, onSelect }: { kpis: KpiResultado[]; onS
 
     {sinEvaluar.length > 0 && <section className="rounded-xl border bg-white">
       <button type="button" onClick={() => setVerPendientes(v => !v)} aria-expanded={verPendientes} className="flex w-full items-center justify-between gap-2 p-4 text-left">
-        <span className="text-sm font-semibold text-[#002855]">Sin evaluar ({sinEvaluar.length}): pendientes de datos, sin registros o con cobertura insuficiente</span>
+        <span className="text-sm font-semibold text-[#1F1D1B]">Sin evaluar ({sinEvaluar.length}): pendientes de datos, sin registros o con cobertura insuficiente</span>
         {verPendientes ? <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden /> : <ChevronRight className="h-4 w-4 text-slate-500" aria-hidden />}
       </button>
       {verPendientes && <ul className="divide-y border-t">{sinEvaluar.map(k => <li key={k.codigo}>

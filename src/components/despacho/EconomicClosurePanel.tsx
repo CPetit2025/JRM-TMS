@@ -47,7 +47,7 @@ const ACTION_LABEL: Record<string, string> = { CONFORME: 'Conforme', AUTOMATICO:
 const STAGE_LABEL: Record<string, string> = { REFERENCIAL: 'Referencial', ACORDADO: 'Acordado', AJUSTE: 'Ajuste', FINAL: 'Final', ESTADO: 'Estado' }
 const fmtDate = (v: string | null) => (v ? new Date(v).toLocaleDateString('es-PE', { timeZone: 'America/Lima' }) : '—')
 const fmtDateTime = (v: string | null) => (v ? new Date(v).toLocaleString('es-PE', { timeZone: 'America/Lima' }) : '—')
-const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm outline-none focus:ring-2 focus:ring-[#002855]'
+const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm outline-none focus:ring-2 focus:ring-[#1F1D1B]'
 
 export function Variation({ base, value, settings }: { base: number; value: number | null; settings?: EconSettings }) {
   if (value == null) return <span className="text-slate-400">—</span>
@@ -148,7 +148,7 @@ function AddService({ dispatchId, requests, onSaved }: { dispatchId: string; req
   }
   return (
     <details className="rounded-lg border border-dashed border-slate-300 p-3">
-      <summary className="flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#002855]"><Plus className="h-4 w-4" />Agregar servicio ejecutado no programado</summary>
+      <summary className="flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#1F1D1B]"><Plus className="h-4 w-4" />Agregar servicio ejecutado no programado</summary>
       <div className="mt-2 grid gap-2 sm:grid-cols-6">
         <label className="sm:col-span-2"><span className="mb-0.5 block text-[11px] font-semibold text-slate-600">Solicitud</span>
           <select value={form.request} onChange={e => setForm({ ...form, request: e.target.value })} className={input}>
@@ -162,7 +162,7 @@ function AddService({ dispatchId, requests, onSaved }: { dispatchId: string; req
           <input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Opcional" className={input} /></label>
         <label className="sm:col-span-5"><span className="mb-0.5 block text-[11px] font-semibold text-slate-600">Motivo *</span>
           <input value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} placeholder="Por qué se ejecutó sin programarse" className={input} /></label>
-        <div className="flex items-end"><button type="button" disabled={saving} onClick={() => void save()} className="w-full rounded-lg bg-[#002855] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
+        <div className="flex items-end"><button type="button" disabled={saving} onClick={() => void save()} className="w-full rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
           {saving ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : 'Agregar'}</button></div>
       </div>
       <p className="mt-1 text-[11px] text-slate-500">Acordado S/ 0: todo el monto se muestra como desviación. No reserva partida; se imputa al aprobar.</p>
@@ -284,7 +284,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-xs text-slate-500">Cierre económico</p>
-              <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold text-[#002855]">Ruta {data?.dispatch_number || '…'} {data && <Badge map={ECON_STATUS} value={status} />}
+              <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold text-[#1F1D1B]">Ruta {data?.dispatch_number || '…'} {data && <Badge map={ECON_STATUS} value={status} />}
                 {torre && <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${liberated ? 'bg-slate-100 text-slate-600' : 'bg-orange-100 text-orange-800'}`}>{torre}</span>}</h2>
               {data && <p className="mt-0.5 text-xs text-slate-600">
                 {fmtDate(data.departure)} · {data.plate || 'Sin placa'} · {dispatchStatusLabel(data.route_status)} · OT {data.contracts || 'sin OT'} · Solicitudes {data.requests.map(r => r.request_number).join(', ') || '—'}
@@ -300,7 +300,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
               <section className="rounded-xl border border-slate-200 p-3">
                 <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-slate-800">Estado documentario</h3><Badge map={DOC_STATUS} value={data.doc_status} /></div>
                 <ul className="mt-1 space-y-0.5 text-xs text-slate-600">{data.requests.map(r => <li key={r.id} className="flex justify-between gap-2"><span>{r.request_number}{r.contract_code ? ` · ${r.contract_code}` : ''}</span><Badge map={DOC_STATUS} value={r.doc_status || 'PENDIENTE'} /></li>)}</ul>
-                <Link href={documentaryHref(dispatchId)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#002855] underline"><FileText className="h-3.5 w-3.5" />Ir a cierre documentario</Link>
+                <Link href={documentaryHref(dispatchId)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1F1D1B] underline"><FileText className="h-3.5 w-3.5" />Ir a cierre documentario</Link>
               </section>
               <section className="rounded-xl border border-slate-200 p-3">
                 <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-slate-800">Estado económico</h3><Badge map={ECON_STATUS} value={status} /></div>
@@ -319,7 +319,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
             <div role="tablist" aria-label="Detalle" className="flex gap-1 border-b border-slate-200">
               {([['resumen', 'Resumen'], ['servicios', `Servicios (${summary.total})`], ['historial', 'Historial'], ['archivos', 'Archivos']] as const).map(([k, label]) =>
                 <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                  className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${tab === k ? 'border-[#002855] text-[#002855]' : 'border-transparent text-slate-500 hover:text-[#002855]'}`}>{label}</button>)}
+                  className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${tab === k ? 'border-[#1F1D1B] text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:text-[#1F1D1B]'}`}>{label}</button>)}
             </div>
 
             {tab === 'resumen' && <div className="space-y-3">
@@ -361,10 +361,10 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
                           {i.observation && ['OBSERVADO', 'VALIDADO'].includes(i.status) && <span className="block max-w-40 text-[10px] text-red-700">{i.observation}</span>}</td>
                         <td className="px-2 text-slate-600">{i.validated_by || '—'}{i.validated_at && <span className="block text-[10px] text-slate-400">{fmtDate(i.validated_at)}</span>}</td>
                         <td className="px-2 text-right"><div className="flex flex-wrap justify-end gap-1">
-                          {canEdit && <button type="button" onClick={() => setEditing(editing === i.key ? null : i.key)} className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-[#002855] hover:bg-slate-50">
+                          {canEdit && <button type="button" onClick={() => setEditing(editing === i.key ? null : i.key)} className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-[#1F1D1B] hover:bg-slate-50">
                             {editing === i.key ? 'Cerrar' : i.final_pen == null ? 'Validar' : 'Corregir'}</button>}
                           {data.can_approve && liberated && i.status === 'EN_REVISION' && <button type="button" disabled={busy} onClick={() => void correct(i)}
-                            className="inline-flex items-center gap-0.5 rounded border border-slate-300 px-2 py-0.5 font-semibold text-[#002855] disabled:opacity-50"><Pencil className="h-3 w-3" />Corregir</button>}
+                            className="inline-flex items-center gap-0.5 rounded border border-slate-300 px-2 py-0.5 font-semibold text-[#1F1D1B] disabled:opacity-50"><Pencil className="h-3 w-3" />Corregir</button>}
                           {data.can_approve && liberated && ['VALIDADO', 'EN_REVISION'].includes(i.status) && <button type="button" disabled={busy} onClick={() => void itemAct(i, 'APROBAR')}
                             className="rounded bg-emerald-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">Aprobar</button>}
                           {data.can_approve && ['VALIDADO', 'EN_REVISION'].includes(i.status) && <button type="button" disabled={busy} onClick={() => void itemAct(i, 'OBSERVAR', 'Observación del ítem (qué falta o qué corregir)')}
@@ -378,7 +378,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
                 </table>
               </div>
               {zeroClosed.length > 0 && <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">{zeroClosed.length} servicio{zeroClosed.length > 1 ? 's' : ''} en S/ 0 cerrado{zeroClosed.length > 1 ? 's' : ''} automáticamente (operación interna, no se valoriza){showZero ? '' : ': no se muestra' + (zeroClosed.length > 1 ? 'n' : '')}.
-                <button type="button" onClick={() => setShowZero(v => !v)} className="font-semibold text-[#002855] underline">{showZero ? 'Ocultar' : 'Mostrar'}</button></p>}
+                <button type="button" onClick={() => setShowZero(v => !v)} className="font-semibold text-[#1F1D1B] underline">{showZero ? 'Ocultar' : 'Mostrar'}</button></p>}
               {editing && (() => {
                 const item = data.items.find(i => i.key === editing)
                 if (!item) return null
@@ -390,7 +390,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
             </div>}
 
             {tab === 'historial' && (data.history.length === 0 ? <p className="text-sm text-slate-500">Sin movimientos.</p> :
-              <ol className="space-y-1.5 text-xs">{data.history.map((h, n) => <li key={n} className={`border-l-2 pl-2 ${h.source === 'CIERRE' ? 'border-[#002855]' : 'border-slate-200'}`}>
+              <ol className="space-y-1.5 text-xs">{data.history.map((h, n) => <li key={n} className={`border-l-2 pl-2 ${h.source === 'CIERRE' ? 'border-[#1F1D1B]' : 'border-slate-200'}`}>
                 <span className="text-slate-500">{fmtDateTime(h.created_at)}{h.user ? ` · ${h.user}` : ''}</span><br />
                 {h.source === 'CIERRE'
                   ? <><b>{ACTION_LABEL[h.action || ''] || h.action}</b>{h.detail?.item?.label ? ` · ${h.detail.item.label}` : ''}{h.action !== 'NOTA' && h.to_status ? ` → ${ECON_STATUS[h.to_status]?.label || h.to_status}` : ''}
@@ -406,7 +406,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
               <p className="text-slate-600">La evidencia (guías, conformidades, facturas y sustentos) se gestiona en el cierre documentario de cada servicio.</p>
               <ul className="space-y-1">{data.requests.map(r => <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
                 <span>{r.request_number}{r.contract_code ? ` · ${r.contract_code}` : ''}</span><Badge map={DOC_STATUS} value={r.doc_status || 'PENDIENTE'} /></li>)}</ul>
-              <Link href={documentaryHref(dispatchId)} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 font-semibold text-[#002855] hover:bg-slate-50"><FileText className="h-4 w-4" />Ver evidencia documentaria</Link>
+              <Link href={documentaryHref(dispatchId)} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 font-semibold text-[#1F1D1B] hover:bg-slate-50"><FileText className="h-4 w-4" />Ver evidencia documentaria</Link>
             </div>}
 
             <section className="rounded-xl border border-slate-200 p-3">
@@ -421,7 +421,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
           <footer className="flex flex-wrap items-center gap-2 border-t border-slate-200 px-4 py-3">
             {editable && status === 'POR_CERRAR' && <button type="button" disabled={busy} onClick={() => void confirm(true)}
               title="Registra como costo final lo acordado de lo que falta y cierra; lo que supere el umbral queda por aprobar"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#002855] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><ThumbsUp className="h-4 w-4" />Conforme</button>}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><ThumbsUp className="h-4 w-4" />Conforme</button>}
             {data.can_approve && status === 'POR_APROBAR' && <>
               {data.items.some(i => i.status === 'EN_REVISION') && <button type="button" disabled={busy} onClick={() => void act('OBSERVAR', 'Observación para Programación (qué falta o qué corregir)')} className="inline-flex items-center gap-1 rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"><XCircle className="h-4 w-4" />Observar</button>}
               <button type="button" disabled={busy || st.pending.length > 0} title={st.pending.length ? 'No se cierra con ítems pendientes: apruebe por ítem' : undefined} onClick={() => void act('APROBAR')} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><CheckCircle2 className="h-4 w-4" />Aprobar</button>

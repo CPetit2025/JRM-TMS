@@ -27,7 +27,7 @@ export default function TarifarioPage() {
       <PageHeader showTitle title="Tarifario y reglas de caja" description={<>Viáticos por ruta para presupuestar anticipos, topes por categoría y parámetros de control. {!canEdit && 'Solo lectura: requiere el permiso Tarifario de caja.'}</>} />
       <div className="flex bg-white border rounded-xl overflow-hidden text-sm font-semibold w-fit">
         {([['tarifas', 'Tarifas por ruta'], ['motivos', 'Motivos de anticipo'], ['categorias', 'Categorías de gasto'], ['parametros', 'Parámetros']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2.5 ${tab === k ? 'bg-[#002855] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2.5 ${tab === k ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{l}</button>
         ))}
       </div>
       {tab === 'tarifas' && <Rates canEdit={canEdit} />}
@@ -53,7 +53,7 @@ function Rates({ canEdit }: { canEdit: boolean }) {
   useEffect(() => { void load() }, [load])
   return (
     <div className="space-y-3">
-      {canEdit && <button onClick={() => setEdit({ ...EMPTY_RATE })} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nueva tarifa</button>}
+      {canEdit && <button onClick={() => setEdit({ ...EMPTY_RATE })} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nueva tarifa</button>}
       <div className="bg-white border rounded-xl overflow-auto">
         {loading ? <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin" /></div> : (
           <DataTable className="w-full text-sm">
@@ -130,7 +130,7 @@ function RateForm({ rate, onClose, onDone }: { rate: Row; onClose: () => void; o
         <label className="flex items-center gap-2"><input type="checkbox" checked={!!f.is_active} onChange={e => set({ is_active: e.target.checked })} />Activa</label>
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-3 py-2 rounded-lg hover:bg-slate-100">Cancelar</button>
-          <button disabled={busy || !f.code || !f.name || !(Number(f.distance_km) > 0)} onClick={save} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2"><Save className="w-4 h-4" />Guardar</button>
+          <button disabled={busy || !f.code || !f.name || !(Number(f.distance_km) > 0)} onClick={save} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2"><Save className="w-4 h-4" />Guardar</button>
         </div>
       </div>
     </Modal>
@@ -187,7 +187,7 @@ function Categories({ canEdit }: { canEdit: boolean }) {
         </DataTable>
       </div>
       {canEdit && Object.keys(dirty).length > 0 && (
-        <button disabled={busy} onClick={save} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold flex items-center gap-2 disabled:opacity-50"><Save className="w-4 h-4" />Guardar cambios ({Object.keys(dirty).length})</button>
+        <button disabled={busy} onClick={save} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold flex items-center gap-2 disabled:opacity-50"><Save className="w-4 h-4" />Guardar cambios ({Object.keys(dirty).length})</button>
       )}
       <p className="text-xs text-slate-500 flex items-center gap-1"><Tags className="w-3 h-3" />Las cuentas sugeridas siguen el PCGE; ajústelas a su plan contable antes de exportar.</p>
     </div>
@@ -229,7 +229,7 @@ function Params({ isAdmin }: { isAdmin: boolean }) {
         {field('fuel_efficiency_tolerance_pct', 'Tolerancia de rendimiento (%)', 'Fuera de este rango la carga se marca como rendimiento anormal.')}
         {field('budget_tolerance_pct', 'Tolerancia sobre presupuesto (%)', 'Margen antes de marcar un gasto como sobre presupuesto.')}
       </div>
-      {isAdmin && <button disabled={busy} onClick={save} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold flex items-center gap-2 disabled:opacity-50"><Save className="w-4 h-4" />Guardar parámetros</button>}
+      {isAdmin && <button disabled={busy} onClick={save} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold flex items-center gap-2 disabled:opacity-50"><Save className="w-4 h-4" />Guardar parámetros</button>}
     </div>
   )
 }
@@ -317,7 +317,7 @@ function ReasonForm({ reason, onClose, onDone }: { reason: AdvanceReason; onClos
         <p className="text-xs text-slate-500">Cargo del costo: {CHARGE_TO[reason.charge_to]}{reason.creates_failure ? ' · reporta la falla a Mantenimiento' : ''} (fijos por motivo).</p>
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-3 py-2 rounded-lg hover:bg-slate-100">Cancelar</button>
-          <button disabled={busy || !f.label.trim()} onClick={save} className="px-4 py-2 bg-[#002855] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">
+          <button disabled={busy || !f.label.trim()} onClick={save} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg font-semibold disabled:opacity-50 flex items-center gap-2">
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}Guardar</button>
         </div>
       </div>

@@ -64,18 +64,18 @@ export function TransportBudgetEditor({ target, onClose, onSaved }: {
           <input id="transport-budget-amount" type="number" inputMode="decimal" min="0" max="999999999999.99" step="0.01" required autoFocus
             value={amount} disabled={saving} onChange={event => setAmount(event.target.value)}
             aria-invalid={!!error} aria-describedby={error ? 'transport-budget-error' : undefined}
-            className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]/15 disabled:bg-slate-50" />
+            className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]/15 disabled:bg-slate-50" />
         </div>
         <div>
           <label htmlFor="transport-budget-reason" className="mb-1 block text-sm font-medium text-slate-700">Motivo del ajuste (opcional)</label>
           <textarea id="transport-budget-reason" rows={2} maxLength={400} value={reason} disabled={saving}
             onChange={event => setReason(event.target.value)} placeholder="Ej.: corrección de la partida asignada"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#002855] focus:ring-2 focus:ring-[#002855]/15 disabled:bg-slate-50" />
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]/15 disabled:bg-slate-50" />
         </div>
         {error && <p id="transport-budget-error" role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
           <button type="button" disabled={saving} onClick={close} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">Cancelar</button>
-          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 text-sm font-semibold text-white hover:bg-[#003a7a] disabled:opacity-50">
+          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#003a7a] disabled:opacity-50">
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {saving ? 'Guardando…' : 'Guardar monto'}
           </button>

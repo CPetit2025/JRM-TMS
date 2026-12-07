@@ -813,7 +813,7 @@ export default function ContractServicesPage() {
                       })()}
                     </td>
                     <td className="text-sm">
-                      {context?.dispatch_number ? <a href={`/torre-control?despacho=${srv.dispatch_id}`} onClick={e => e.stopPropagation()} title={context.request_numbers?.length ? `Solicitudes: ${context.request_numbers.join(' · ')}` : undefined} className="whitespace-nowrap font-semibold text-[#002855] underline">{context.dispatch_number}</a> : <span className="whitespace-nowrap text-slate-400">Sin despacho</span>}
+                      {context?.dispatch_number ? <a href={`/torre-control?despacho=${srv.dispatch_id}`} onClick={e => e.stopPropagation()} title={context.request_numbers?.length ? `Solicitudes: ${context.request_numbers.join(' · ')}` : undefined} className="whitespace-nowrap font-semibold text-[#1F1D1B] underline">{context.dispatch_number}</a> : <span className="whitespace-nowrap text-slate-400">Sin despacho</span>}
                     </td>
                     <td className="text-center">
                       <span title={`Estado financiero: ${srv.status}`}><StatusBadge tone={stageTone[stage]}>{stageLabels[stage]}</StatusBadge></span>
@@ -861,7 +861,7 @@ export default function ContractServicesPage() {
                   orphanDispatches.map(d => (
                     <tr key={d.id} className="hover:bg-slate-50">
                       <td className="p-3">
-                        <span className="font-bold text-[#002855] text-sm">{d.dispatch_number}</span>
+                        <span className="font-bold text-[#1F1D1B] text-sm">{d.dispatch_number}</span>
                       </td>
                       <td className="p-3 text-sm">
                         <div className="font-semibold text-slate-800">{d.contracts?.code}</div>
@@ -878,7 +878,7 @@ export default function ContractServicesPage() {
                         <button
                           onClick={() => handleRegisterOrphan(d)}
                           disabled={reconcilingDispatch !== null || !d.freight_cost || d.freight_cost <= 0}
-                          className="px-3 py-1.5 bg-[#002855] text-white rounded text-xs font-medium hover:bg-[#001d3d] disabled:opacity-50"
+                          className="px-3 py-1.5 bg-[#1F1D1B] text-white rounded text-xs font-medium hover:bg-[#45413D] disabled:opacity-50"
                         >
                           {reconcilingDispatch === d.id ? 'Regularizando…' : 'Regularizar vínculo'}
                         </button>
@@ -904,7 +904,7 @@ export default function ContractServicesPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Contrato (Obligatorio)</label>
               <select
                 required
-                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newService.contract_id}
                 onChange={(e) => {
                   const picked = contracts.find(c => c.id === e.target.value)
@@ -944,7 +944,7 @@ export default function ContractServicesPage() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">Categoría</label>
                 <select
                   required
-                  className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                  className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                   value={newService.category}
                   onChange={(e) => setNewService({...newService, category: e.target.value})}
                 >
@@ -958,7 +958,7 @@ export default function ContractServicesPage() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Servicio</label>
                 <select
                   required
-                  className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                  className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                   value={newService.service_type}
                   onChange={(e) => setNewService({...newService, service_type: e.target.value})}
                 >
@@ -980,7 +980,7 @@ export default function ContractServicesPage() {
               <input 
                 type="date"
                 required
-                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                 value={newService.service_date}
                 onChange={(e) => setNewService({...newService, service_date: e.target.value})}
               />
@@ -994,7 +994,7 @@ export default function ContractServicesPage() {
                   <input 
                     type="text"
                     placeholder="Ej. ABC-123"
-                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                     value={newService.plate}
                     onChange={(e) => setNewService({...newService, plate: e.target.value})}
                   />
@@ -1004,7 +1004,7 @@ export default function ContractServicesPage() {
                   <input 
                     type="text"
                     placeholder="Nombre completo"
-                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                     value={newService.driver_name}
                     onChange={(e) => setNewService({...newService, driver_name: e.target.value})}
                   />
@@ -1014,7 +1014,7 @@ export default function ContractServicesPage() {
                   <input 
                     type="text"
                     placeholder="Ej. T001-123, T001-124"
-                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                     value={newService.referral_guide}
                     onChange={(e) => setNewService({...newService, referral_guide: e.target.value})}
                   />
@@ -1031,7 +1031,7 @@ export default function ContractServicesPage() {
                   min="0.5"
                   placeholder="Ej. 4"
                   required={newService.service_type === 'MONTACARGA'}
-                  className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                  className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                   value={newService.hours}
                   onChange={(e) => setNewService({...newService, hours: e.target.value})}
                 />
@@ -1043,7 +1043,7 @@ export default function ContractServicesPage() {
               <input 
                 type="checkbox" 
                 id="isThirdParty"
-                className="w-4 h-4 text-[#002855] border-slate-300 rounded focus:ring-[#002855]"
+                className="w-4 h-4 text-[#1F1D1B] border-slate-300 rounded focus:ring-[#1F1D1B]"
                 checked={newService.isThirdParty}
                 onChange={(e) => setNewService({...newService, isThirdParty: e.target.checked})}
               />
@@ -1060,7 +1060,7 @@ export default function ContractServicesPage() {
                     type="text"
                     placeholder="20..."
                     maxLength={11}
-                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                     value={newService.provider_ruc}
                     onChange={(e) => setNewService({...newService, provider_ruc: e.target.value})}
                   />
@@ -1070,7 +1070,7 @@ export default function ContractServicesPage() {
                   <input 
                     type="text"
                     placeholder="Nombre del proveedor"
-                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                     value={newService.provider_name}
                     onChange={(e) => setNewService({...newService, provider_name: e.target.value})}
                   />
@@ -1090,7 +1090,7 @@ export default function ContractServicesPage() {
                   min="0.01"
                   required
                   placeholder="0.00"
-                  className="w-full pl-9 pr-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                  className="w-full pl-9 pr-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                   value={newService.amount_pen}
                   onChange={(e) => setNewService({...newService, amount_pen: e.target.value})}
                 />
@@ -1102,7 +1102,7 @@ export default function ContractServicesPage() {
               <textarea 
                 rows={2}
                 placeholder="Cantidad en KG o detalles adicionales..."
-                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none resize-none"
+                className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none resize-none"
                 value={newService.description}
                 onChange={(e) => setNewService({...newService, description: e.target.value})}
               ></textarea>
@@ -1120,7 +1120,7 @@ export default function ContractServicesPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-2 px-6 py-2 bg-[#002855] text-white hover:bg-[#001d3d] rounded-lg font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-6 py-2 bg-[#1F1D1B] text-white hover:bg-[#45413D] rounded-lg font-medium transition-colors disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>
@@ -1158,7 +1158,7 @@ export default function ContractServicesPage() {
             {canEdit && viewingService.status !== 'ANULADO' && viewingService.dispatch_id && !OPEN_ROUTE.includes(registryContext[viewingService.id]?.operation_state || 'PROGRAMADO') &&
               <a href={`/despacho/documentos/economico?despacho=${viewingService.dispatch_id}`} title="Corregir el monto en Costos por ruta"
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-jrm-navy hover:bg-slate-50"><Route className="h-4 w-4" aria-hidden />Costos por ruta<ExternalLink className="h-3.5 w-3.5" aria-hidden /></a>}
-            <button type="button" onClick={closeDetail} className="rounded-lg bg-[#002855] px-4 py-2 text-sm font-semibold text-white hover:bg-[#001d3d]">Cerrar</button>
+            <button type="button" onClick={closeDetail} className="rounded-lg bg-[#1F1D1B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#45413D]">Cerrar</button>
           </div>
         )}
       >
@@ -1226,7 +1226,7 @@ export default function ContractServicesPage() {
                         ))}
                         {guias.length > 1 && (
                           <button type="button" onClick={() => setGuiaAbierta(guias.join(','))}
-                            className="rounded px-2 py-1 text-sm font-bold text-[#002855] hover:underline">Ver todas</button>
+                            className="rounded px-2 py-1 text-sm font-bold text-[#1F1D1B] hover:underline">Ver todas</button>
                         )}
                       </div>
                     ) : <span className="text-sm italic text-slate-400">Sin guías registradas</span>}

@@ -32,7 +32,7 @@ export default function AptCargasPage() {
   return (
     <div className="space-y-4">
       {data.can_load ? (
-        <Link href="/apt/datos" className="flex items-center gap-2 rounded-xl border border-[#002855]/20 bg-[#002855]/5 px-4 py-3 text-sm font-semibold text-[#002855] shadow-sm hover:bg-[#002855]/10">
+        <Link href="/apt/datos" className="flex items-center gap-2 rounded-xl border border-[#1F1D1B]/20 bg-[#1F1D1B]/5 px-4 py-3 text-sm font-semibold text-[#1F1D1B] shadow-sm hover:bg-[#1F1D1B]/10">
           <FileUp className="h-4 w-4 shrink-0" />
           Cargar el Actualizable Despacho y el Stock Bodega Despacho en «Cargar datos del ERP»: una sola carga alimenta el inventario y este APT clásico.
         </Link>

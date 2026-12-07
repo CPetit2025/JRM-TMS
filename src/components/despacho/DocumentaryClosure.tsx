@@ -54,7 +54,7 @@ export function DocumentaryHistory({ dispatchId, requestId }: { dispatchId: stri
     setError(''); setEvents((data || []) as HistoryEvent[])
   }
   return <details className="rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-slate-200" onToggle={e => { if ((e.target as HTMLDetailsElement).open) void load() }}>
-    <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-[#002855]"><History className="h-3.5 w-3.5" />Historial del cierre documentario{loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}</summary>
+    <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-[#1F1D1B]"><History className="h-3.5 w-3.5" />Historial del cierre documentario{loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}</summary>
     {error && <p className="mt-2 text-red-700">{error}</p>}
     {events && !events.length && <p className="mt-2 text-slate-500">Sin movimientos registrados.</p>}
     {!!events?.length && <ol className="mt-2 space-y-2 border-l border-slate-200 pl-3">

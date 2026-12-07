@@ -93,7 +93,7 @@ export function RouteCubicaje({ stops, capacidadKg, onCalc }: { stops: CubicajeS
   return (
     <section aria-label="Carga de la ruta" className="rounded-xl border border-slate-200 bg-white p-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><Boxes className="h-4 w-4 text-[#002855]" aria-hidden="true" />Carga de la ruta (peso)</p>
+        <p className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><Boxes className="h-4 w-4 text-[#1F1D1B]" aria-hidden="true" />Carga de la ruta (peso)</p>
       </div>
       {loading ? <p className="flex items-center gap-1 text-xs text-slate-500"><Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />Calculando carga…</p>
         : <>

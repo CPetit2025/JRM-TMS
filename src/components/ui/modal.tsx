@@ -62,8 +62,8 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = "max-w-lg",
         className={`relative min-w-0 bg-white shadow-2xl w-full ${maxWidth} overflow-hidden flex flex-col ${side ? 'h-dvh' : 'rounded-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh]'}`}
       >
         {/* Header */}
-        <div className={`flex items-center justify-between gap-2 shrink-0 ${header ? 'bg-[#002855] px-4 py-4 text-white sm:px-6' : 'px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100 bg-slate-50'}`}>
-          {header ?? <h2 className="min-w-0 break-words text-base font-bold text-[#002855]">{title}</h2>}
+        <div className={`flex items-center justify-between gap-2 shrink-0 ${header ? 'bg-[#1F1D1B] px-4 py-4 text-white sm:px-6' : 'px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100 bg-slate-50'}`}>
+          {header ?? <h2 className="min-w-0 break-words text-base font-bold text-[#1F1D1B]">{title}</h2>}
           <button
             onClick={onClose}
             aria-label="Cerrar ventana"

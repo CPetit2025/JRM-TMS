@@ -108,7 +108,7 @@ export default function PerfilPage() {
             <h2 className="text-xl font-bold text-slate-800">
               {isFetching ? 'Cargando...' : `${profileData.firstName} ${profileData.lastName}`}
             </h2>
-            <div className="flex items-center gap-2 mt-2 text-sm font-medium text-[#002855] bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+            <div className="flex items-center gap-2 mt-2 text-sm font-medium text-[#1F1D1B] bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
               <Shield className="w-4 h-4" />
               <span className="capitalize">{role}</span>
             </div>
@@ -124,7 +124,7 @@ export default function PerfilPage() {
             
             {isFetching ? (
               <div className="p-12 flex flex-col items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[#002855] mb-4" />
+                <Loader2 className="w-8 h-8 animate-spin text-[#1F1D1B] mb-4" />
                 <p className="text-slate-500 font-medium">Cargando datos de perfil...</p>
               </div>
             ) : (
@@ -135,7 +135,7 @@ export default function PerfilPage() {
                   <input 
                     type="text" 
                     required
-                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                     value={profileData.firstName}
                     onChange={(e) => setProfileData({...profileData, firstName: e.target.value})}
                   />
@@ -145,7 +145,7 @@ export default function PerfilPage() {
                   <input 
                     type="text" 
                     required
-                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                     value={profileData.lastName}
                     onChange={(e) => setProfileData({...profileData, lastName: e.target.value})}
                   />
@@ -170,7 +170,7 @@ export default function PerfilPage() {
                     <Phone className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                     <input 
                       type="text" 
-                      className="w-full pl-9 pr-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                      className="w-full pl-9 pr-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                       value={profileData.phone}
                       onChange={(e) => setProfileData({...profileData, phone: e.target.value})}
                     />
@@ -185,7 +185,7 @@ export default function PerfilPage() {
                   <input 
                     type="email" 
                     required
-                    className="w-full pl-9 pr-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#002855] outline-none"
+                    className="w-full pl-9 pr-3 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1F1D1B] outline-none"
                     value={profileData.email}
                     onChange={(e) => setProfileData({...profileData, email: e.target.value})}
                   />
@@ -196,7 +196,7 @@ export default function PerfilPage() {
                 <button 
                   type="submit" 
                   disabled={isLoading}
-                  className="px-6 py-2 bg-[#002855] text-white font-medium rounded-lg hover:bg-[#001d3d] transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="px-6 py-2 bg-[#1F1D1B] text-white font-medium rounded-lg hover:bg-[#45413D] transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   Guardar Cambios

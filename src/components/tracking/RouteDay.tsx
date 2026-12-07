@@ -30,7 +30,7 @@ export function RouteDay({ rows, day, onDay, access, refreshedAt, error, onRefre
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
       <div>
-        <h2 className="text-lg font-bold text-[#002855]">Ruta establecida del día</h2>
+        <h2 className="text-lg font-bold text-[#1F1D1B]">Ruta establecida del día</h2>
         <p className="text-xs text-slate-500">{new Date(`${day}T12:00:00-05:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}{refreshedAt ? ` · actualizado ${time(refreshedAt)}` : ''}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -46,7 +46,7 @@ export function RouteDay({ rows, day, onDay, access, refreshedAt, error, onRefre
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[
       { label: 'Rutas del día', value: routes.length }, { label: 'Paradas', value: stops.length },
       { label: 'Entregadas', value: delivered }, { label: 'Documentos disponibles', value: docs },
-    ].map(k => <div key={k.label} className="rounded-xl border bg-white p-4"><p className="text-xs text-slate-500">{k.label}</p><strong className="text-2xl tabular-nums text-[#002855]">{k.value}</strong></div>)}</div>
+    ].map(k => <div key={k.label} className="rounded-xl border bg-white p-4"><p className="text-xs text-slate-500">{k.label}</p><strong className="text-2xl tabular-nums text-[#1F1D1B]">{k.value}</strong></div>)}</div>
 
     {routes.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">No hay rutas programadas para este día.</div>}
 
@@ -55,9 +55,9 @@ export function RouteDay({ rows, day, onDay, access, refreshedAt, error, onRefre
       return <section key={head.dispatch_id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-slate-50 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#002855] text-white"><Truck className="h-5 w-5" /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#1F1D1B] text-white"><Truck className="h-5 w-5" /></span>
             <div className="min-w-0">
-              <p className="font-bold text-[#002855]">Ruta {head.dispatch_number} · salida {time(head.scheduled_departure)}</p>
+              <p className="font-bold text-[#1F1D1B]">Ruta {head.dispatch_number} · salida {time(head.scheduled_departure)}</p>
               <p className="truncate text-xs text-slate-600">{head.modalidad === 'RECOJO_CLIENTE' ? 'Recojo por el cliente' : <>Placa <b>{head.plate || 'por asignar'}</b> · {head.driver_name || 'Conductor por asignar'}{head.modalidad === 'TERCERO' && head.carrier_name ? ` · ${head.carrier_name}` : ''}</>}</p>
             </div>
           </div>

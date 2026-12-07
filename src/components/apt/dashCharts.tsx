@@ -318,7 +318,7 @@ export function FamiliaBars({ data, onSelect }: { data: AptFamiliaTop[]; onSelec
               </span>
             </div>
             <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100">
-              <div className="h-1.5 rounded-full bg-[#002855]" style={{ width: `${max > 0 ? Math.max(2, (d.tn_saldo / max) * 100) : 0}%` }} />
+              <div className="h-1.5 rounded-full bg-[#1F1D1B]" style={{ width: `${max > 0 ? Math.max(2, (d.tn_saldo / max) * 100) : 0}%` }} />
             </div>
           </button>
         </li>

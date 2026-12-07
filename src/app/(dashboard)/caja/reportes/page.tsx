@@ -111,7 +111,7 @@ export default function ReportesCajaPage() {
           <label>Hasta<input type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} className="block border rounded-lg px-2 py-1.5" /></label>
           <button onClick={() => load(range)} className="px-3 py-2 border rounded-lg flex items-center gap-1.5"><RefreshCw className="w-4 h-4" /></button>
           <button onClick={exportTrips} className="px-3 py-2 border rounded-lg flex items-center gap-1.5"><Download className="w-4 h-4" />Rentabilidad</button>
-          <button disabled={exporting} onClick={exportAccounting} className="px-3 py-2 bg-[#002855] text-white rounded-lg flex items-center gap-1.5 disabled:opacity-50">
+          <button disabled={exporting} onClick={exportAccounting} className="px-3 py-2 bg-[#1F1D1B] text-white rounded-lg flex items-center gap-1.5 disabled:opacity-50">
             {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}Exportación contable
           </button>
         </div>

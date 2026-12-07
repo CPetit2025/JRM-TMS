@@ -155,7 +155,7 @@ export default function TarifasPage() {
           onClick={() => setActiveTab('km')}
           className={`flex items-center gap-2 px-6 py-3 border-b-2 font-semibold text-sm transition-colors ${
             activeTab === 'km' 
-              ? "border-[#002855] text-[#002855]" 
+              ? "border-[#1F1D1B] text-[#1F1D1B]" 
               : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
           }`}
         >
@@ -166,7 +166,7 @@ export default function TarifasPage() {
           onClick={() => setActiveTab('destino')}
           className={`flex items-center gap-2 px-6 py-3 border-b-2 font-semibold text-sm transition-colors ${
             activeTab === 'destino' 
-              ? "border-[#002855] text-[#002855]" 
+              ? "border-[#1F1D1B] text-[#1F1D1B]" 
               : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
           }`}
         >
@@ -188,7 +188,7 @@ export default function TarifasPage() {
                 <input
                   type="text"
                   placeholder="Buscar por placa..."
-                  className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#002855] focus:border-transparent transition-colors sm:text-sm"
+                  className="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#1F1D1B] focus:border-transparent transition-colors sm:text-sm"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -199,7 +199,7 @@ export default function TarifasPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
               <div className="text-xs text-slate-500 font-semibold uppercase mb-1">Flota Total</div>
-              <div className="text-2xl font-black text-[#002855]">{vehicles.length}</div>
+              <div className="text-2xl font-black text-[#1F1D1B]">{vehicles.length}</div>
               <div className="text-[10px] text-slate-400">vehículos registrados</div>
             </div>
             <div className="bg-white rounded-xl p-4 border border-green-200 bg-green-50 shadow-sm">
@@ -214,13 +214,13 @@ export default function TarifasPage() {
             </div>
             <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
               <div className="text-xs text-slate-500 font-semibold uppercase mb-1">Tarifa Promedio/KM</div>
-              <div className="text-2xl font-black text-[#002855]">S/ {avgRate.toFixed(2)}</div>
+              <div className="text-2xl font-black text-[#1F1D1B]">S/ {avgRate.toFixed(2)}</div>
               <div className="text-[10px] text-slate-400">promedio flota propia</div>
             </div>
           </div>
 
           {/* Simulador */}
-          <div className="bg-gradient-to-r from-[#002855] to-[#0040a0] text-white p-5 rounded-xl shadow-lg">
+          <div className="bg-gradient-to-r from-[#1F1D1B] to-[#0040a0] text-white p-5 rounded-xl shadow-lg">
             <div className="flex items-center gap-2 mb-3">
               <DollarSign className="w-5 h-5 text-yellow-300" />
               <span className="font-bold text-lg">Simulador de Costo por Viaje</span>
@@ -262,18 +262,18 @@ export default function TarifasPage() {
                 <tbody className="divide-y divide-slate-100">
                   {loadingKm ? (
                     <tr><td colSpan={10} className="p-8 text-center text-slate-500">
-                      <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#002855]" />Cargando flota...
+                      <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#1F1D1B]" />Cargando flota...
                     </td></tr>
                   ) : filteredVehiclesWithRates.length === 0 ? (
                     <tr><td colSpan={10} className="p-8 text-center text-slate-500">
-                      No hay vehículos registrados en Flota. <a href="/flota" className="text-[#002855] underline font-semibold">Ir a Flota →</a>
+                      No hay vehículos registrados en Flota. <a href="/flota" className="text-[#1F1D1B] underline font-semibold">Ir a Flota →</a>
                     </td></tr>
                   ) : (
                     pg.pageRows.map(({ vehicle: v, rate: r }) => (
                       <React.Fragment key={v.plate}>
                         <tr className={`hover:bg-slate-50 transition-colors ${editingPlate === v.plate ? "bg-blue-50" : ""}`}>
                           <td className="p-4">
-                            <div className="font-bold text-[#002855] text-sm">{v.plate}</div>
+                            <div className="font-bold text-[#1F1D1B] text-sm">{v.plate}</div>
                           </td>
                           <td className="p-4">
                             <div className="font-semibold text-slate-700 text-sm">{v.type}</div>
@@ -289,20 +289,20 @@ export default function TarifasPage() {
                           {editingPlate === v.plate ? (
                             <>
                               <td className="p-2">
-                                <input type="number" min="0" step="0.01" className="w-24 px-2 py-1.5 border-2 border-[#002855] rounded text-sm text-slate-900 text-right"
+                                <input type="number" min="0" step="0.01" className="w-24 px-2 py-1.5 border-2 border-[#1F1D1B] rounded text-sm text-slate-900 text-right"
                                   value={editFormKm.fixed_cost_per_km} onChange={e => setEditFormKm(f => ({ ...f, fixed_cost_per_km: Number(e.target.value) }))} />
                               </td>
                               <td className="p-2">
-                                <input type="number" min="0" step="0.01" className="w-24 px-2 py-1.5 border-2 border-[#002855] rounded text-sm text-slate-900 text-right"
+                                <input type="number" min="0" step="0.01" className="w-24 px-2 py-1.5 border-2 border-[#1F1D1B] rounded text-sm text-slate-900 text-right"
                                   value={editFormKm.driver_cost_per_km} onChange={e => setEditFormKm(f => ({ ...f, driver_cost_per_km: Number(e.target.value) }))} />
                               </td>
                               <td className="p-2 text-right">
-                                <span className="font-bold text-[#002855] text-sm">
+                                <span className="font-bold text-[#1F1D1B] text-sm">
                                   S/ {(Number(editFormKm.fixed_cost_per_km) + Number(editFormKm.driver_cost_per_km)).toFixed(2)}
                                 </span>
                               </td>
                               <td className="p-2">
-                                <input type="number" min="0" step="0.01" className="w-24 px-2 py-1.5 border-2 border-[#002855] rounded text-sm text-slate-900 text-right"
+                                <input type="number" min="0" step="0.01" className="w-24 px-2 py-1.5 border-2 border-[#1F1D1B] rounded text-sm text-slate-900 text-right"
                                   value={editFormKm.tolls_estimated_cost} onChange={e => setEditFormKm(f => ({ ...f, tolls_estimated_cost: Number(e.target.value) }))} />
                               </td>
                               <td className="p-2">
@@ -327,7 +327,7 @@ export default function TarifasPage() {
                               </td>
                               <td className="p-4 text-right">
                                 {r ? (
-                                  <span className="font-bold text-[#002855] bg-blue-50 px-2 py-1 rounded text-sm">
+                                  <span className="font-bold text-[#1F1D1B] bg-blue-50 px-2 py-1 rounded text-sm">
                                     S/ {totalKmCost(r).toFixed(2)}
                                   </span>
                                 ) : <span className="text-slate-300">—</span>}
@@ -343,7 +343,7 @@ export default function TarifasPage() {
                                         <LinkIcon className="w-3 h-3" /> Vinculada
                                       </span>
                                       <button onClick={() => startEditKm(v)} title="Editar tarifa"
-                                        className="p-1 text-[#002855] hover:bg-blue-50 rounded transition-colors text-xs font-bold">
+                                        className="p-1 text-[#1F1D1B] hover:bg-blue-50 rounded transition-colors text-xs font-bold">
                                         Editar
                                       </button>
                                       <button onClick={() => handleUnlinkKm(v.plate)} title="Quitar tarifa específica"
@@ -357,7 +357,7 @@ export default function TarifasPage() {
                                         <AlertTriangle className="w-3 h-3" /> Sin tarifa
                                       </span>
                                       <button onClick={() => startEditKm(v)}
-                                        className="p-1 text-sm text-[#002855] hover:bg-blue-50 rounded font-bold transition-colors">
+                                        className="p-1 text-sm text-[#1F1D1B] hover:bg-blue-50 rounded font-bold transition-colors">
                                         + Asignar
                                       </button>
                                     </>

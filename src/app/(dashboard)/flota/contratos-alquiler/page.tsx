@@ -61,7 +61,7 @@ export default function ContratosAlquilerPage() {
     <div className="space-y-3">
       <PageHeader showTitle title="Contratos de alquiler" description="Unidades alquiladas (alquiler seco) por arrendador, con tarifas, condiciones y renovaciones." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo contrato</button>
+          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo contrato</button>
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         </div>
 </>} />
@@ -148,7 +148,7 @@ function ContractModal({ contract, vehicles, lessors, onClose, onSaved }: { cont
         <label className="md:col-span-2">Penalidades pactadas<input className={field} value={f.penalty_terms} onChange={e => setF({ ...f, penalty_terms: e.target.value })} /></label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={f.discount_downtime} onChange={e => setF({ ...f, discount_downtime: e.target.checked })} />Descontar días fuera de servicio por mantenimiento</label>
         <label>Estado<select className={field} value={f.status} onChange={e => setF({ ...f, status: e.target.value })}>{['BORRADOR', 'ACTIVO', 'TERMINADO'].map(s => <option key={s}>{s}</option>)}</select></label>
-        <div className="md:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">Guardar</button></div>
+        <div className="md:col-span-2 flex justify-end gap-2"><button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button><button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">Guardar</button></div>
       </form>
     </Modal>
   )

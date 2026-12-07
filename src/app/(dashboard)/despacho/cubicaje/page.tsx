@@ -59,7 +59,7 @@ export default function CubicajePage() {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative min-w-0 flex-1 basis-64"><span className="sr-only">Buscar familia</span><Search aria-hidden className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar familia…" className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]" /></label>
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar familia…" className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]" /></label>
         {data && <p className="text-sm text-slate-600"><b>{configuradas}</b> de <b>{data.familias.length}</b> familias con densidad</p>}
       </div>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -79,18 +79,18 @@ export default function CubicajePage() {
                   <td className="px-3 py-2 text-right tabular-nums text-slate-700">{f.kg_stock.toLocaleString('es-PE')}</td>
                   <td className="px-3 py-2">{data?.puede_editar
                     ? <input type="number" min="0" step="0.01" inputMode="decimal" aria-label={`kg por m³ de ${f.familia}`} value={value.kg_por_m3} onChange={ev => set({ kg_por_m3: ev.target.value })} placeholder="Sin medida"
-                        className="w-32 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]" />
+                        className="w-32 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]" />
                     : f.kg_por_m3 ?? <span className="font-semibold text-amber-700">Sin medida</span>}
                     {f.kg_por_m3_sugerido != null && <p className="mt-1 text-xs text-slate-500">Sugerida: {f.kg_por_m3_sugerido.toLocaleString('es-PE')} ({f.skus_medidos} SKU con medidas)
                       {data?.puede_editar && String(f.kg_por_m3_sugerido) !== value.kg_por_m3 && <button type="button" onClick={() => set({ kg_por_m3: String(f.kg_por_m3_sugerido) })}
-                        className="ml-1 font-semibold text-[#002855] underline">Usar</button>}</p>}</td>
+                        className="ml-1 font-semibold text-[#1F1D1B] underline">Usar</button>}</p>}</td>
                   <td className="px-3 py-2">{data?.puede_editar
                     ? <input type="text" aria-label={`Notas de ${f.familia}`} value={value.notas} onChange={ev => set({ notas: ev.target.value })} placeholder="Opcional"
-                        className="w-full min-w-40 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]" />
+                        className="w-full min-w-40 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]" />
                     : f.notas}</td>
                   <td className="px-3 py-2 text-xs text-slate-500">{f.updated_at && f.kg_por_m3 != null ? fmtDateTime(f.updated_at) : '—'}</td>
                   <td className="px-3 py-2 text-right">{data?.puede_editar && e && <button type="button" onClick={() => void save(f)} disabled={saving === f.familia}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#002855] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#001d3d] disabled:opacity-50">
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#45413D] disabled:opacity-50">
                     {saving === f.familia ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Save className="h-3.5 w-3.5" aria-hidden="true" />}Guardar</button>}</td>
                 </tr>
               })}

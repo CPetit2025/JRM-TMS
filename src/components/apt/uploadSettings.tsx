@@ -96,7 +96,7 @@ export function SettingsPanel({ data, canLoad }: { data: AptSettings; canLoad: b
   }
 
   const ro = !canLoad
-  const input = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm tabular-nums text-slate-800 focus:border-[#002855] focus:outline-none focus:ring-2 focus:ring-[#002855]/15 disabled:bg-slate-50 disabled:text-slate-500'
+  const input = 'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm tabular-nums text-slate-800 focus:border-[#1F1D1B] focus:outline-none focus:ring-2 focus:ring-[#1F1D1B]/15 disabled:bg-slate-50 disabled:text-slate-500'
 
   return (
     <ChartCard
@@ -104,7 +104,7 @@ export function SettingsPanel({ data, canLoad }: { data: AptSettings; canLoad: b
       subtitle={`Última modificación: ${fmtDateTime(s.updated_at)}${ro ? ' · solo lectura' : ''}`}
       actions={canLoad && (
         <button onClick={save} disabled={saving || !dirty || errors.length > 0}
-          className="flex items-center gap-1.5 rounded-lg bg-[#002855] px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#0b3d7a] disabled:cursor-not-allowed disabled:opacity-40">
+          className="flex items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#0b3d7a] disabled:cursor-not-allowed disabled:opacity-40">
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           {saving ? 'Guardando y recalculando…' : 'Guardar'}
         </button>
@@ -217,7 +217,7 @@ export function HowItWorks() {
       <dl className="space-y-2.5">
         {DEFS.map(([t, d]) => (
           <div key={t} className="grid gap-0.5 sm:grid-cols-[150px_1fr] sm:gap-3">
-            <dt className="text-xs font-bold text-[#002855]">{t}</dt>
+            <dt className="text-xs font-bold text-[#1F1D1B]">{t}</dt>
             <dd className="text-xs leading-relaxed text-slate-600">{d}</dd>
           </div>
         ))}

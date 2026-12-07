@@ -30,10 +30,10 @@ export function FeActivoCard({ plate }: { plate: string }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Gauge className="h-4 w-4 text-[#002855]" />Eficiencia de flota
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Gauge className="h-4 w-4 text-[#1F1D1B]" />Eficiencia de flota
           <span className="text-xs font-normal text-slate-500">{mes(res?.desde)} → {mes(res?.hasta)}</span></h3>
         <div className="flex items-center gap-2"><RecPill rec={a.rec} />{t && <ConfianzaPill c={t.confianza} />}
-          <Link href={t ? `/eficiencia-flota/transporte#u-${encodeURIComponent(a.code)}` : '/eficiencia-flota/equipos'} className="text-xs font-semibold text-[#002855] hover:underline">Ver análisis</Link></div>
+          <Link href={t ? `/eficiencia-flota/transporte#u-${encodeURIComponent(a.code)}` : '/eficiencia-flota/equipos'} className="text-xs font-semibold text-[#1F1D1B] hover:underline">Ver análisis</Link></div>
       </div>
       <dl className="grid gap-2 text-sm sm:grid-cols-4">
         {items.map(([k, v]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="font-semibold text-slate-800">{v}</dd></div>)}

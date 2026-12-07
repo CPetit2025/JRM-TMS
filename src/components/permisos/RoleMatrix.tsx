@@ -22,7 +22,7 @@ export function RoleMatrix({ roles, onEdit }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="flex flex-col gap-1 text-xs text-slate-500">Buscar módulo
           <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Ej. Despacho, Caja, APT"
-            className="min-h-10 w-64 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]" />
+            className="min-h-10 w-64 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]" />
         </label>
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5"><Cell kind="write" />Escritura</span>
@@ -39,7 +39,7 @@ export function RoleMatrix({ roles, onEdit }: Props) {
               {roles.map(r => (
                 <th key={r.id} className="border-b border-slate-200 px-2 py-2 align-bottom">
                   <button type="button" onClick={() => onEdit?.(r.id)} disabled={!onEdit}
-                    className="mx-auto flex max-w-28 flex-col items-center gap-0.5 text-xs font-bold leading-tight text-slate-800 hover:text-[#002855] disabled:hover:text-slate-800">
+                    className="mx-auto flex max-w-28 flex-col items-center gap-0.5 text-xs font-bold leading-tight text-slate-800 hover:text-[#1F1D1B] disabled:hover:text-slate-800">
                     <span className="text-center">{r.name}</span>
                     {isBaseRole(r.name) && <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500"><Lock className="h-2.5 w-2.5" />Base</span>}
                   </button>
@@ -51,7 +51,7 @@ export function RoleMatrix({ roles, onEdit }: Props) {
             {groups.map(g => (
               <Fragment key={g.title}>
                 <tr>
-                  <td colSpan={roles.length + 1} className="sticky left-0 border-t border-slate-200 bg-slate-50 px-4 pb-1.5 pt-3 text-[11px] font-bold uppercase tracking-wider text-[#002855]">{g.title}</td>
+                  <td colSpan={roles.length + 1} className="sticky left-0 border-t border-slate-200 bg-slate-50 px-4 pb-1.5 pt-3 text-[11px] font-bold uppercase tracking-wider text-[#1F1D1B]">{g.title}</td>
                 </tr>
                 {g.modules.map(m => (
                   <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50/60">
@@ -79,7 +79,7 @@ export function RoleMatrix({ roles, onEdit }: Props) {
 }
 
 function Cell({ kind }: { kind: 'write' | 'read' | 'on' | 'none' }) {
-  if (kind === 'write') return <span aria-label="Escritura" className="inline-grid h-7 w-8 place-items-center rounded-md bg-[#002855] text-xs font-bold text-white">E</span>
+  if (kind === 'write') return <span aria-label="Escritura" className="inline-grid h-7 w-8 place-items-center rounded-md bg-[#1F1D1B] text-xs font-bold text-white">E</span>
   if (kind === 'read') return <span aria-label="Lectura" className="inline-grid h-7 w-8 place-items-center rounded-md border border-blue-200 bg-blue-50 text-xs font-bold text-blue-800">L</span>
   if (kind === 'on') return <span aria-label="Activado" className="inline-grid h-6 w-9 place-items-center rounded-full border border-amber-300 bg-amber-50 text-[10px] font-bold text-amber-800">SÍ</span>
   return <span aria-label="Sin acceso" className="inline-grid h-7 w-8 place-items-center text-sm text-slate-400">—</span>

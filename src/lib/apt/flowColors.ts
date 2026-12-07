@@ -3,7 +3,7 @@
 import type { FlowAlmacen, FlowOrigen } from './flowTypes'
 
 export const ALMACEN_COLOR: Record<FlowAlmacen, string> = {
-  '647': '#002855', // navy
+  '647': '#1F1D1B', // navy
   '540': '#f59e0b', // ámbar
   ST: '#0d9488',    // teal
 }

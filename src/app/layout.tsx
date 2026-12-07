@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { webBuildId, webVersion } from "@/lib/app-version";
+
+// Inter se descarga al compilar y se sirve desde el propio servidor: no hace falta internet al usarla
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Torre de Control - JRM | TMS",
@@ -16,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" data-build-id={webBuildId} data-app-version={webVersion}>
-      <body className="font-sans antialiased min-h-dvh bg-slate-50">
+      <body className={`${inter.className} antialiased min-h-dvh bg-[#F5F4F2]`}>
         {children}
         <Toaster richColors position="top-right" />
       </body>

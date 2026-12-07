@@ -147,7 +147,7 @@ export function BulkUploadModal({ isOpen, onClose, onSuccess }: BulkUploadModalP
             />
             <label
               htmlFor="bulk-upload"
-              className={`w-full flex items-center justify-center gap-2 px-4 py-3 ${isUploading ? 'bg-slate-400 cursor-not-allowed' : 'bg-[#002855] hover:bg-[#001d3d] cursor-pointer'} text-white font-medium rounded-lg transition-colors`}
+              className={`w-full flex items-center justify-center gap-2 px-4 py-3 ${isUploading ? 'bg-slate-400 cursor-not-allowed' : 'bg-[#1F1D1B] hover:bg-[#45413D] cursor-pointer'} text-white font-medium rounded-lg transition-colors`}
             >
               {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
               {isUploading ? 'Procesando archivo...' : 'Subir Archivo de Actualización'}

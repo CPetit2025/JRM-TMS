@@ -86,7 +86,7 @@ function WmsOverrideModal({ item, onClose, onDone }: { item: WmsRelease; onClose
     footer={<div className="flex justify-end gap-2">
       <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold">Cancelar</button>
       <button type="button" disabled={busy || reason.trim().length < 20} onClick={() => void save()}
-        className="min-h-11 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">Autorizar salida</button>
+        className="min-h-11 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">Autorizar salida</button>
     </div>}>
     <div className="space-y-3 text-sm">
       <p className="text-slate-600">Solo para emergencias. Estado actual en el WMS: <b>{item.label}</b>. La excepción queda registrada con su usuario, la hora y el motivo.</p>
@@ -149,7 +149,7 @@ export function WmsReleaseModeControl() {
     {open && <Modal isOpen onClose={() => setOpen(false)} title="Salida sin liberación del WMS"
       footer={info.can_change ? <div className="flex justify-end gap-2">
         <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold">Cerrar</button>
-        <button type="button" disabled={busy || reason.trim().length < 10} onClick={() => void save()} className="min-h-11 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">Cambiar a «{MODE_LABEL[next]}»</button>
+        <button type="button" disabled={busy || reason.trim().length < 10} onClick={() => void save()} className="min-h-11 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">Cambiar a «{MODE_LABEL[next]}»</button>
       </div> : undefined}>
       <div className="space-y-3 text-sm">
         <p>Modo vigente: <b>{MODE_LABEL[info.mode]}</b>. {info.mode === 'BLOQUEAR' ? 'Un despacho APT no sale hasta que el almacén libere (o el supervisor autorice una excepción).' : 'La salida no se bloquea; cada salida sin liberación queda registrada como alerta.'}</p>

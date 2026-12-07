@@ -192,7 +192,7 @@ export default function RutaActivaPage() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-[#002855]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#1F1D1B]" />
         <p className="mt-4 text-slate-500 font-medium">Cargando ruta...</p>
       </div>
     )
@@ -201,7 +201,7 @@ export default function RutaActivaPage() {
   if (!dispatch || !dispatch.dispatch_requests || dispatch.dispatch_requests.length === 0) {
     return (
       <div className="p-4 max-w-md mx-auto pb-24 relative">
-        <h1 className="px-2 text-xl font-black text-[#002855]">Viajes</h1>
+        <h1 className="px-2 text-xl font-black text-[#1F1D1B]">Viajes</h1>
 
         <div className="flex flex-col items-center justify-center min-h-[40vh] p-6 text-center mt-10">
           <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4">
@@ -214,7 +214,7 @@ export default function RutaActivaPage() {
 
           <button
             onClick={() => { setLoading(true); void refresh().finally(() => setLoading(false)) }}
-            className="bg-[#002855] text-white px-6 py-3 rounded-xl font-bold hover:bg-[#001d3d] transition-colors shadow-md"
+            className="bg-[#1F1D1B] text-white px-6 py-3 rounded-xl font-bold hover:bg-[#45413D] transition-colors shadow-md"
           >
             Actualizar
           </button>
@@ -227,15 +227,15 @@ export default function RutaActivaPage() {
     <div className="p-4 max-w-md mx-auto pb-24 relative">
       <div className="mb-4 px-2">
         <div>
-          <h1 className="text-xl font-black text-[#002855] tracking-tight">Ruta Activa</h1>
+          <h1 className="text-xl font-black text-[#1F1D1B] tracking-tight">Ruta Activa</h1>
           <p className="text-xs text-slate-500 font-medium mt-1">
-            Placa Asignada: <span className="font-bold text-[#002855]">{dispatch?.vehicle_plate || 'Sin asignar'}</span>
+            Placa Asignada: <span className="font-bold text-[#1F1D1B]">{dispatch?.vehicle_plate || 'Sin asignar'}</span>
           </p>
         </div>
       </div>
 
       {/* Header Info */}
-      <div className="bg-[#002855] text-white p-4 rounded-xl shadow-lg mb-6 flex justify-between items-center">
+      <div className="bg-[#1F1D1B] text-white p-4 rounded-xl shadow-lg mb-6 flex justify-between items-center">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-bold">{dispatch.dispatch_number}</h2>
@@ -258,7 +258,7 @@ export default function RutaActivaPage() {
 
       {dispatch.status === 'PROGRAMADO' ? (
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm text-center">
-          <div className="w-16 h-16 bg-blue-100 text-[#002855] rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 bg-blue-100 text-[#1F1D1B] rounded-full flex items-center justify-center mx-auto mb-4">
             <Navigation className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-slate-800 mb-2">Ruta Programada</h3>
@@ -268,7 +268,7 @@ export default function RutaActivaPage() {
           <button
             onClick={handleIniciarRuta}
             disabled={processing || wmsBlocked || !startOdoReady}
-            className="w-full bg-[#002855] text-white py-3 rounded-xl font-bold shadow hover:bg-[#001d3d] flex justify-center items-center gap-2 disabled:opacity-70"
+            className="w-full bg-[#1F1D1B] text-white py-3 rounded-xl font-bold shadow hover:bg-[#45413D] flex justify-center items-center gap-2 disabled:opacity-70"
           >
             {processing ? <Loader2 className="w-5 h-5 animate-spin" /> : "INICIAR RUTA"}
           </button>
@@ -286,7 +286,7 @@ export default function RutaActivaPage() {
 
                 {/* Línea de conexión */}
                 {index < dispatch.dispatch_requests.length - 1 && (
-                  <div className={`absolute left-[19px] top-[40px] bottom-[-20px] w-0.5 ${isPast ? 'bg-[#002855]' : 'bg-slate-200'}`} />
+                  <div className={`absolute left-[19px] top-[40px] bottom-[-20px] w-0.5 ${isPast ? 'bg-[#1F1D1B]' : 'bg-slate-200'}`} />
                 )}
 
                 {/* Icono de estado */}
@@ -296,7 +296,7 @@ export default function RutaActivaPage() {
                       <AlertCircle className="w-6 h-6 text-white" />
                     </div>
                   ) : isPast ? (
-                    <div className="w-10 h-10 rounded-full bg-[#002855] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-full bg-[#1F1D1B] flex items-center justify-center">
                       <CheckCircle2 className="w-6 h-6 text-white" />
                     </div>
                   ) : isActive ? (
@@ -326,7 +326,7 @@ export default function RutaActivaPage() {
                     </div>
                   )}
 
-                  <p className={`text-lg font-black leading-tight ${isActive ? 'text-blue-900' : 'text-[#002855]'}`}>{req.ot_code ? `OT ${req.ot_code}` : req.reference || 'Sin OT'}</p>
+                  <p className={`text-lg font-black leading-tight ${isActive ? 'text-blue-900' : 'text-[#1F1D1B]'}`}>{req.ot_code ? `OT ${req.ot_code}` : req.reference || 'Sin OT'}</p>
                   <p className="mt-0.5 text-sm font-semibold text-slate-800">{req.party_name || `${req.party_label || 'Cliente'} sin registrar`}<span className="ml-1 text-xs font-normal text-slate-500">· {req.party_label || 'Cliente'}</span></p>
                   <h3 className={`mt-1 text-xs font-semibold ${isActive ? 'text-blue-800' : 'text-slate-500'}`}>Solicitud {ot.request_number}</h3>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">{ot.delivery_address || ot.pickup_address}</p>
@@ -355,7 +355,7 @@ export default function RutaActivaPage() {
           <button
             onClick={handleRequestReturn}
             disabled={processing}
-            className="w-full bg-[#002855] text-white px-6 py-3 rounded-xl font-bold shadow hover:bg-[#001d3d] flex items-center justify-center gap-2"
+            className="w-full bg-[#1F1D1B] text-white px-6 py-3 rounded-xl font-bold shadow hover:bg-[#45413D] flex items-center justify-center gap-2"
           >
             {processing ? <Loader2 className="w-5 h-5 animate-spin" /> : "Solicitar Retorno a Supervisor"}
           </button>
@@ -389,7 +389,7 @@ export default function RutaActivaPage() {
           <p className="text-sm text-blue-700 mb-6">Puede retornar a Base. Conduzca con cuidado.</p>
           {user && <div className="mb-3"><TripOdometer dispatchId={dispatch.id} userId={user.id} kind="LLEGADA" onReady={setEndOdoReady} /></div>}
           <button onClick={handleCompleteReturn} disabled={processing || !endOdoReady}
-            className="w-full mb-3 bg-[#002855] text-white px-6 py-3 rounded-xl font-bold disabled:opacity-50">
+            className="w-full mb-3 bg-[#1F1D1B] text-white px-6 py-3 rounded-xl font-bold disabled:opacity-50">
             {processing ? 'Sincronizando GPS...' : 'Confirmar llegada a base'}
           </button>
           <a href="/app/liquidacion" className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-bold shadow hover:bg-blue-700">

@@ -25,7 +25,7 @@ export interface NavSection { id: string; title: string; icon: LucideIcon; group
 const any = (...p: string[]) => (has: Has) => p.some(x => has(x))
 
 export const HOME_ITEM = (isAdmin: boolean): NavItem => ({
-  href: '/', label: isAdmin ? 'Dashboard Ejecutivo' : 'Inicio', icon: isAdmin ? BarChart3 : Home, show: () => true, keywords: 'inicio panel resumen',
+  href: '/', label: isAdmin ? 'Resumen ejecutivo' : 'Inicio', icon: isAdmin ? BarChart3 : Home, show: () => true, keywords: 'inicio panel resumen',
 })
 
 // Acceso fijo debajo de Inicio para todos los usuarios: el portal de seguimiento de su sede, sin código

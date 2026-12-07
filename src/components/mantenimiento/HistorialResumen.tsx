@@ -34,10 +34,10 @@ export function HistorialResumen() {
     ['Planes sin activar', fmt(r.planes?.por_validar ?? 0), (r.planes?.por_validar ?? 0) > 0],
   ]
   return (
-    <div className="rounded-xl border border-[#002855]/20 bg-white p-4">
+    <div className="rounded-xl border border-[#1F1D1B]/20 bg-white p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-semibold text-slate-800"><History className="h-4 w-4 text-[#002855]" />Con el historial completo (Excel + OT + Caja)</h3>
-        <Link href="/mantenimiento/plan-anual" className="flex items-center gap-1 text-sm font-semibold text-[#002855] hover:underline">Ver planificación <ArrowRight className="h-4 w-4" /></Link>
+        <h3 className="flex items-center gap-2 font-semibold text-slate-800"><History className="h-4 w-4 text-[#1F1D1B]" />Con el historial completo (Excel + OT + Caja)</h3>
+        <Link href="/mantenimiento/plan-anual" className="flex items-center gap-1 text-sm font-semibold text-[#1F1D1B] hover:underline">Ver planificación <ArrowRight className="h-4 w-4" /></Link>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         {items.map(([k, v, bad]) => <div key={k}><div className="text-xs text-slate-500">{k}</div><div className={`truncate text-lg font-bold ${bad ? 'text-[#cf152d]' : 'text-slate-900'}`}>{v}</div></div>)}
@@ -62,7 +62,7 @@ export function PlanesPorActivarAviso() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
       <span><b>{n} planes preventivos creados desde el historial están sin activar</b>, por eso no aparecen en la proyección ni generan OT.</span>
-      <Link href="/mantenimiento/plan-anual?tab=preventivo" className="font-semibold text-[#002855] hover:underline">Revisar y activar →</Link>
+      <Link href="/mantenimiento/plan-anual?tab=preventivo" className="font-semibold text-[#1F1D1B] hover:underline">Revisar y activar →</Link>
     </div>
   )
 }

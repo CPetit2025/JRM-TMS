@@ -51,7 +51,7 @@ export async function programacionPdf(rows: ProgRow[], opts: { title?: string; n
 
   const header = () => {
     page++
-    doc.setFillColor('#002855'); doc.rect(0, 0, W, 22, 'F')
+    doc.setFillColor('#1F1D1B'); doc.rect(0, 0, W, 22, 'F')
     doc.setTextColor('#ffffff'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15)
     doc.text(opts.title || 'Programación de transporte', M, 10)
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9)
@@ -91,7 +91,7 @@ export async function programacionPdf(rows: ProgRow[], opts: { title?: string; n
       current = r.day
       const n = sorted.filter(x => x.day === r.day).length
       doc.setFillColor('#f1f5f9'); doc.rect(M, y, W - 2 * M, 6, 'F')
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor('#002855')
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor('#1F1D1B')
       doc.text(`${cap(weekday(r.day))} ${dayLabel(r.day)} · ${n} servicio${n === 1 ? '' : 's'}`, M + 1.2, y + 4.2)
       doc.setFont('helvetica', 'normal'); doc.setTextColor('#172b4d'); doc.setFontSize(fs)
       y += 7

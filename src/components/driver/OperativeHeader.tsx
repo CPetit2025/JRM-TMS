@@ -15,7 +15,7 @@ export function OperativeHeader({ onLogout }: { onLogout: () => void }) {
   const { online, gps, pendingSync } = useOperationalStatus()
   const gpsColor = gps === 'active' ? 'green' : gps === 'checking' ? 'amber' : 'red'
 
-  return <header className="sticky top-0 z-40 border-b border-blue-950/40 bg-[#002855] text-white shadow-md">
+  return <header className="sticky top-0 z-40 border-b border-blue-950/40 bg-[#1F1D1B] text-white shadow-md">
     <div className="mx-auto flex max-w-lg items-center justify-between gap-2 px-4 py-2.5">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <Image src="/jrm-logo-v2.png" alt="JRM" width={52} height={18} className="h-auto shrink-0 object-contain" priority />

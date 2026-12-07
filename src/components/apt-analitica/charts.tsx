@@ -180,7 +180,7 @@ export function FlowSankey({ nodes, links, unit }: { nodes: FlowNode[]; links: F
           stroke={st === 'CONCILIADA' ? COLORS.entradas : COLORS.salidas} strokeOpacity={0.35} strokeWidth={Math.max(1, p.linkWidth)}
           strokeDasharray={st === 'CONCILIADA' ? undefined : '6 4'} />) }}
       node={p => { const n = p.payload as unknown as FlowNode & { value?: number }; return (
-        <g><rect x={p.x} y={p.y} width={p.width} height={p.height} fill="#002855" rx={2} />
+        <g><rect x={p.x} y={p.y} width={p.width} height={p.height} fill="#1F1D1B" rx={2} />
           <text x={p.x + p.width + 6} y={p.y + p.height / 2} dy={4} fontSize={11} fill="#0f172a">{n.name} · {compact(n.value ?? 0)}</text></g>) }}>
       <Tooltip content={({ active, payload }) => {
         const d = active ? payload?.[0]?.payload as { payload?: { source?: FlowNode; target?: FlowNode; value?: number; status?: string } } | undefined : undefined

@@ -97,7 +97,7 @@ export default function OtDetailPage({ params }: { params: Promise<{ ot: string 
       {!data || !p ? <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Cargando…</p> : <>
         <nav role="tablist" aria-label="Detalle de la OT" className="flex max-w-full gap-1 overflow-x-auto border-b border-slate-200">
           {TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold ${tab === key ? 'border-[#002855] text-[#002855]' : 'border-transparent text-slate-500 hover:text-[#002855]'}`}>
+            className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold ${tab === key ? 'border-[#1F1D1B] text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:text-[#1F1D1B]'}`}>
             {label}{key === 'alertas' && pending.length ? ` (${pending.length})` : ''}</button>)}
         </nav>
 
@@ -136,7 +136,7 @@ export default function OtDetailPage({ params }: { params: Promise<{ ot: string 
             {!data.series.length ? <p className="text-sm text-slate-500">Sin gastos ejecutados.</p> : <div className="space-y-1">
               {data.series.map(s => <div key={s.month} className="flex items-center gap-2 text-xs">
                 <span className="w-16 tabular-nums">{s.month}</span>
-                <div className="h-3 flex-1 rounded bg-slate-100"><div className="h-3 rounded bg-[#002855]" style={{ width: `${Math.max(1, Number(s.cumulative_pen) / maxSeries * 100)}%` }} /></div>
+                <div className="h-3 flex-1 rounded bg-slate-100"><div className="h-3 rounded bg-[#1F1D1B]" style={{ width: `${Math.max(1, Number(s.cumulative_pen) / maxSeries * 100)}%` }} /></div>
                 <span className="w-40 text-right tabular-nums">{n(s.cumulative_pen)} <span className="text-slate-500">(+{n(s.consumed_pen)})</span></span></div>)}
             </div>}
             <p className="mt-2 text-[11px] text-slate-500">El comprometido es un estado vigente: no tiene historia por fecha.</p>
@@ -152,7 +152,7 @@ export default function OtDetailPage({ params }: { params: Promise<{ ot: string 
               const diff = Number(t.reserved_pen) + Number(t.consumed_pen) - Number(t.planned_pen)
               return <tr key={t.dispatch_id} className="hover:bg-slate-50">
                 <td className="px-3 py-2 text-xs tabular-nums">{day(t.date)}</td>
-                <td className="px-3 py-2"><Link href={`/torre-control?despacho=${t.dispatch_id}`} className="font-bold text-[#002855] underline">{t.number}</Link>
+                <td className="px-3 py-2"><Link href={`/torre-control?despacho=${t.dispatch_id}`} className="font-bold text-[#1F1D1B] underline">{t.number}</Link>
                   <Link href={`/despacho/control-presupuestal/movimientos?ot=${data.contract.id}&q=${encodeURIComponent(t.number)}`} className="block text-[11px] text-slate-500 underline">Movimientos</Link></td>
                 <td className="px-3 py-2 text-xs">{t.origin || '—'} → {t.destination || '—'}</td>
                 <td className="px-3 py-2 text-xs">{t.guides || '—'}</td>
@@ -182,20 +182,20 @@ export default function OtDetailPage({ params }: { params: Promise<{ ot: string 
             {pending.map((r, i) => <li key={i} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">
               <span><span className="font-semibold">{r.cause}</span><span className="block text-xs text-slate-500">{r.action}{r.age_days != null ? ` · ${r.age_days} día(s)` : ''}</span></span>
               <span className="text-right"><span className="tabular-nums">{n(r.amount_pen)}</span>
-                {r.dispatch_id && <Link href={`/torre-control?despacho=${r.dispatch_id}`} className="block text-xs font-semibold text-[#002855] underline">Abrir {r.dispatch_number}</Link>}</span></li>)}
+                {r.dispatch_id && <Link href={`/torre-control?despacho=${r.dispatch_id}`} className="block text-xs font-semibold text-[#1F1D1B] underline">Abrir {r.dispatch_number}</Link>}</span></li>)}
           </ul>}
-          <p className="text-xs text-slate-600">Desvíos de costo, sustentos del Supervisor y decisiones: <Link href="/despacho/control-presupuestal/pendientes" className="font-semibold text-[#002855] underline">Pendientes y autorizaciones</Link>.</p>
+          <p className="text-xs text-slate-600">Desvíos de costo, sustentos del Supervisor y decisiones: <Link href="/despacho/control-presupuestal/pendientes" className="font-semibold text-[#1F1D1B] underline">Pendientes y autorizaciones</Link>.</p>
         </section>}
 
         {tab === 'autorizaciones' && <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3">
-          <p className="text-xs text-slate-600">La <b>autorización sobre el tope</b> (hasta el 100 %) no cambia la partida: <Link href={`/despacho/control-presupuestal/pendientes?solicitar=${data.contract.id}&codigo=${encodeURIComponent(data.contract.code)}`} className="font-semibold text-[#002855] underline">solicitarla</Link>.
+          <p className="text-xs text-slate-600">La <b>autorización sobre el tope</b> (hasta el 100 %) no cambia la partida: <Link href={`/despacho/control-presupuestal/pendientes?solicitar=${data.contract.id}&codigo=${encodeURIComponent(data.contract.code)}`} className="font-semibold text-[#1F1D1B] underline">solicitarla</Link>.
             La <b>ampliación</b> sí aumenta el presupuesto vigente y la decide Gerencia.</p>
           {data.can_request_extension && <form onSubmit={e => { e.preventDefault(); void call('budget_extension_request', { p_contract_id: data.contract.id, p_amount: Number(form.amount), p_reason: form.reason, p_evidence: form.evidence || null }, 'Ampliación solicitada a Gerencia').then(ok => ok && setForm({ amount: '', reason: '', evidence: '' })) }}
             className="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[10rem_1fr_1fr_auto] sm:items-end">
             <label className="text-xs font-semibold text-slate-600">Monto (S/)<input type="number" min="0.01" step="0.01" required value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} className="mt-1 block h-9 w-full rounded-lg border border-slate-300 px-2 text-sm" /></label>
             <label className="text-xs font-semibold text-slate-600">Motivo<input required minLength={10} value={form.reason} onChange={e => setForm(f => ({ ...f, reason: e.target.value }))} className="mt-1 block h-9 w-full rounded-lg border border-slate-300 px-2 text-sm" /></label>
             <label className="text-xs font-semibold text-slate-600">Evidencia (opcional)<input value={form.evidence} onChange={e => setForm(f => ({ ...f, evidence: e.target.value }))} className="mt-1 block h-9 w-full rounded-lg border border-slate-300 px-2 text-sm" /></label>
-            <button disabled={busy} className="h-9 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">Solicitar ampliación</button>
+            <button disabled={busy} className="h-9 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">Solicitar ampliación</button>
           </form>}
           {!data.extensions.length ? <p className="text-sm text-slate-500">Sin ampliaciones.</p> : <ul className="divide-y divide-slate-100">
             {data.extensions.map(x => <li key={x.id} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">

@@ -145,7 +145,7 @@ export function AgreementFields({ concept, value, onChange, suppliers, forklift 
 }) {
   const shown = forklift ? withForklift(value, forklift) : value
   const amount = agreedAmount(shown, concept)
-  const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]'
+  const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]'
   const options = suppliers.filter(s => (CATEGORIES[concept] || []).includes(s.category))
   const qtyLabel = billingQtyLabel(shown.billing_unit)
   return (
@@ -214,7 +214,7 @@ export function InheritedSpecialServices({ services, lines, value, onChange, for
     return sum + (agreed ?? (line ? Number(line.planned_pen ?? line.estimated_pen ?? 0) : 0))
   }, 0)
   const none = rows.length === 0 && services.every(s => s.unloading_required !== true)
-  const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]'
+  const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]'
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 text-sm">

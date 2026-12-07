@@ -153,7 +153,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-dvh min-w-0 flex-col bg-slate-50 lg:flex-row">
       {/* La misma identidad corporativa: cabecera en móvil y panel lateral en escritorio. */}
-      <section aria-label="Presentación de JRM" className="relative flex shrink-0 items-center justify-center overflow-hidden bg-[#002855] px-6 py-7 sm:px-12 sm:py-9 lg:w-1/2 lg:p-12">
+      <section aria-label="Presentación de JRM" className="relative flex shrink-0 items-center justify-center overflow-hidden bg-[#1F1D1B] px-6 py-7 sm:px-12 sm:py-9 lg:w-1/2 lg:p-12">
         {/* Abstract pattern / background */}
         <div aria-hidden="true" className="absolute inset-0 opacity-20" style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/cubes.png")' }}></div>
         <div aria-hidden="true" className="absolute top-0 left-0 h-2 w-full bg-[#cf152d]"></div>
@@ -215,14 +215,14 @@ export default function LoginPage() {
               <label htmlFor="reset-username" className="block text-sm font-medium text-slate-700 mb-2">Usuario o correo</label>
               <input type="text" id="reset-username" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username}
                 onChange={(e) => { setUsername(e.target.value); setResetSent(false) }} placeholder="nombre.apellido@jrmsac.com.pe"
-                className="min-w-0 w-full px-4 py-3 text-base bg-white text-slate-900 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none transition-all" required />
+                className="min-w-0 w-full px-4 py-3 text-base bg-white text-slate-900 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none transition-all" required />
             </div>
             <button type="submit" disabled={resetSending}
-              className="w-full py-3 px-4 bg-[#002855] hover:bg-[#001d3d] text-white font-medium rounded-lg shadow-md transition-all flex items-center justify-center disabled:opacity-70">
+              className="w-full py-3 px-4 bg-[#1F1D1B] hover:bg-[#45413D] text-white font-medium rounded-lg shadow-md transition-all flex items-center justify-center disabled:opacity-70">
               {resetSending && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}{resetSent ? 'Enviar de nuevo' : 'Enviar enlace'}
             </button>
             <p className="text-xs text-slate-500">¿No llega el correo? El Administrador del sistema puede asignarte una contraseña nueva desde Usuarios.</p>
-            <button type="button" onClick={() => { setResetOpen(false); setResetSent(false) }} className="min-h-11 w-full text-sm font-medium text-[#002855] hover:text-[#cf152d]">Volver a iniciar sesión</button>
+            <button type="button" onClick={() => { setResetOpen(false); setResetSent(false) }} className="min-h-11 w-full text-sm font-medium text-[#1F1D1B] hover:text-[#cf152d]">Volver a iniciar sesión</button>
           </form> : <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
             <div>
               <label htmlFor="login-system" className="mb-2 block text-sm font-medium text-slate-700">Sistema al que deseas ingresar</label>
@@ -233,7 +233,7 @@ export default function LoginPage() {
                 setResetOpen(false)
                 setResetSent(false)
               }}
-                className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition-all focus:border-[#002855] focus:ring-2 focus:ring-[#002855]">
+                className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition-all focus:border-[#1F1D1B] focus:ring-2 focus:ring-[#1F1D1B]">
                 <option value="tms">TMS · Transporte y despacho</option>
                 <option value="almacen">Almacén · Operación WMS</option>
               </select>
@@ -249,7 +249,7 @@ export default function LoginPage() {
                 spellCheck={false}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="min-w-0 w-full px-4 py-3 text-base bg-white text-slate-900 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none transition-all"
+                className="min-w-0 w-full px-4 py-3 text-base bg-white text-slate-900 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none transition-all"
                 required
               />
             </div>
@@ -262,17 +262,17 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="min-w-0 w-full px-4 py-3 text-base bg-white text-slate-900 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#002855] focus:border-[#002855] outline-none transition-all"
+                className="min-w-0 w-full px-4 py-3 text-base bg-white text-slate-900 rounded-lg border border-slate-300 focus:ring-2 focus:ring-[#1F1D1B] focus:border-[#1F1D1B] outline-none transition-all"
                 required
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-x-3">
               <label className="flex min-h-11 items-center">
-                <input type="checkbox" className="w-4 h-4 text-[#002855] rounded border-slate-300 focus:ring-[#002855]" />
+                <input type="checkbox" className="w-4 h-4 text-[#1F1D1B] rounded border-slate-300 focus:ring-[#1F1D1B]" />
                 <span className="ml-2 text-sm text-slate-600">Recordarme</span>
               </label>
-              <button type="button" onClick={() => setResetOpen(true)} className="inline-flex min-h-11 items-center text-sm text-[#002855] hover:text-[#cf152d] font-medium transition-colors">¿Olvidaste tu contraseña?</button>
+              <button type="button" onClick={() => setResetOpen(true)} className="inline-flex min-h-11 items-center text-sm text-[#1F1D1B] hover:text-[#cf152d] font-medium transition-colors">¿Olvidaste tu contraseña?</button>
             </div>
 
             </> : <p role="status" className="rounded-lg bg-blue-50 p-4 text-sm text-slate-700">
@@ -282,7 +282,7 @@ export default function LoginPage() {
             <button 
               type="submit" 
               disabled={isLoading}
-              className="w-full py-3 px-4 bg-[#002855] hover:bg-[#001d3d] text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full py-3 px-4 bg-[#1F1D1B] hover:bg-[#45413D] text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <>

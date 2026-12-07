@@ -76,19 +76,19 @@ export function ServiceClosure({ dispatchId, openEconomic = false, openDocumenta
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {item(c.operativo.ok, 'Ruta y seguimiento', c.operativo.ok ? 'Ruta cerrada y partida ejecutada' : 'Falta cerrar la ruta (Acciones operativas)')}
         {item(c.documentario.ok, 'Liquidación documentaria', `${DOC[c.documentario.status] || c.documentario.status}${c.documentario.pending ? ` · ${c.documentario.pending} servicio(s) por completar` : ''}`,
-          <button type="button" onClick={() => setDocs(true)} className="font-semibold text-[#002855] underline">Abrir documentos del servicio</button>)}
+          <button type="button" onClick={() => setDocs(true)} className="font-semibold text-[#1F1D1B] underline">Abrir documentos del servicio</button>)}
         {item(c.economico.ok, 'Liquidación económica', ECON[c.economico.status] || c.economico.status,
-          <button type="button" onClick={() => setEcon(true)} className="font-semibold text-[#002855] underline">Abrir costos del servicio</button>)}
+          <button type="button" onClick={() => setEcon(true)} className="font-semibold text-[#1F1D1B] underline">Abrir costos del servicio</button>)}
         {item(c.caja.ok, 'Caja del viaje', c.caja.ok ? 'Sin gastos por revisar' : `${c.caja.pending} gasto(s) por revisar · S/ ${money(Number(c.caja.pending_pen))}`,
-          !c.caja.ok && <button type="button" onClick={() => setCaja(true)} className="font-semibold text-[#002855] underline">Revisar gastos del viaje</button>)}
+          !c.caja.ok && <button type="button" onClick={() => setCaja(true)} className="font-semibold text-[#1F1D1B] underline">Revisar gastos del viaje</button>)}
       </div>
       {c.final?.note && <p className="mt-2 text-xs text-slate-600">Motivo: {c.final.note}</p>}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {!c.final && state.can_close && c.ready && <button type="button" disabled={busy} onClick={() => void act('dispatch_final_close', { p_dispatch_id: dispatchId }, 'Servicio cerrado')}
-          className="min-h-10 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">Cerrar servicio</button>}
+          className="min-h-10 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">Cerrar servicio</button>}
         {!c.final && state.can_except && c.operativo.ok && !c.ready && mode !== 'exception' && <button type="button" onClick={() => setMode('exception')}
-          className="min-h-10 rounded-lg border border-[#002855] px-4 text-sm font-semibold text-[#002855]">Cerrar con excepción</button>}
+          className="min-h-10 rounded-lg border border-[#1F1D1B] px-4 text-sm font-semibold text-[#1F1D1B]">Cerrar con excepción</button>}
         {c.final && state.can_except && mode !== 'reopen' && <button type="button" onClick={() => setMode('reopen')}
           className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700">Reabrir cierre</button>}
         {!c.final && !c.ready && !state.can_except && c.operativo.ok && <p className="text-xs text-slate-500">El cierre final se habilita cuando los cuatro procesos estén conformes.</p>}
@@ -100,7 +100,7 @@ export function ServiceClosure({ dispatchId, openEconomic = false, openDocumenta
           <button type="button" disabled={busy || note.trim().length < 10} onClick={() => void (mode === 'exception'
             ? act('dispatch_final_close', { p_dispatch_id: dispatchId, p_note: note, p_exception: true }, 'Servicio cerrado con excepción')
             : act('dispatch_final_reopen', { p_dispatch_id: dispatchId, p_note: note }, 'Cierre final reabierto'))}
-            className="min-h-10 rounded-lg bg-[#002855] px-4 text-sm font-semibold text-white disabled:opacity-50">Confirmar</button>
+            className="min-h-10 rounded-lg bg-[#1F1D1B] px-4 text-sm font-semibold text-white disabled:opacity-50">Confirmar</button>
           <button type="button" onClick={() => { setMode(null); setNote('') }} className="min-h-10 rounded-lg px-4 text-sm hover:bg-slate-100">Cancelar</button>
         </div>
       </div>}

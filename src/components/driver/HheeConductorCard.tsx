@@ -19,7 +19,7 @@ export function HheeConductorCard() {
     }, () => {})
     return () => { alive = false }
   }, [supabase])
-  return <Link href="/app/hhee" className={`flex min-h-14 items-center gap-3 rounded-xl border p-4 text-sm font-semibold ${open ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-[#002855]'}`}>
+  return <Link href="/app/hhee" className={`flex min-h-14 items-center gap-3 rounded-xl border p-4 text-sm font-semibold ${open ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-[#1F1D1B]'}`}>
     <Timer className="h-5 w-5 shrink-0" />
     <span>Mis horas extras{open > 0 && <small className="block font-normal">{open} aprobada(s) en curso · ciérralas al terminar</small>}</span>
     <ChevronRight className="ml-auto h-5 w-5 shrink-0" />

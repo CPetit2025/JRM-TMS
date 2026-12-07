@@ -95,7 +95,7 @@ export default function NeumaticosPage() {
     <div className="space-y-3">
       <PageHeader showTitle title="Neumáticos" description="Identidad individual, posiciones, cocada, reencauches y costo por kilómetro con el odómetro real." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setCreating(true)} className="px-4 py-2 bg-[#002855] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo neumático</button>
+          <button onClick={() => setCreating(true)} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo neumático</button>
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         </div>
 </>} />
@@ -107,7 +107,7 @@ export default function NeumaticosPage() {
 
       <div className="flex gap-1 border-b">
         {([['neumaticos', 'Neumáticos'], ['unidades', 'Por unidad'], ['historial', 'Historial']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#002855] text-[#002855] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#1F1D1B] text-[#1F1D1B] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>
         ))}
       </div>
 
@@ -258,7 +258,7 @@ function CreateTireModal({ providers, onClose, onSaved }: { providers: { id: str
         <label className="md:col-span-3">Proveedor<select className={field} value={form.provider_id} onChange={e => setForm({ ...form, provider_id: e.target.value })}><option value="">—</option>{providers.map(p => <option key={p.id} value={p.id}>{p.business_name}</option>)}</select></label>
         <div className="md:col-span-3 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button>
-          <button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg">{saving ? 'Guardando…' : 'Registrar'}</button>
+          <button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg">{saving ? 'Guardando…' : 'Registrar'}</button>
         </div>
       </form>
     </Modal>
@@ -315,7 +315,7 @@ function EventModal({ tire, event, vehicles, providers, onClose, onSaved }: {
         <label className="block">{event === 'BAJA' ? 'Motivo de baja *' : 'Notas'}<input required={event === 'BAJA'} className={field} value={notes} onChange={e => setNotes(e.target.value)} /></label>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg">Cancelar</button>
-          <button disabled={saving} className="px-4 py-2 bg-[#002855] text-white rounded-lg flex items-center gap-2"><Activity className="w-4 h-4" />{saving ? 'Registrando…' : 'Registrar'}</button>
+          <button disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg flex items-center gap-2"><Activity className="w-4 h-4" />{saving ? 'Registrando…' : 'Registrar'}</button>
         </div>
       </form>
     </Modal>

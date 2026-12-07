@@ -29,7 +29,7 @@ export async function exportReport(d: Data, format: 'pdf' | 'excel') {
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF();
     let y = 0;
-    const header = () => { doc.setFillColor('#002855'); doc.rect(0, 0, 210, 30, 'F'); doc.setTextColor('#ffffff'); doc.setFontSize(17); doc.text('JRM TMS | Control de horas extras', 14, 13); doc.setFontSize(10); doc.text('GERENCIA DE LOGÍSTICA · INFORME GERENCIAL', 14, 22); doc.setTextColor('#172b4d'); y = 41; };
+    const header = () => { doc.setFillColor('#1F1D1B'); doc.rect(0, 0, 210, 30, 'F'); doc.setTextColor('#ffffff'); doc.setFontSize(17); doc.text('JRM TMS | Control de horas extras', 14, 13); doc.setFontSize(10); doc.text('GERENCIA DE LOGÍSTICA · INFORME GERENCIAL', 14, 22); doc.setTextColor('#172b4d'); y = 41; };
     const text = (v: string, size = 10) => { doc.setFontSize(size); const lines = doc.splitTextToSize(v, 180) as string[]; for (const line of lines) {
         if (y > 276) {
             doc.addPage();

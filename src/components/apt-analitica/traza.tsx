@@ -103,16 +103,16 @@ export function TrazaTab() {
         <label className="min-w-[14rem] flex-1"><span className="mb-0.5 block text-[10px] font-bold uppercase text-slate-500">Identificador</span>
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="p. ej. 16339-S001, ND98-00000800, 2893-002" className="h-9 w-full rounded-lg border border-slate-300 px-2 text-sm" /></label>
         <Segmented label="Campo" value={field} onChange={setField} options={(Object.keys(FIELD_LABEL) as Field[]).map(id => ({ id, label: FIELD_LABEL[id] }))} />
-        <button type="submit" className="flex h-9 items-center gap-1 rounded-lg bg-[#002855] px-3 text-sm font-semibold text-white"><Search className="h-4 w-4" aria-hidden />Buscar</button>
+        <button type="submit" className="flex h-9 items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white"><Search className="h-4 w-4" aria-hidden />Buscar</button>
       </form>
     </Card>
     {result && <>
       {result.list.length === 0 ? <Empty title="Sin coincidencias en las bodegas del análisis">
-        <button type="button" onClick={() => void searchAll()} className="mt-1 font-semibold text-[#002855]">{loadingAll ? 'Buscando…' : 'Buscar en todas las bodegas'}</button></Empty> : <>
+        <button type="button" onClick={() => void searchAll()} className="mt-1 font-semibold text-[#1F1D1B]">{loadingAll ? 'Buscando…' : 'Buscar en todas las bodegas'}</button></Empty> : <>
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
           <span><b className="text-slate-900">{result.list.length.toLocaleString('es-PE')}</b> eventos · {result.lots.size} lote(s) · {result.transfers.length} clave(s) de traspaso</span>
-          {extra === null && <button type="button" onClick={() => void searchAll()} className="font-semibold text-[#002855]">{loadingAll ? 'Buscando…' : 'Incluir todas las bodegas (origen fuera del APT)'}</button>}
-          <button type="button" onClick={() => openDrill(`Trazabilidad de ${query!.q}`, result.list.map(m => m.id))} className="font-semibold text-[#002855]">Abrir en el explorador</button>
+          {extra === null && <button type="button" onClick={() => void searchAll()} className="font-semibold text-[#1F1D1B]">{loadingAll ? 'Buscando…' : 'Incluir todas las bodegas (origen fuera del APT)'}</button>}
+          <button type="button" onClick={() => openDrill(`Trazabilidad de ${query!.q}`, result.list.map(m => m.id))} className="font-semibold text-[#1F1D1B]">Abrir en el explorador</button>
         </div>
         {(result.related.length > 0 || links.length > 0) && <Card title="Equivalencias de lote" subtitle="Inferidas: cambio de lote dentro de una misma clave de traspaso (pendientes de confirmar). Registradas: tabla de equivalencias.">
           <ul className="space-y-1 text-xs">

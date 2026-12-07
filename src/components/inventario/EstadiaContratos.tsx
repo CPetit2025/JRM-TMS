@@ -74,7 +74,7 @@ export function EstadiaContratos() {
             <option value="">Todas</option>{bodegas.map(b => <option key={b} value={b}>{b}</option>)}
           </select>
         </label>
-        <button type="button" onClick={exportar} disabled={!rows.length} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#002855] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button>
+        <button type="button" onClick={exportar} disabled={!rows.length} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-[#1F1D1B] disabled:opacity-50"><Download className="h-4 w-4" /> Excel</button>
         <p className="ml-auto flex items-center gap-2 text-[11px] text-slate-500">Estadía:
           {([['0–15', 15], ['16–30', 30], ['31–60', 60], ['> 60', 61]] as const).map(([l, d]) => <span key={l} className={`rounded border px-1.5 py-0.5 font-semibold ${tono(d)}`}>{l} d</span>)}
         </p>
@@ -94,7 +94,7 @@ export function EstadiaContratos() {
               <tbody className="divide-y divide-slate-100">
                 {pg.pageRows.map(f => <tr key={`${f.bodega}|${f.lote}`} className="hover:bg-slate-50">
                   <td className={`${td} font-semibold text-slate-800`}>{f.contrato ?? <span className="font-normal text-slate-400" title={f.lote ? `Lote ${f.lote}` : 'Sin lote'}>Sin contrato</span>}</td>
-                  <td className={td}>{f.ot ? <Link href={`/apt/contratos?ot=${encodeURIComponent(f.ot)}`} className="font-bold text-[#002855] underline">{f.ot}</Link> : <span className="text-slate-400">—</span>}</td>
+                  <td className={td}>{f.ot ? <Link href={`/apt/contratos?ot=${encodeURIComponent(f.ot)}`} className="font-bold text-[#1F1D1B] underline">{f.ot}</Link> : <span className="text-slate-400">—</span>}</td>
                   <td className={td}><p className="max-w-64 truncate" title={f.cliente ?? ''}>{f.cliente ?? <span className="text-slate-400">Cliente no identificado</span>}</p></td>
                   <td className={`${td} text-slate-600`}>{f.bodega}</td>
                   <td className={`${td} text-right font-semibold tabular-nums`} title={f.kg_conocido ? undefined : 'Parte del stock no tiene peso en el ERP'}>

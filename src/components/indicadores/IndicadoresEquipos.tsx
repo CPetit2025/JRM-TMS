@@ -74,7 +74,7 @@ export default function IndicadoresEquipos() {
       <label className="min-w-0 text-xs font-semibold text-slate-600">Periodo
         <select className="mt-1 block max-w-full rounded-lg border px-3 py-2 text-sm" disabled={!t} value={t?.desde || ''} onChange={e => setDesde(e.target.value)}>
           {(t?.periodos || []).map(p => <option key={p.desde} value={p.desde}>{p.etiqueta}{p.estado && p.estado !== 'ABIERTO' ? ` · ${p.estado === 'CERRADO' ? 'cerrado' : 'reabierto'}` : ''}</option>)}</select></label>
-      {t && <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${cerrado ? 'bg-[#002855] text-white' : 'bg-amber-100 text-amber-900'}`}>
+      {t && <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${cerrado ? 'bg-[#1F1D1B] text-white' : 'bg-amber-100 text-amber-900'}`}>
         {cerrado ? <Lock className="h-3.5 w-3.5" aria-hidden /> : <LockOpen className="h-3.5 w-3.5" aria-hidden />}{estadoPeriodoTxt(t.estado_periodo, t.version, t.provisional)}</span>}
       {t?.cerrado_at && <span className="text-xs text-slate-500">Cerrado el {fechaHoraTxt(t.cerrado_at)}</span>}
       <div className="ml-auto flex flex-wrap gap-2">
@@ -82,13 +82,13 @@ export default function IndicadoresEquipos() {
         <button onClick={() => t && exportarTablero(t)} disabled={!t} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" aria-hidden />Exportar Excel</button>
         {revisor && t && (cerrado
           ? <button onClick={() => setPeriodoOp('reabrir')} className="flex items-center gap-2 rounded-lg border border-[#cf152d] px-3 py-2 text-sm font-semibold text-[#cf152d]"><LockOpen className="h-4 w-4" aria-hidden />Reabrir</button>
-          : <button onClick={() => setPeriodoOp('cerrar')} className="flex items-center gap-2 rounded-lg bg-[#002855] px-3 py-2 text-sm font-semibold text-white"><Lock className="h-4 w-4" aria-hidden />Cerrar periodo</button>)}
+          : <button onClick={() => setPeriodoOp('cerrar')} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 py-2 text-sm font-semibold text-white"><Lock className="h-4 w-4" aria-hidden />Cerrar periodo</button>)}
       </div>
     </div>
     {t?.provisional && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Resultados provisionales: el periodo sigue abierto y los valores pueden cambiar con nuevos registros o correcciones.</p>}
 
     <nav aria-label="Secciones de indicadores" className="flex gap-1 overflow-x-auto border-b border-slate-200">{tabs.map(([k, l]) =>
-      <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined} className={`shrink-0 border-b-2 px-4 py-2.5 text-sm ${tab === k ? 'border-[#cf152d] font-semibold text-[#002855]' : 'border-transparent text-slate-500 hover:text-[#002855]'}`}>
+      <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined} className={`shrink-0 border-b-2 px-4 py-2.5 text-sm ${tab === k ? 'border-[#cf152d] font-semibold text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:text-[#1F1D1B]'}`}>
         {l}{k === 'correcciones' && pendientes > 0 && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-xs font-bold text-amber-900">{pendientes}</span>}</button>)}</nav>
 
     {error && !t ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-800"><p>{error}</p><button onClick={recargar} className="mt-2 font-semibold">Reintentar</button></div>
@@ -99,7 +99,7 @@ export default function IndicadoresEquipos() {
       : <div className="space-y-3">
         <div role="group" aria-label="Vista del resumen" className="inline-flex rounded-lg border bg-white p-0.5 text-sm">
           {([['tablero', 'Tablero'], ['tarjetas', 'Tarjetas']] as const).map(([v, l]) =>
-            <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className={`rounded-md px-3 py-1.5 ${vista === v ? 'bg-[#002855] font-semibold text-white' : 'text-slate-600 hover:text-[#002855]'}`}>{l}</button>)}
+            <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className={`rounded-md px-3 py-1.5 ${vista === v ? 'bg-[#1F1D1B] font-semibold text-white' : 'text-slate-600 hover:text-[#1F1D1B]'}`}>{l}</button>)}
         </div>
         {vista === 'tablero' ? <TableroEjecutivo kpis={t.kpis} onSelect={setFicha} /> : <ResumenEquipos kpis={t.kpis} onSelect={setFicha} />}
       </div>}
@@ -113,7 +113,7 @@ export default function IndicadoresEquipos() {
         {pendientes > 0 && periodoOp === 'cerrar' && <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Hay {pendientes} corrección(es) pendiente(s) en este periodo.</p>}
         {periodoOp === 'reabrir' && <label className="block font-semibold text-slate-700">Motivo (obligatorio)<textarea className="mt-1 w-full rounded-lg border px-3 py-2" rows={3} maxLength={500} value={motivo} onChange={e => setMotivo(e.target.value)} required /></label>}
         <div className="flex justify-end gap-2"><button type="button" onClick={() => setPeriodoOp(null)} className="rounded-lg border px-4 py-2">Cancelar</button>
-          <button disabled={busy} className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 font-semibold text-white disabled:opacity-60">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{periodoOp === 'cerrar' ? 'Confirmar cierre' : 'Confirmar reapertura'}</button></div>
+          <button disabled={busy} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 font-semibold text-white disabled:opacity-60">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{periodoOp === 'cerrar' ? 'Confirmar cierre' : 'Confirmar reapertura'}</button></div>
       </form>
     </Modal>}
   </div>

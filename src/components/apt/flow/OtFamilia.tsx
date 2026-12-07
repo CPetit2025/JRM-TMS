@@ -21,7 +21,7 @@ import { SectionTitle, TraceLink } from './TrazaParts'
 // posible error de digitación y los lotes de otra raíz vinculados (adelantos, insumos, reasignaciones).
 
 export const VARIANTE_STYLE: Record<OtVariante, string> = {
-  MADRE: 'border-[#002855]/30 bg-[#002855]/5 text-[#002855]',
+  MADRE: 'border-[#1F1D1B]/30 bg-[#1F1D1B]/5 text-[#1F1D1B]',
   SUBCONTRATO: 'border-sky-200 bg-sky-50 text-sky-700',
   ERROR: 'border-rose-200 bg-rose-50 text-rose-700',
   GARANTIA: 'border-violet-200 bg-violet-50 text-violet-700',
@@ -64,16 +64,16 @@ export function OtFamiliaStrip({ d, selected, onToggle, incluirSosp, onSosp, cur
 }) {
   const r = d.resumen
   return (
-    <section className="rounded-xl border border-[#002855]/20 bg-gradient-to-r from-[#002855]/[0.04] to-white p-4 shadow-sm">
+    <section className="rounded-xl border border-[#1F1D1B]/20 bg-gradient-to-r from-[#1F1D1B]/[0.04] to-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="flex items-center gap-1.5 text-sm font-black text-[#002855]"><Network className="h-4 w-4" /> Familia OT {d.ot}</span>
+        <span className="flex items-center gap-1.5 text-sm font-black text-[#1F1D1B]"><Network className="h-4 w-4" /> Familia OT {d.ot}</span>
         {r.cliente && <span className="max-w-md truncate text-xs text-slate-500" title={r.cliente}>{short(r.cliente, 60)}</span>}
         <span className="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-[11px] tabular-nums text-slate-600">
           <span><b className="text-slate-800">{fmtInt(r.lotes)}</b> lotes</span>
           <span>Producción <b className="text-emerald-700">{fmtTn(r.produccion_tn)}</b> TN</span>
           {r.asignado_tn > 0.0005 && <span>Adelantos <b className="text-amber-700">{fmtTn(r.asignado_tn)}</b> TN</span>}
           <span>Despachado <b className="text-blue-700">{fmtTn(r.despacho_tn)}</b> TN · {fmtInt(r.guias)} guías</span>
-          <span>Saldo <b className="text-[#002855]">{fmtTn(r.saldo_tn)}</b> TN</span>
+          <span>Saldo <b className="text-[#1F1D1B]">{fmtTn(r.saldo_tn)}</b> TN</span>
         </span>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -83,7 +83,7 @@ export function OtFamiliaStrip({ d, selected, onToggle, incluirSosp, onSosp, cur
           return (
             <Tag key={g.variante} type={onToggle ? 'button' : undefined} onClick={onToggle ? () => onToggle(g.variante) : undefined}
               title={onToggle ? 'Clic para filtrar solo esta vertiente (otro clic la quita)' : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${VARIANTE_STYLE[g.variante]} ${on ? '' : 'opacity-40'} ${onToggle ? 'hover:shadow-sm' : ''} ${selected?.includes(g.variante) ? 'ring-2 ring-[#002855]/30 ring-offset-1' : ''}`}>
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${VARIANTE_STYLE[g.variante]} ${on ? '' : 'opacity-40'} ${onToggle ? 'hover:shadow-sm' : ''} ${selected?.includes(g.variante) ? 'ring-2 ring-[#1F1D1B]/30 ring-offset-1' : ''}`}>
               {OT_VARIANTE_LABEL[g.variante]}
               <span className="rounded-full bg-white/80 px-1.5 text-[10px] tabular-nums">{g.lotes}</span>
               <span className="font-semibold tabular-nums opacity-80">{fmtTn(g.saldo_tn)} TN saldo</span>
@@ -136,7 +136,7 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
     <div className="space-y-4">
       <OtFamiliaStrip d={d} footer={
         <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200/70 pt-3">
-          <Link href={kardexHref({ ot: d.ot })} className="inline-flex items-center gap-1.5 rounded-lg bg-[#002855] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0b3d7a]">
+          <Link href={kardexHref({ ot: d.ot })} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0b3d7a]">
             <BookOpenCheck className="h-3.5 w-3.5" /> Kardex de toda la familia
           </Link>
           {d.sospechosos.length > 0 && (
@@ -177,7 +177,7 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="flex items-center gap-1.5 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800">
-          <GitBranch className="h-4 w-4 text-[#002855]" /> Lotes de la OT <span className="text-xs font-normal text-slate-400">({miembros.length})</span>
+          <GitBranch className="h-4 w-4 text-[#1F1D1B]" /> Lotes de la OT <span className="text-xs font-normal text-slate-400">({miembros.length})</span>
         </header>
         <div className="overflow-x-auto">
           <DataTable className="w-full min-w-[1100px] text-xs" onSortChange={pgMiem.onSortChange}>
@@ -209,11 +209,11 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
                     title={`Consumo ${fmtTn(m.consumo_tn)} · a otro lote ${fmtTn(m.cedido_tn)} · a otros almacenes ${fmtTn(m.otro_almacen_tn)}`}>
                     {m.consumo_tn + m.cedido_tn + m.otro_almacen_tn > 0.0005 ? fmtTn(m.consumo_tn + m.cedido_tn + m.otro_almacen_tn) : '—'}
                   </td>
-                  <td className={`px-3 py-1.5 text-right font-black tabular-nums ${m.saldo_tn > 0.0005 ? 'text-[#002855]' : 'text-slate-300'}`}>{fmtTn(m.saldo_tn)}</td>
+                  <td className={`px-3 py-1.5 text-right font-black tabular-nums ${m.saldo_tn > 0.0005 ? 'text-[#1F1D1B]' : 'text-slate-300'}`}>{fmtTn(m.saldo_tn)}</td>
                   <td className="px-3 py-1.5 text-right"><SaldoAlmacenes m={m} /></td>
                   <td className="whitespace-nowrap px-3 py-1.5 text-slate-500">{fmtDate(m.primera_produccion)} → {fmtDate(m.ultima_guia)}</td>
                   <td className="px-3 py-1.5 text-right">
-                    <Link href={kardexHref({ lote_exacto: m.lote }, 'lote_producto')} className="font-semibold text-[#002855] hover:underline">Ver</Link>
+                    <Link href={kardexHref({ lote_exacto: m.lote }, 'lote_producto')} className="font-semibold text-[#1F1D1B] hover:underline">Ver</Link>
                   </td>
                 </tr>
               ))}

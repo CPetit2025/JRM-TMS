@@ -68,20 +68,20 @@ export default function EquiposTurnoPage() {
     void load()
   }
 
-  if (equipos === null) return <div className="flex min-h-[55vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[#002855]" /></div>
+  if (equipos === null) return <div className="flex min-h-[55vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[#1F1D1B]" /></div>
 
   if (sel) return <div className="mx-auto max-w-lg space-y-4 p-4 pb-8">
-    <button type="button" onClick={() => setSel(null)} className="flex items-center gap-1 text-sm font-bold text-[#002855]"><ChevronLeft className="h-4 w-4" />Equipos</button>
-    <section className="rounded-3xl bg-[#002855] p-5 text-white shadow-lg">
+    <button type="button" onClick={() => setSel(null)} className="flex items-center gap-1 text-sm font-bold text-[#1F1D1B]"><ChevronLeft className="h-4 w-4" />Equipos</button>
+    <section className="rounded-3xl bg-[#1F1D1B] p-5 text-white shadow-lg">
       <p className="text-xs font-bold uppercase tracking-wide text-blue-200">{sel.familia_nombre}</p>
       <h1 className="mt-1 text-2xl font-black">{sel.plate}</h1>
       <p className="text-sm text-blue-100">{sel.modelo}{sel.codigo ? ` · ${sel.codigo}` : ''}</p>
     </section>
 
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <label className="flex items-center gap-2 font-black text-slate-800"><Gauge className="h-5 w-5 text-[#002855]" />Horómetro {sel.lectura === 'HORAS' ? '' : '(si tiene)'}</label>
+      <label className="flex items-center gap-2 font-black text-slate-800"><Gauge className="h-5 w-5 text-[#1F1D1B]" />Horómetro {sel.lectura === 'HORAS' ? '' : '(si tiene)'}</label>
       <input type="number" inputMode="decimal" min={0} step="0.1" value={horas} onChange={e => setHoras(e.target.value)}
-        placeholder={sel.horas != null ? `Último: ${sel.horas} h` : 'Horas'} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-lg font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]" />
+        placeholder={sel.horas != null ? `Último: ${sel.horas} h` : 'Horas'} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-lg font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]" />
       {sel.horas != null && <p className="mt-1 text-xs text-slate-500">Última lectura válida: {sel.horas} h</p>}
     </section>
 
@@ -107,24 +107,24 @@ export default function EquiposTurnoPage() {
         })}
       </ul>
       <textarea value={obs} onChange={e => setObs(e.target.value)} rows={2} placeholder="Observaciones (opcional)"
-        className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#002855]" />
+        className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]" />
     </section>
 
     {enFalla.length > 0 && <div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{enFalla.length} punto(s) en falla se reportarán a Mantenimiento.</div>}
     <button type="button" disabled={saving} onClick={() => void guardar()}
-      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#f8c400] py-4 text-base font-black text-[#002855] shadow-md disabled:opacity-60">
+      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#f8c400] py-4 text-base font-black text-[#1F1D1B] shadow-md disabled:opacity-60">
       {saving && <Loader2 className="h-5 w-5 animate-spin" />}Registrar
     </button>
   </div>
 
   return <div className="mx-auto max-w-lg space-y-4 p-4 pb-8">
-    <div><h1 className="text-xl font-black text-[#002855]">Equipos</h1><p className="text-sm text-slate-500">Horómetro al iniciar el turno y checklist del equipo.</p></div>
+    <div><h1 className="text-xl font-black text-[#1F1D1B]">Equipos</h1><p className="text-sm text-slate-500">Horómetro al iniciar el turno y checklist del equipo.</p></div>
     {equipos.length === 0 ? <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">No hay equipos registrados.</div> :
       <ul className="space-y-2">{equipos.map(e => <li key={e.vehicle_id}>
         <button type="button" onClick={() => abrir(e)} className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm">
-          <span className="rounded-xl bg-blue-50 p-2.5 text-[#002855]"><Forklift className="h-6 w-6" /></span>
+          <span className="rounded-xl bg-blue-50 p-2.5 text-[#1F1D1B]"><Forklift className="h-6 w-6" /></span>
           <span className="min-w-0 flex-1">
-            <b className="block text-[#002855]">{e.plate}</b>
+            <b className="block text-[#1F1D1B]">{e.plate}</b>
             <small className="block truncate text-slate-500">{e.modelo}{e.horas != null ? ` · ${e.horas} h` : ''}</small>
             <small className="block text-slate-400">Último registro: {hace(e.ultimo_turno)}</small>
           </span>

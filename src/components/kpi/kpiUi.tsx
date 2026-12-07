@@ -50,7 +50,7 @@ export function Delta({ actual, anterior }: { actual?: number | null; anterior?:
 }
 
 // Evolución mensual compacta (barras 0–100 con su valor; vacía = sin datos)
-export function MiniBarras({ serie, color = '#002855', alto = 56 }: { serie: Row[]; color?: string; alto?: number }) {
+export function MiniBarras({ serie, color = '#1F1D1B', alto = 56 }: { serie: Row[]; color?: string; alto?: number }) {
   return (
     <div className="flex items-end gap-1.5" style={{ height: alto + 28 }}>
       {serie.map((p, i) => {
@@ -85,7 +85,7 @@ export function Medidor({ indice, calificacion, size = 160 }: { indice?: number 
 
 export function Indice({ k, compacto }: { k: Row; compacto?: boolean }) {
   return (
-    <div className={`flex flex-col items-center justify-center rounded-lg bg-[#002855] text-white ${compacto ? 'p-3' : 'p-5'}`}>
+    <div className={`flex flex-col items-center justify-center rounded-lg bg-[#1F1D1B] text-white ${compacto ? 'p-3' : 'p-5'}`}>
       <div className="text-[10px] uppercase tracking-wide opacity-80">Índice del mes</div>
       <div className={`${compacto ? 'text-3xl' : 'text-5xl'} font-extrabold`}>{k.indice ?? '—'}</div>
       <Calif c={k.calificacion} className="mt-1" />
@@ -109,7 +109,7 @@ export function TablaKpis({ k }: { k: Row }) {
         <tbody>
           {grupos.map(([g, rows]) => (
             <Fragment key={g}>
-              <tr className="bg-slate-50/60"><td colSpan={5} className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[#002855]">{g}</td></tr>
+              <tr className="bg-slate-50/60"><td colSpan={5} className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[#1F1D1B]">{g}</td></tr>
               {rows.map(x => {
                 const p = x.puntaje == null ? null : Number(x.puntaje)
                 return (

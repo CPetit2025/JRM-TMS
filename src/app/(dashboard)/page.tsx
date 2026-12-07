@@ -16,7 +16,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { visibleSections } from '@/lib/nav/navConfig'
 import { roleDeniesPath } from '@/lib/roles'
 
-const COLORS = ['#002855', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#8b5cf6'];
+const COLORS = ['#1F1D1B', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#8b5cf6'];
 const STATUS_COLORS: Record<string, string> = {
   'PROGRAMADO': '#94a3b8',
   'EN RUTA': '#3b82f6',
@@ -176,7 +176,7 @@ function DashboardEjecutivo() {
             className="p-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors text-slate-600 shadow-sm"
             title="Actualizar datos"
           >
-            <Activity className={`w-4 h-4 ${loading ? 'animate-spin text-[#002855]' : ''}`} />
+            <Activity className={`w-4 h-4 ${loading ? 'animate-spin text-[#1F1D1B]' : ''}`} />
           </button>
         </div>
 </>} />
@@ -187,7 +187,7 @@ function DashboardEjecutivo() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute -right-4 -top-4 w-16 h-16 bg-[#002855]/5 rounded-full transition-transform group-hover:scale-150"></div>
+          <div className="absolute -right-4 -top-4 w-16 h-16 bg-[#1F1D1B]/5 rounded-full transition-transform group-hover:scale-150"></div>
           <div>
             <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Despachos</p>
             <div className="flex items-end gap-2 mt-1">
@@ -238,7 +238,7 @@ function DashboardEjecutivo() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 lg:col-span-2">
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#002855]" />
+              <TrendingUp className="w-4 h-4 text-[#1F1D1B]" />
               Evolución de Viajes (Despachos por Día)
             </h3>
           </div>
@@ -257,7 +257,7 @@ function DashboardEjecutivo() {
                     cursor={{fill: '#f8fafc'}}
                     contentStyle={{borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '12px'}}
                   />
-                  <Bar dataKey="viajes" fill="#002855" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                  <Bar dataKey="viajes" fill="#1F1D1B" radius={[4, 4, 0, 0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -268,7 +268,7 @@ function DashboardEjecutivo() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
           <div className="flex justify-between items-center mb-2">
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#002855]" />
+              <Activity className="w-4 h-4 text-[#1F1D1B]" />
               Distribución de Estados
             </h3>
           </div>
@@ -316,8 +316,8 @@ function DashboardEjecutivo() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 lg:col-span-1">
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <Route className="w-4 h-4 text-[#002855]" />
-              Top Clientes (Por Volumen OTs)
+              <Route className="w-4 h-4 text-[#1F1D1B]" />
+              Principales clientes por volumen de OT
             </h3>
           </div>
           <div className="h-[250px] w-full">
@@ -383,7 +383,7 @@ function DashboardEjecutivo() {
                       <td className="py-3 pr-4">
                         <div className="flex items-center gap-2">
                           <Truck className="w-3 h-3 text-slate-400" />
-                          <span className="text-xs font-bold text-[#002855]">{dispatch.vehicle_plate}</span>
+                          <span className="text-xs font-bold text-[#1F1D1B]">{dispatch.vehicle_plate}</span>
                         </div>
                       </td>
                       <td className="py-3">
@@ -404,7 +404,7 @@ function DashboardEjecutivo() {
 // Inicio: el Resumen Ejecutivo es para quien tiene "Dashboard Principal"; el resto entra directo a sus módulos.
 export default function Inicio() {
   const { isLoaded, hasAccess, role, permissions } = usePermissions()
-  if (!isLoaded) return <div className="grid min-h-[40vh] place-items-center"><Loader2 className="h-6 w-6 animate-spin text-[#002855]" /></div>
+  if (!isLoaded) return <div className="grid min-h-[40vh] place-items-center"><Loader2 className="h-6 w-6 animate-spin text-[#1F1D1B]" /></div>
   if (hasAccess('dashboard')) return <DashboardEjecutivo />
   const sections = visibleSections(hasAccess, href => roleDeniesPath(role, href, permissions))
   return (
@@ -416,7 +416,7 @@ export default function Inicio() {
         : <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {sections.map(section => (
             <section key={section.id} className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-[#002855]"><section.icon className="h-4 w-4" />{section.title}</h2>
+              <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-[#1F1D1B]"><section.icon className="h-4 w-4" />{section.title}</h2>
               <ul className="space-y-1">
                 {section.groups.flatMap(group => group.items).map(item => (
                   <li key={item.href}>

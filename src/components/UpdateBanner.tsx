@@ -87,7 +87,7 @@ export function UpdateBanner({ load }: { load: () => Promise<UpdateSource[]> }) 
     <>
       <div ref={panel} className="relative print:hidden">
         <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={`Actualización de datos: ${LABEL[worst]}`}
-          title="Actualización de datos (ERP e ingresos)" className="relative inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          title="Actualización de datos (ERP e ingresos)" className="relative inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/25 px-2 text-xs font-semibold text-[#E4E0DB] hover:bg-white/10">
           <Database size={15}/><span className="hidden sm:inline">Datos</span>
           <span className={`h-2.5 w-2.5 rounded-full ${DOT[worst]} ${worst === 'late' || worst === 'error' ? 'animate-pulse' : ''}`} aria-hidden/>
         </button>

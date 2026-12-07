@@ -63,7 +63,7 @@ export function ResumenTab() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Calidad: incidencias prioritarias" actions={<button type="button" onClick={() => setTab('calidad')} className="text-xs font-semibold text-[#002855]">Ver todas →</button>}>
+        <Card title="Calidad: incidencias prioritarias" actions={<button type="button" onClick={() => setTab('calidad')} className="text-xs font-semibold text-[#1F1D1B]">Ver todas →</button>}>
           <ul className="space-y-2">{issues.slice(0, 6).map(i => <li key={i.code} className="flex flex-wrap items-start gap-2 text-sm">
             <SeverityBadge severity={i.severity} /><span className="min-w-0 flex-1">{i.title}</span>
             <span className="text-xs tabular-nums text-slate-600">{i.count ? `${i.count.toLocaleString('es-PE')} filas` : i.pending}</span></li>)}</ul>

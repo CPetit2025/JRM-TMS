@@ -121,11 +121,11 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
       { label: 'Pendientes de programación', count: requests.filter(r => ['PENDIENTE', 'APROBADA', 'REPROGRAMADA', 'PENDIENTE DE APROBACIÓN'].includes(r.status)).length },
       { label: 'Despacho de hoy', count: events.filter(e => e.day === today).length },
       { label: 'Despacho de mañana', count: events.filter(e => e.day === tomorrow).length },
-    ].map(k => <div key={k.label} className="flex items-center justify-between rounded-lg border bg-white px-3 py-2"><p className="text-xs text-slate-500">{k.label}</p><strong className="text-xl tabular-nums text-[#002855]">{k.count}</strong></div>)}</div>
+    ].map(k => <div key={k.label} className="flex items-center justify-between rounded-lg border bg-white px-3 py-2"><p className="text-xs text-slate-500">{k.label}</p><strong className="text-xl tabular-nums text-[#1F1D1B]">{k.count}</strong></div>)}</div>
 
     <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="font-bold text-[#002855]">Calendario de transporte</h2><p className="text-xs text-slate-500">OT madre · S: subcontratos incluidos · E: errores incluidos · horario de Lima</p></div>
+        <div><h2 className="font-bold text-[#1F1D1B]">Calendario de transporte</h2><p className="text-xs text-slate-500">OT madre · S: subcontratos incluidos · E: errores incluidos · horario de Lima</p></div>
         <div className="flex flex-wrap gap-1.5 text-sm">
           <input aria-label="Mes consultado" type="month" value={month} onChange={e => { if (e.target.value) { onMonth(e.target.value); setSelected('') } }} className="h-9 rounded-lg border px-2" />
           <select aria-label="Vista del calendario" value={view} onChange={e => setView(e.target.value as typeof view)} className="h-9 rounded-lg border px-2"><option value="month">Mes</option><option value="week">Semana</option><option value="day">Día</option></select>
@@ -156,7 +156,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
         {visibleDays.map(day => {
           const list = dayEvents(day), mark = dayMark(day)
           return <button key={day} onClick={() => setSelected(day === selected ? '' : day)}
-            className={`flex min-h-[4.75rem] flex-col rounded-md border p-1 text-left ${day === selected ? 'border-[#002855] bg-slate-100' : mark ? mark.ring : 'border-slate-200'} ${day.startsWith(month) ? '' : 'opacity-45'}`}>
+            className={`flex min-h-[4.75rem] flex-col rounded-md border p-1 text-left ${day === selected ? 'border-[#1F1D1B] bg-slate-100' : mark ? mark.ring : 'border-slate-200'} ${day.startsWith(month) ? '' : 'opacity-45'}`}>
             <span className="flex items-center justify-between gap-1"><span className="text-xs font-semibold">{Number(day.slice(-2))}</span>{mark && <span className={`truncate rounded px-1 text-[9px] font-bold uppercase ${mark.tagCls}`}>{mark.tag}</span>}</span>
             <span className="mt-0.5 space-y-0.5">
               {list.slice(0, perCell).map(e => <span key={e.id} title={`${e.ref} · ${e.family} · ${e.code} · ${e.label}`} className={`block rounded border-l-[3px] px-1 py-px text-[10px] leading-4 ${originStyle(e.origin).bar} ${e.bg} ${e.text}`}>
@@ -171,7 +171,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
         {visibleDays.filter(day => day.startsWith(month) && dayEvents(day).length).map(day => {
           const mark = dayMark(day)
           return <div key={day} className={`rounded-lg border p-2 ${mark ? mark.ring : ''}`}>
-            <button onClick={() => setSelected(day === selected ? '' : day)} className="mb-1 flex items-center gap-2 text-sm font-semibold text-[#002855]">{new Date(`${day}T12:00:00-05:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })}{mark && <span className={`rounded px-1 text-[10px] uppercase ${mark.tagCls}`}>{mark.tag}</span>}</button>
+            <button onClick={() => setSelected(day === selected ? '' : day)} className="mb-1 flex items-center gap-2 text-sm font-semibold text-[#1F1D1B]">{new Date(`${day}T12:00:00-05:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })}{mark && <span className={`rounded px-1 text-[10px] uppercase ${mark.tagCls}`}>{mark.tag}</span>}</button>
             {dayEvents(day).map(e => <div key={e.id} className={`mb-1 rounded border-l-4 px-2 py-1 text-xs ${originStyle(e.origin).bar} ${e.bg} ${e.text}`}>{e.ref} · {e.family} · {e.code} · {e.label}</div>)}
           </div>
         })}
@@ -181,21 +181,21 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
 
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <div><h2 className="font-bold text-[#002855]">Registro de solicitudes</h2><p className="text-xs text-slate-500">Registro, atención solicitada y fecha programada · horario de Lima{selected ? ` · filtrado al ${dayLabel(selected)}` : ''}</p></div>
+        <div><h2 className="font-bold text-[#1F1D1B]">Registro de solicitudes</h2><p className="text-xs text-slate-500">Registro, atención solicitada y fecha programada · horario de Lima{selected ? ` · filtrado al ${dayLabel(selected)}` : ''}</p></div>
         <div className="flex flex-wrap gap-2">
           <select aria-label="Fecha para filtrar solicitudes" value={basis} onChange={e => setBasis(e.target.value as typeof basis)} className="h-9 rounded-lg border px-2 text-sm"><option value="scheduled">Fecha programada</option><option value="registered">Fecha de registro</option><option value="attention">Fecha de atención</option></select>
           {selected && <button onClick={() => setSelected('')} className="text-xs text-blue-700">Ver todo</button>}
           <input aria-label="Buscar solicitud" value={search} onChange={e => setSearch(e.target.value)} placeholder="OT, solicitud, ruta, cliente o placa" className="h-9 w-56 rounded-lg border px-2 text-sm" />
-          <button type="button" onClick={pickNextWeek} className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-sm text-[#002855]" title="Selecciona los servicios programados de lunes a domingo de la semana siguiente"><CalendarRange className="h-4 w-4" />Próxima semana</button>
+          <button type="button" onClick={pickNextWeek} className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-sm text-[#1F1D1B]" title="Selecciona los servicios programados de lunes a domingo de la semana siguiente"><CalendarRange className="h-4 w-4" />Próxima semana</button>
         </div>
       </div>
       {picked.size > 0 && <div className="flex flex-wrap items-center gap-2 border-b bg-blue-50 px-4 py-2 text-sm">
-        <strong className="text-[#002855]">{picked.size} servicio{picked.size === 1 ? '' : 's'} seleccionado{picked.size === 1 ? '' : 's'}</strong>
+        <strong className="text-[#1F1D1B]">{picked.size} servicio{picked.size === 1 ? '' : 's'} seleccionado{picked.size === 1 ? '' : 's'}</strong>
         <span className="text-xs text-slate-600">para el informe de programación</span>
         <span className="ml-auto flex flex-wrap gap-2">
           <button type="button" onClick={() => setPicked(new Map())} className="inline-flex h-8 items-center gap-1 rounded-lg border bg-white px-2.5 text-xs"><X className="h-3.5 w-3.5" />Limpiar</button>
-          <button type="button" disabled={pdfBusy} onClick={pdf} className="inline-flex h-8 items-center gap-1 rounded-lg border bg-white px-2.5 text-xs font-semibold text-[#002855] disabled:opacity-50"><FileDown className="h-3.5 w-3.5" />{pdfBusy ? 'Generando…' : 'Generar PDF'}</button>
-          <button type="button" onClick={() => setSending(true)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#002855] px-2.5 text-xs font-semibold text-white"><Mail className="h-3.5 w-3.5" />Enviar por correo</button>
+          <button type="button" disabled={pdfBusy} onClick={pdf} className="inline-flex h-8 items-center gap-1 rounded-lg border bg-white px-2.5 text-xs font-semibold text-[#1F1D1B] disabled:opacity-50"><FileDown className="h-3.5 w-3.5" />{pdfBusy ? 'Generando…' : 'Generar PDF'}</button>
+          <button type="button" onClick={() => setSending(true)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F1D1B] px-2.5 text-xs font-semibold text-white"><Mail className="h-3.5 w-3.5" />Enviar por correo</button>
         </span>
       </div>}
       <div className="overflow-x-auto"><DataTable className="w-full min-w-[1320px] text-left text-sm">
@@ -215,7 +215,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
               <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">{stop ? dayLabel(limaDay(stop.scheduled_departure)) : <span className="text-xs font-normal text-slate-500">Por programar</span>}</td>
               <td className="px-3 py-2">{stop ? <><span className="block text-xs font-medium text-slate-700">{stop.dispatch_number}</span><span className="block text-xs text-slate-600">{stop.plate === 'EXTERNO' ? 'Unidad por asignar' : stop.plate || 'Unidad por asignar'} · {stop.driver_name || 'Conductor por asignar'}</span></> : <span className="text-xs text-slate-500">Pendiente de programación</span>}</td>
               <td className="px-3 py-2"><StatusPill tone={portalStatus(stop, r.status)} /></td>
-              <td className="px-3 py-2 text-right"><button onClick={() => setDetail(r)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-[#002855] hover:bg-white"><Eye className="h-3.5 w-3.5" />Ver detalle</button></td>
+              <td className="px-3 py-2 text-right"><button onClick={() => setDetail(r)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-[#1F1D1B] hover:bg-white"><Eye className="h-3.5 w-3.5" />Ver detalle</button></td>
             </tr>
           })}
           {!filtered.length && <tr><td colSpan={10} className="p-8 text-center text-slate-500">No hay solicitudes para los filtros seleccionados.</td></tr>}
@@ -227,7 +227,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
 
     <Modal isOpen={Boolean(detail)} onClose={() => setDetail(null)} title={`Detalle · ${detail?.request_number || ''}`} maxWidth="max-w-3xl">
       {detail && <div className="space-y-4 text-sm">
-        <div className="flex flex-wrap items-center gap-2"><OriginBadge origin={portalOrigin(detail)} /><strong className="text-base text-[#002855]">{requestFamily(detail).mother ? `OT ${requestFamily(detail).mother}` : portalReference(detail)}</strong><span className="text-xs text-slate-500">{requestFamily(detail).summary}</span><StatusPill tone={portalStatus(detailStop, detail.status)} /></div>
+        <div className="flex flex-wrap items-center gap-2"><OriginBadge origin={portalOrigin(detail)} /><strong className="text-base text-[#1F1D1B]">{requestFamily(detail).mother ? `OT ${requestFamily(detail).mother}` : portalReference(detail)}</strong><span className="text-xs text-slate-500">{requestFamily(detail).summary}</span><StatusPill tone={portalStatus(detailStop, detail.status)} /></div>
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           {[
             ['Solicitud', detail.request_number], ['Componentes incluidos', requestFamily(detail).codes.join(' · ') || 'OT madre'], [portalParty(detail).label, portalParty(detail).name || '—'],

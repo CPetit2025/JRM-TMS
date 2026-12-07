@@ -48,7 +48,7 @@ export default function ProgramaDespachoPage() {
       actions={<>
         <button type="button" onClick={() => void load()} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold"><RefreshCw className="h-4 w-4" aria-hidden />Actualizar</button>
         <button type="button" disabled={!!exporting || !view.length} onClick={() => void exportar('xlsx')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-sm font-semibold text-white disabled:opacity-50"><FileSpreadsheet className="h-4 w-4" aria-hidden />{exporting === 'xlsx' ? 'Generando…' : 'Descargar Excel'}</button>
-        <button type="button" disabled={!!exporting || !view.length} onClick={() => void exportar('pdf')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#002855] px-3 text-sm font-semibold text-white disabled:opacity-50"><FileText className="h-4 w-4" aria-hidden />{exporting === 'pdf' ? 'Generando…' : 'Descargar PDF'}</button>
+        <button type="button" disabled={!!exporting || !view.length} onClick={() => void exportar('pdf')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white disabled:opacity-50"><FileText className="h-4 w-4" aria-hidden />{exporting === 'pdf' ? 'Generando…' : 'Descargar PDF'}</button>
       </>} />
     <section className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm">
       <label className="font-semibold">Desde<input type="date" value={from} max={to} onChange={e => setFrom(e.target.value)} className={`mt-1 block ${field}`} /></label>

@@ -90,7 +90,7 @@ export function ProgramacionEnvio({ rows, onClose }: { rows: ProgRow[]; onClose:
         <label className="block">Mensaje<textarea className={`${field} text-xs`} rows={12} value={body} onChange={e => setBody(e.target.value)} /></label>
         <div className="rounded-lg border bg-slate-50 p-3">
           <div className="flex flex-wrap gap-2">
-            {canShare && <button type="button" onClick={share} className="flex items-center gap-2 rounded-lg bg-[#002855] px-3 py-2 text-white"><Share2 className="h-4 w-4" />Compartir PDF (adjunto)</button>}
+            {canShare && <button type="button" onClick={share} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 py-2 text-white"><Share2 className="h-4 w-4" />Compartir PDF (adjunto)</button>}
             <button type="button" onClick={() => openMail('outlook')} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2"><Mail className="h-4 w-4" />Outlook web</button>
             <button type="button" onClick={() => openMail('gmail')} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2"><Mail className="h-4 w-4" />Gmail</button>
             <button type="button" onClick={() => openMail('mailto')} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2"><Send className="h-4 w-4" />Programa de correo</button>

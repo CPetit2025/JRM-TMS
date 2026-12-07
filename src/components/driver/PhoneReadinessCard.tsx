@@ -56,7 +56,7 @@ export function PhoneReadinessCard() {
         <p className="flex items-center gap-2 font-semibold"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{title}</p>
         <p className="mt-1 text-xs text-amber-900">{help}</p>
         <button type="button" onClick={() => void Promise.resolve(run()).finally(check)}
-          className="mt-2 min-h-11 rounded-xl bg-[#002855] px-4 font-semibold text-white">{action}</button>
+          className="mt-2 min-h-11 rounded-xl bg-[#1F1D1B] px-4 font-semibold text-white">{action}</button>
       </li>)}</ol>
       : <p>Con el ahorro de batería activo el teléfono puede retrasar el envío de tu ubicación. Desactívalo durante la ruta.</p>}
     <p className="flex items-center gap-1 text-xs text-amber-800"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Al terminar, esta tarjeta desaparece sola.

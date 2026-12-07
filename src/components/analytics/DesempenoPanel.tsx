@@ -123,7 +123,7 @@ export default function DesempenoPanel() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Gauge className="h-6 w-6 text-[#002855]" />Desempeño e informes mensuales</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Gauge className="h-6 w-6 text-[#1F1D1B]" />Desempeño e informes mensuales</h1>
           <p className="text-sm text-slate-500">
             {revisor ? 'Despacho, Transporte, Documentario, Conductores y Soporte Mecánico en un solo tablero: índice 0–100 contra metas, evolución e informes.'
               : 'Su avance del mes: índice 0–100, indicadores contra su meta y lo que falta para cumplir.'}
@@ -132,13 +132,13 @@ export default function DesempenoPanel() {
         <div className="flex flex-wrap items-center gap-2">
           {conMes && <label className="text-sm text-slate-600">Mes <input type="month" className="ml-1 rounded-lg border px-2 py-1.5" value={mes.slice(0, 7)} onChange={e => { if (e.target.value) { setMes(`${e.target.value}-01`); setDetalle(null); const q = new URLSearchParams(window.location.search); q.set('kmonth', e.target.value); window.history.replaceState(null, '', `?${q}`) } }} /></label>}
           {revisor && t && (tab === 'tablero' || tab === 'equipo') && (
-            <><button disabled={exportando} onClick={exportPdf} className="rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold text-[#002855]">PDF</button><button onClick={() => exportarTablero(t)} className="flex items-center gap-1.5 rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold text-[#002855]"><Download className="h-4 w-4" />Exportar Excel</button></>
+            <><button disabled={exportando} onClick={exportPdf} className="rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold text-[#1F1D1B]">PDF</button><button onClick={() => exportarTablero(t)} className="flex items-center gap-1.5 rounded-lg border bg-white px-3 py-1.5 text-sm font-semibold text-[#1F1D1B]"><Download className="h-4 w-4" />Exportar Excel</button></>
           )}
         </div>
       </div>
       <div className="flex gap-1 overflow-x-auto border-b">
         {tabs.map(([k, label, Icon]) => (
-          <button key={k} onClick={() => go(k)} className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm ${tab === k ? 'border-[#002855] font-semibold text-[#002855]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+          <button key={k} onClick={() => go(k)} className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm ${tab === k ? 'border-[#1F1D1B] font-semibold text-[#1F1D1B]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
             <Icon className="h-4 w-4" />{label}
             {k === 'informes' && (t?.general?.informes_por_revisar ?? 0) > 0 && <span className="rounded-full bg-sky-600 px-1.5 text-[10px] font-bold text-white">{t?.general?.informes_por_revisar}</span>}
           </button>
@@ -152,7 +152,7 @@ export default function DesempenoPanel() {
       </div>}
       {errorAvance ? <div role="alert" className="space-y-2 rounded-xl border bg-white p-6 text-sm text-slate-600">
         <p>{errorAvance}</p>
-        <button onClick={() => setNonce(n => n + 1)} className="font-semibold text-[#002855]">Reintentar</button>
+        <button onClick={() => setNonce(n => n + 1)} className="font-semibold text-[#1F1D1B]">Reintentar</button>
       </div>
         : !mio || !tab ? <Cargando />
         : detalle ? <Ficha k={detalle} onVolver={() => setDetalle(null)} volverTxt="Volver al equipo" />
@@ -171,7 +171,7 @@ export default function DesempenoPanel() {
 }
 
 function Cargando() {
-  return <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#002855]" /></div>
+  return <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#1F1D1B]" /></div>
 }
 
 export function InformeDesempeno({ roles, onEnviado }: { roles: Row[]; onEnviado: () => void }) {
@@ -224,7 +224,7 @@ export function InformeDesempeno({ roles, onEnviado }: { roles: Row[]; onEnviado
   }
   const inf = k?.informe || {}
   const field = 'w-full rounded-lg border px-3 py-2 text-sm'
-  if (loadedKey !== requestKey) return <div className="min-w-0 space-y-3 rounded-xl border bg-white p-4 text-sm">{roles.length > 1 && <select value={rol} onChange={e => setRol(e.target.value)} className="rounded-lg border p-2">{roles.map(r => <option key={r.rol} value={r.rol}>{r.rol_nombre}</option>)}</select>}<label>Mes del informe <input type="month" max={prev.slice(0, 7)} value={periodo.slice(0, 7)} onChange={e => e.target.value && setPeriodo(`${e.target.value}-01`)} className="rounded-lg border p-2" /></label>{failure?.key === requestKey ? <div role="alert"><p>{failure.message}</p><button onClick={() => void load()} className="font-semibold text-[#002855]">Reintentar</button></div> : <p role="status">Cargando el informe del período seleccionado…</p>}</div>
+  if (loadedKey !== requestKey) return <div className="min-w-0 space-y-3 rounded-xl border bg-white p-4 text-sm">{roles.length > 1 && <select value={rol} onChange={e => setRol(e.target.value)} className="rounded-lg border p-2">{roles.map(r => <option key={r.rol} value={r.rol}>{r.rol_nombre}</option>)}</select>}<label>Mes del informe <input type="month" max={prev.slice(0, 7)} value={periodo.slice(0, 7)} onChange={e => e.target.value && setPeriodo(`${e.target.value}-01`)} className="rounded-lg border p-2" /></label>{failure?.key === requestKey ? <div role="alert"><p>{failure.message}</p><button onClick={() => void load()} className="font-semibold text-[#1F1D1B]">Reintentar</button></div> : <p role="status">Cargando el informe del período seleccionado…</p>}</div>
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-3 rounded-xl border bg-white p-4 text-sm">
@@ -239,7 +239,7 @@ export function InformeDesempeno({ roles, onEnviado }: { roles: Row[]; onEnviado
         <label className="block">Resultados y logros del mes *<textarea disabled={bloqueado} className={field} rows={5} value={form.logros} onChange={e => setForm({ ...form, logros: e.target.value })} /></label>
         <label className="block">Problemas o limitaciones<textarea disabled={bloqueado} className={field} rows={3} value={form.problemas} onChange={e => setForm({ ...form, problemas: e.target.value })} /></label>
         <label className="block">Acciones para el próximo mes<textarea disabled={bloqueado} className={field} rows={3} value={form.acciones} onChange={e => setForm({ ...form, acciones: e.target.value })} /></label>
-        {!bloqueado && <button disabled={saving || !rol} onClick={enviar} className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 font-semibold text-white">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{actual ? 'Corregir y reenviar' : 'Enviar informe'}</button>}
+        {!bloqueado && <button disabled={saving || !rol} onClick={enviar} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 font-semibold text-white">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{actual ? 'Corregir y reenviar' : 'Enviar informe'}</button>}
       </div>
       <div className="space-y-3">
         <div className="rounded-xl border bg-white p-3 text-sm">
@@ -283,12 +283,12 @@ function Metas() {
   const field = 'w-20 rounded-lg border px-2 py-1 text-right text-sm'
   return (
     <div className="max-w-4xl space-y-3">
-      <div className="flex flex-wrap gap-1">{ROLES_METAS.map(([k, l]) => <button key={k} onClick={() => setRol(k)} className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${rol === k ? 'border-[#002855] bg-[#002855] text-white' : 'bg-white text-slate-600'}`}><span className="h-2 w-2 rounded-full" style={{ background: ROL_COLOR[k] }} />{l}</button>)}</div>
+      <div className="flex flex-wrap gap-1">{ROLES_METAS.map(([k, l]) => <button key={k} onClick={() => setRol(k)} className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${rol === k ? 'border-[#1F1D1B] bg-[#1F1D1B] text-white' : 'bg-white text-slate-600'}`}><span className="h-2 w-2 rounded-full" style={{ background: ROL_COLOR[k] }} />{l}</button>)}</div>
       {rol === 'SOPORTE' ? (
         <div className="rounded-xl border bg-white p-4 text-sm text-slate-600">
           El índice de Soporte Mecánico pondera: respuesta dentro del plazo 30 · solución dentro del plazo 30 · reincidencias 15 · fallas abiertas
           envejecidas 10 · puntualidad del informe 15. Los plazos de respuesta y solución por criticidad se ajustan en{' '}
-          <a href="/mantenimiento/soporte?tab=plazos" className="font-semibold text-[#002855] underline">Soporte Mecánico › Plazos</a>.
+          <a href="/mantenimiento/soporte?tab=plazos" className="font-semibold text-[#1F1D1B] underline">Soporte Mecánico › Plazos</a>.
         </div>
       ) : <>
       <div className="overflow-x-auto rounded-xl border bg-white">
@@ -305,7 +305,7 @@ function Metas() {
       </div>
       <div className="flex items-center justify-between text-sm text-slate-600">
         <span>Suma de pesos: <b>{fmt(total)}</b> (el índice se normaliza; con 0 el indicador queda como informativo)</span>
-        <button disabled={saving} onClick={guardar} className="flex items-center gap-2 rounded-lg bg-[#002855] px-4 py-2 font-semibold text-white">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Guardar</button>
+        <button disabled={saving} onClick={guardar} className="flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 font-semibold text-white">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Guardar</button>
       </div>
       </>}
     </div>

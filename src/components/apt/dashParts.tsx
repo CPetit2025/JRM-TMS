@@ -19,7 +19,7 @@ export function MiniKpi({ label, value, hint, tone = 'default', onClick, active 
   const Comp = onClick ? 'button' : 'div'
   return (
     <Comp onClick={onClick} className={`rounded-lg border bg-white px-3 py-2 text-left shadow-sm transition-colors ${
-      onClick ? 'cursor-pointer hover:border-[#002855]/40 hover:bg-slate-50' : ''} ${active ? 'border-[#002855] ring-2 ring-[#002855]/15' : 'border-slate-200'}`}>
+      onClick ? 'cursor-pointer hover:border-[#1F1D1B]/40 hover:bg-slate-50' : ''} ${active ? 'border-[#1F1D1B] ring-2 ring-[#1F1D1B]/15' : 'border-slate-200'}`}>
       <p className="truncate text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
       <p className={`mt-0.5 text-lg font-black tabular-nums tracking-tight ${color}`}>{value}</p>
       {hint && <p className="truncate text-[11px] text-slate-500">{hint}</p>}
@@ -27,7 +27,7 @@ export function MiniKpi({ label, value, hint, tone = 'default', onClick, active 
   )
 }
 
-const linkCls = 'font-bold text-[#002855] underline decoration-[#002855]/30 underline-offset-2 hover:decoration-[#002855]'
+const linkCls = 'font-bold text-[#1F1D1B] underline decoration-[#1F1D1B]/30 underline-offset-2 hover:decoration-[#1F1D1B]'
 
 function Item({ children }: { children: ReactNode }) {
   return (
@@ -132,7 +132,7 @@ export function LiberarTable({ rows, aging, alert, filters }: { rows: AptLoteTop
               <td className="px-2 py-1.5 font-bold tabular-nums text-slate-400">{i + 1}</td>
               <td className="px-2 py-1.5">
                 <div className="flex items-center gap-1.5">
-                  <Link href={loteHref(r.lote, filters)} className="font-bold text-[#002855] hover:underline">{r.lote}</Link>
+                  <Link href={loteHref(r.lote, filters)} className="font-bold text-[#1F1D1B] hover:underline">{r.lote}</Link>
                   {r.tipo !== 'CONTRATO' && <TipoBadge tipo={r.tipo} />}
                 </div>
               </td>
