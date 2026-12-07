@@ -71,12 +71,15 @@ Inventario original:
 
 ## Plan por fases
 
-1. **Diseño y vista previa** (esta etapa): este documento, vista previa Redwood (Inicio y Despachos), scripts.
-2. **Servidor local con copia de las bases**: Docker en la PC servidor, `onprem\instalar.ps1`,
+Estado al día y bitácora: [contexto.md](contexto.md).
+
+1. **Diseño y vista previa** — hecho: este documento, vista previa Redwood (Inicio y Despachos), scripts.
+2. **Servidor local con copia de las bases** — en curso en CHI-DES-004 (10.30.100.13): Docker en la PC servidor, `onprem\instalar.ps1`,
    `onprem\copiar-produccion.ps1` (TMS), respaldo diario; luego WMS como segundo stack (puertos propios),
    archivos de Storage, tareas pg_cron una por una y los robots del ERP escribiendo en la base local.
-3. **Interfaz nueva módulo por módulo**: quitar IA primero; luego Inicio, Transporte, Flota, WMS y Gestión con
-   el estilo aprobado. Cada módulo se prueba contra la copia local antes de pasar al siguiente.
+3. **Interfaz nueva módulo por módulo** — en curso: hechos IA fuera, Inicio, Despachos, Torre de control y
+   componentes compartidos; siguen Flota, Mantenimiento, Almacén APT, Caja, Comercial, Administración, app del
+   conductor y login. Cada módulo se prueba contra la copia local antes de pasar al siguiente.
 4. **Publicación segura**: túnel cifrado (p. ej. Cloudflare Tunnel o WireGuard) con solo las rutas públicas,
    HTTPS interno, APK de conductores apuntando al servidor.
 
