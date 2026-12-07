@@ -32,6 +32,7 @@ import { EconomicClosurePanel } from '@/components/despacho/EconomicClosurePanel
 import { DispatchDocumentarySettlement } from '@/components/documentos/DispatchDocumentarySettlement'
 import { closureStage, ServiceClosure, type ClosureChecks } from '@/components/despacho/ServiceClosure'
 import { canAddRouteService } from '@/lib/route-assignment'
+import { errorMessage } from '@/lib/error-message'
 
 interface DispatchRequest {
   transport_request_id: string
@@ -190,7 +191,7 @@ export default function TorreControlPage() {
         }
       }
     } catch (err) {
-      if (version === fetchVersion.current) setLoadError('No se pudo actualizar la torre de control: ' + (err instanceof Error ? err.message : String(err)))
+      if (version === fetchVersion.current) setLoadError('No se pudo actualizar la torre de control: ' + errorMessage(err))
     } finally {
       if (version === fetchVersion.current) setLoading(false)
     }

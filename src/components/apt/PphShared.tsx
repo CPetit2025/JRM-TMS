@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet, Loader2 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { APT_COLORS } from '@/lib/apt/format'
+import { errorMessage } from '@/lib/error-message'
 
 // Piezas compartidas por las pantallas Productos y glosas, Pareto y Mapa de calor
 
@@ -16,7 +17,7 @@ export function useAsyncData<T>(key: string, fetcher: () => Promise<T>) {
     let alive = true
     fetcher()
       .then(data => { if (alive) setState({ key: fullKey, data }) })
-      .catch((e: unknown) => { if (alive) setState(s => ({ key: fullKey, data: s.data, error: e instanceof Error ? e.message : String(e) })) })
+      .catch((e: unknown) => { if (alive) setState(s => ({ key: fullKey, data: s.data, error: errorMessage(e) })) })
     return () => { alive = false }
     // fetcher cambia en cada render; la clave resume sus dependencias
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -23,7 +23,7 @@ export const fmtDate = (d: unknown, withTime = false) => {
 export const todayLima = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 export const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 
-export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : 'Error inesperado')
+export { errorMessage } from './error-message'
 
 export const EXPENSE_STATUS: Record<string, { label: string; cls: string }> = {
   PENDIENTE: { label: 'Pendiente', cls: 'bg-slate-100 text-slate-700' },
