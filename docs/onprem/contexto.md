@@ -102,7 +102,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.b1 | `instalar.ps1 -Servidor 10.30.100.13` | ✅ | INSTALAR_OK, «Robots del ERP: sin cambios», 11 contenedores healthy |
 | 2.b2 | `copiar-produccion.ps1` (TMS) | ⛔ | 1.ª versión se cortó a los 28 min; script nuevo probado en local; espera que el usuario lo corra (escribe la cadena 1 vez) |
 | 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ⏳ | |
-| 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | ⏳ | |
+| 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | Distro `OnPremDocker` + Docker CE ✅ (hello-world). Falta: tarea `OnPrem Docker` (⛔ `admin-pendientes.ps1`), prueba de reinicio sin sesión, migrar el stack, retirar Docker Desktop |
 | 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ⏳ | |
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | ⏳ | Necesita la cadena del WMS |
@@ -189,3 +189,13 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   para WSL sin sesión; la prueba válida es reiniciar sin iniciar sesión (LogonType Password primero). Datos de Postgres
   en ext4 dentro de la distro, no en `/mnt/c`. Con `networkingMode=mirrored` hace falta `hostAddressLoopback=true`.
   Nunca dos stacks a la vez (6 GB compartidos). Plan B si falla: VM de Hyper-V con Ubuntu Server y arranque automático.
+- 7-dic-2026 18:47 · Login local corregido (commit 0bbb90bc): con URL `http://` el login no identificaba el sistema
+  y nadie podía entrar. `NEXT_PUBLIC_ONPREM_SYSTEM=tms` en `.env.local` (lo escribe `instalar.ps1`); en modo local
+  nunca manda a Vercel. Validado con `node --test scripts/test-login-system.cjs` (8/8), tsc y check:guards.
+- 7-dic-2026 18:50 · Distro `OnPremDocker` (Ubuntu 24.04, `C:\JRM-OnPrem\wsl`) con systemd y Docker CE 29.10.1 desde el
+  repositorio oficial, paquetes retenidos, datos en ext4. Verificado: `systemctl is-active docker` = active,
+  hello-world OK; Docker Desktop siguió con sus 11 contenedores. Aprendido: con el PATH de Windows, `command -v docker`
+  encuentra el docker.exe de Docker Desktop dentro de la distro; se comprueba el paquete con `dpkg -s`.
+- 7-dic-2026 18:52 · Las ventanas UAC se cancelan cuando nadie está frente a la PC. Decisión: no crear atajos que se
+  salten el UAC (debilita una protección del usuario); todo lo de administrador va junto en
+  `onprem/admin-pendientes.ps1` (firewall LocalSubnet, tarea `OnPrem Docker` S4U en modo prueba, reinicio de OnPrem App).
