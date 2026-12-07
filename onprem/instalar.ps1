@@ -42,6 +42,15 @@ if (-not (Test-Path "$sb\docker-compose.yml")) {
 if (-not (Test-Path "$sb\.env")) { Copy-Item "$sb\.env.example" "$sb\.env" }
 node "$PSScriptRoot\generar-claves.mjs" "$sb\.env" $url
 if ($LASTEXITCODE) { throw 'No se pudieron generar las claves.' }
+# Ajustes propios sobre el compose oficial (Postgres y pooler solo en 127.0.0.1). El .env oficial fija COMPOSE_FILE,
+# así que el override se agrega ahí de forma explícita (idempotente).
+Copy-Item "$PSScriptRoot\supabase\docker-compose.override.yml" "$sb\docker-compose.override.yml" -Force
+$envTxt = [IO.File]::ReadAllText("$sb\.env")
+if ($envTxt -notmatch '(?m)^COMPOSE_FILE=.*docker-compose\.override\.yml') {
+  $envTxt = $envTxt -replace '(?m)^COMPOSE_PATH_SEPARATOR=.*\r?\n', ''
+  $envTxt = $envTxt -replace '(?m)^COMPOSE_FILE=.*$', "COMPOSE_PATH_SEPARATOR=,`nCOMPOSE_FILE=docker-compose.yml,docker-compose.override.yml"
+  [IO.File]::WriteAllText("$sb\.env", $envTxt, (New-Object Text.UTF8Encoding $false))
+}
 
 # 2. Levantar Supabase
 Push-Location $sb
@@ -75,8 +84,11 @@ $inicio = New-ScheduledTaskTrigger -AtStartup
 $ajustes = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
 Register-ScheduledTask -TaskName 'OnPrem App' -Action $accion -Trigger $inicio -Settings $ajustes -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
 Start-ScheduledTask -TaskName 'OnPrem App'
-New-NetFirewallRule -DisplayName 'OnPrem App 3000' -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -ErrorAction SilentlyContinue | Out-Null
-New-NetFirewallRule -DisplayName 'OnPrem Supabase 8000' -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -ErrorAction SilentlyContinue | Out-Null
+# Solo la red interna (LocalSubnet), nunca Any. Se recrean para corregir instalaciones anteriores con Remote=Any.
+foreach ($r in @(@{ n = 'OnPrem App 3000'; p = 3000 }, @{ n = 'OnPrem Supabase 8000'; p = 8000 })) {
+  Remove-NetFirewallRule -DisplayName $r.n -ErrorAction SilentlyContinue
+  New-NetFirewallRule -DisplayName $r.n -Direction Inbound -Protocol TCP -LocalPort $r.p -RemoteAddress LocalSubnet -Action Allow | Out-Null
+}
 if (($robotsAntes -join "`n") -ne ((FotoRobots) -join "`n")) { Write-Warning 'Las tareas JRM* de los robots cambiaron durante la instalación: revíselas en el Programador de tareas.' } else { Write-Host 'Robots del ERP: sin cambios.' }
 Write-Host "Listo. Las demás PC entran por $url`:3000"
 Write-Host 'Siguiente paso: copiar datos de prueba con onprem\copiar-produccion.ps1'

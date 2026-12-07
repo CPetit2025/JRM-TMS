@@ -1,53 +1,202 @@
-﻿# Copia datos de PRUEBA desde una base de Supabase en la nube al Supabase local, SOLO EN LECTURA.
-# La lectura usa pg_dump con default_transaction_read_only=on: la sesión de la nube no puede escribir nada.
-# Uso (en la PC servidor, después de instalar.ps1):
-#   powershell -ExecutionPolicy Bypass -File onprem\copiar-produccion.ps1
-# Pide la cadena de conexión (Supabase > Project Settings > Database > Connection string, modo "Session").
-# Reemplaza por completo el esquema public de la base LOCAL. No copia: archivos de Storage, tareas pg_cron.
-param([string]$Contenedor = 'supabase-db')
+﻿# Copia datos de PRUEBA desde una base de Supabase en la nube al Supabase local, SOLO EN LECTURA en la nube.
+#   powershell -ExecutionPolicy Bypass -File onprem\copiar-produccion.ps1                 # TMS (pide la cadena 1 vez)
+#   powershell -ExecutionPolicy Bypass -File onprem\copiar-produccion.ps1 -SoloInforme    # solo tamaños y pg_cron
+#   ... -SoloRestaurar                                                                     # recarga lo ya descargado
+#
+# Por qué así (7-dic-2026): un único pg_dump de toda la base por el pooler se cortó a los 28 min dentro de una tabla
+# grande («SSL connection has been closed unexpectedly») y había que empezar de cero. Ahora:
+#   - la sesión de la nube es de solo lectura (default_transaction_read_only=on) y usa keepalive;
+#   - primero el esquema, luego los datos TABLA POR TABLA (de la más chica a la más grande), 3 reintentos, y se
+#     retoma donde quedó: lo ya leído se conserva en C:\JRM-OnPrem\copias\<Nombre>\datos;
+#   - una sola conexión a la vez para no cargar la base de producción;
+#   - la cadena se pide una vez y queda cifrada con DPAPI en C:\JRM-OnPrem\secretos (fuera de git).
+# En la base LOCAL reemplaza por completo el esquema public; después recrea las políticas de storage.objects (las
+# borra el DROP SCHEMA public CASCADE), ajusta las secuencias y reescribe las URLs absolutas de Storage a la URL local.
+# Nota PowerShell 5.1: no pasar comillas dobles dentro de argumentos a docker (se pierden); en sh se usan comillas
+# simples y `set -f` para que los ? y & de la cadena no se interpreten.
+param(
+  [string]$Secreto = 'nube-tms',
+  [string]$Contenedor = 'supabase-db',
+  [string]$Nombre = 'tms',
+  [string]$UrlLocal,                  # por defecto, NEXT_PUBLIC_SUPABASE_URL de .env.local
+  [switch]$SoloInforme,
+  [switch]$SoloRestaurar,
+  [string[]]$SinDatos = @(),          # tablas de public cuyo contenido no se copia (solo estructura)
+  [string]$RedDocker                  # solo para pruebas: red docker del origen (p. ej. jrm-tms_default)
+)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\lib\secretos.ps1"
+$repo = Split-Path $PSScriptRoot -Parent
+$dir = "C:\JRM-OnPrem\copias\$Nombre"
+New-Item -ItemType Directory -Force "$dir\datos" | Out-Null
+$log = Join-Path $dir 'copia.log'
+function Write-Paso([string]$t) { $l = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $t"; Write-Host $l; Add-Content -Encoding utf8 $log $l }
 
-$seguro = Read-Host 'Cadena de conexión de la base en la nube (postgresql://...)' -AsSecureString
-$origen = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($seguro))
-if ($origen -notmatch '^postgres(ql)?://') { throw 'La cadena debe empezar con postgresql://' }
-
-# pg_dump 17 (imagen oficial postgres:17) lee bases de la nube en versión 15 o 17; formato SQL plano para
-# que el psql del Supabase local pueda cargarlo aunque su versión sea menor.
-$tmp = Join-Path $env:TEMP "jrm-copia-$(Get-Random)"
-New-Item -ItemType Directory $tmp | Out-Null
-function Leer([string]$archivo, [string[]]$opciones) {
-  docker run --rm -e 'PGOPTIONS=-c default_transaction_read_only=on' -v "${tmp}:/out" postgres:17 pg_dump $origen @opciones -f "/out/$archivo"
-  if ($LASTEXITCODE) { throw "Falló la lectura ($archivo). Revise la cadena de conexión." }
-  docker cp "$tmp\$archivo" "${Contenedor}:/tmp/$archivo"
-  if ($LASTEXITCODE) { throw "No se pudo pasar $archivo al contenedor $Contenedor" }
+if (-not $UrlLocal) {
+  $envLocal = Join-Path $repo '.env.local'
+  if (Test-Path $envLocal) { $UrlLocal = @((Get-Content $envLocal) -match '^NEXT_PUBLIC_SUPABASE_URL=') -replace '^NEXT_PUBLIC_SUPABASE_URL=', '' | Select-Object -First 1 }
 }
-function Local([string]$sql) {
-  docker exec $Contenedor psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c $sql
-  if ($LASTEXITCODE) { throw "Falló en la base local: $sql" }
+
+# Contenedor auxiliar con pg_dump/psql 17. La cadena entra por variable de entorno (-e ORIGEN), no en la línea de comandos.
+$aux = "onprem-copia-$Nombre"
+function Start-Aux {
+  docker rm -f $aux 2>$null | Out-Null
+  $cad = Get-OnPremSecreto $Secreto "Cadena de conexión de la base en la nube para '$Nombre' (postgresql://..., modo Session)"
+  if ($cad -notmatch '^postgres(ql)?://') { Remove-OnPremSecreto $Secreto; throw 'La cadena debe empezar con postgresql://' }
+  $sep = if ($cad.Contains('?')) { '&' } else { '?' }
+  $env:ORIGEN = "$cad${sep}keepalives=1&keepalives_idle=30&keepalives_interval=10&keepalives_count=6&connect_timeout=30&application_name=onprem-copia-solo-lectura"
+  $env:PGOPTIONS = '-c default_transaction_read_only=on -c statement_timeout=0'
+  $red = if ($RedDocker) { @('--network', $RedDocker) } else { @() }
+  try { docker run -d --name $aux @red -e ORIGEN -e PGOPTIONS -v "${dir}:/out" postgres:17 sleep infinity | Out-Null }
+  finally { Remove-Item Env:ORIGEN, Env:PGOPTIONS -ErrorAction SilentlyContinue }
+  if ($LASTEXITCODE) { throw 'No se pudo iniciar el contenedor auxiliar postgres:17' }
+}
+function Invoke-Nube([string]$sql) {
+  $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  $r = $sql | docker exec -i $aux sh -c 'set -f; psql $ORIGEN -X -At -v ON_ERROR_STOP=1 2>&1'
+  $code = $LASTEXITCODE; $ErrorActionPreference = $prev
+  if ($code) {
+    $txt = ($r | Out-String)
+    if ($txt -match 'password authentication failed|Tenant or user not found') { Remove-OnPremSecreto $Secreto; throw "La nube rechazó la cadena guardada; se borró para volver a pedirla. $txt" }
+    throw "Falló la consulta en la nube: $txt"
+  }
+  $r
+}
+function Invoke-Dump([string]$argsDump, [string]$archivo) {
+  $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  docker exec $aux sh -c "set -f; pg_dump `$ORIGEN $argsDump -f /out/$archivo.tmp && mv /out/$archivo.tmp /out/$archivo" 2>&1 | ForEach-Object { Write-Paso "   pg_dump: $_" }
+  $code = $LASTEXITCODE; $ErrorActionPreference = $prev
+  return ($code -eq 0)
+}
+# En el Supabase local, postgres NO es superusuario: no puede usar session_replication_role (cargar sin disparadores
+# ni llaves foráneas) ni borrar en storage. Para eso se usa supabase_admin. El esquema se carga como postgres para que
+# las tablas queden con el mismo dueño que en la nube.
+function Invoke-Local([string]$sql, [string]$Rol = 'postgres') {
+  $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  $r = $sql | docker exec -i $Contenedor psql -U $Rol -d postgres -X -At -v ON_ERROR_STOP=1 2>&1
+  $code = $LASTEXITCODE; $ErrorActionPreference = $prev
+  if ($code) { throw "Falló en la base local: $sql`n$($r | Out-String)" }
+  $r | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }
 }
 
 try {
-  Write-Host '1/4 Leyendo esquema y datos de public (solo lectura)...'
-  Leer 'public.sql' @('--schema=public', '--no-owner')
-  Write-Host '2/4 Leyendo usuarios (auth) y buckets de Storage (solo lectura)...'
-  Leer 'auth.sql' @('--data-only', '--table=auth.users', '--table=auth.identities', '--table=storage.buckets')
-} finally { Remove-Item -Recurse -Force $tmp }
+  if (-not $SoloRestaurar) {
+    Write-Paso "== Copia '$Nombre' (solo lectura en la nube) =="
+    Start-Aux
+    Write-Paso "Conectado. Versión de la nube: $(Invoke-Nube 'show server_version') · solo lectura: $(Invoke-Nube 'show default_transaction_read_only')"
 
-Write-Host '3/4 Reemplazando public en la base LOCAL...'
-Local 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;'
-# Sin ON_ERROR_STOP: avisos como "schema public already exists" o parámetros de otra versión son esperables
-docker exec $Contenedor sh -c 'psql -U postgres -d postgres -q -f /tmp/public.sql > /dev/null 2> /tmp/restore-public.log; true'
+    # Informe: tamaños, filas estimadas y pg_cron (para decidir qué copiar y vigilar la carga en producción)
+    $inf = Join-Path $dir "informe-nube-$(Get-Date -Format yyyyMMdd-HHmm).txt"
+    "Base: $(Invoke-Nube 'select pg_size_pretty(pg_database_size(current_database()))')" | Set-Content -Encoding utf8 $inf
+    "`n== Tablas de public por tamaño (tabla | total con índices | filas estimadas)" | Add-Content -Encoding utf8 $inf
+    Invoke-Nube "select c.relname || ' | ' || pg_size_pretty(pg_total_relation_size(c.oid)) || ' | ' || greatest(c.reltuples,0)::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') order by pg_total_relation_size(c.oid) desc" | Add-Content -Encoding utf8 $inf
+    "`n== pg_cron (jobname | horario | activo)" | Add-Content -Encoding utf8 $inf
+    try { Invoke-Nube "select jobname || ' | ' || schedule || ' | ' || active from cron.job order by jobname" | Add-Content -Encoding utf8 $inf } catch { 'sin acceso a cron.job' | Add-Content -Encoding utf8 $inf }
+    $tz = try { Invoke-Nube 'show cron.timezone' } catch { '?' }
+    "`n== cron.timezone: $tz" | Add-Content -Encoding utf8 $inf
+    Write-Paso "Informe de la nube: $inf"
+    Get-Content $inf | Select-Object -First 20 | ForEach-Object { Write-Host "   $_" }
+    if ($SoloInforme) { return }
 
-Write-Host '4/4 Cargando usuarios y buckets...'
-Local 'TRUNCATE auth.identities, auth.users CASCADE; DELETE FROM storage.buckets;'
-docker exec $Contenedor sh -c "PGOPTIONS='-c session_replication_role=replica' psql -U postgres -d postgres -q -f /tmp/auth.sql > /dev/null 2> /tmp/restore-auth.log; true"
+    if (-not (Test-Path "$dir\esquema.sql")) {
+      Write-Paso '1/5 Esquema de public...'
+      if (-not (Invoke-Dump '--schema-only --schema=public --no-owner' 'esquema.sql')) { throw 'Falló la lectura del esquema' }
+    }
 
-docker exec $Contenedor rm -f /tmp/public.sql /tmp/auth.sql
-$errores = docker exec $Contenedor sh -c 'grep -h "ERROR" /tmp/restore-public.log /tmp/restore-auth.log'
-$conteo = docker exec $Contenedor psql -U postgres -d postgres -tAc "select (select count(*) from information_schema.tables where table_schema='public') || ' tablas, ' || (select count(*) from auth.users) || ' usuarios'"
-Write-Host "Copia terminada: $conteo"
-if ($errores) {
-  Write-Warning "La carga reportó $(@($errores).Count) error(es). Detalle: docker exec $Contenedor cat /tmp/restore-public.log /tmp/restore-auth.log"
-  $errores | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
+    $tablas = @(Invoke-Nube "select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and not c.relispartition order by pg_total_relation_size(c.oid)")
+    $tablas | Set-Content -Encoding utf8 "$dir\tablas.txt"
+    Write-Paso "2/5 Datos de $($tablas.Count) tablas (se retoma si ya hay archivos)..."
+    $i = 0
+    foreach ($t in $tablas) {
+      $i++
+      if ($SinDatos -contains $t) { Write-Paso "   [$i/$($tablas.Count)] ${t}: sin datos (pedido)"; continue }
+      if ($t -notmatch '^[a-z_][a-z0-9_]*$') { Write-Paso "   [$i/$($tablas.Count)] ${t}: nombre con caracteres especiales, se omite"; continue }
+      if (Test-Path "$dir\datos\$t.sql") { continue }
+      $ok = $false; $t0 = Get-Date
+      foreach ($intento in 1..3) {
+        if (Invoke-Dump "--data-only --no-owner --table=public.$t" "datos/$t.sql") { $ok = $true; break }
+        Write-Paso "   ${t}: intento $intento falló; se reintenta en $(30 * $intento) s"
+        Start-Sleep (30 * $intento)
+      }
+      if (-not $ok) { throw "No se pudo leer la tabla $t tras 3 intentos. Lo ya leído se conserva: vuelva a correr el script para seguir." }
+      Write-Paso ('   [{0}/{1}] {2}: {3:N1} MB en {4:N0} s' -f $i, $tablas.Count, $t, ((Get-Item "$dir\datos\$t.sql").Length / 1MB), ((Get-Date) - $t0).TotalSeconds)
+    }
+
+    Write-Paso '3/5 Usuarios (auth), buckets, secuencias, políticas de Storage y conteos de la nube...'
+    if (-not (Invoke-Dump '--data-only --no-owner --table=auth.users --table=auth.identities --table=storage.buckets' 'auth.sql')) { throw 'Falló la lectura de usuarios' }
+    # WriteAllLines crea el archivo aunque la consulta no devuelva filas (Set-Content no lo crea con una lista vacía).
+    $utf8 = New-Object Text.UTF8Encoding $false
+    [IO.File]::WriteAllLines("$dir\secuencias.sql", [string[]]@(Invoke-Nube "select format('select setval(%L, %s, %s);', 'public.' || quote_ident(sequencename), coalesce(last_value, start_value), case when last_value is null then 'false' else 'true' end) from pg_sequences where schemaname='public'"), $utf8)
+    [IO.File]::WriteAllLines("$dir\politicas-storage.sql", [string[]]@(Invoke-Nube "select format('drop policy if exists %I on storage.%I; create policy %I on storage.%I as %s for %s to %s%s%s;', policyname, tablename, policyname, tablename, permissive, cmd, array_to_string(roles, ', '), coalesce(' using (' || qual || ')', ''), coalesce(' with check (' || with_check || ')', '')) from pg_policies where schemaname='storage'"), $utf8)
+    [IO.File]::WriteAllLines("$dir\nube-usuarios.txt", [string[]]@(Invoke-Nube 'select count(*) from auth.users'), $utf8)
+    Write-Paso "Lectura de la nube terminada: $((Get-ChildItem "$dir\datos" -Filter *.sql).Count) archivos de datos."
+  }
+
+  # Restaurar en la base LOCAL
+  foreach ($f in 'esquema.sql', 'auth.sql', 'secuencias.sql', 'politicas-storage.sql') { if (-not (Test-Path "$dir\$f")) { throw "Falta $dir\$f. Corra la copia sin -SoloRestaurar." } }
+  Write-Paso "4/5 Reemplazando public en la base LOCAL ($Contenedor)..."
+  docker exec $Contenedor sh -c 'rm -rf /tmp/onprem-copia; mkdir -p /tmp/onprem-copia/datos'
+  foreach ($f in 'esquema.sql', 'auth.sql', 'secuencias.sql', 'politicas-storage.sql') { docker cp "$dir\$f" "${Contenedor}:/tmp/onprem-copia/$f" | Out-Null }
+  docker cp "$dir\datos\." "${Contenedor}:/tmp/onprem-copia/datos" | Out-Null
+  if ($LASTEXITCODE) { throw "No se pudieron pasar los archivos al contenedor $Contenedor" }
+  Invoke-Local 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;' | Out-Null
+  docker exec $Contenedor sh -c 'psql -U postgres -d postgres -X -q -f /tmp/onprem-copia/esquema.sql > /dev/null 2> /tmp/onprem-copia/restore-esquema.log; true'
+  Write-Paso '   Datos tabla por tabla (sin disparadores ni llaves foráneas durante la carga)...'
+  docker exec $Contenedor sh -c "for f in /tmp/onprem-copia/datos/*.sql; do PGOPTIONS='-c session_replication_role=replica' psql -U supabase_admin -d postgres -X -q -f `$f > /dev/null 2>> /tmp/onprem-copia/restore-datos.log; done; true"
+  docker exec $Contenedor sh -c 'psql -U supabase_admin -d postgres -X -q -f /tmp/onprem-copia/secuencias.sql > /dev/null 2> /tmp/onprem-copia/restore-secuencias.log; true'
+  # storage.protect_delete() impide borrar buckets por SQL; en modo replica no corren los disparadores (solo esta sesión).
+  Invoke-Local 'SET session_replication_role = replica; TRUNCATE auth.identities, auth.users CASCADE; DELETE FROM storage.buckets;' -Rol supabase_admin | Out-Null
+  docker exec $Contenedor sh -c "PGOPTIONS='-c session_replication_role=replica' psql -U supabase_admin -d postgres -X -q -f /tmp/onprem-copia/auth.sql > /dev/null 2> /tmp/onprem-copia/restore-auth.log; true"
+  docker exec $Contenedor sh -c 'psql -U supabase_admin -d postgres -X -q -f /tmp/onprem-copia/politicas-storage.sql > /dev/null 2> /tmp/onprem-copia/restore-politicas.log; true'
+
+  # URLs absolutas de Storage de la nube -> URL local (solo en la base LOCAL), en cualquier columna text/jsonb/arreglo de public.
+  if ($UrlLocal) {
+    Write-Paso "5/5 Reescribiendo URLs de Storage de la nube a $UrlLocal ..."
+    $patron = 'https://[a-z0-9]{20}\.supabase\.co/storage/'
+    $sqlUrls = @"
+do `$`$ declare r record; n bigint; total bigint := 0; begin
+  for r in select c.table_name, c.column_name, c.data_type, c.udt_name from information_schema.columns c
+           join information_schema.tables t on t.table_schema=c.table_schema and t.table_name=c.table_name and t.table_type='BASE TABLE'
+           where c.table_schema='public' and (c.data_type in ('text','character varying','jsonb') or c.udt_name in ('_text','_varchar')) loop
+    execute format('update public.%I set %I = regexp_replace(%I::text, %L, %L, %L)::%s where %I::text ~ %L',
+      r.table_name, r.column_name, r.column_name, '$patron', '$UrlLocal/storage/', 'g',
+      case when r.data_type='jsonb' then 'jsonb' when r.udt_name='_text' then 'text[]' when r.udt_name='_varchar' then 'varchar[]' else 'text' end,
+      r.column_name, '$patron');
+    get diagnostics n = row_count; total := total + n;
+  end loop;
+  raise notice 'filas con URL de Storage reescrita: %', total;
+end `$`$;
+"@
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $sqlUrls | docker exec -i -e PGOPTIONS='-c session_replication_role=replica' $Contenedor psql -U supabase_admin -d postgres -X -q -v ON_ERROR_STOP=1 2>&1 | ForEach-Object { Write-Paso "   $_" }
+    $ErrorActionPreference = $prev
+  } else { Write-Paso '5/5 Sin URL local conocida: no se reescriben URLs de Storage (use -UrlLocal).' }
+
+  # Verificación: filas por tabla en local contra las líneas de datos leídas de la nube
+  $locales = @{}
+  foreach ($f in Get-ChildItem "$dir\datos" -Filter *.sql) {
+    $t = $f.BaseName
+    $enArchivo = 0; $dentro = $false
+    foreach ($l in [IO.File]::ReadLines($f.FullName)) { if ($dentro) { if ($l -eq '\.') { $dentro = $false } else { $enArchivo++ } } elseif ($l -like 'COPY public.*') { $dentro = $true } }
+    $enLocal = [int64](Invoke-Local "select count(*) from public.$t")
+    $locales[$t] = "$enArchivo|$enLocal"
+  }
+  $distintas = @($locales.GetEnumerator() | Where-Object { ($_.Value -split '\|')[0] -ne ($_.Value -split '\|')[1] })
+  $locales.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)|$($_.Value)" } | Set-Content -Encoding utf8 "$dir\verificacion-filas.txt"
+  $resumen = Invoke-Local "select (select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE') || ' tablas, ' || (select count(*) from auth.users) || ' usuarios, ' || (select count(*) from storage.buckets) || ' buckets, ' || (select count(*) from pg_policies where schemaname='storage') || ' politicas de Storage'"
+  $nubeUsuarios = if (Test-Path "$dir\nube-usuarios.txt") { (Get-Content "$dir\nube-usuarios.txt" | Select-Object -First 1) } else { '?' }
+  Write-Paso "Copia terminada: $resumen (usuarios en la nube: $nubeUsuarios)."
+  if ($distintas.Count) { Write-Warning "$($distintas.Count) tabla(s) con filas distintas entre lo leído y lo cargado: ver $dir\verificacion-filas.txt (leído|local)"; $distintas | Select-Object -First 15 | ForEach-Object { Write-Host "  $($_.Name): $($_.Value)" } }
+  else { Write-Paso "Filas: las $($locales.Count) tablas coinciden con lo leído de la nube." }
+  # «schema public already exists» es esperable (el esquema se recrea antes de cargar el volcado).
+  $errores = docker exec $Contenedor sh -c 'cat /tmp/onprem-copia/restore-*.log 2>/dev/null | grep ERROR | grep -v already.exists | sort | uniq -c | sort -rn'
+  if ($errores) {
+    $errores | Set-Content -Encoding utf8 "$dir\errores-restore.txt"
+    Write-Warning "La carga reportó errores (agrupados): $dir\errores-restore.txt"
+    $errores | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
+  }
+  docker exec $Contenedor rm -rf /tmp/onprem-copia/datos /tmp/onprem-copia/esquema.sql /tmp/onprem-copia/auth.sql
+  Write-Paso 'Las tareas programadas (pg_cron) NO se activaron: ver docs\onprem\inventario-pg-cron.md.'
+} finally {
+  docker rm -f $aux 2>$null | Out-Null
 }
-Write-Host 'Las tareas programadas (pg_cron) NO se copiaron: la copia local no envía correos ni recalcula nada hasta activarlas.'

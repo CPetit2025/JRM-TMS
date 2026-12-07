@@ -1,0 +1,10 @@
+# Ajustes de JRM local sobre el docker-compose.yml oficial de Supabase (instalar.ps1 lo copia a C:\JRM-OnPrem\supabase).
+# Docker Compose carga este archivo solo, junto al oficial.
+services:
+  # Postgres (5432) y el pooler (6543) solo desde este equipo: la app y la red entran por la API (8000).
+  # Sin esto, Docker Desktop los publica en todas las interfaces y su regla de firewall «Docker Desktop Backend»
+  # los deja abiertos a la red.
+  supavisor:
+    ports: !override
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+      - "127.0.0.1:${POOLER_PROXY_PORT_TRANSACTION}:6543"

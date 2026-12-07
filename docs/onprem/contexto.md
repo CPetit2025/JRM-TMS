@@ -100,15 +100,15 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 |---|---|---|---|
 | 2.0 | Diagnóstico, Git, WSL2, Docker Desktop, reinicio, `.wslconfig` 6 GB | ✅ | Reinicio 17:15; robots Ready res 0 |
 | 2.b1 | `instalar.ps1 -Servidor 10.30.100.13` | ✅ | INSTALAR_OK, «Robots del ERP: sin cambios», 11 contenedores healthy |
-| 2.b2 | `copiar-produccion.ps1` (TMS) | 🔄 | pg_dump en curso desde 18:06 |
+| 2.b2 | `copiar-produccion.ps1` (TMS) | ⛔ | 1.ª versión se cortó a los 28 min; script nuevo probado en local; espera que el usuario lo corra (escribe la cadena 1 vez) |
 | 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ⏳ | |
 | 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | ⏳ | |
 | 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ⏳ | |
-| 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | ⏳ | |
+| 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | ⏳ | Necesita la cadena del WMS |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
 | 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | ⏳ | |
-| 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | ⏳ | |
+| 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | Postgres/pooler solo 127.0.0.1 ✅; firewall LocalSubnet ⛔ (UAC); Studio y HTTPS pendientes |
 
 **Fase 3: interfaz Redwood sin IA** (cada módulo: tsc, `check:guards`, `next build`, lint, agente revisor, navegador
 contra la copia local con usuarios de prueba solo en local: admin, despacho, conductor)
@@ -154,9 +154,38 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   Verificado: tareas `JRM*` Ready res 0 al volver, `hello-world` OK, Docker ve 5,8 GB. La virtualización funcionó sin
   tocar la BIOS.
 - 7-dic-2026 17:30 · `instalar.ps1 -Servidor 10.30.100.13`: INSTALAR_OK y «Robots del ERP: sin cambios». Supabase
-  trae PostgreSQL 17.6 (no 15). 11 contenedores healthy; app responde en :3000 (307 al login). Firewall: solo reglas
-  para 3000 y 8000; 5432/6543 escuchan pero sin regla de entrada. RAM libre tras levantar: 2,2 GB (WSL 5,2 GB).
+  trae PostgreSQL 17.6 (no 15). 11 contenedores healthy; app responde en :3000 (307 al login). RAM libre tras
+  levantar: 2,2 GB (WSL 5,2 GB). **Corrección 18:50:** se anotó que 5432/6543 no tenían regla de entrada; era falso:
+  la regla «Docker Desktop Backend» deja entrar a todos los puertos desde cualquier origen (lo detectó el revisor).
 - 7-dic-2026 18:00 · Primer intento de copia falló por contraseña. Se restableció la contraseña de la base TMS en la
   nube. **Pendiente del usuario:** actualizar el secreto `SUPABASE_DB_PASSWORD` en GitHub (lo usan `deploy-production`
   y `vigilancia-robot-erp`) y volver a rotarla, porque se pegó en el chat. Los robots no la usan (van por la API).
 - 7-dic-2026 18:15 · Mandato autónomo recibido; «Plan de ejecución» creado.
+- 7-dic-2026 18:35 · Inventarios por agentes (solo lectura): `inventario-internet.md` (APK fijado a Vercel; mapas,
+  OSRM/Nominatim; la lectura de comprobantes usa **Gemini**, no OpenAI), `inventario-pg-cron.md` (18 vigentes + 1
+  desprogramada, **todas internas**, ninguna envía correo), `inventario-storage.md` (8 buckets, no 6: también
+  `caja_receipts` y `jrm-android-installers`; URLs absolutas de la nube en columnas de Mantenimiento; ~30 políticas de
+  `storage.objects` que el `DROP SCHEMA public CASCADE` borra), `inventario-wms.md` (misma app con
+  `NEXT_PUBLIC_DEPLOYMENT_SYSTEM=wms`; necesita rama `onprem/wms` por `deployment-isolation.mjs` y `login-system.ts`).
+  **Alerta:** `login-system.ts` no reconoce URLs `http://` locales: el login real del TMS local probablemente falla
+  (las pruebas anteriores usaban cookie inyectada). Se revisa al tener la copia.
+- 7-dic-2026 18:35 · Copia TMS (1.ª versión del script) falló a los 28 min en `apa_movements`: «SSL connection has been
+  closed unexpectedly» por el pooler; la lectura iba a ~5 KB/s. Base local intacta (falla antes de borrar).
+- 7-dic-2026 18:50 · Seguridad: 5432/6543 estaban abiertos a la red (regla «Docker Desktop Backend»: todos los puertos,
+  cualquier origen). Corregido con `onprem/supabase/docker-compose.override.yml` (`ports: !override` a 127.0.0.1) y
+  `COMPOSE_FILE` en `.env` (el oficial fija solo `docker-compose.yml`). Verificado con `Get-NetTCPConnection`: 5432 y
+  6543 solo en 127.0.0.1; pooler healthy. Reglas 3000/8000 a `LocalSubnet`: script listo
+  (`C:\JRM-OnPrem\tools\firewall-red-interna.ps1`), la ventana UAC se canceló: **pendiente del usuario**.
+- 7-dic-2026 18:45 · `copiar-produccion.ps1` reescrito: informe de tamaños y pg_cron de la nube, esquema y luego datos
+  tabla por tabla con 3 reintentos y reanudación, keepalive, cadena cifrada con DPAPI (`onprem/lib/secretos.ps1`, se
+  pide una vez), políticas de Storage leídas de `pg_policies`, secuencias, reescritura de URLs de Storage y
+  verificación de filas tabla por tabla. Probado de punta a punta contra una base de origen ficticia en el Postgres
+  local (500 + 3000 filas, 6500 URLs en text/jsonb/arreglo, secuencia, usuario, bucket): todo coincide. La prueba
+  encontró 3 fallos que el script original también tenía: `postgres` no es superusuario en Supabase local (no puede
+  usar `session_replication_role`: la carga de datos y usuarios fallaba entera; ahora `supabase_admin`), Storage
+  prohíbe `DELETE FROM storage.buckets` (disparador `protect_delete`) y PowerShell 5.1 pierde las comillas dobles en
+  argumentos a docker.
+- 7-dic-2026 18:40 · Plan 2.a revisado por agente: **seguir con cambios**. S4U/SYSTEM no tienen soporte documentado
+  para WSL sin sesión; la prueba válida es reiniciar sin iniciar sesión (LogonType Password primero). Datos de Postgres
+  en ext4 dentro de la distro, no en `/mnt/c`. Con `networkingMode=mirrored` hace falta `hostAddressLoopback=true`.
+  Nunca dos stacks a la vez (6 GB compartidos). Plan B si falla: VM de Hyper-V con Ubuntu Server y arranque automático.
