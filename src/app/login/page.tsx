@@ -17,7 +17,8 @@ export default function LoginPage() {
   const router = useRouter()
   const pathname = usePathname()
   const warehouseLogin = pathname === '/almacen/login'
-  const localSystem = loginSystemForDatabase(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  const onpremSystem = process.env.NEXT_PUBLIC_ONPREM_SYSTEM
+  const localSystem = loginSystemForDatabase(process.env.NEXT_PUBLIC_SUPABASE_URL, onpremSystem)
   const [isLoading, setIsLoading] = useState(false)
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false)
   const [androidInstallerUrl, setAndroidInstallerUrl] = useState<string | null>(null)
@@ -65,7 +66,7 @@ export default function LoginPage() {
       try {
         if (!localSystem) throw new Error('No se pudo identificar el sistema. Contacta al administrador.')
         const origin = selectedSystem === 'tms' ? process.env.NEXT_PUBLIC_TMS_ORIGIN : process.env.NEXT_PUBLIC_WMS_ORIGIN
-        window.location.assign(remoteLoginUrl(selectedSystem, origin, window.location.origin))
+        window.location.assign(remoteLoginUrl(selectedSystem, origin, window.location.origin, Boolean(onpremSystem)))
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'No se pudo abrir el sistema.')
       }

@@ -66,6 +66,7 @@ if ($SinApp) { return }
 # 3. Variables de la app (.env.local, fuera de git)
 @"
 JRM_APP=tms
+NEXT_PUBLIC_ONPREM_SYSTEM=tms
 NEXT_PUBLIC_SUPABASE_URL=$url`:8000
 NEXT_PUBLIC_SUPABASE_ANON_KEY=$($envSb.ANON_KEY)
 SUPABASE_SERVICE_ROLE_KEY=$($envSb.SERVICE_ROLE_KEY)

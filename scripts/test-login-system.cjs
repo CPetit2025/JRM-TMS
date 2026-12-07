@@ -32,6 +32,17 @@ test('database determines the local system, including WMS preview without a mode
     assert.equal(routing.loginSystemForDatabase(url), null)
   }
 })
+test('on-premise build declares its system; invalid declarations are ignored', () => {
+  assert.equal(routing.loginSystemForDatabase('http://10.30.100.13:8000', 'tms'), 'tms')
+  assert.equal(routing.loginSystemForDatabase('http://10.30.100.13:8100', 'almacen'), 'almacen')
+  for (const flag of [undefined, '', 'wms', 'TMS']) assert.equal(routing.loginSystemForDatabase('http://10.30.100.13:8000', flag), null)
+})
+test('on-premise remote access allows internal http and never falls back to the cloud', () => {
+  assert.equal(routing.remoteLoginUrl('almacen', 'http://10.30.100.13:3001', 'http://10.30.100.13:3000', true), 'http://10.30.100.13:3001/almacen/login')
+  assert.throws(() => routing.remoteLoginUrl('tms', undefined, 'http://10.30.100.13:3001', true))
+  assert.throws(() => routing.remoteLoginUrl('almacen', 'http://10.30.100.13:3001', 'http://10.30.100.13:3000', false))
+  assert.throws(() => routing.remoteLoginUrl('almacen', 'javascript:alert(1)', 'http://10.30.100.13:3000', true))
+})
 test('remote access uses fixed login paths and refuses missing, unsafe or looping origins', () => {
   assert.equal(routing.remoteLoginUrl('tms', undefined, 'https://wms.example.com'), 'https://jrm-tms.vercel.app/login')
   assert.equal(routing.remoteLoginUrl('almacen', 'https://wms.example.com', 'https://tms.example.com'), 'https://wms.example.com/almacen/login')
@@ -103,6 +114,16 @@ test('TMS sends Almacén to its configured origin without forwarding typed crede
     assert.equal(f.tree.root.findByProps({ id: 'login-password' }).props.value, '')
     await f.submit()
     assert.equal(f.authCalls.length, 2) // Existing corporate-domain fallback after a rejected login.
+  } finally { await f.cleanup() }
+})
+test('on-premise TMS signs in locally against its http:// database', async () => {
+  const f = await fixture('http://10.30.100.13:8000', { NEXT_PUBLIC_ONPREM_SYSTEM: 'tms' })
+  try {
+    assert.equal(f.tree.root.findByType('select').props.value, 'tms')
+    assert.equal(f.tree.root.findAllByProps({ id: 'login-password' }).length, 1)
+    await f.submit()
+    assert.ok(f.authCalls.length >= 1)
+    assert.deepEqual(f.navigations, [])
   } finally { await f.cleanup() }
 })
 test('missing WMS address and unknown databases fail closed without authenticating', async () => {
