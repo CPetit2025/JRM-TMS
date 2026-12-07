@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshCw, Database, X } from 'lucide-react'
 import { since, until, type SourceState } from '@/lib/update-status'
+import { errorMessage } from '@/lib/error-message'
 
 // Estado de las actualizaciones (ERP, ingresos WMS) sin banner permanente:
 //  · un indicador pequeño en la barra superior abre el detalle de cada fuente con «Actualizar ahora»;
@@ -53,7 +54,7 @@ export function UpdateBanner({ load }: { load: () => Promise<UpdateSource[]> }) 
       if (Object.keys(still).length !== Object.keys(closed).length) write(still)
       setDismissed(still)
       setSources(next); setNow(new Date()); setError('')
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+    } catch (e) { setError(errorMessage(e)) }
   }, [load])
   useEffect(() => {
     const first = setTimeout(() => { setDismissed(read()); void refresh() }, 0)
@@ -76,7 +77,7 @@ export function UpdateBanner({ load }: { load: () => Promise<UpdateSource[]> }) 
   const request = async (s: UpdateSource) => {
     if (!s.request) return
     setBusy(s.key); setRequestError('')
-    try { await s.request(); await refresh() } catch (e) { setRequestError(`${s.title}: no se pudo pedir la actualización. ${e instanceof Error ? e.message : String(e)}`) } finally { setBusy('') }
+    try { await s.request(); await refresh() } catch (e) { setRequestError(`${s.title}: no se pudo pedir la actualización. ${errorMessage(e)}`) } finally { setBusy('') }
   }
   const dismiss = (s: UpdateSource) => { const v = { ...read(), [s.key]: signature(s) }; write(v); setDismissed(v); setFinished(f => ({ ...f, [s.key]: false })) }
   if (!sources.length) return null

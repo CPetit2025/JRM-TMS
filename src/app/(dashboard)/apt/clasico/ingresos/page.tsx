@@ -9,6 +9,7 @@ import { aptApi, type AptIngresoFilters, type AptIngresos } from '@/lib/apt/api'
 import { exportAptXlsx } from '@/lib/apt/export'
 import { fmtDate, fmtInt, fmtTn } from '@/lib/apt/format'
 import { EmptyState, ErrorBlock, KpiCard, LoadingBlock } from '@/components/apt/ui'
+import { errorMessage } from '@/lib/error-message'
 
 // Reporte de ingresos APT (ENTRADA · P/E Producción): OT, lote, cliente, glosa y cantidad.
 // «Resumen» agrupa por lote y glosa; «Detalle» muestra cada ingreso con su fecha y documento.
@@ -48,7 +49,7 @@ export default function AptIngresosPage() {
     const query: AptIngresoFilters = JSON.parse(key)[0]
     aptApi.ingresos(query, vista, pageSize, page * pageSize)
       .then(data => { if (alive) setState({ key, data }) })
-      .catch(error => { if (alive) setState(prev => ({ key, data: prev?.data, error: error instanceof Error ? error.message : String(error) })) })
+      .catch(error => { if (alive) setState(prev => ({ key, data: prev?.data, error: errorMessage(error) })) })
     return () => { alive = false }
   }, [key, vista, page, pageSize])
 

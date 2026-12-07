@@ -10,6 +10,7 @@ import { daysAgo, exportXlsx, fmtDate, money, todayLima, type Row } from '@/lib/
 import { evidenceLink } from '@/components/evidence/EvidenceGallery'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { errorMessage } from '@/lib/error-message'
 
 // Reportes de la caja de transporte (Caja C3): rentabilidad por viaje (flete + refacturable − gastos aprobados),
 // presupuesto vs real por categoría y exportación contable de gastos aprobados y del libro de caja.
@@ -90,7 +91,7 @@ export default function ReportesCajaPage() {
           Ingreso: m.direction === 1 ? Number(m.amount) : 0, Egreso: m.direction === -1 ? Number(m.amount) : 0,
         })),
       })
-    } catch (e) { toast.error('No se pudo exportar: ' + (e instanceof Error ? e.message : String(e))) } finally { setExporting(false) }
+    } catch (e) { toast.error('No se pudo exportar: ' + errorMessage(e)) } finally { setExporting(false) }
   }
 
   const exportTrips = () => exportXlsx(`rentabilidad_viajes_${range.from}_${range.to}.xlsx`, {
