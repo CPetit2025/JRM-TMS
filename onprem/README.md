@@ -1,6 +1,6 @@
 # Instalar JRM local en la PC servidor
 
-Arquitectura y plan: [docs/onprem/arquitectura.md](../docs/onprem/arquitectura.md).
+Arquitectura y plan: [docs/onprem/arquitectura.md](../docs/onprem/arquitectura.md). Contexto completo para nuevas sesiones: [docs/onprem/contexto.md](../docs/onprem/contexto.md).
 
 ## Servidor elegido: CHI-DES-004 (10.30.100.13), la misma PC de los robots del ERP
 
