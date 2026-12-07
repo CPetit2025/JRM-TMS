@@ -12,7 +12,8 @@ param(
   [switch]$InstalarSolicitudes,
   [switch]$Solicitudes,
   [string]$SupabaseUrl,
-  [string]$SupabaseAnon
+  [string]$SupabaseAnon,
+  [int]$Intento = 1
 )
 $ErrorActionPreference = 'Stop'
 $destino = Join-Path $env:LOCALAPPDATA 'JRM-TMS\erp-auto'
@@ -186,5 +187,13 @@ try {
   Remove-Item Env:TMS_CLAVE, Env:ERP_SQL_CLAVE -ErrorAction SilentlyContinue
   Stop-Transcript | Out-Null
   $candado.Dispose()
+}
+# Una falla pasajera (tiempo de espera o bloqueo de la base, red) no espera al próximo horario: 2 reintentos cada 5 min.
+# El Programador de tareas no reintenta por el código de salida (07-12-2026: contratos con «statement timeout»).
+if ($codigo -and -not $Revisar -and $Intento -lt 3) {
+  Write-Output "Reintento $($Intento + 1) de 3 en 5 minutos"
+  Start-Sleep -Seconds 300
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Intento ($Intento + 1)
+  exit $LASTEXITCODE
 }
 exit $codigo

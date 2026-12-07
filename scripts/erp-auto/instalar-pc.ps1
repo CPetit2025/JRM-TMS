@@ -46,7 +46,7 @@ $clave = $win.GetNetworkCredential().Password
 @(Get-ScheduledTask -TaskName 'JRM*') | ForEach-Object {
   $t = $_; $s = $t.Settings
   $s.WakeToRun = $true; $s.DisallowStartIfOnBatteries = $false; $s.StopIfGoingOnBatteries = $false
-  # Si una ejecución falla (red, ERP o TMS caídos un momento) se reintenta 3 veces cada 5 minutos
+  # Si la tarea no logra arrancar se reintenta 3 veces cada 5 minutos (las fallas de la carga las reintenta ejecutar.ps1)
   $s.RestartCount = 3; $s.RestartInterval = 'PT5M'
   try { Register-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Action $t.Actions -Trigger $t.Triggers -Settings $s -User $win.UserName -Password $clave -Force | Out-Null }
   catch { throw "No se pudo programar «$($t.TaskName)» sin sesión: revise la contraseña de Windows o pida a Sistemas el derecho «Iniciar sesión como proceso por lotes» para $($win.UserName). $($_.Exception.Message)" }
