@@ -5,13 +5,8 @@
   "outputDirectory": ".next",
   "git": {
     "deploymentEnabled": {
-      "master": false
+      "master": false,
+      "onprem/*": false
     }
-  },
-  "crons": [
-    {
-      "path": "/api/wms/tms-cron",
-      "schedule": "*/5 * * * *"
-    }
-  ]
+  }
 }
