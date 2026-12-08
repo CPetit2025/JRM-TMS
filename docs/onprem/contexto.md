@@ -105,7 +105,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | Distro `OnPremDocker` + Docker CE ✅ (hello-world). Falta: tarea `OnPrem Docker` (⛔ `admin-pendientes.ps1`), prueba de reinicio sin sesión, migrar el stack, retirar Docker Desktop |
 | 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | 🔄 | `migrar-storage.ps1/.mjs` probado en local (155 archivos, reanudación OK). ⛔ Falta la service_role key de la nube (se pide 1 vez) y que termine 2.b2 |
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
-| 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | ⏳ | Necesita la cadena del WMS |
+| 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | Parches de app listos en `onprem/wms` (worktree `C:\JRM-OnPrem\wms-app`, 3 commits). Falta: cadena del WMS, stack `jrm-wms` |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
 | 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | ⏳ | |
 | 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | Postgres/pooler solo 127.0.0.1 ✅; firewall LocalSubnet ⛔ (UAC); Studio y HTTPS pendientes |
@@ -207,3 +207,9 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   `copiar-produccion.ps1`). Probado local→local: 155 archivos en carpetas anidadas y nombres con espacios, 155/155 y
   790/790 bytes; segunda corrida saltó 155. Corregido `group by 1` sobre una expresión con `count(*)`.
   Aprendido: PowerShell 5.1 lee como ANSI los .ps1 sin BOM (mensajes con acentos rotos): todos los .ps1 van con BOM.
+- 7-dic-2026 19:40 · `onprem/wms` (worktree `C:\JRM-OnPrem\wms-app`, desde `feature/warehouse-wms-portal` sin tocarla;
+  el hook pre-push bloquea `master` y esa rama): `vercel.json` sin despliegues de `onprem/*` ni cron de Vercel;
+  `deployment-isolation.mjs` acepta la base local solo con `NEXT_PUBLIC_ONPREM_SYSTEM=almacen`, fuera de Vercel y host
+  privado; `onpremOrigin()` en `wms-admin`, `central-tms-admin` (un build on-prem nunca usa el TMS de la nube) y el
+  enlace de primer acceso (`NEXT_PUBLIC_WMS_ORIGIN`). Pruebas: aislamiento PASS, login 8/8, tsc sin errores nuevos
+  (faltan `barcode-detector` y `uqr`: el WMS necesita su propio `npm ci`).
