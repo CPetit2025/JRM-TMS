@@ -2,6 +2,7 @@ import 'server-only'
 import { randomBytes } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isSystemAdminRole } from '@/lib/roles'
+import { onpremOrigin } from '@/lib/deployment-isolation.mjs'
 
 export async function provisionTmsUser(wms: SupabaseClient, tms: SupabaseClient, body: Record<string, unknown>) {
   if (typeof body.tms_profile_id !== 'string' || typeof body.role_id !== 'string' || typeof body.is_active !== 'boolean') throw new Error('Seleccione usuario TMS, rol y estado WMS')
@@ -45,7 +46,7 @@ export async function provisionTmsUser(wms: SupabaseClient, tms: SupabaseClient,
   if (created) {
     const { data, error } = await wms.auth.admin.generateLink({ type: 'recovery', email })
     if (!error && data.properties?.hashed_token) {
-      const link = new URL('https://wms.jrmlogistica.app/login/restablecer')
+      const link = new URL('/login/restablecer', onpremOrigin(process.env.NEXT_PUBLIC_WMS_ORIGIN) ?? 'https://wms.jrmlogistica.app')
       link.searchParams.set('token_hash', data.properties.hashed_token)
       firstAccessUrl = link.toString()
     }

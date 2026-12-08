@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { assertDeploymentIsolation, wmsRouteAllowed } from '../src/lib/deployment-isolation.mjs'
+import { assertDeploymentIsolation, onpremOrigin, wmsRouteAllowed } from '../src/lib/deployment-isolation.mjs'
 
 const prod = 'https://glecgvomkaqmkfkhtxhi.supabase.co'
 const staging = 'https://rquujukgtturdlkuzgdc.supabase.co'
@@ -38,6 +38,11 @@ for (const [url, env, flag] of [
   ['http://10.30.100.13:8100', undefined, 'tms'],              // declaración de otro sistema
   ['ftp://10.30.100.13', undefined, 'almacen'],
 ]) assert.throws(() => assertDeploymentIsolation('wms', url, env, flag), `${url} ${env} ${flag}`)
+assert.equal(onpremOrigin('http://10.30.100.13:8100/x', { NEXT_PUBLIC_ONPREM_SYSTEM: 'almacen' }), 'http://10.30.100.13:8100')
+assert.equal(onpremOrigin('http://10.30.100.13:8100', { NEXT_PUBLIC_ONPREM_SYSTEM: 'almacen', VERCEL_ENV: 'production' }), null)
+assert.equal(onpremOrigin('https://eojfsbogysifxrlrnjvx.supabase.co', { NEXT_PUBLIC_ONPREM_SYSTEM: 'almacen' }), null)
+assert.equal(onpremOrigin('http://10.30.100.13:8000', {}), null)
+assert.equal(onpremOrigin(undefined, { NEXT_PUBLIC_ONPREM_SYSTEM: 'almacen' }), null)
 assert.equal(wmsRouteAllowed('/almacen/etiquetado', 'GET'), true)
 assert.equal(wmsRouteAllowed('/almacen-malicioso', 'GET'), false)
 console.log('PASS: WMS production rejects other databases and blocks TMS routes/API mutations; TMS mode is unchanged.')

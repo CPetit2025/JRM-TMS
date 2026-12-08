@@ -11,6 +11,15 @@ export function isOnpremDatabase(url, onpremSystem, environment) {
     /^172\.(1[6-9]|2\d|3[01])\./.test(h) || /^[a-z0-9-]+$/i.test(h)
 }
 
+// Server-side helpers: in an on-premise WMS build, return the origin of a configured URL only if it is a local/private
+// host; otherwise null so callers keep their fixed cloud checks.
+export function onpremOrigin(rawUrl, env = process.env) {
+  if (!rawUrl) return null
+  let url
+  try { url = new URL(rawUrl) } catch { return null }
+  return isOnpremDatabase(url, env.NEXT_PUBLIC_ONPREM_SYSTEM, env.VERCEL_ENV) ? url.origin : null
+}
+
 export function assertDeploymentIsolation(system, supabaseUrl, environment, onpremSystem) {
   if (system !== undefined && system !== '' && system !== 'tms' && system !== 'wms') {
     throw new Error('Unknown deployment system')
