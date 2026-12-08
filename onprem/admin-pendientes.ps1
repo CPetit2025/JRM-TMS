@@ -1,4 +1,4 @@
-# Pasos de JRM local que necesitan administrador, juntos para aprobar un solo UAC. Idempotente.
+﻿# Pasos de JRM local que necesitan administrador, juntos para aprobar un solo UAC. Idempotente.
 #   Clic derecho en PowerShell > Ejecutar como administrador, y luego:
 #   powershell -ExecutionPolicy Bypass -File C:\JRM-OnPrem\app\onprem\admin-pendientes.ps1
 # No toca las tareas JRM* (robots del ERP): las compara antes y después.

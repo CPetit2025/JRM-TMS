@@ -1,4 +1,4 @@
-# Arranque de Docker Engine (distro WSL OnPremDocker) sin sesión iniciada. Lo ejecuta la tarea «OnPrem Docker» al
+﻿# Arranque de Docker Engine (distro WSL OnPremDocker) sin sesión iniciada. Lo ejecuta la tarea «OnPrem Docker» al
 # encender el equipo. Mantiene vivo un wsl.exe (si no, WSL apaga la distro a los ~15 s) y deja un registro.
 #   -Prueba: además registra cada minuto, durante 30 min, quién corre, el estado de WSL, docker y la API.
 param([switch]$Prueba, [string]$Distro = 'OnPremDocker')

@@ -103,7 +103,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.b2 | `copiar-produccion.ps1` (TMS) | ⛔ | 1.ª versión se cortó a los 28 min; script nuevo probado en local; espera que el usuario lo corra (escribe la cadena 1 vez) |
 | 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ⏳ | |
 | 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | Distro `OnPremDocker` + Docker CE ✅ (hello-world). Falta: tarea `OnPrem Docker` (⛔ `admin-pendientes.ps1`), prueba de reinicio sin sesión, migrar el stack, retirar Docker Desktop |
-| 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ⏳ | |
+| 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | 🔄 | `migrar-storage.ps1/.mjs` probado en local (155 archivos, reanudación OK). ⛔ Falta la service_role key de la nube (se pide 1 vez) y que termine 2.b2 |
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | ⏳ | Necesita la cadena del WMS |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
@@ -199,3 +199,11 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
 - 7-dic-2026 18:52 · Las ventanas UAC se cancelan cuando nadie está frente a la PC. Decisión: no crear atajos que se
   salten el UAC (debilita una protección del usuario); todo lo de administrador va junto en
   `onprem/admin-pendientes.ps1` (firewall LocalSubnet, tarea `OnPrem Docker` S4U en modo prueba, reinicio de OnPrem App).
+- 7-dic-2026 19:15 · `npm run build` con el login corregido: OK (esperó a que terminara la carga ERP de las 19:00, que
+  dio resultado 0). La app en marcha sigue con la compilación anterior hasta reiniciar «OnPrem App» (administrador).
+- 7-dic-2026 19:20 · `migrar-storage.ps1` + `.mjs`: cliente de la nube sin métodos de escritura (listar y bajar),
+  cliente local que solo escribe en 127.0.0.1/10.x:8xxx, reanudable por tamaño, rechazos por límites del bucket a
+  `rechazados.tsv`, SHA-256 por archivo, restaura `owner`/`owner_id` desde `storage-duenos.tsv` (lo exporta
+  `copiar-produccion.ps1`). Probado local→local: 155 archivos en carpetas anidadas y nombres con espacios, 155/155 y
+  790/790 bytes; segunda corrida saltó 155. Corregido `group by 1` sobre una expresión con `count(*)`.
+  Aprendido: PowerShell 5.1 lee como ANSI los .ps1 sin BOM (mensajes con acentos rotos): todos los .ps1 van con BOM.

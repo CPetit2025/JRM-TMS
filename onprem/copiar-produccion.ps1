@@ -129,6 +129,10 @@ try {
     [IO.File]::WriteAllLines("$dir\secuencias.sql", [string[]]@(Invoke-Nube "select format('select setval(%L, %s, %s);', 'public.' || quote_ident(sequencename), coalesce(last_value, start_value), case when last_value is null then 'false' else 'true' end) from pg_sequences where schemaname='public'"), $utf8)
     [IO.File]::WriteAllLines("$dir\politicas-storage.sql", [string[]]@(Invoke-Nube "select format('drop policy if exists %I on storage.%I; create policy %I on storage.%I as %s for %s to %s%s%s;', policyname, tablename, policyname, tablename, permissive, cmd, array_to_string(roles, ', '), coalesce(' using (' || qual || ')', ''), coalesce(' with check (' || with_check || ')', '')) from pg_policies where schemaname='storage'"), $utf8)
     [IO.File]::WriteAllLines("$dir\nube-usuarios.txt", [string[]]@(Invoke-Nube 'select count(*) from auth.users'), $utf8)
+    # Dueño de cada archivo de Storage (migrar-storage.ps1 lo restaura: al subir con service_role queda vacío) y
+    # conteo por bucket como referencia de verificación.
+    [IO.File]::WriteAllLines("$dir\storage-duenos.tsv", [string[]]@(Invoke-Nube "select bucket_id || E'\t' || name || E'\t' || coalesce(owner::text, '') || E'\t' || coalesce(owner_id, '') from storage.objects"), $utf8)
+    [IO.File]::WriteAllLines("$dir\storage-nube-conteo.txt", [string[]]@(Invoke-Nube "select bucket_id || '|' || count(*) || '|' || coalesce(sum((metadata->>'size')::bigint), 0) from storage.objects group by bucket_id order by bucket_id"), $utf8)
     Write-Paso "Lectura de la nube terminada: $((Get-ChildItem "$dir\datos" -Filter *.sql).Count) archivos de datos."
   }
 

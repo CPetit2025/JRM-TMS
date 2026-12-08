@@ -1,4 +1,4 @@
-# Secretos de JRM local (cadenas de conexión, claves de la nube) guardados FUERA de git y cifrados con DPAPI:
+﻿# Secretos de JRM local (cadenas de conexión, claves de la nube) guardados FUERA de git y cifrados con DPAPI:
 # solo el mismo usuario de Windows en esta misma PC puede descifrarlos. Se piden una sola vez con Read-Host.
 #   . "$PSScriptRoot\lib\secretos.ps1"
 #   $cadena = Get-OnPremSecreto 'nube-tms' 'Cadena de conexión de la base TMS en la nube (postgresql://...)'
