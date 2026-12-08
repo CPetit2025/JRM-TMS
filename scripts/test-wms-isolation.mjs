@@ -25,6 +25,19 @@ for (const path of ['/api/erp/aplicar', '/api/inventario/procesar', '/api/apt/pr
   assert.equal(wmsRouteAllowed(path, 'POST'), true, path)
   assert.equal(wmsRouteAllowed(path, 'GET'), false, path)
 }
+// On-premise: only with NEXT_PUBLIC_ONPREM_SYSTEM=almacen, outside Vercel, and a local/private database host.
+for (const url of ['http://10.30.100.13:8100', 'http://chi-des-004:8100', 'http://127.0.0.1:8100', 'http://192.168.1.5:8100']) {
+  assert.doesNotThrow(() => assertDeploymentIsolation('wms', url, undefined, 'almacen'), url)
+}
+for (const [url, env, flag] of [
+  ['http://10.30.100.13:8100', undefined, undefined],          // sin declarar on-prem
+  ['http://10.30.100.13:8100', 'production', 'almacen'],       // nunca dentro de Vercel
+  ['http://10.30.100.13:8100', 'preview', 'almacen'],
+  ['https://evil.example.com', undefined, 'almacen'],          // host público
+  ['http://user:pass@10.30.100.13:8100', undefined, 'almacen'],
+  ['http://10.30.100.13:8100', undefined, 'tms'],              // declaración de otro sistema
+  ['ftp://10.30.100.13', undefined, 'almacen'],
+]) assert.throws(() => assertDeploymentIsolation('wms', url, env, flag), `${url} ${env} ${flag}`)
 assert.equal(wmsRouteAllowed('/almacen/etiquetado', 'GET'), true)
 assert.equal(wmsRouteAllowed('/almacen-malicioso', 'GET'), false)
 console.log('PASS: WMS production rejects other databases and blocks TMS routes/API mutations; TMS mode is unchanged.')
