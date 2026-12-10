@@ -107,7 +107,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | ✅ Parches `onprem/wms` (cookie propia incluida), stack `jrm-wms` (:8100, mínimo), app compilada y probada en :3001, copia con `-Esquemas` probada. ✅ Copia 118/118 tablas y 8 usuarios, `admin-wms.ps1` corrido, :3001 en línea. Storage OK (bucket vacío también en la nube), ingreso del usuario OK. ⛔ Falta: integración TMS⇄WMS |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
-| 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | ⏳ | |
+| 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | 🔄 | ✅ Respaldo TMS+WMS (base, Storage, db-config, manifiesto) y restauración de prueba con filas idénticas. ⛔ Falta: el usuario registra la tarea (admin); copia fuera del disco |
 | 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | Postgres/pooler solo 127.0.0.1 ✅; firewall LocalSubnet ⛔ (UAC); Studio y HTTPS pendientes |
 
 **Fase 3: interfaz Redwood sin IA** (cada módulo: tsc, `check:guards`, `next build`, lint, agente revisor, navegador
@@ -294,3 +294,10 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   salida de herramienta), TMS_INTEGRATION_KEY.
 - 10-dic-2026 15:56 · Storage del WMS: el bucket `wh_audit_evidence` (privado) está vacío también en la nube (0 archivos,
   mismo conteo que leyó la copia); `migrar-storage.ps1` terminó con 0 errores. Usuario ingresó al WMS local en :3001.
+- 10-dic-2026 15:58 · Respaldos (2.g): `respaldo-diario.ps1` reescrito para TMS y WMS en la distro: pg_dump completo como
+  supabase_admin, tar de Storage y de `db-config`, manifiesto con SHA-256 y filas por tabla, 14 días. Primera corrida
+  65 s: tms.dump 62 MB + storage 76 MB, wms.dump 66 MB. `-ProbarRestauracion`: 318/318 y 118/118 tablas con filas
+  idénticas, 35 y 8 usuarios. Hallazgo: el TMS local tiene filas huérfanas (erp_contract_* de 1 importación, 113 de
+  apt/inv_movements) porque la copia del 9-dic leyó tabla por tabla mientras el robot del ERP reemplazaba una
+  importación en la nube; 5 llaves foráneas no se recrean al restaurar. WMS sin huérfanas. Para el corte definitivo:
+  copiar con los robots en pausa o en una sola instantánea, y volver a copiar esas tablas del TMS.

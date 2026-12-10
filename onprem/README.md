@@ -34,23 +34,41 @@ de WSL, arrancado por una tarea al encender.
 cd C:\JRM-OnPrem\app
 powershell -ExecutionPolicy Bypass -File onprem\instalar.ps1 -Servidor NOMBRE-O-IP-DEL-SERVIDOR
 powershell -ExecutionPolicy Bypass -File onprem\copiar-produccion.ps1
-powershell -ExecutionPolicy Bypass -File onprem\respaldo-diario.ps1 -Destino \\NAS\respaldos\jrm -Registrar
+powershell -ExecutionPolicy Bypass -File onprem\respaldo-diario.ps1 -ProbarRestauracion   # primer respaldo + prueba
+powershell -ExecutionPolicy Bypass -File onprem\respaldo-diario.ps1 -Registrar             # como administrador
 ```
 
 1. `instalar.ps1` descarga los archivos oficiales de Supabase autoalojado en `C:\JRM-OnPrem\supabase`, genera claves
    propias, levanta los contenedores, compila la app y la deja arrancando sola con Windows (puerto 3000).
 2. `copiar-produccion.ps1` pide la cadena de conexión de la base en la nube y copia esquema, datos y usuarios
    **solo en lectura**. Reemplaza la base local entera; no toca la nube.
-3. `respaldo-diario.ps1 -Registrar` programa un respaldo a las 02:00 hacia otra máquina.
+3. `respaldo-diario.ps1` respalda TMS y WMS (base completa, archivos de Storage y la llave de `db-config`) en
+   `C:\JRM-OnPrem\respaldos\diario\AAAAMMDD-HHMM\`, con `manifiesto.txt` (SHA-256 y filas por tabla), y guarda 14
+   días. `-ProbarRestauracion` restaura cada base en una base desechable y compara las filas tabla por tabla.
+   `-Registrar` crea la tarea «OnPrem Respaldo diario» (02:30, el usuario que la registra, S4U: SYSTEM no ve la
+   distro de WSL). Copie además esa carpeta a otro equipo o disco: un respaldo en el mismo disco no protege de su falla.
 
 Las demás PC entran por `http://NOMBRE-O-IP-DEL-SERVIDOR:3000` con su usuario de siempre.
 
 ## Restaurar un respaldo
 
-```powershell
-docker cp \\NAS\respaldos\jrm\jrm-tms-AAAAMMDD-HHMM.dump supabase-db:/tmp/r.dump
-docker exec supabase-db pg_restore -U postgres -d postgres --clean --if-exists /tmp/r.dump
-```
+Ejemplo con el TMS (para el WMS: `wms`, contenedor `wms-db`, puerto 5433, stack `/srv/jrm-wms`, proyecto `jrm-wms`).
+`docker` es el de la distro: `wsl -d OnPremDocker -u root -- docker ...` o `. onprem\lib\docker.ps1`.
+
+1. Detener las apps: tareas «OnPrem App» / «OnPrem WMS App» (Programador de tareas → Finalizar).
+2. Si se perdió el servidor entero: reinstalar, levantar el stack y antes de cargar datos restaurar la llave:
+   `docker run --rm -v jrm-tms_db-config:/c -v C:\...\AAAAMMDD-HHMM:/r alpine sh -c "cd /c && tar xzf /r/tms-db-config.tgz"`
+   y los archivos: `wsl -d OnPremDocker -u root -- tar xzf /mnt/c/.../tms-storage.tgz -C /srv/jrm-tms/volumes/storage`.
+3. Detener los servicios que usan la base (dejar solo `db`):
+   `cd /srv/jrm-tms && docker compose -p jrm-tms stop auth rest realtime storage meta functions supavisor kong`
+4. Cargar la base:
+   ```powershell
+   docker cp C:\JRM-OnPrem\respaldos\diario\AAAAMMDD-HHMM\tms.dump supabase-db:/tmp/r.dump
+   docker exec supabase-db pg_restore -U supabase_admin -d postgres --clean --if-exists /tmp/r.dump
+   ```
+5. `docker compose -p jrm-tms up -d`, iniciar las tareas de las apps y entrar con un usuario conocido.
+
+Para revisar un respaldo sin tocar nada, use `respaldo-diario.ps1 -ProbarRestauracion` (base aparte, se borra sola).
 
 ## Problemas comunes
 
