@@ -102,7 +102,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.b1 | `instalar.ps1 -Servidor 10.30.100.13` | ✅ | INSTALAR_OK, «Robots del ERP: sin cambios», 11 contenedores healthy |
 | 2.b2 | `copiar-produccion.ps1` (TMS) | ✅ | 10-dic: 318 tablas leídas de la nube en solo lectura (`C:\JRM-OnPrem\copias\tms`); se puede repetir la carga con `-SoloRestaurar` sin tocar la nube |
 | 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ✅ | 318/318 tablas con filas iguales, 32/32 usuarios, 8 buckets, 34 políticas; login real con 3 usuarios de prueba locales (API). Falta prueba en navegador desde localhost |
-| 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | Distro `OnPremDocker` + Docker CE ✅ (hello-world). Falta: tarea `OnPrem Docker` (⛔ `admin-pendientes.ps1`), prueba de reinicio sin sesión, migrar el stack, retirar Docker Desktop |
+| 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | Distro + Docker CE ✅; tarea `OnPrem Docker` (S4U) ✅; **reinicio sin sesión ✅ (10-dic: Docker activo 11:12→11:35 sin nadie conectado)**. Falta: migrar el stack `jrm-tms` a la distro, quitar Docker Desktop del arranque, sacar `-Prueba` |
 | 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ✅ | 10-dic: 430 archivos (80 MB) en 8 buckets, iguales a la nube en cantidad y bytes, 0 errores; dueños restaurados (420/420) |
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | Parches de app listos en `onprem/wms` (worktree `C:\JRM-OnPrem\wms-app`, 3 commits). Falta: cadena del WMS, stack `jrm-wms` |
@@ -245,3 +245,9 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   del Programador, nunca en chat) o el plan B (VM Hyper-V). 2) `foto-robots.ps1 -Comparar base-1830` y confirmar
   «JRM-TMS carga ERP» Ready res 0. 3) Docker Desktop vuelve solo al iniciar sesión: arrancarlo y comprobar el stack
   `jrm-tms` healthy y la app 200. 4) Seguir con 2.g (respaldos) y 2.f.
+- 10-dic-2026 11:40 · **Prueba de reinicio 2.a superada.** Reinicio 11:10:47 (minuto 10, sin robots en Running). Arranque
+  11:11:12; la tarea `OnPrem Docker` (S4U, sin contraseña guardada) corrió 11:11:22 y `OnPremDocker` tuvo Docker
+  `active` cada minuto desde 11:12 hasta 11:35, cuando el usuario entró (por RDP). RAM libre ~10,5 GB con Docker
+  Desktop apagado. No hizo falta LogonType Password. Robots sin cambios respecto de la foto previa, «JRM-TMS carga
+  ERP» Ready res 0. Docker Desktop arrancado a mano después: stack healthy y app 200. Siguiente en 2.a: migrar el
+  stack a la distro con ventana propia (respaldo previo, apagar Docker Desktop: nunca dos stacks a la vez).
