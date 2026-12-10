@@ -43,6 +43,10 @@ desde `oficina.`; así nunca le piden a un cliente el código de Access.
 
 ## Configurar Cloudflare Access (una vez, en el panel de Cloudflare)
 
+> **Hecho el 10-dic-2026:** equipo `jrmlogistica` (`jrmlogistica.cloudflareaccess.com`, plan Free), ingreso solo con
+> One-time PIN, aplicación «Panel JRM oficina» (`oficina.jrmlogistica.com`, 24 h) con política Allow «Personal de
+> oficina» = *Emails ending in* `@jrmsac.com.pe`. Equipo y AUD guardados en `/srv/onprem-tunel/access.txt`.
+
 1. **Zero Trust** (menú izquierdo) → elegir un **nombre de equipo** (por ejemplo `jrm`) y el **plan Free** (hasta 50
    usuarios, US$0; Cloudflare puede pedir una tarjeta aunque no cobre).
 2. **Settings → Authentication → Login methods:** dejar **One-time PIN** (código al correo).
@@ -51,7 +55,7 @@ desde `oficina.`; así nunca le piden a un cliente el código de Access.
    - Política **Allow** «Personal de oficina»: *Emails* con la lista de correos autorizados (o *Emails ending in* con
      el dominio de la empresa, si todos tienen correo propio).
 4. Copiar el **Application Audience (AUD) Tag** de la aplicación y correr en el servidor:
-   `tunel.ps1 -ConfigurarAccess -Equipo jrm -AudOficina <AUD>`.
+   `tunel.ps1 -ConfigurarAccess -Equipo jrmlogistica -AudOficina <AUD>`.
 5. Para dar o quitar acceso a una persona: editar la política (paso 3). No hace falta tocar el servidor.
 
 ## Orden para activarlo
