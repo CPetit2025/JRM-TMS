@@ -6,8 +6,12 @@
 param([switch]$SincronizarHora)
 $ErrorActionPreference = 'Stop'
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-  Write-Host 'Esta ventana NO es de administrador. Clic derecho en PowerShell > «Ejecutar como administrador» y vuelva a correrlo.' -ForegroundColor Yellow
-  Read-Host 'Pulse Enter para cerrar'; exit 1
+  # Se vuelve a abrir como administrador: Windows muestra su aviso (UAC) y la persona decide.
+  Write-Host 'Esta ventana no es de administrador: se abrirá otra como administrador (acepte el aviso de Windows).' -ForegroundColor Yellow
+  $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+  if ($SincronizarHora) { $a += '-SincronizarHora' }
+  Start-Process powershell.exe -Verb RunAs -ArgumentList $a
+  exit 0
 }
 $log = 'C:\JRM-OnPrem\logs\admin-seguridad.log'
 New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
