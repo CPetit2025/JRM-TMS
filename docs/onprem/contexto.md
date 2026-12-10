@@ -108,7 +108,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | ✅ Parches `onprem/wms` (cookie propia incluida), stack `jrm-wms` (:8100, mínimo), app compilada y probada en :3001, copia con `-Esquemas` probada. ✅ Copia 118/118 tablas y 8 usuarios, `admin-wms.ps1` corrido, :3001 en línea. Storage OK (bucket vacío también en la nube), ingreso del usuario OK. ⛔ Falta: integración TMS⇄WMS |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
 | 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | 🔄 | ✅ Respaldo TMS+WMS (base, Storage, db-config, manifiesto) y restauración de prueba con filas idénticas. ⛔ Falta: el usuario registra la tarea (admin); copia fuera del disco |
-| 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | ✅ Postgres/pooler 127.0.0.1; Studio solo 127.0.0.1:3010 (ruta «/» en DENY, 403 aun con clave); claves propias verificadas; permisos de .env/respaldos; Caddy HTTPS interno (443/8443/3443/8543) probado. ⛔ Falta: `admin-seguridad.ps1` (UAC), instalar la raíz en los clientes y recompilar apps con URL HTTPS |
+| 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | ✅ Postgres/pooler 127.0.0.1; Studio solo 127.0.0.1:3010 (ruta «/» en DENY, 403 aun con clave); claves propias verificadas; permisos de .env/respaldos; Caddy HTTPS interno (443/8443/3443/8543) probado. ✅ `admin-seguridad.ps1` OK (firewall HTTPS, ACL, hora por NTP). ⛔ Falta: instalar la raíz en los clientes y recompilar apps con URL HTTPS |
 
 **Fase 3: interfaz Redwood sin IA** (cada módulo: tsc, `check:guards`, `next build`, lint, agente revisor, navegador
 contra la copia local con usuarios de prueba solo en local: admin, despacho, conductor)
@@ -308,3 +308,7 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   (raíz «JRM OnPrem Raiz» en `C:\JRM-OnPrem\jrm-onprem-raiz.crt`), 443→3000, 8443→8000, 3443→3001, 8543→8100,
   probado con la raíz desde la distro y Windows. Hallazgo: Windows va 1 min 46 s atrasado (origen «Local CMOS
   Clock»); la distro tiene la hora correcta. Opción `-SincronizarHora` en `admin-seguridad.ps1`, a decisión del usuario.
+- 10-dic-2026 16:27 · `admin-seguridad.ps1 -SincronizarHora` (se reabre solo como administrador; la terminal de la app
+  no es elevada): ADMIN_SEGURIDAD_OK, regla «OnPrem HTTPS interno» LocalSubnet, `.env` y respaldos solo SYSTEM,
+  Administradores y tms, hora por pool.ntp.org. Windows corrige los ~100 s de atraso de forma gradual (no salta), lo
+  que es más suave para los robots. Robots sin cambios.
