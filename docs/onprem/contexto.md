@@ -129,7 +129,7 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
 
 | # | Tarea | Estado |
 |---|---|---|
-| 4.0 | Dominio `jrmlogistica.app` con DNS en Cloudflare (cuenta del usuario, plan gratis) | ✅ DNS en Cloudflare desde 10-dic; raíz, `www` y `wms` siguen en Vercel. ⛔ Usuario: pagar Vercel (registro ahí hasta poder transferir el 6-ene-2027), verificación en dos pasos en Cloudflare |
+| 4.0 | Dominio propio | ✅ `jrmlogistica.com` comprado en Cloudflare Registrar (cuenta del usuario, US$11.17/año, renovación automática, 10-dic-2026), DNS en la misma cuenta; scripts, Caddy y APK ya lo usan. `jrmlogistica.app` (Vercel) sigue solo para la nube hasta el corte. ⛔ Usuario: verificación en dos pasos en Cloudflare |
 | 4.1 | Scripts de túnel (solo `/tercero`, `/tracking`, app del conductor) | ✅ preparado sin publicar: `onprem/tunel/` (`tunel.ps1 -Validar` 23/23), `cambiar-a-dominio.ps1`, `hosts-oficina.ps1`, Caddy por nombre. ⛔ Crear/activar: usuario |
 | 4.2 | APK apuntando al servidor local, sin publicar | ✅ preparado: `android-onprem.yml` (etiqueta `onprem-apk-*`, solo compila) + `JRM_APP_URL` en `build-apk.cjs`. ⛔ Compilar: usuario (usa la firma de producción) |
 
@@ -354,3 +354,4 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 3. `wsl -d OnPremDocker -u root -- docker ps` → 19 contenedores, ninguno unhealthy (incluye onprem-caddy).
 4. `C:\JRM-OnPrem\logs\sync-wms-tms.log` con `200 {"ok":true` después de la hora del reinicio.
 5. Robots: «JRM-TMS carga ERP» Ready resultado 0 (foto con `tools\foto-robots.ps1 -Comparar`).
+- 10-dic-2026 18:31 · Dominio propio `jrmlogistica.com` (Cloudflare Registrar, cuenta del usuario): el túnel, `cambiar-a-dominio.ps1`, `hosts-oficina.ps1`, Caddy y `android-onprem.yml` pasan a `tms.` y `api-tms.jrmlogistica.com` (`tunel.ps1 -Validar` 23/23, Caddy válido). Sin publicar; robots sin cambios.

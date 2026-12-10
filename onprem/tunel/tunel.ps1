@@ -12,7 +12,7 @@
 # Antes de -Activar hace falta cambiar-a-dominio.ps1: la app y Supabase deben usar los nombres públicos.
 param(
   [switch]$Validar, [switch]$Crear, [switch]$Activar, [switch]$Detener, [switch]$Estado,
-  [string]$Dominio = 'jrmlogistica.app', [string]$Ip = '10.30.100.13', [string]$Nombre = 'onprem-jrm'
+  [string]$Dominio = 'jrmlogistica.com', [string]$Ip = '10.30.100.13', [string]$Nombre = 'onprem-jrm'
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\..\lib\docker.ps1"
@@ -90,7 +90,7 @@ if ($Crear) {
   Write-Host "No publica nada todavía (eso es -Activar), pero los nombres quedan creados en el DNS."
   if ((Read-Host "Escribe CREAR para seguir") -ne 'CREAR') { Write-Host 'Cancelado.'; return }
   Invoke-Distro "mkdir -p $dirDistro && chmod 700 $dirDistro"
-  # 1. Autorizar: cloudflared muestra un enlace; ábrelo, elige jrmlogistica.app y autoriza. Guarda cert.pem.
+  # 1. Autorizar: cloudflared muestra un enlace; ábrelo, elige jrmlogistica.com y autoriza. Guarda cert.pem.
   & $script:OnPremWsl -d OnPremDocker -u root --exec docker run -it --rm -u 0 -v "${dirDistro}:/root/.cloudflared" $imagen tunnel login
   if ($LASTEXITCODE) { throw 'No se completó la autorización en Cloudflare.' }
   # 2. Crear el túnel (credenciales <id>.json en $dirDistro) y los nombres DNS

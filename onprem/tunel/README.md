@@ -4,21 +4,19 @@
 
 ## Dominio
 
-`jrmlogistica.app`: registrado en Vercel (comprado el 6-nov-2026, vence el 6-nov-2027) y con el DNS en Cloudflare
-(plan gratis) desde el 10-dic-2026. Nameservers: `clarissa.ns.cloudflare.com` y `houston.ns.cloudflare.com`.
+**`jrmlogistica.com`** (desde el 10-dic-2026): comprado en Cloudflare Registrar en la cuenta del usuario, a precio de
+costo (US$11.17 al año, renovación automática). El DNS está en la misma cuenta: no depende de Vercel ni de otro
+proveedor. Sin registros todavía; `tunel.ps1 -Crear` agrega `tms.` y `api-tms.`.
 
-- Registros actuales en Cloudflare, todos en «DNS only» y hacia Vercel: la raíz (A `216.150.1.1`), `www` y `wms`
-  (CNAME `cname.vercel-dns.com`). El dominio no tiene correo.
-- Vuelta atrás: Vercel → Domains → jrmlogistica.app → Nameservers → «Restore Original Nameservers».
-- **Desde el 6-ene-2027:** transferir el registro de Vercel a Cloudflare Registrar (unos US$14). Hasta entonces el
-  dominio depende de que la cuenta de Vercel siga activa.
-
+`jrmlogistica.app` (el dominio antiguo, registrado en Vercel) sigue sirviendo a la nube (`www.` y `wms.`) hasta el
+corte, con su DNS también en Cloudflare. Después se puede dejar vencer (6-nov-2027) o redirigir al `.com` para que no
+se rompan enlaces de seguimiento antiguos. Los robots locales lo tratan como producción y lo rechazan.
 ## Qué se publica (y qué no)
 
 | Nombre | Destino | Pasa | Todo lo demás |
 |---|---|---|---|
-| `tms.jrmlogistica.app` | app del TMS (`10.30.100.13:3000`) | `/app/*` (conductor), `/tracking/*` (clientes y terceros), `/api/{app-version, entregas, extract-invoice, register-driver, tracking, tercero, flota}`, `/_next/*` y estáticos | 404 (panel de oficina, login de oficina, otras API) |
-| `api-tms.jrmlogistica.app` | Supabase del TMS (`127.0.0.1:8000`) | `/auth/v1`, `/rest/v1`, `/storage/v1`, `/realtime/v1` | 404 (Studio, `/pg`, funciones) |
+| `tms.jrmlogistica.com` | app del TMS (`10.30.100.13:3000`) | `/app/*` (conductor), `/tracking/*` (clientes y terceros), `/api/{app-version, entregas, extract-invoice, register-driver, tracking, tercero, flota}`, `/_next/*` y estáticos | 404 (panel de oficina, login de oficina, otras API) |
+| `api-tms.jrmlogistica.com` | Supabase del TMS (`127.0.0.1:8000`) | `/auth/v1`, `/rest/v1`, `/storage/v1`, `/realtime/v1` | 404 (Studio, `/pg`, funciones) |
 
 El WMS, Studio y Postgres no salen nunca. Las reglas están en `config.yml.plantilla` y `tunel.ps1 -Validar` prueba
 23 casos con el propio cloudflared, sin publicar (10-dic-2026: 23/23 OK).
@@ -42,7 +40,7 @@ Las PC de oficina entran por los mismos nombres, pero **directo al servidor** (C
 4. `tunel.ps1 -Activar` (usuario, escribe PUBLICAR). `tunel.ps1 -Detener` lo corta al instante.
 5. APK: empujar una etiqueta `onprem-apk-<versión>-<código>` en `onprem/base` (por ejemplo `onprem-apk-2.0.0-100`; el
    código debe superar al del último APK publicado). `.github/workflows/android-onprem.yml` la compila con la misma
-   firma y `https://tms.jrmlogistica.app`, **sin publicarla**. Repartirla mientras la nube siga viva (el aviso de
+   firma y `https://tms.jrmlogistica.com`, **sin publicarla**. Repartirla mientras la nube siga viva (el aviso de
    actualización de la APK actual lee `app_versions` en la nube) o instalar a mano.
 6. Piloto con 1–2 conductores, luego el día de corte (copia final con robots en pausa, robots a la base local).
 

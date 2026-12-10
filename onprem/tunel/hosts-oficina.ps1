@@ -3,7 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File onprem\tunel\hosts-oficina.ps1 [-Quitar] [-Ip 10.30.100.13]
 # Alternativa sin tocar cada PC: crear esos dos nombres en el DNS del router o del dominio de la oficina.
 # Celulares y PC de afuera no usan esto: llegan por el túnel de Cloudflare.
-param([switch]$Quitar, [string]$Ip = '10.30.100.13', [string]$Dominio = 'jrmlogistica.app')
+param([switch]$Quitar, [string]$Ip = '10.30.100.13', [string]$Dominio = 'jrmlogistica.com')
 $ErrorActionPreference = 'Stop'
 $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $esAdmin) {

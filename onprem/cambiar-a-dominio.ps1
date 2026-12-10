@@ -9,7 +9,7 @@
 # Después: admin-https.ps1 (administrador) para reiniciar las apps. Los usuarios vuelven a iniciar sesión una vez
 # (la cookie cambia de nombre con el dominio). El WMS se queda en la IP: no sale por el túnel.
 # Reversible con -Revertir. Las direcciones por IP siguen funcionando en Caddy durante y después del cambio.
-param([switch]$Revertir, [switch]$SinCompilar, [string]$Ip = '10.30.100.13', [string]$Dominio = 'jrmlogistica.app')
+param([switch]$Revertir, [switch]$SinCompilar, [string]$Ip = '10.30.100.13', [string]$Dominio = 'jrmlogistica.com')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\docker.ps1"
 $log = 'C:\JRM-OnPrem\logs\cambiar-a-dominio.log'

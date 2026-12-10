@@ -52,7 +52,7 @@ jobs:
           JRM_KEY_PASSWORD: ${{ secrets.JRM_KEY_PASSWORD }}
           JRM_ANDROID_VERSION_NAME: ${{ steps.v.outputs.name }}
           JRM_ANDROID_VERSION_CODE: ${{ steps.v.outputs.code }}
-          JRM_APP_URL: https://tms.jrmlogistica.app
+          JRM_APP_URL: https://tms.jrmlogistica.com
         run: npm run build:apk
       - run: rm -rf artifacts/android/signing
       - uses: actions/upload-artifact@v4
