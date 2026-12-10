@@ -90,7 +90,13 @@ function Invoke-Dump([string]$argsDump, [string]$archivo) {
 # pesadas a pg_depend) y con el pooler del WMS esas consultas se colgaban o cortaban. COPY es una sola consulta.
 # El archivo queda igual que el de pg_dump --data-only: «COPY t (cols) FROM stdin;», filas en texto y «\.».
 # $cols: columnas no generadas, ya con quote_ident (las generadas no se pueden cargar, igual que hace pg_dump).
-function Invoke-CopiaTabla([string]$t, [string]$cols) {
+#
+# Tablas grandes (más de $PaginasPorParte páginas de 8 kB): la conexión se cortaba a los ~2 min de descarga
+# («Connection timed out», 10-dic, apt_movements 350 MB). Se leen por rangos de ctid (TID Range Scan, PG14+), cada
+# parte en su archivo .parte; un reintento solo repite las partes que faltan. La última parte no tiene tope.
+$PaginasPorParte = if ($env:ONPREM_PAGINAS_PARTE) { [int]$env:ONPREM_PAGINAS_PARTE } else { 2500 }
+function Invoke-CopiaTabla([string]$t, [string]$cols, [long]$paginas = 0) {
+  if ($paginas -gt $PaginasPorParte) { return (Invoke-CopiaTablaPorPartes $t $cols $paginas) }
   $q = Get-NombreCompleto $t
   New-Item -ItemType Directory -Force "$dir\cmd" | Out-Null
   $utf8 = New-Object Text.UTF8Encoding $false
@@ -98,6 +104,30 @@ function Invoke-CopiaTabla([string]$t, [string]$cols) {
   [IO.File]::WriteAllText("$dir\cmd\$t.head", "COPY $q ($cols) FROM stdin;`n", $utf8)
   $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   docker exec $aux sh -c "set -f; rm -f /out/datos/$t.data; timeout 1200 psql `$ORIGEN -X -q -v ON_ERROR_STOP=1 -f /out/cmd/$t.sql > /out/datos/$t.data && { cat /out/cmd/$t.head /out/datos/$t.data; printf '\\.\n'; } > /out/datos/$t.sql.tmp && mv /out/datos/$t.sql.tmp /out/datos/$t.sql; c=`$?; rm -f /out/datos/$t.data; exit `$c" 2>&1 | ForEach-Object { Write-Paso "   copy: $_" }
+  $code = $LASTEXITCODE; $ErrorActionPreference = $prev
+  return ($code -eq 0)
+}
+function Invoke-CopiaTablaPorPartes([string]$t, [string]$cols, [long]$paginas) {
+  $q = Get-NombreCompleto $t
+  New-Item -ItemType Directory -Force "$dir\cmd" | Out-Null
+  $utf8 = New-Object Text.UTF8Encoding $false
+  $n = [int][Math]::Ceiling($paginas / $PaginasPorParte)
+  for ($k = 0; $k -lt $n; $k++) {
+    $parte = '{0}.{1:D4}.parte' -f $t, $k
+    if (Test-Path "$dir\datos\$parte") { continue }
+    $desde = [long]$k * $PaginasPorParte
+    $filtro = if ($k -eq $n - 1) { "ctid >= '($desde,0)'::tid" } else { "ctid >= '($desde,0)'::tid and ctid < '($($desde + $PaginasPorParte),0)'::tid" }
+    [IO.File]::WriteAllText("$dir\cmd\$t.sql", "set default_transaction_read_only = on;`nset client_encoding = 'UTF8';`ncopy (select $cols from $q where $filtro) to stdout;`n", $utf8)
+    $t0 = Get-Date
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    docker exec $aux sh -c "set -f; timeout 600 psql `$ORIGEN -X -q -v ON_ERROR_STOP=1 -f /out/cmd/$t.sql > /out/datos/$parte.data && mv /out/datos/$parte.data /out/datos/$parte" 2>&1 | ForEach-Object { Write-Paso "   copy: $_" }
+    $code = $LASTEXITCODE; $ErrorActionPreference = $prev
+    if ($code) { return $false }
+    Write-Paso ('      {0}: parte {1}/{2} en {3:N0} s' -f $t, ($k + 1), $n, ((Get-Date) - $t0).TotalSeconds)
+  }
+  [IO.File]::WriteAllText("$dir\cmd\$t.head", "COPY $q ($cols) FROM stdin;`n", $utf8)
+  $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  docker exec $aux sh -c "{ cat /out/cmd/$t.head; cat /out/datos/$t.*.parte; printf '\\.\n'; } > /out/datos/$t.sql.tmp && mv /out/datos/$t.sql.tmp /out/datos/$t.sql && rm -f /out/datos/$t.*.parte" 2>&1 | ForEach-Object { Write-Paso "   unir: $_" }
   $code = $LASTEXITCODE; $ErrorActionPreference = $prev
   return ($code -eq 0)
 }
@@ -152,6 +182,10 @@ try {
     foreach ($l in @(Invoke-Nube "select case when n.nspname='public' then c.relname else n.nspname || '.' || c.relname end || E'\t' || string_agg(quote_ident(a.attname), ',' order by a.attnum) from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped and a.attgenerated='' where n.nspname in ($esqLista) and c.relkind in ('r','p') and not c.relispartition group by n.nspname, c.relname")) {
       $k, $v = $l -split "`t", 2; $columnas[$k] = $v
     }
+    $paginasDe = @{}
+    foreach ($l in @(Invoke-Nube "select case when n.nspname='public' then c.relname else n.nspname || '.' || c.relname end || E'\t' || (pg_relation_size(c.oid) / 8192) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ($esqLista) and c.relkind in ('r','p') and not c.relispartition")) {
+      $k, $v = $l -split "`t", 2; $paginasDe[$k] = [long]$v
+    }
     Write-Paso "2/5 Datos de $($tablas.Count) tablas con COPY (se retoma si ya hay archivos)..."
     $i = 0
     foreach ($t in $tablas) {
@@ -162,7 +196,7 @@ try {
       $ok = $false; $t0 = Get-Date
       if (-not $columnas[$t]) { throw "Sin lista de columnas para $t" }
       foreach ($intento in 1..5) {
-        if (Invoke-CopiaTabla $t $columnas[$t]) { $ok = $true; break }
+        if (Invoke-CopiaTabla $t $columnas[$t] $paginasDe[$t]) { $ok = $true; break }
         Write-Paso "   ${t}: intento $intento falló; se reintenta en $(20 * $intento) s"
         Start-Sleep (20 * $intento)
       }
