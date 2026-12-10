@@ -1,7 +1,8 @@
 # Túnel de Cloudflare para JRM local (fase 4.1). Plantilla: tunel.ps1 cambia __TUNEL_ID__ y __DOMINIO__.
-# Solo se publica lo que necesitan los de afuera (conductores con datos móviles, clientes con su enlace de
-# seguimiento y terceros con su enlace de entrega). La oficina entra por la red interna, nunca por aquí.
-# Todo lo que no calce con una regla termina en 404: el panel de oficina, el WMS, Studio y Postgres no salen.
+# tms.: solo lo que necesitan los de afuera sin cuenta de oficina (conductores con datos móviles, clientes con su
+# enlace de seguimiento y terceros con su enlace de entrega). oficina.: el panel completo, solo tras Cloudflare Access.
+# Dentro de la red, las PC usan esos mismos nombres directo a Caddy (hosts-oficina.ps1), sin pasar por aquí.
+# Todo lo que no calce con una regla termina en 404: el WMS, Studio y Postgres no salen.
 tunnel: __TUNEL_ID__
 credentials-file: /etc/cloudflared/__TUNEL_ID__.json
 no-autoupdate: true
@@ -26,6 +27,19 @@ ingress:
     service: http://__IP__:3000
   - hostname: tms.__DOMINIO__
     service: http_status:404
+
+  # --- Panel de oficina desde afuera (decisión del usuario 10-dic-2026: «Sí, con Access») ---
+  # Cloudflare Access pide un código por correo a los autorizados antes de llegar al login. Además cloudflared
+  # exige el token firmado de Access en cada petición: si la aplicación de Access se borra o se configura mal,
+  # el panel queda cerrado (no abierto).
+  - hostname: oficina.__DOMINIO__
+    service: http://__IP__:3000
+    originRequest:
+      access:
+        required: true
+        teamName: __EQUIPO__
+        audTag:
+          - __AUD_OFICINA__
 
   # --- API de Supabase del TMS (gateway en la distro, 127.0.0.1:8000) ---
   # Solo inicio de sesión, datos (con RLS), archivos y tiempo real. Studio, /pg y funciones quedan fuera.

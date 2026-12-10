@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Copy, Link2, Loader2, MessageCircle, PlayCircle, RefreshCw, Truck, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { urlPublica } from '@/lib/url-publica'
 import { errorMessage, fmtDate, money } from '@/lib/caja'
 import { Modal } from '@/components/ui/modal'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
@@ -106,7 +107,7 @@ type Avance = {
   enlace: { token: string; codigo?: string; expires_at: string; last_used_at: string | null } | null
 }
 
-export const enlaceTercero = (token: string) => `${typeof window === 'undefined' ? '' : window.location.origin}/tracking/entrega/${token}`
+export const enlaceTercero = (token: string) => urlPublica(`/tracking/entrega/${token}`)
 
 function whatsappUrl(telefono: string | null, text: string) {
   const digits = (telefono || '').replace(/\D/g, '')
@@ -172,7 +173,7 @@ export function TerceroAvanceModal({ dispatchId, onClose, onChanged }: { dispatc
   const enRuta = d && ['EN_CURSO', 'EN RUTA'].includes(d.estado)
   const abierto = d && ['PROGRAMADO', 'EN_CURSO', 'EN RUTA', 'CIERRE_OPERATIVO'].includes(d.estado)
   const link = data?.enlace ? enlaceTercero(data.enlace.token) : null
-  const portal = typeof window === 'undefined' ? '/tracking/entregas' : `${window.location.origin}/tracking/entregas`
+  const portal = urlPublica('/tracking/entregas')
   const code = data?.enlace?.codigo || ''
   const enabled = data?.paradas.some(p => ['PENDIENTE', 'OBSERVADA', 'RECHAZADA'].includes(p.conformidad)) ?? false
   const mensaje = d && code ? [

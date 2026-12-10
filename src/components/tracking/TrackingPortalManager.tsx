@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Building2, CalendarDays, Check, Copy, ExternalLink, KeyRound, Link2, Loader2, Mail, MessageCircle, Plus, RefreshCw, Route, Search, ShieldCheck, Users, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { urlPublica } from '@/lib/url-publica'
 import { Modal } from '@/components/ui/modal'
 import { DataTable } from '@/components/ui/data-table'
 import { TrackingEmailComposer } from './TrackingEmailComposer'
@@ -92,7 +93,7 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
     return () => { window.clearTimeout(timer); setCredential(null); setTab('new') }
   }, [open, refresh])
 
-  const url = (token: string) => `${window.location.origin}/tracking/${token}`
+  const url = (token: string) => urlPublica(`/tracking/${token}`)
   const message = (value: Credential) => `JRM · Seguimiento de transporte${value.label ? ` para ${value.label}` : ''}\nEnlace: ${url(value.token)}\nCódigo de acceso: ${value.pin}\nIncluye el calendario de servicios, la ruta del día con guías y Packing List. El acceso permanece activo hasta que JRM lo revoque.`
   const copy = async (text: string, done = 'Copiado') => {
     try { await navigator.clipboard.writeText(text); toast.success(done) }

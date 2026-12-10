@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Modal } from '@/components/ui/modal'
 import { DataTable } from '@/components/ui/data-table'
 import * as api from '@/lib/indicadores/api'
+import { urlPublica } from '@/lib/url-publica'
 import type { CorreccionBandeja, DefCambio, Enlace, Equipo, EstadoCorreccion, KpiDefConfig } from '@/lib/indicadores/api'
 import { EQUIPOS, equipoTxt, ESTADOS_DATOS, fechaHoraTxt, fechaTxt, motivoTxt, num } from '@/lib/indicadores/format'
 
@@ -88,7 +89,7 @@ export function EnlacesPanel({ equipos }: { equipos: Equipo[] }) {
   const [sel, setSel] = useState<Equipo[]>(equipos)
   const [nuevo, setNuevo] = useState<{ url: string; pin: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const urlDe = (token: string) => `${window.location.origin}/tracking/indicadores/${token}`
+  const urlDe = (token: string) => urlPublica(`/tracking/indicadores/${token}`)
   const copiar = (texto: string) => navigator.clipboard.writeText(texto).then(() => toast.success('Copiado.'), () => toast.error('No se pudo copiar; selecciónelo manualmente.'))
   const crear = async (e: React.FormEvent) => {
     e.preventDefault()

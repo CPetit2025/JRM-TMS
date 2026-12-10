@@ -3,6 +3,8 @@
 #
 #   powershell -ExecutionPolicy Bypass -File onprem\tunel\tunel.ps1 -Validar     # prueba las reglas, no publica nada
 #   powershell -ExecutionPolicy Bypass -File onprem\tunel\tunel.ps1 -Crear       # USUARIO: autoriza en el navegador y crea el túnel
+#   powershell -ExecutionPolicy Bypass -File onprem\tunel\tunel.ps1 -ConfigurarAccess -Equipo <nombre> -AudOficina <AUD>
+#                                                                                  # datos de la aplicación de Access de oficina.
 #   powershell -ExecutionPolicy Bypass -File onprem\tunel\tunel.ps1 -Activar     # USUARIO: empieza a publicar
 #   powershell -ExecutionPolicy Bypass -File onprem\tunel\tunel.ps1 -Detener     # deja de publicar al instante
 #   powershell -ExecutionPolicy Bypass -File onprem\tunel\tunel.ps1 -Estado
@@ -12,6 +14,7 @@
 # Antes de -Activar hace falta cambiar-a-dominio.ps1: la app y Supabase deben usar los nombres públicos.
 param(
   [switch]$Validar, [switch]$Crear, [switch]$Activar, [switch]$Detener, [switch]$Estado,
+  [switch]$ConfigurarAccess, [string]$Equipo, [string]$AudOficina,
   [string]$Dominio = 'jrmlogistica.com', [string]$Ip = '10.30.100.13', [string]$Nombre = 'onprem-jrm'
 )
 $ErrorActionPreference = 'Stop'
@@ -27,8 +30,14 @@ function Write-Distro([string]$ruta, [string]$texto) {
   [IO.File]::WriteAllText($tmp, $texto.Replace("`r`n", "`n"), (New-Object Text.UTF8Encoding $false))
   try { Invoke-Distro "cat '$(ConvertTo-OnPremRutaWsl $tmp)' > '$ruta'" } finally { Remove-Item $tmp }
 }
-function Get-Config([string]$id) {
-  (Get-Content -Raw -Encoding utf8 "$PSScriptRoot\config.yml.plantilla").Replace('__TUNEL_ID__', $id).Replace('__DOMINIO__', $Dominio).Replace('__IP__', $Ip)
+function Get-Config([string]$id, [string]$equipo, [string]$aud) {
+  if ($equipo -notmatch '^[a-z0-9-]+$' -or $aud -notmatch '^[A-Za-z0-9]+$') { throw 'Faltan o no son válidos el equipo y el AUD de Access (tunel.ps1 -ConfigurarAccess).' }
+  (Get-Content -Raw -Encoding utf8 "$PSScriptRoot\config.yml.plantilla").Replace('__TUNEL_ID__', $id).Replace('__DOMINIO__', $Dominio).Replace('__IP__', $Ip).Replace('__EQUIPO__', $equipo).Replace('__AUD_OFICINA__', $aud)
+}
+# Equipo (nombre de la organización de Zero Trust) y AUD de la aplicación de Access de oficina, en la distro.
+function Get-Access {
+  $t = (& $script:OnPremWsl -d OnPremDocker -u root -- sh -c "cat $dirDistro/access.txt 2>/dev/null") -join "`n"
+  @{ Equipo = [regex]::Match($t, '(?m)^EQUIPO=(.+)$').Groups[1].Value.Trim(); Aud = [regex]::Match($t, '(?m)^AUD_OFICINA=(.+)$').Groups[1].Value.Trim() }
 }
 function Get-TunelId {
   $j = & $script:OnPremWsl -d OnPremDocker -u root -- sh -c "ls $dirDistro/*.json 2>/dev/null | head -1"
@@ -58,15 +67,34 @@ $casos = @(
   @("https://api-tms.$Dominio/", 'http_status:404'),
   @("https://api-tms.$Dominio/pg/tables", 'http_status:404'),
   @("https://api-tms.$Dominio/functions/v1/x", 'http_status:404'),
+  @("https://oficina.$Dominio/login", "http://${Ip}:3000"),
+  @("https://oficina.$Dominio/despacho", "http://${Ip}:3000"),
+  @("https://oficina.$Dominio/api/admin/users", "http://${Ip}:3000"),
   @("https://wms.$Dominio/", 'http_status:404'),
   @("https://otro.$Dominio/", 'http_status:404')
 )
+
+if ($ConfigurarAccess) {
+  # Se copian del panel de Cloudflare: Zero Trust → Settings (nombre del equipo, la parte antes de .cloudflareaccess.com)
+  # y Access → Applications → la de oficina → «Application Audience (AUD) Tag».
+  if (-not $Equipo -or -not $AudOficina) { throw 'Uso: tunel.ps1 -ConfigurarAccess -Equipo <nombre> -AudOficina <AUD>' }
+  $Equipo = $Equipo.Trim().ToLower() -replace '\.cloudflareaccess\.com$', ''
+  [void](Get-Config 'x' $Equipo $AudOficina.Trim())   # valida el formato
+  Invoke-Distro "mkdir -p $dirDistro && chmod 700 $dirDistro"
+  Write-Distro "$dirDistro/access.txt" "EQUIPO=$Equipo`nAUD_OFICINA=$($AudOficina.Trim())`n"
+  Invoke-Distro "chmod 600 $dirDistro/access.txt"
+  Write-Paso "ACCESS_CONFIGURADO equipo=$Equipo. oficina.$Dominio solo responde con el token de Access."
+  return
+}
 
 if ($Validar) {
   # Config con un ID ficticio en una carpeta temporal de la distro; no toca $dirDistro ni Cloudflare.
   $tmpDir = '/tmp/onprem-tunel-validar'
   Invoke-Distro "rm -rf $tmpDir && mkdir -p $tmpDir"
-  Write-Distro "$tmpDir/config.yml" (Get-Config '00000000-0000-0000-0000-000000000000')
+  $cfg = Get-Config '00000000-0000-0000-0000-000000000000' 'equipo-prueba' 'aud0prueba'
+  # El panel de oficina debe salir SIEMPRE con la verificación de Access de cloudflared
+  if ($cfg -notmatch "(?s)hostname: oficina\.[^\n]+\n\s+service: [^\n]+\n\s+originRequest:\s+access:\s+required: true") { throw 'TUNEL_VALIDAR_ERROR: la regla de oficina. no exige Access.' }
+  Write-Distro "$tmpDir/config.yml" $cfg
   $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   $v = docker run --rm -u 0 -v "${tmpDir}:/etc/cloudflared" $imagen tunnel --config /etc/cloudflared/config.yml ingress validate 2>&1
   Write-Paso "ingress validate: $(($v | ForEach-Object { "$_" }) -join ' | ')"
@@ -86,7 +114,7 @@ if ($Validar) {
 
 if ($Crear) {
   Write-Host ""
-  Write-Host "Esto crea el túnel '$Nombre' en tu cuenta de Cloudflare y los nombres tms.$Dominio y api-tms.$Dominio."
+  Write-Host "Esto crea el túnel '$Nombre' en tu cuenta de Cloudflare y los nombres tms., api-tms. y oficina.$Dominio."
   Write-Host "No publica nada todavía (eso es -Activar), pero los nombres quedan creados en el DNS."
   if ((Read-Host "Escribe CREAR para seguir") -ne 'CREAR') { Write-Host 'Cancelado.'; return }
   Invoke-Distro "mkdir -p $dirDistro && chmod 700 $dirDistro"
@@ -99,12 +127,11 @@ if ($Crear) {
     if ($LASTEXITCODE) { throw 'No se pudo crear el túnel.' }
   }
   $id = Get-TunelId
-  foreach ($h in "tms.$Dominio", "api-tms.$Dominio") {
+  foreach ($h in "tms.$Dominio", "api-tms.$Dominio", "oficina.$Dominio") {
     & $script:OnPremWsl -d OnPremDocker -u root --exec docker run --rm -u 0 -v "${dirDistro}:/root/.cloudflared" $imagen tunnel route dns $id $h
   }
-  Write-Distro "$dirDistro/config.yml" (Get-Config $id)
   Invoke-Distro "chmod 600 $dirDistro/*"
-  Write-Paso "TUNEL_CREADO $id (sin publicar). Siguiente: cambiar-a-dominio.ps1 y luego tunel.ps1 -Activar."
+  Write-Paso "TUNEL_CREADO $id (sin publicar). Siguiente: Access (-ConfigurarAccess), cambiar-a-dominio.ps1 y tunel.ps1 -Activar."
   return
 }
 
@@ -113,8 +140,10 @@ if ($Activar) {
   if (-not $id) { throw 'Primero tunel.ps1 -Crear.' }
   $envApp = [IO.File]::ReadAllText('C:\JRM-OnPrem\app\.env.local')
   if ($envApp -notmatch [regex]::Escape("https://api-tms.$Dominio")) { throw "La app aún no usa https://api-tms.${Dominio}: corre antes cambiar-a-dominio.ps1." }
-  if ((Read-Host "Esto PUBLICA tms.$Dominio y api-tms.$Dominio en internet. Escribe PUBLICAR") -ne 'PUBLICAR') { Write-Host 'Cancelado.'; return }
-  Write-Distro "$dirDistro/config.yml" (Get-Config $id)
+  $acc = Get-Access
+  $cfg = Get-Config $id $acc.Equipo $acc.Aud   # sin Access configurado no se publica nada
+  if ((Read-Host "Esto PUBLICA tms., api-tms. y oficina.$Dominio (este último tras Access) en internet. Escribe PUBLICAR") -ne 'PUBLICAR') { Write-Host 'Cancelado.'; return }
+  Write-Distro "$dirDistro/config.yml" $cfg
   Invoke-Distro "mkdir -p /srv/onprem-tunel-compose && cp '$(ConvertTo-OnPremRutaWsl "$PSScriptRoot\docker-compose.yml")' /srv/onprem-tunel-compose/docker-compose.yml"
   Invoke-Distro "cd /srv/onprem-tunel-compose && docker compose up -d"
   Write-Paso "TUNEL_ACTIVO $id"

@@ -1,5 +1,5 @@
 ﻿# Pasa el TMS local de la IP a nombres de dominio (fase 4): https://10.30.100.13 → https://tms.<dominio> y
-# https://10.30.100.13:8443 → https://api-tms.<dominio>. Hace falta para el túnel: la app del conductor y los enlaces
+# https://10.30.100.13:8443 → https://api-tms.<dominio>; oficina.<dominio> es el panel desde afuera (tras Access). Hace falta para el túnel: la app del conductor y los enlaces
 # de seguimiento abren desde internet, y la app y Supabase tienen que darles direcciones que existan afuera.
 #   powershell -ExecutionPolicy Bypass -File onprem\cambiar-a-dominio.ps1 [-Revertir] [-SinCompilar]
 # Requisitos:
@@ -30,7 +30,7 @@ Write-Paso "== Cambio a $(if ($Revertir) { 'IP' } else { "dominio $Dominio" }) =
 
 if (-not $Revertir) {
   # 0. Los nombres deben resolver a este servidor (si no, la app llamaría a Supabase por internet)
-  foreach ($h in "tms.$Dominio", "api-tms.$Dominio") {
+  foreach ($h in "tms.$Dominio", "api-tms.$Dominio", "oficina.$Dominio") {
     $r = try { ([Net.Dns]::GetHostAddresses($h) | Select-Object -First 1).IPAddressToString } catch { '' }
     if ($r -ne $Ip) { throw "$h resuelve a '$r', no a $Ip. Corre antes: onprem\tunel\hosts-oficina.ps1 (administrador)." }
   }
@@ -52,7 +52,7 @@ $dir = '/srv/jrm-tms'
 $envTxt = (& $script:OnPremWsl -d OnPremDocker -u root -- cat "$dir/.env") -join "`n"
 if ($LASTEXITCODE) { throw "No se pudo leer $dir/.env" }
 $nuevo = Convert-Urls $envTxt
-$red = if ($Revertir) { "https://${Ip}/**,http://${Ip}:3000/**" } else { "$app/**,https://${Ip}/**" }
+$red = if ($Revertir) { "https://${Ip}/**,http://${Ip}:3000/**" } else { "$app/**,https://oficina.$Dominio/**,https://${Ip}/**" }
 $nuevo = [regex]::Replace($nuevo, '(?m)^ADDITIONAL_REDIRECT_URLS=.*$', "ADDITIONAL_REDIRECT_URLS=$red")
 if ($nuevo -ne $envTxt) {
   $tmp = Join-Path $env:TEMP 'onprem-env-tms'
@@ -94,6 +94,10 @@ $ErrorActionPreference = $prev
 $f = 'C:\JRM-OnPrem\app\.env.local'
 $txt = [IO.File]::ReadAllText($f)
 $nuevo = Convert-Urls $txt
+# Enlaces que salen de la empresa (seguimiento, terceros): siempre por el nombre público, aunque se creen desde
+# la IP o desde oficina.<dominio> (src/lib/url-publica.ts)
+$nuevo = [regex]::Replace($nuevo, '(?m)^NEXT_PUBLIC_URL_PUBLICA=.*\r?\n?', '')
+if (-not $Revertir) { $nuevo = $nuevo.TrimEnd() + "`r`nNEXT_PUBLIC_URL_PUBLICA=$app`r`n" }
 if ($nuevo -ne $txt) {
   if (-not (Test-Path "$f.antes-dominio")) { Copy-Item $f "$f.antes-dominio" }
   [IO.File]::WriteAllText($f, $nuevo, (New-Object Text.UTF8Encoding $false))
