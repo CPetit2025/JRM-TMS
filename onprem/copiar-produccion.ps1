@@ -94,7 +94,7 @@ function Invoke-Dump([string]$argsDump, [string]$archivo) {
 # Tablas grandes (más de $PaginasPorParte páginas de 8 kB): la conexión se cortaba a los ~2 min de descarga
 # («Connection timed out», 10-dic, apt_movements 350 MB). Se leen por rangos de ctid (TID Range Scan, PG14+), cada
 # parte en su archivo .parte; un reintento solo repite las partes que faltan. La última parte no tiene tope.
-$PaginasPorParte = if ($env:ONPREM_PAGINAS_PARTE) { [int]$env:ONPREM_PAGINAS_PARTE } else { 2500 }
+$PaginasPorParte = if ($env:ONPREM_PAGINAS_PARTE) { [int]$env:ONPREM_PAGINAS_PARTE } else { 500 }
 function Invoke-CopiaTabla([string]$t, [string]$cols, [long]$paginas = 0) {
   if ($paginas -gt $PaginasPorParte) { return (Invoke-CopiaTablaPorPartes $t $cols $paginas) }
   $q = Get-NombreCompleto $t
@@ -113,17 +113,25 @@ function Invoke-CopiaTablaPorPartes([string]$t, [string]$cols, [long]$paginas) {
   $utf8 = New-Object Text.UTF8Encoding $false
   $n = [int][Math]::Ceiling($paginas / $PaginasPorParte)
   for ($k = 0; $k -lt $n; $k++) {
-    $parte = '{0}.{1:D4}.parte' -f $t, $k
-    if (Test-Path "$dir\datos\$parte") { continue }
     $desde = [long]$k * $PaginasPorParte
+    # El nombre lleva la página inicial: las partes se unen en orden de nombre.
+    $parte = '{0}.{1:D9}.parte' -f $t, $desde
+    if (Test-Path "$dir\datos\$parte") { continue }
     $filtro = if ($k -eq $n - 1) { "ctid >= '($desde,0)'::tid" } else { "ctid >= '($desde,0)'::tid and ctid < '($($desde + $PaginasPorParte),0)'::tid" }
     [IO.File]::WriteAllText("$dir\cmd\$t.sql", "set default_transaction_read_only = on;`nset client_encoding = 'UTF8';`ncopy (select $cols from $q where $filtro) to stdout;`n", $utf8)
-    $t0 = Get-Date
-    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    docker exec $aux sh -c "set -f; timeout 600 psql `$ORIGEN -X -q -v ON_ERROR_STOP=1 -f /out/cmd/$t.sql > /out/datos/$parte.data && mv /out/datos/$parte.data /out/datos/$parte" 2>&1 | ForEach-Object { Write-Paso "   copy: $_" }
-    $code = $LASTEXITCODE; $ErrorActionPreference = $prev
-    if ($code) { return $false }
-    Write-Paso ('      {0}: parte {1}/{2} en {3:N0} s' -f $t, ($k + 1), $n, ((Get-Date) - $t0).TotalSeconds)
+    # Cortes de red al azar (1 de cada 10-20 lecturas, 10-dic): cada parte (~4 MB, segundos) tiene tope de 2 min
+    # y hasta 6 reintentos inmediatos antes de rendirse.
+    $ok = $false
+    foreach ($intento in 1..6) {
+      $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+      $salida = docker exec $aux sh -c "set -f; timeout 120 psql `$ORIGEN -X -q -v ON_ERROR_STOP=1 -f /out/cmd/$t.sql > /out/datos/$parte.data && mv /out/datos/$parte.data /out/datos/$parte" 2>&1
+      $code = $LASTEXITCODE; $ErrorActionPreference = $prev
+      if ($code -eq 0) { $ok = $true; break }
+      Write-Paso "      ${t}: parte $($k + 1)/$n, intento $intento cortado ($(@($salida) | Select-Object -Last 1))"
+      Start-Sleep (5 * $intento)
+    }
+    if (-not $ok) { return $false }
+    if (($k + 1) % 10 -eq 0 -or $k -eq $n - 1) { Write-Paso ('      {0}: parte {1}/{2}' -f $t, ($k + 1), $n) }
   }
   [IO.File]::WriteAllText("$dir\cmd\$t.head", "COPY $q ($cols) FROM stdin;`n", $utf8)
   $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
