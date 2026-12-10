@@ -108,7 +108,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | ✅ Parches `onprem/wms` (cookie propia incluida), stack `jrm-wms` (:8100, mínimo), app compilada y probada en :3001, copia con `-Esquemas` probada. ✅ Copia 118/118 tablas y 8 usuarios, `admin-wms.ps1` corrido, :3001 en línea. Storage OK (bucket vacío también en la nube), ingreso del usuario OK. ⛔ Falta: integración TMS⇄WMS |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
 | 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | 🔄 | ✅ Respaldo TMS+WMS (base, Storage, db-config, manifiesto) y restauración de prueba con filas idénticas. ⛔ Falta: el usuario registra la tarea (admin); copia fuera del disco |
-| 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | ✅ Postgres/pooler 127.0.0.1; Studio solo 127.0.0.1:3010 (ruta «/» en DENY, 403 aun con clave); claves propias verificadas; permisos de .env/respaldos; Caddy HTTPS interno (443/8443/3443/8543) probado. ✅ `admin-seguridad.ps1` OK (firewall HTTPS, ACL, hora por NTP). ⛔ Falta: instalar la raíz en los clientes y recompilar apps con URL HTTPS |
+| 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | ✅ Postgres/pooler 127.0.0.1; Studio solo 127.0.0.1:3010 (ruta «/» en DENY, 403 aun con clave); claves propias verificadas; permisos de .env/respaldos; Caddy HTTPS interno (443/8443/3443/8543) probado. ✅ `admin-seguridad.ps1` OK (firewall HTTPS, ACL, hora por NTP). ✅ Apps en HTTPS (`cambiar-a-https.ps1` + `admin-https.ps1`), sesión TMS probada. ⛔ Falta: instalar la raíz en las demás PC y celulares |
 
 **Fase 3: interfaz Redwood sin IA** (cada módulo: tsc, `check:guards`, `next build`, lint, agente revisor, navegador
 contra la copia local con usuarios de prueba solo en local: admin, despacho, conductor)
@@ -312,3 +312,10 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   no es elevada): ADMIN_SEGURIDAD_OK, regla «OnPrem HTTPS interno» LocalSubnet, `.env` y respaldos solo SYSTEM,
   Administradores y tms, hora por pool.ntp.org. Windows corrige los ~100 s de atraso de forma gradual (no salta), lo
   que es más suave para los robots. Robots sin cambios.
+- 10-dic-2026 16:45 · Apps en HTTPS: `cambiar-a-https.ps1` (reversible con -Revertir) pasó SITE_URL/API_EXTERNAL_URL/
+  SUPABASE_PUBLIC_URL y redirecciones de ambos stacks a https (redirecciones http siguen aceptadas), reescribió URLs de
+  Storage guardadas (TMS 1 fila) y recompiló TMS y WMS (0 URLs http en los chunks). Un `compose up -d` sin lista
+  levantó servicios de más en el WMS (studio, pooler, functions, meta): detenidos y el script ahora usa la lista
+  mínima. `admin-https.ps1`: raíz en LocalMachine\Root y tareas de las apps con NODE_EXTRA_CA_CERTS. Prueba: login
+  por API https, TMS `/` y `/despacho` 200 con sesión, WMS `/almacen/login` 200. Robots sin cambios.
+  URLs: TMS https://10.30.100.13 · WMS https://10.30.100.13:3443 (HTTP 3000/3001 siguen funcionando).
