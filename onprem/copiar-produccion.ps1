@@ -39,8 +39,13 @@ if (-not $UrlLocal) {
 
 # Contenedor auxiliar con pg_dump/psql 17. La cadena entra por variable de entorno (-e ORIGEN), no en la línea de comandos.
 $aux = "onprem-copia-$Nombre"
+function Remove-Aux {
+  $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  docker rm -f $aux 2>&1 | Out-Null
+  $ErrorActionPreference = $prev
+}
 function Start-Aux {
-  docker rm -f $aux 2>$null | Out-Null
+  Remove-Aux
   $cad = Get-OnPremSecreto $Secreto "Cadena de conexión de la base en la nube para '$Nombre' (postgresql://..., modo Session)"
   if ($cad -notmatch '^postgres(ql)?://') { Remove-OnPremSecreto $Secreto; throw 'La cadena debe empezar con postgresql://' }
   $sep = if ($cad.Contains('?')) { '&' } else { '?' }
@@ -78,6 +83,14 @@ function Invoke-Local([string]$sql, [string]$Rol = 'postgres') {
   if ($code) { throw "Falló en la base local: $sql`n$($r | Out-String)" }
   $r | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }
 }
+
+# Antes de pedir nada: Docker encendido y la base local en marcha (tras un reinicio Docker Desktop no arranca solo).
+$prevEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+docker info --format '{{.ServerVersion}}' 2>&1 | Out-Null; $dockerOk = ($LASTEXITCODE -eq 0)
+$estadoDb = if ($dockerOk) { (docker inspect -f '{{.State.Health.Status}}' $Contenedor 2>$null | Out-String).Trim() } else { '' }
+$ErrorActionPreference = $prevEap
+if (-not $dockerOk) { Write-Host 'Docker no está encendido. Abra Docker Desktop, espere a que diga «Engine running» y vuelva a ejecutar este script.' -ForegroundColor Yellow; exit 1 }
+if ($estadoDb -ne 'healthy') { Write-Host "La base local '$Contenedor' no está lista (estado: $estadoDb). Espere un minuto y vuelva a ejecutar." -ForegroundColor Yellow; exit 1 }
 
 try {
   if (-not $SoloRestaurar) {
@@ -202,5 +215,5 @@ end `$`$;
   docker exec $Contenedor rm -rf /tmp/onprem-copia/datos /tmp/onprem-copia/esquema.sql /tmp/onprem-copia/auth.sql
   Write-Paso 'Las tareas programadas (pg_cron) NO se activaron: ver docs\onprem\inventario-pg-cron.md.'
 } finally {
-  docker rm -f $aux 2>$null | Out-Null
+  Remove-Aux
 }
