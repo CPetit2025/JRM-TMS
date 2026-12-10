@@ -1,0 +1,41 @@
+# HTTPS interno de JRM local (fase 2.h). Certificados de una autoridad propia (tls internal): cada PC o celular
+# debe confiar una vez en la raíz que exporta onprem\https\activar-https.ps1 (jrm-onprem-raiz.crt).
+# Los puertos HTTP de siempre (3000, 3001, 8000, 8100) siguen funcionando mientras dura el cambio.
+{
+	admin off
+	auto_https disable_redirects
+	pki {
+		ca local {
+			name "JRM OnPrem"
+			root_cn "JRM OnPrem Raiz"
+			intermediate_cn "JRM OnPrem Intermedia"
+		}
+	}
+}
+
+(interno) {
+	tls internal
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+# TMS (app)
+https://{$ONPREM_IP}:443, https://{$ONPREM_NOMBRE}:443 {
+	import interno
+	reverse_proxy {$ONPREM_IP}:3000
+}
+# TMS (API de Supabase)
+https://{$ONPREM_IP}:8443, https://{$ONPREM_NOMBRE}:8443 {
+	import interno
+	reverse_proxy 127.0.0.1:8000
+}
+# WMS (app)
+https://{$ONPREM_IP}:3443, https://{$ONPREM_NOMBRE}:3443 {
+	import interno
+	reverse_proxy {$ONPREM_IP}:3001
+}
+# WMS (API de Supabase)
+https://{$ONPREM_IP}:8543, https://{$ONPREM_NOMBRE}:8543 {
+	import interno
+	reverse_proxy 127.0.0.1:8100
+}

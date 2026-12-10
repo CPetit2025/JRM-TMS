@@ -108,7 +108,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | ✅ Parches `onprem/wms` (cookie propia incluida), stack `jrm-wms` (:8100, mínimo), app compilada y probada en :3001, copia con `-Esquemas` probada. ✅ Copia 118/118 tablas y 8 usuarios, `admin-wms.ps1` corrido, :3001 en línea. Storage OK (bucket vacío también en la nube), ingreso del usuario OK. ⛔ Falta: integración TMS⇄WMS |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
 | 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | 🔄 | ✅ Respaldo TMS+WMS (base, Storage, db-config, manifiesto) y restauración de prueba con filas idénticas. ⛔ Falta: el usuario registra la tarea (admin); copia fuera del disco |
-| 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | Postgres/pooler solo 127.0.0.1 ✅; firewall LocalSubnet ⛔ (UAC); Studio y HTTPS pendientes |
+| 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | ✅ Postgres/pooler 127.0.0.1; Studio solo 127.0.0.1:3010 (ruta «/» en DENY, 403 aun con clave); claves propias verificadas; permisos de .env/respaldos; Caddy HTTPS interno (443/8443/3443/8543) probado. ⛔ Falta: `admin-seguridad.ps1` (UAC), instalar la raíz en los clientes y recompilar apps con URL HTTPS |
 
 **Fase 3: interfaz Redwood sin IA** (cada módulo: tsc, `check:guards`, `next build`, lint, agente revisor, navegador
 contra la copia local con usuarios de prueba solo en local: admin, despacho, conductor)
@@ -301,3 +301,10 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   apt/inv_movements) porque la copia del 9-dic leyó tabla por tabla mientras el robot del ERP reemplazaba una
   importación en la nube; 5 llaves foráneas no se recrean al restaurar. WMS sin huérfanas. Para el corte definitivo:
   copiar con los robots en pausa o en una sola instantánea, y volver a copiar esas tablas del TMS.
+- 10-dic-2026 16:15 · Seguridad (2.h): Studio publicado solo en 127.0.0.1:3010 y ruta «/» de Envoy en DENY en ambos
+  stacks (`seguridad-stacks.sh` + `bloquear-studio.py`, respaldo `.antes-2h`); desde la red: 401 sin clave y 403 con
+  la clave del panel. APIs, logins y apps sin cambios. Claves: ninguna de ejemplo. `/srv/jrm-*` 777 → 755; ACL de
+  `wms-app/.env.local` y respaldos restringidas (resto en `admin-seguridad.ps1`). HTTPS interno: Caddy `tls internal`
+  (raíz «JRM OnPrem Raiz» en `C:\JRM-OnPrem\jrm-onprem-raiz.crt`), 443→3000, 8443→8000, 3443→3001, 8543→8100,
+  probado con la raíz desde la distro y Windows. Hallazgo: Windows va 1 min 46 s atrasado (origen «Local CMOS
+  Clock»); la distro tiene la hora correcta. Opción `-SincronizarHora` en `admin-seguridad.ps1`, a decisión del usuario.

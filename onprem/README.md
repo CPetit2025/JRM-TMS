@@ -50,6 +50,32 @@ powershell -ExecutionPolicy Bypass -File onprem\respaldo-diario.ps1 -Registrar  
 
 Las demás PC entran por `http://NOMBRE-O-IP-DEL-SERVIDOR:3000` con su usuario de siempre.
 
+## Seguridad (fase 2.h)
+
+- Postgres y el pooler solo en `127.0.0.1` (5432/6543 TMS; el WMS no publica su base).
+- Studio (administración total de la base) solo desde el servidor: `http://127.0.0.1:3010`. En el gateway (8000/8100)
+  la ruta `/` queda en DENY aunque se conozca la clave del panel: `wsl -d OnPremDocker -u root -- sh
+  /mnt/c/JRM-OnPrem/app/onprem/wsl/seguridad-stacks.sh` (idempotente; reaplicar tras actualizar Supabase).
+- Firewall: 3000, 3001, 8000, 8100 y los HTTPS 443, 8443, 3443, 8543 solo `LocalSubnet` (`admin-seguridad.ps1`).
+- Claves propias en cada `.env` (ninguna de ejemplo) y `.env`/respaldos legibles solo por SYSTEM, Administradores y
+  el usuario instalador.
+
+### HTTPS interno
+
+Caddy (`onprem/https`, desplegado en `/srv/onprem-https`) firma con una autoridad propia («JRM OnPrem Raiz»,
+`C:\JRM-OnPrem\jrm-onprem-raiz.crt`, válida 10 años; certificados de servidor de 12 h que Caddy renueva solo):
+
+| Sistema | HTTP actual | HTTPS |
+|---|---|---|
+| TMS app | `http://10.30.100.13:3000` | `https://10.30.100.13` |
+| TMS API | `http://10.30.100.13:8000` | `https://10.30.100.13:8443` |
+| WMS app | `http://10.30.100.13:3001` | `https://10.30.100.13:3443` |
+| WMS API | `http://10.30.100.13:8100` | `https://10.30.100.13:8543` |
+
+Cada PC o celular confía una vez en la raíz (Windows: doble clic en el `.crt` → Instalar → Equipo local → «Entidades de
+certificación raíz de confianza»; Android: Ajustes → Seguridad → Instalar certificado CA). Las apps siguen compiladas
+con las URL HTTP hasta el cambio (recompilar con las URL HTTPS y ajustar `SITE_URL`/`API_EXTERNAL_URL`).
+
 ## Restaurar un respaldo
 
 Ejemplo con el TMS (para el WMS: `wms`, contenedor `wms-db`, puerto 5433, stack `/srv/jrm-wms`, proyecto `jrm-wms`).

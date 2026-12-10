@@ -8,3 +8,8 @@ services:
     ports: !override
       - "127.0.0.1:${POSTGRES_PORT}:5432"
       - "127.0.0.1:${POOLER_PROXY_PORT_TRANSACTION}:6543"
+  # Studio (administración total de la base) solo desde este equipo: http://127.0.0.1:3010. La ruta «/» del gateway
+  # (puerto 8000, abierto a la red) queda en DENY con onprem/wsl/bloquear-studio.py.
+  studio:
+    ports:
+      - "127.0.0.1:3010:3000"

@@ -1,0 +1,19 @@
+# Proxy HTTPS interno (Caddy) en la distro OnPremDocker. Red del host: con networkingMode=mirrored escucha en la IP
+# del servidor (el firewall de Windows limita a la red local) y llega a las apps de Windows y a los gateways.
+name: onprem-https
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: onprem-caddy
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      ONPREM_IP: ${ONPREM_IP}
+      ONPREM_NOMBRE: ${ONPREM_NOMBRE}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+volumes:
+  caddy-data:
+  caddy-config:
