@@ -324,6 +324,9 @@ end `$`$;
     Write-Warning "La carga reportó errores (agrupados): $dir\errores-restore.txt"
     $errores | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
   }
+  # Como en la nube: el rol de servicio tiene 120 s por consulta (la ruta /api/apt/procesar cuenta con eso). La copia no
+  # trae la configuración de roles y sin esto heredaba los 8 s de authenticator (10-dic: «APT clásico ... statement timeout»).
+  Invoke-Local "alter role service_role set statement_timeout = '120s'; notify pgrst, 'reload config';" -Rol supabase_admin | Out-Null
   docker exec $Contenedor rm -rf /tmp/onprem-copia/datos /tmp/onprem-copia/esquema.sql /tmp/onprem-copia/auth.sql
   Write-Paso 'Las tareas programadas (pg_cron) NO se activaron: ver docs\onprem\inventario-pg-cron.md.'
 } finally {
