@@ -1,5 +1,6 @@
 import { DISPATCH_STAGES } from '@/lib/warehouse/dispatch'
 import { createServerClient } from '@supabase/ssr'
+import { supabaseCookieOptions } from '@/lib/supabase/cookie-options'
 import { NextResponse, type NextRequest } from 'next/server'
 import { isDispatchAuditorRole, dispatchAuditorPathAllowed, roleDeniesPath } from '@/lib/roles'
 import { canOpenPath, hasWebAccess } from '@/lib/nav/web-access'
@@ -23,6 +24,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: supabaseCookieOptions,
       cookies: {
         getAll() {
           return request.cookies.getAll()
