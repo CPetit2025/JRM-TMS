@@ -111,6 +111,8 @@ Set-Reemplazo "$wms\ejecutar.ps1" 'if ($Instalar) {' "if (`$Instalar) { throw 'R
 # Direcciones por defecto: las locales (si faltara la variable, nunca se cae en producción)
 Set-Reemplazo "$erp\cargar.mjs" "process.env.TMS_URL || 'https://jrm-tms.vercel.app'" "process.env.TMS_URL || '$tmsWeb'"
 Set-Reemplazo "$erp\cargar-wms.mjs" "process.env.WMS_URL || 'https://wms.jrmlogistica.app'" "process.env.WMS_URL || '$wmsWeb'"
+# El robot de ingresos solo acepta sitios WMS de producción: el local acepta ÚNICAMENTE el WMS local
+Set-Reemplazo "$wms\cargar-entrada.mjs" "const wmsHost=host==='wms.jrmlogistica.app'||" "const wmsHost=url==='$wmsWeb' // OnPrem: solo el WMS local`r`nconst _produccion=host==='wms.jrmlogistica.app'||"
 
 @{ actualizable = $null; stock = $null; supabaseUrl = $tmsApi; supabaseAnon = (Get-Anon 'C:\JRM-OnPrem\app\.env.local') } | ConvertTo-Json | Set-Content "$erp\config.json" -Encoding UTF8
 @{ entrada = $null; traspaso = $null; url = $wmsWeb; supabaseUrl = $wmsApi; supabaseAnon = (Get-Anon 'C:\JRM-OnPrem\wms-app\.env.local') } | ConvertTo-Json | Set-Content "$wms\config.json" -Encoding UTF8
