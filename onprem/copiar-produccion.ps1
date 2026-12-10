@@ -67,7 +67,9 @@ function Start-Aux {
 }
 function Invoke-Nube([string]$sql) {
   $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  $r = $sql | docker exec -i $aux sh -c 'set -f; psql $ORIGEN -X -At -v ON_ERROR_STOP=1 2>&1'
+  # El pooler de algunos proyectos ignora PGOPTIONS (10-dic, WMS: «solo lectura: off»). Por eso cada sesión fija
+  # además el modo solo lectura con SET antes de la consulta (-q oculta el «SET»). pg_dump ya usa transacciones READ ONLY.
+  $r = "set default_transaction_read_only = on;`n$sql" | docker exec -i $aux sh -c 'set -f; psql $ORIGEN -X -q -At -v ON_ERROR_STOP=1 2>&1'
   $code = $LASTEXITCODE; $ErrorActionPreference = $prev
   if ($code) {
     $txt = ($r | Out-String)
@@ -105,7 +107,9 @@ try {
   if (-not $SoloRestaurar) {
     Write-Paso "== Copia '$Nombre' (solo lectura en la nube) =="
     Start-Aux
-    Write-Paso "Conectado. Versión de la nube: $(Invoke-Nube 'show server_version') · solo lectura: $(Invoke-Nube 'show default_transaction_read_only')"
+    $soloLectura = Invoke-Nube 'show default_transaction_read_only'
+    Write-Paso "Conectado. Versión de la nube: $(Invoke-Nube 'show server_version') · solo lectura: $soloLectura"
+    if ($soloLectura -ne 'on') { throw 'La sesión en la nube no quedó en solo lectura: se detiene sin leer nada.' }
 
     # Informe: tamaños, filas estimadas y pg_cron (para decidir qué copiar y vigilar la carga en producción)
     $inf = Join-Path $dir "informe-nube-$(Get-Date -Format yyyyMMdd-HHmm).txt"
