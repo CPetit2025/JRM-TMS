@@ -102,7 +102,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.b1 | `instalar.ps1 -Servidor 10.30.100.13` | ✅ | INSTALAR_OK, «Robots del ERP: sin cambios», 11 contenedores healthy |
 | 2.b2 | `copiar-produccion.ps1` (TMS) | ✅ | 10-dic: 318 tablas leídas de la nube en solo lectura (`C:\JRM-OnPrem\copias\tms`); se puede repetir la carga con `-SoloRestaurar` sin tocar la nube |
 | 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ✅ | 318/318 tablas con filas iguales, 32/32 usuarios, 8 buckets, 34 políticas; login real con 3 usuarios de prueba locales (API). Falta prueba en navegador desde localhost |
-| 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | ✅ Distro + Docker CE, tarea S4U, reinicio sin sesión, **stack `jrm-tms` migrado a `/srv/jrm-tms` (ext4) con red mirrored**, Docker Desktop fuera del arranque. Falta: scripts de Windows (`docker exec ...`) vía la distro, sacar `-Prueba`, 2.º reinicio con el stack, desinstalar Docker Desktop |
+| 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | ✅ Distro + Docker CE, tarea S4U sin `-Prueba`, stacks TMS y WMS en `/srv` (ext4, mirrored), scripts de Windows por `lib\docker.ps1`, **Docker Desktop desinstalado**. ⛔ Falta: 2.º reinicio con los dos stacks y HTTPS (ver «Retomar tras el reinicio») |
 | 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ✅ | 10-dic: 430 archivos (80 MB) en 8 buckets, iguales a la nube en cantidad y bytes, 0 errores; dueños restaurados (420/420) |
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | ✅ | TMS 18/18 y WMS 7/7 activas como en la nube, sin fallas; `activar-pg-cron.ps1` (grupos, pausa, estado) |
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | ✅ Parches `onprem/wms` (cookie propia incluida), stack `jrm-wms` (:8100, mínimo), app compilada y probada en :3001, copia con `-Esquemas` probada. ✅ Copia 118/118 tablas y 8 usuarios, `admin-wms.ps1` corrido, :3001 en línea. Storage OK (bucket vacío también en la nube), ingreso del usuario OK. ⛔ Falta: integración TMS⇄WMS |
@@ -342,3 +342,15 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   storage/realtime de Supabase (`tunel.ps1 -Validar` 23/23, origen alcanzable desde la distro); `cambiar-a-dominio.ps1`
   (reversible) y `hosts-oficina.ps1` para que la oficina entre directo por Caddy; APK por `android-onprem.yml` (solo
   compila). Nada se aplicó al servidor ni a la nube; robots sin cambios.
+- 10-dic-2026 18:05 · Cierre 2.a con `admin-cierre-docker.ps1`: tarea «OnPrem Docker» sin `-Prueba`, Docker Desktop
+  desinstalado (código 0; su distro docker-desktop ya no existe, OnPremDocker es la distro por defecto, docker.exe
+  fuera del PATH de Windows). Sin corte: 19 contenedores sanos, TMS/WMS por HTTPS 200, sincronización WMS-TMS 18:00
+  OK. Robots sin cambios. `migrar-a-distro.ps1 -Revertir` ya no aplica (respaldo en respaldos\migracion-20261210-1202).
+
+### Retomar tras el reinicio (2.º reinicio de 2.a)
+Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin iniciar sesión primero si se puede:
+1. Desde otra PC: https://10.30.100.13/login y https://10.30.100.13:3443 → 200 (la raíz debe estar instalada).
+2. Al entrar: `Get-Content C:\JRM-OnPrem\logs\arranque-docker.log -Tail 5` (inicio como el usuario, keepalive).
+3. `wsl -d OnPremDocker -u root -- docker ps` → 19 contenedores, ninguno unhealthy (incluye onprem-caddy).
+4. `C:\JRM-OnPrem\logs\sync-wms-tms.log` con `200 {"ok":true` después de la hora del reinicio.
+5. Robots: «JRM-TMS carga ERP» Ready resultado 0 (foto con `tools\foto-robots.ps1 -Comparar`).
