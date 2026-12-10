@@ -157,13 +157,15 @@ try {
   docker cp "$dir\datos\." "${Contenedor}:/tmp/onprem-copia/datos" | Out-Null
   if ($LASTEXITCODE) { throw "No se pudieron pasar los archivos al contenedor $Contenedor" }
   Invoke-Local 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;' | Out-Null
+  # Usuarios y buckets ANTES de crear public: TRUNCATE ... CASCADE vaciaría toda tabla de public con llave hacia
+  # auth.users (pasó el 10-dic: 78 tablas quedaron en 0). Con public recién vacío, la cascada no alcanza nada nuestro.
+  # storage.protect_delete() impide borrar buckets por SQL; en modo replica no corren los disparadores (solo esta sesión).
+  Invoke-Local 'SET session_replication_role = replica; TRUNCATE auth.identities, auth.users CASCADE; DELETE FROM storage.buckets;' -Rol supabase_admin | Out-Null
+  docker exec $Contenedor sh -c "PGOPTIONS='-c session_replication_role=replica' psql -U supabase_admin -d postgres -X -q -f /tmp/onprem-copia/auth.sql > /dev/null 2> /tmp/onprem-copia/restore-auth.log; true"
   docker exec $Contenedor sh -c 'psql -U postgres -d postgres -X -q -f /tmp/onprem-copia/esquema.sql > /dev/null 2> /tmp/onprem-copia/restore-esquema.log; true'
   Write-Paso '   Datos tabla por tabla (sin disparadores ni llaves foráneas durante la carga)...'
   docker exec $Contenedor sh -c "for f in /tmp/onprem-copia/datos/*.sql; do PGOPTIONS='-c session_replication_role=replica' psql -U supabase_admin -d postgres -X -q -f `$f > /dev/null 2>> /tmp/onprem-copia/restore-datos.log; done; true"
   docker exec $Contenedor sh -c 'psql -U supabase_admin -d postgres -X -q -f /tmp/onprem-copia/secuencias.sql > /dev/null 2> /tmp/onprem-copia/restore-secuencias.log; true'
-  # storage.protect_delete() impide borrar buckets por SQL; en modo replica no corren los disparadores (solo esta sesión).
-  Invoke-Local 'SET session_replication_role = replica; TRUNCATE auth.identities, auth.users CASCADE; DELETE FROM storage.buckets;' -Rol supabase_admin | Out-Null
-  docker exec $Contenedor sh -c "PGOPTIONS='-c session_replication_role=replica' psql -U supabase_admin -d postgres -X -q -f /tmp/onprem-copia/auth.sql > /dev/null 2> /tmp/onprem-copia/restore-auth.log; true"
   docker exec $Contenedor sh -c 'psql -U supabase_admin -d postgres -X -q -f /tmp/onprem-copia/politicas-storage.sql > /dev/null 2> /tmp/onprem-copia/restore-politicas.log; true'
 
   # URLs absolutas de Storage de la nube -> URL local (solo en la base LOCAL), en cualquier columna text/jsonb/arreglo de public.
@@ -174,12 +176,18 @@ try {
 do `$`$ declare r record; n bigint; total bigint := 0; begin
   for r in select c.table_name, c.column_name, c.data_type, c.udt_name from information_schema.columns c
            join information_schema.tables t on t.table_schema=c.table_schema and t.table_name=c.table_name and t.table_type='BASE TABLE'
-           where c.table_schema='public' and (c.data_type in ('text','character varying','jsonb') or c.udt_name in ('_text','_varchar')) loop
-    execute format('update public.%I set %I = regexp_replace(%I::text, %L, %L, %L)::%s where %I::text ~ %L',
-      r.table_name, r.column_name, r.column_name, '$patron', '$UrlLocal/storage/', 'g',
-      case when r.data_type='jsonb' then 'jsonb' when r.udt_name='_text' then 'text[]' when r.udt_name='_varchar' then 'varchar[]' else 'text' end,
-      r.column_name, '$patron');
-    get diagnostics n = row_count; total := total + n;
+           where c.table_schema='public' and c.is_generated='NEVER' and c.is_identity='NO' and (c.data_type in ('text','character varying','jsonb') or c.udt_name in ('_text','_varchar'))
+             -- app_versions.installer_url exige https (la APK baja de la nube): no se reescribe.
+             and not (c.table_name='app_versions' and c.column_name='installer_url') loop
+    begin  -- cada columna en su propio bloque: una restricción que falle no deshace las demás
+      execute format('update public.%I set %I = regexp_replace(%I::text, %L, %L, %L)::%s where %I::text ~ %L',
+        r.table_name, r.column_name, r.column_name, '$patron', '$UrlLocal/storage/', 'g',
+        case when r.data_type='jsonb' then 'jsonb' when r.udt_name='_text' then 'text[]' when r.udt_name='_varchar' then 'varchar[]' else 'text' end,
+        r.column_name, '$patron');
+      get diagnostics n = row_count; total := total + n;
+    exception when others then
+      raise warning 'URL no reescrita en %.%: %', r.table_name, r.column_name, sqlerrm;
+    end;
   end loop;
   raise notice 'filas con URL de Storage reescrita: %', total;
 end `$`$;
@@ -206,7 +214,11 @@ end `$`$;
   if ($distintas.Count) { Write-Warning "$($distintas.Count) tabla(s) con filas distintas entre lo leído y lo cargado: ver $dir\verificacion-filas.txt (leído|local)"; $distintas | Select-Object -First 15 | ForEach-Object { Write-Host "  $($_.Name): $($_.Value)" } }
   else { Write-Paso "Filas: las $($locales.Count) tablas coinciden con lo leído de la nube." }
   # «schema public already exists» es esperable (el esquema se recrea antes de cargar el volcado).
-  $errores = docker exec $Contenedor sh -c 'cat /tmp/onprem-copia/restore-*.log 2>/dev/null | grep ERROR | grep -v already.exists | sort | uniq -c | sort -rn'
+  # También esperables: el rol «staging_export» solo existe en la nube (GRANT a ese rol) y postgres local no puede
+  # cambiar privilegios por defecto de roles de la plataforma. Se cuentan aparte, no son fallos de la copia.
+  $conocidos = docker exec $Contenedor sh -c 'cat /tmp/onprem-copia/restore-*.log 2>/dev/null | grep ERROR | grep -c -e staging_export -e default.privileges'
+  if ([int]$conocidos) { Write-Paso "   $conocidos avisos esperables (rol staging_export de la nube, privilegios por defecto de la plataforma)." }
+  $errores = docker exec $Contenedor sh -c 'cat /tmp/onprem-copia/restore-*.log 2>/dev/null | grep ERROR | grep -v -e already.exists -e staging_export -e default.privileges | sort | uniq -c | sort -rn'
   if ($errores) {
     $errores | Set-Content -Encoding utf8 "$dir\errores-restore.txt"
     Write-Warning "La carga reportó errores (agrupados): $dir\errores-restore.txt"

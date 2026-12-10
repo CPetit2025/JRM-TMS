@@ -100,8 +100,8 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 |---|---|---|---|
 | 2.0 | Diagnóstico, Git, WSL2, Docker Desktop, reinicio, `.wslconfig` 6 GB | ✅ | Reinicio 17:15; robots Ready res 0 |
 | 2.b1 | `instalar.ps1 -Servidor 10.30.100.13` | ✅ | INSTALAR_OK, «Robots del ERP: sin cambios», 11 contenedores healthy |
-| 2.b2 | `copiar-produccion.ps1` (TMS) | ⛔ | 1.ª versión se cortó a los 28 min; script nuevo probado en local; espera que el usuario lo corra (escribe la cadena 1 vez) |
-| 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ⏳ | |
+| 2.b2 | `copiar-produccion.ps1` (TMS) | ✅ | 10-dic: 318 tablas leídas de la nube en solo lectura (`C:\JRM-OnPrem\copias\tms`); se puede repetir la carga con `-SoloRestaurar` sin tocar la nube |
+| 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ✅ | 318/318 tablas con filas iguales, 32/32 usuarios, 8 buckets, 34 políticas; login real con 3 usuarios de prueba locales (API). Falta prueba en navegador desde localhost |
 | 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | Distro `OnPremDocker` + Docker CE ✅ (hello-world). Falta: tarea `OnPrem Docker` (⛔ `admin-pendientes.ps1`), prueba de reinicio sin sesión, migrar el stack, retirar Docker Desktop |
 | 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | 🔄 | `migrar-storage.ps1/.mjs` probado en local (155 archivos, reanudación OK). ⛔ Falta la service_role key de la nube (se pide 1 vez) y que termine 2.b2 |
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
@@ -217,3 +217,13 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   local estuvo caído hasta arrancarlo a mano hoy. Robots `JRM*` sin cambios (Ready, res 0). Confirma la urgencia de 2.a
   (Docker Engine sin sesión). `copiar-produccion.ps1` ahora comprueba Docker y `supabase-db` healthy antes de pedir la
   cadena, y ya no falla en `docker rm` (commit 0693375b).
+- 10-dic-2026 10:35 · Copia TMS: lectura completa de la nube (318 tablas, `apa_movements` 251 MB) en solo lectura. La
+  1.ª carga dejó **78 tablas en 0**: `TRUNCATE auth.users CASCADE` corría después de cargar public y vaciaba toda tabla
+  con llave hacia los usuarios (la prueba con base ficticia no lo vio: no tenía esa llave). Ahora usuarios y buckets se
+  cargan antes que public. La reescritura de URLs abortaba entera por `app_versions.installer_url` (exige https):
+  se excluye esa columna y las generadas, y cada columna va en su propio bloque. Avisos esperables (rol
+  `staging_export` de la nube, privilegios por defecto) se cuentan aparte. `-SoloRestaurar`: 318/318 tablas iguales,
+  32/32 usuarios, 388 avisos esperables y ningún otro error; solo quedan URLs de la nube en `app_versions` (a propósito).
+  Usuarios de prueba **solo locales** `onprem.admin`, `onprem.despacho`, `onprem.conductor` (@prueba.local;
+  contraseñas en `C:\JRM-OnPrem\secretos`, fuera de git): login por API OK y cada uno lee su perfil con RLS.
+  `storage.objects` = 0 hasta correr 2.c (falta la llave service_role de la nube).
