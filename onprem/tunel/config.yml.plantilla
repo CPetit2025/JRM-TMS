@@ -43,8 +43,14 @@ ingress:
 
   # --- API de Supabase del TMS (gateway en la distro, 127.0.0.1:8000) ---
   # Solo inicio de sesión, datos (con RLS), archivos y tiempo real. Studio, /pg y funciones quedan fuera.
+  # De auth solo lo que usa la app (signInWithPassword, exchangeCodeForSession, resetPasswordForEmail, updateUser,
+  # verifyOtp). /auth/v1/signup y /otp NO salen: el registro abierto de GoTrue dejaría a cualquiera crearse cuenta.
+  # El registro del personal (api/users/create) corre en el servidor y va directo a Caddy por hosts, no por aquí.
   - hostname: api-tms.__DOMINIO__
-    path: ^/(auth|rest|storage|realtime)/v1/.*$
+    path: ^/auth/v1/(token|user|logout|recover|verify|settings|health)$
+    service: http://127.0.0.1:8000
+  - hostname: api-tms.__DOMINIO__
+    path: ^/(rest|storage|realtime)/v1/.*$
     service: http://127.0.0.1:8000
   - hostname: api-tms.__DOMINIO__
     service: http_status:404
