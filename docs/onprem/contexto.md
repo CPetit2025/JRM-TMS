@@ -239,3 +239,9 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   ADMIN_OK. Verificado: OnPrem App 3000, OnPrem Supabase 8000 y Docker Desktop Backend TCP/UDP solo LocalSubnet; tarea
   `OnPrem Docker` Ready (S4U, al encender, modo prueba); app 200 en 127.0.0.1 y 10.30.100.13; robots sin cambios.
   Pendiente para 2.a: reinicio de prueba sin iniciar sesión (ventana :10–:50, sin robots en Running).
+- 10-dic-2026 11:10 · **Reinicio de prueba 2.a aprobado por el usuario («Sí, reinicia ahora»).** Próximos pasos al volver:
+  1) Leer `C:\JRM-OnPrem\logs\arranque-docker.log`: ¿hubo líneas ANTES de que el usuario iniciara sesión? (whoami, docker
+  active en `OnPremDocker`). Si no hubo: probar LogonType Password (necesita la contraseña del usuario en la ventana
+  del Programador, nunca en chat) o el plan B (VM Hyper-V). 2) `foto-robots.ps1 -Comparar base-1830` y confirmar
+  «JRM-TMS carga ERP» Ready res 0. 3) Docker Desktop vuelve solo al iniciar sesión: arrancarlo y comprobar el stack
+  `jrm-tms` healthy y la app 200. 4) Seguir con 2.g (respaldos) y 2.f.
