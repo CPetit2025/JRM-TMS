@@ -69,8 +69,14 @@ function Invoke-Nube([string]$sql) {
   $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   # El pooler de algunos proyectos ignora PGOPTIONS (10-dic, WMS: «solo lectura: off»). Por eso cada sesión fija
   # además el modo solo lectura con SET antes de la consulta (-q oculta el «SET»). pg_dump ya usa transacciones READ ONLY.
-  $r = "set default_transaction_read_only = on;`n$sql" | docker exec -i $aux sh -c 'set -f; psql $ORIGEN -X -q -At -v ON_ERROR_STOP=1 2>&1'
-  $code = $LASTEXITCODE; $ErrorActionPreference = $prev
+  # Tope de 2 min y reintento si la red corta (código 124 = timeout, 2 = conexión perdida); un error de SQL (3) no se reintenta.
+  foreach ($intento in 1..4) {
+    $r = "set default_transaction_read_only = on;`n$sql" | docker exec -i $aux sh -c 'set -f; timeout 120 psql $ORIGEN -X -q -At -v ON_ERROR_STOP=1 2>&1'
+    $code = $LASTEXITCODE
+    if ($code -ne 124 -and $code -ne 2) { break }
+    Start-Sleep (5 * $intento)
+  }
+  $ErrorActionPreference = $prev
   if ($code) {
     $txt = ($r | Out-String)
     if ($txt -match 'password authentication failed|Tenant or user not found') { Remove-OnPremSecreto $Secreto; throw "La nube rechazó la cadena guardada; se borró para volver a pedirla. $txt" }
@@ -213,7 +219,23 @@ try {
     }
 
     Write-Paso '3/5 Usuarios (auth), buckets, secuencias, políticas de Storage y conteos de la nube...'
-    if (-not (Invoke-Dump '--data-only --no-owner --table=auth.users --table=auth.identities --table=storage.buckets' 'auth.sql')) { throw 'Falló la lectura de usuarios' }
+    # Con COPY, igual que las tablas (pg_dump se colgaba en el catálogo con el pooler del WMS, 10-dic). Se leen a
+    # datos/ y se mueven a auth.sql para que el paso de datos de public no las cargue otra vez.
+    if (-not (Test-Path "$dir\auth.sql")) {
+      $colsAuth = @{}
+      foreach ($l in @(Invoke-Nube "select n.nspname || '.' || c.relname || E'\t' || string_agg(quote_ident(a.attname), ',' order by a.attnum) from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped and a.attgenerated='' where (n.nspname, c.relname) in (('auth','users'),('auth','identities'),('storage','buckets')) group by n.nspname, c.relname")) {
+        $k, $v = $l -split "`t", 2; $colsAuth[$k] = $v
+      }
+      $partesAuth = @()
+      foreach ($t in 'auth.users', 'auth.identities', 'storage.buckets') {
+        $ok = $false
+        foreach ($intento in 1..5) { if (Invoke-CopiaTabla $t $colsAuth[$t]) { $ok = $true; break }; Start-Sleep (10 * $intento) }
+        if (-not $ok) { throw "Falló la lectura de $t" }
+        $partesAuth += Get-Content -Raw -Encoding UTF8 "$dir\datos\$t.sql"
+        Remove-Item "$dir\datos\$t.sql"
+      }
+      [IO.File]::WriteAllText("$dir\auth.sql", ($partesAuth -join ''), (New-Object Text.UTF8Encoding $false))
+    }
     # WriteAllLines crea el archivo aunque la consulta no devuelva filas (Set-Content no lo crea con una lista vacía).
     $utf8 = New-Object Text.UTF8Encoding $false
     [IO.File]::WriteAllLines("$dir\secuencias.sql", [string[]]@(Invoke-Nube "select format('select setval(%L, %s, %s);', quote_ident(schemaname) || '.' || quote_ident(sequencename), coalesce(last_value, start_value), case when last_value is null then 'false' else 'true' end) from pg_sequences where schemaname in ($esqLista)"), $utf8)
