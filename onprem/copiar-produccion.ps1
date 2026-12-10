@@ -21,16 +21,25 @@ param(
   [string]$UrlLocal,                  # por defecto, NEXT_PUBLIC_SUPABASE_URL de .env.local
   [switch]$SoloInforme,
   [switch]$SoloRestaurar,
+  [string[]]$Esquemas = @('public'),  # WMS: public y wms_private
   [string[]]$SinDatos = @(),          # tablas de public cuyo contenido no se copia (solo estructura)
   [string]$RedDocker                  # solo para pruebas: red docker del origen (p. ej. jrm-tms_default)
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\lib\docker.ps1"  # docker = motor de la distro OnPremDocker
 . "$PSScriptRoot\lib\secretos.ps1"
 $repo = Split-Path $PSScriptRoot -Parent
 $dir = "C:\JRM-OnPrem\copias\$Nombre"
 New-Item -ItemType Directory -Force "$dir\datos" | Out-Null
 $log = Join-Path $dir 'copia.log'
 function Write-Paso([string]$t) { $l = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $t"; Write-Host $l; Add-Content -Encoding utf8 $log $l }
+
+$Esquemas = @($Esquemas -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })  # con -File llega como un solo texto
+if ($Esquemas | Where-Object { $_ -notmatch '^[a-z_][a-z0-9_]*$' }) { throw 'Nombre de esquema inválido' }
+$esqArgs = ($Esquemas | ForEach-Object { "--schema=$_" }) -join ' '
+$esqLista = ($Esquemas | ForEach-Object { "'$_'" }) -join ','
+# Archivo de datos de una tabla: «tabla» si es de public (compatible con copias anteriores), «esquema.tabla» si no.
+function Get-NombreCompleto([string]$t) { if ($t.Contains('.')) { $t } else { "public.$t" } }
 
 if (-not $UrlLocal) {
   $envLocal = Join-Path $repo '.env.local'
@@ -113,21 +122,21 @@ try {
 
     if (-not (Test-Path "$dir\esquema.sql")) {
       Write-Paso '1/5 Esquema de public...'
-      if (-not (Invoke-Dump '--schema-only --schema=public --no-owner' 'esquema.sql')) { throw 'Falló la lectura del esquema' }
+      if (-not (Invoke-Dump "--schema-only $esqArgs --no-owner" 'esquema.sql')) { throw 'Falló la lectura del esquema' }
     }
 
-    $tablas = @(Invoke-Nube "select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and not c.relispartition order by pg_total_relation_size(c.oid)")
+    $tablas = @(Invoke-Nube "select case when n.nspname='public' then c.relname else n.nspname || '.' || c.relname end from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ($esqLista) and c.relkind in ('r','p') and not c.relispartition order by pg_total_relation_size(c.oid)")
     $tablas | Set-Content -Encoding utf8 "$dir\tablas.txt"
     Write-Paso "2/5 Datos de $($tablas.Count) tablas (se retoma si ya hay archivos)..."
     $i = 0
     foreach ($t in $tablas) {
       $i++
       if ($SinDatos -contains $t) { Write-Paso "   [$i/$($tablas.Count)] ${t}: sin datos (pedido)"; continue }
-      if ($t -notmatch '^[a-z_][a-z0-9_]*$') { Write-Paso "   [$i/$($tablas.Count)] ${t}: nombre con caracteres especiales, se omite"; continue }
+      if ($t -notmatch '^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$') { Write-Paso "   [$i/$($tablas.Count)] ${t}: nombre con caracteres especiales, se omite"; continue }
       if (Test-Path "$dir\datos\$t.sql") { continue }
       $ok = $false; $t0 = Get-Date
       foreach ($intento in 1..3) {
-        if (Invoke-Dump "--data-only --no-owner --table=public.$t" "datos/$t.sql") { $ok = $true; break }
+        if (Invoke-Dump "--data-only --no-owner --table=$(Get-NombreCompleto $t)" "datos/$t.sql") { $ok = $true; break }
         Write-Paso "   ${t}: intento $intento falló; se reintenta en $(30 * $intento) s"
         Start-Sleep (30 * $intento)
       }
@@ -139,7 +148,7 @@ try {
     if (-not (Invoke-Dump '--data-only --no-owner --table=auth.users --table=auth.identities --table=storage.buckets' 'auth.sql')) { throw 'Falló la lectura de usuarios' }
     # WriteAllLines crea el archivo aunque la consulta no devuelva filas (Set-Content no lo crea con una lista vacía).
     $utf8 = New-Object Text.UTF8Encoding $false
-    [IO.File]::WriteAllLines("$dir\secuencias.sql", [string[]]@(Invoke-Nube "select format('select setval(%L, %s, %s);', 'public.' || quote_ident(sequencename), coalesce(last_value, start_value), case when last_value is null then 'false' else 'true' end) from pg_sequences where schemaname='public'"), $utf8)
+    [IO.File]::WriteAllLines("$dir\secuencias.sql", [string[]]@(Invoke-Nube "select format('select setval(%L, %s, %s);', quote_ident(schemaname) || '.' || quote_ident(sequencename), coalesce(last_value, start_value), case when last_value is null then 'false' else 'true' end) from pg_sequences where schemaname in ($esqLista)"), $utf8)
     [IO.File]::WriteAllLines("$dir\politicas-storage.sql", [string[]]@(Invoke-Nube "select format('drop policy if exists %I on storage.%I; create policy %I on storage.%I as %s for %s to %s%s%s;', policyname, tablename, policyname, tablename, permissive, cmd, array_to_string(roles, ', '), coalesce(' using (' || qual || ')', ''), coalesce(' with check (' || with_check || ')', '')) from pg_policies where schemaname='storage'"), $utf8)
     [IO.File]::WriteAllLines("$dir\nube-usuarios.txt", [string[]]@(Invoke-Nube 'select count(*) from auth.users'), $utf8)
     # Dueño de cada archivo de Storage (migrar-storage.ps1 lo restaura: al subir con service_role queda vacío) y
@@ -156,6 +165,7 @@ try {
   foreach ($f in 'esquema.sql', 'auth.sql', 'secuencias.sql', 'politicas-storage.sql') { docker cp "$dir\$f" "${Contenedor}:/tmp/onprem-copia/$f" | Out-Null }
   docker cp "$dir\datos\." "${Contenedor}:/tmp/onprem-copia/datos" | Out-Null
   if ($LASTEXITCODE) { throw "No se pudieron pasar los archivos al contenedor $Contenedor" }
+  foreach ($e in $Esquemas | Where-Object { $_ -ne 'public' }) { Invoke-Local "DROP SCHEMA IF EXISTS $e CASCADE;" | Out-Null }
   Invoke-Local 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;' | Out-Null
   # Usuarios y buckets ANTES de crear public: TRUNCATE ... CASCADE vaciaría toda tabla de public con llave hacia
   # auth.users (pasó el 10-dic: 78 tablas quedaron en 0). Con public recién vacío, la cascada no alcanza nada nuestro.
@@ -202,8 +212,8 @@ end `$`$;
   foreach ($f in Get-ChildItem "$dir\datos" -Filter *.sql) {
     $t = $f.BaseName
     $enArchivo = 0; $dentro = $false
-    foreach ($l in [IO.File]::ReadLines($f.FullName)) { if ($dentro) { if ($l -eq '\.') { $dentro = $false } else { $enArchivo++ } } elseif ($l -like 'COPY public.*') { $dentro = $true } }
-    $enLocal = [int64](Invoke-Local "select count(*) from public.$t")
+    foreach ($l in [IO.File]::ReadLines($f.FullName)) { if ($dentro) { if ($l -eq '\.') { $dentro = $false } else { $enArchivo++ } } elseif ($l -like 'COPY *') { $dentro = $true } }
+    $enLocal = [int64](Invoke-Local "select count(*) from $(Get-NombreCompleto $t)")
     $locales[$t] = "$enArchivo|$enLocal"
   }
   $distintas = @($locales.GetEnumerator() | Where-Object { ($_.Value -split '\|')[0] -ne ($_.Value -split '\|')[1] })

@@ -19,6 +19,7 @@ param(
   [string]$NubeKeyPrueba      # solo pruebas locales: usar esta clave en vez del secreto
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\lib\docker.ps1"  # docker = motor de la distro OnPremDocker
 . "$PSScriptRoot\lib\secretos.ps1"
 $salida = "C:\JRM-OnPrem\copias\$Nombre\storage"
 New-Item -ItemType Directory -Force $salida | Out-Null
