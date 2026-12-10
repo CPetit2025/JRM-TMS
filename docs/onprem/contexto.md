@@ -104,7 +104,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ✅ | 318/318 tablas con filas iguales, 32/32 usuarios, 8 buckets, 34 políticas; login real con 3 usuarios de prueba locales (API). Falta prueba en navegador desde localhost |
 | 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | ✅ Distro + Docker CE, tarea S4U, reinicio sin sesión, **stack `jrm-tms` migrado a `/srv/jrm-tms` (ext4) con red mirrored**, Docker Desktop fuera del arranque. Falta: scripts de Windows (`docker exec ...`) vía la distro, sacar `-Prueba`, 2.º reinicio con el stack, desinstalar Docker Desktop |
 | 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ✅ | 10-dic: 430 archivos (80 MB) en 8 buckets, iguales a la nube en cantidad y bytes, 0 errores; dueños restaurados (420/420) |
-| 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
+| 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | ✅ `activar-pg-cron.ps1`: extensión creada, grupo A activo (TMS 13, WMS 2: wh-exceptions-expire y wh-returns-sync), primeras corridas OK. ⛔ Falta: grupo B pesado (apt-*, inventario-recalculo), de a una mirando memoria |
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | ✅ Parches `onprem/wms` (cookie propia incluida), stack `jrm-wms` (:8100, mínimo), app compilada y probada en :3001, copia con `-Esquemas` probada. ✅ Copia 118/118 tablas y 8 usuarios, `admin-wms.ps1` corrido, :3001 en línea. Storage OK (bucket vacío también en la nube), ingreso del usuario OK. ⛔ Falta: integración TMS⇄WMS |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
 | 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | 🔄 | ✅ Respaldo TMS+WMS (base, Storage, db-config, manifiesto) y restauración de prueba con filas idénticas. ⛔ Falta: el usuario registra la tarea (admin); copia fuera del disco |
@@ -319,3 +319,8 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   mínima. `admin-https.ps1`: raíz en LocalMachine\Root y tareas de las apps con NODE_EXTRA_CA_CERTS. Prueba: login
   por API https, TMS `/` y `/despacho` 200 con sesión, WMS `/almacen/login` 200. Robots sin cambios.
   URLs: TMS https://10.30.100.13 · WMS https://10.30.100.13:3443 (HTTP 3000/3001 siguen funcionando).
+- 10-dic-2026 16:56 · pg_cron (2.d): la copia no trae la extensión; `activar-pg-cron.ps1` la crea (pg_catalog), verifica
+  cron.timezone=GMT (igual que la nube) y activa por grupo/tarea, pausa o muestra estado. Nube: TMS 18 tareas activas,
+  WMS 7 (5 compartidas apt/inventario + wh-exceptions-expire y wh-returns-sync, internas). Activado grupo A: TMS 13 y
+  WMS 2; `dispatch-midnight-lima` corre cada minuto sin error. Grupo B (pesado) pendiente: memoria de la distro
+  ~2,8 GB libres de 6 GB con los dos stacks.
