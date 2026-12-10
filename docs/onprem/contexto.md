@@ -329,3 +329,8 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   inventario-recalculo (máx 19 s); TMS apt-cache-turno/lecturas (5 s), apt-modelo-estadia (57 s), apt-modelo-flujo,
   inventario-recalculo (42 s). Memoria disponible mínima 2,3 GB; al final 3,1 GB. TMS 18/18 y WMS 7/7 activas, sin
   fallas en la última hora. Robots sin cambios. 2.d ✅.
+- 10-dic-2026 17:58 · Integración TMS⇄WMS local: `integracion-local.ps1` generó una clave propia (en wms-app\.env.local,
+  fuera de git), reemplazó en las bases locales el hash copiado de la nube y registró «OnPrem Sincronizacion WMS-TMS»
+  (SYSTEM, cada 5 min → `sincronizar-wms-tms.ps1` → /api/wms/tms-cron con CRON_SECRET). Primera corrida: 84
+  solicitudes traídas, 43 estados informados; el TMS local registra el latido (`wms_status_last_report`) y
+  `request_wms_status`. La tarea corre sola (17:55 OK). Robots sin cambios. Tras cada copia, volver a ejecutarlo.

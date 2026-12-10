@@ -101,3 +101,15 @@ Para revisar un respaldo sin tocar nada, use `respaldo-diario.ps1 -ProbarRestaur
 - `docker compose` falla: `cd C:\JRM-OnPrem\supabase; docker compose -p jrm-tms logs --tail 50`.
 - La app no abre: revisar `C:\JRM-OnPrem\app.log` y la tarea «OnPrem App» en el Programador de tareas.
 - Errores al copiar: el script lista los primeros; los de «already exists» son esperables.
+
+## Integración TMS ⇄ WMS locales
+
+`integracion-local.ps1` (pide administrador, idempotente): genera una clave de integración propia del servidor en
+`wms-app\.env.local` (fuera de git), guarda su hash en las dos bases **locales** (TMS `integration_keys`, WMS
+`wh_tms_sync_state`) y registra «OnPrem Sincronizacion WMS-TMS» (SYSTEM, cada 5 min), que ejecuta
+`sincronizar-wms-tms.ps1`: llama `GET http://127.0.0.1:3001/api/wms/tms-cron` con `CRON_SECRET`, como el Vercel Cron
+de la nube. Registro: `C:\JRM-OnPrem\logs\sync-wms-tms.log` (`200 {"ok":true,...}`). Sin informes por 15 min el TMS
+bloquea la salida («Sin respuesta del WMS»).
+
+La copia desde la nube trae el hash de la clave de la nube: después de cada `copiar-produccion.ps1` volver a
+ejecutar `integracion-local.ps1` (no cambia la clave, solo vuelve a poner su hash).
