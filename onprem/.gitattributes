@@ -1,0 +1,6 @@
+# Archivos que se ejecutan o leen dentro de la distro Linux: siempre LF.
+*.sh text eol=lf
+*.py text eol=lf
+https/Caddyfile text eol=lf
+https/*.yml text eol=lf
+supabase/*.yml text eol=lf
