@@ -80,7 +80,9 @@ function Invoke-Nube([string]$sql) {
 }
 function Invoke-Dump([string]$argsDump, [string]$archivo) {
   $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  docker exec $aux sh -c "set -f; pg_dump `$ORIGEN $argsDump -f /out/$archivo.tmp && mv /out/$archivo.tmp /out/$archivo" 2>&1 | ForEach-Object { Write-Paso "   pg_dump: $_" }
+  # timeout: con el pooler del WMS un pg_dump quedó colgado 14 min sin llegar a la base (10-dic). A los 20 min se corta
+  # y entra el reintento (la tabla más grande del TMS tardó 2 min).
+  docker exec $aux sh -c "set -f; timeout 1200 pg_dump `$ORIGEN $argsDump -f /out/$archivo.tmp && mv /out/$archivo.tmp /out/$archivo" 2>&1 | ForEach-Object { Write-Paso "   pg_dump: $_" }
   $code = $LASTEXITCODE; $ErrorActionPreference = $prev
   return ($code -eq 0)
 }
