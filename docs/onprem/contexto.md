@@ -268,3 +268,8 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
     `respaldos\run-docker-desktop.txt`). Robots sin cambios.
   - **Pendiente:** los scripts de Windows que usan `docker` (copiar-produccion, migrar-storage, instalar, respaldos)
     hablaban con Docker Desktop; hay que pasarlos por `wsl -d OnPremDocker -- docker`.
+- 10-dic-2026 12:45 · Primer push: 403 con el acceso automático por navegador (sin credencial guardada en la PC). El
+  usuario creó un token fino (solo `JRM-TMS`, Contents lectura/escritura, 90 días) y lo registró en Git Credential
+  Manager. Subidas `onprem/base` (3e1fbbd8) y `onprem/wms` (3aaa7c2a, nueva). Antes se comprobó: `vercel.json` con
+  `onprem/*: false` en ambas y ningún workflow se dispara por push a `onprem/*`. El hook `pre-push` bloquea
+  `master` y `feature/warehouse-wms-portal`. **Pendiente del usuario:** renovar el token antes de que venza.
