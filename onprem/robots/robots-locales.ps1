@@ -15,8 +15,22 @@ param([switch]$Credenciales, [switch]$Revisar, [switch]$Registrar, [switch]$Acti
 $ErrorActionPreference = 'Stop'
 $raiz = 'C:\JRM-OnPrem\robots'
 $erp = Join-Path $raiz 'erp-auto'; $wms = Join-Path $raiz 'wms-auto'
-$tmsWeb = 'http://10.30.100.13:3000'; $wmsWeb = 'http://10.30.100.13:3001'
-$tmsApi = 'http://10.30.100.13:8000'; $wmsApi = 'http://10.30.100.13:8100'
+# Direcciones: las mismas que usan las apps locales (sus .env.local), para seguir el paso a HTTPS interno (2.h).
+function Get-EnvApp([string]$archivo, [string]$clave) {
+  $l = Get-Content $archivo | Where-Object { $_ -like "$clave=*" } | Select-Object -First 1
+  if (-not $l) { throw "Sin $clave en $archivo" }
+  $l.Substring($l.IndexOf('=') + 1).Trim().TrimEnd('/')
+}
+$tmsWeb = Get-EnvApp 'C:\JRM-OnPrem\app\.env.local' 'NEXT_PUBLIC_TMS_ORIGIN'
+$wmsWeb = Get-EnvApp 'C:\JRM-OnPrem\app\.env.local' 'NEXT_PUBLIC_WMS_ORIGIN'
+$tmsApi = Get-EnvApp 'C:\JRM-OnPrem\app\.env.local' 'NEXT_PUBLIC_SUPABASE_URL'
+$wmsApi = Get-EnvApp 'C:\JRM-OnPrem\wms-app\.env.local' 'NEXT_PUBLIC_SUPABASE_URL'
+# Autoridad interna de HTTPS: Edge la toma del almacén de Windows (admin-https.ps1); Node necesita el archivo.
+$caInterna = 'C:\JRM-OnPrem\jrm-onprem-raiz.crt'
+# El navegador solo habilita crypto.subtle (hash de archivos al importar) en HTTPS o localhost: por http://10.30.100.13
+# la carga fallaba con «reading 'digest'» (10-dic). Si las apps siguieran en http, el Edge del robot (sin perfil del
+# usuario) trata esos dos sitios como seguros; con HTTPS no hace falta.
+$edgeArgs = if ($tmsWeb -like 'http:*' -or $wmsWeb -like 'http:*') { "args: ['--unsafely-treat-insecure-origin-as-secure=$tmsWeb,$wmsWeb']" } else { "args: []" }
 $tareas = 'OnPrem Robot ERP', 'OnPrem Robot ERP (Actualizar ahora)', 'OnPrem Robot ingresos WMS'
 $prohibido = 'eojfsbogysifxrlrnjvx|glecgvomkaqmkfkhtxhi|supabase\.co|vercel\.app|jrmlogistica\.app'
 
@@ -103,12 +117,16 @@ function Set-Reemplazo([string]$f, [string]$viejo, [string]$nuevo) {
   [IO.File]::WriteAllText($f, $t.Replace($viejo, $nuevo), (New-Object Text.UTF8Encoding $bom))
 }
 # La carpeta del robot es la suya (no %LOCALAPPDATA%\JRM-TMS) y la instalación de producción queda bloqueada
-Set-Reemplazo "$erp\ejecutar.ps1" "`$destino = Join-Path `$env:LOCALAPPDATA 'JRM-TMS\erp-auto'" "`$destino = `$PSScriptRoot  # OnPrem: robot local"
+$lineaCa = "`r`nif (Test-Path '$caInterna') { `$env:NODE_EXTRA_CA_CERTS = '$caInterna' }  # OnPrem: HTTPS interno"
+Set-Reemplazo "$erp\ejecutar.ps1" "`$destino = Join-Path `$env:LOCALAPPDATA 'JRM-TMS\erp-auto'" "`$destino = `$PSScriptRoot  # OnPrem: robot local$lineaCa"
 Set-Reemplazo "$erp\ejecutar.ps1" 'if ($Instalar) {' "if (`$Instalar -or `$InstalarSolicitudes) { throw 'Robot local: se configura con onprem\robots\robots-locales.ps1' }`r`nif (`$Instalar) {"
-Set-Reemplazo "$wms\ejecutar.ps1" "`$destino = Join-Path `$env:LOCALAPPDATA 'JRM-TMS\wms-auto'" "`$destino = `$PSScriptRoot  # OnPrem: robot local"
+Set-Reemplazo "$wms\ejecutar.ps1" "`$destino = Join-Path `$env:LOCALAPPDATA 'JRM-TMS\wms-auto'" "`$destino = `$PSScriptRoot  # OnPrem: robot local$lineaCa"
 Set-Reemplazo "$wms\ejecutar.ps1" "`$nombreTarea = 'JRM WMS ingresos para etiquetas'" "`$nombreTarea = 'OnPrem Robot ingresos WMS'"
 Set-Reemplazo "$wms\ejecutar.ps1" 'if ($Instalar) {' "if (`$Instalar) { throw 'Robot local: se configura con onprem\robots\robots-locales.ps1' }`r`nif (`$false) {"
 # Direcciones por defecto: las locales (si faltara la variable, nunca se cae en producción)
+Set-Reemplazo "$erp\cargar.mjs" "chromium.launch({ channel: 'msedge', headless: true })" "chromium.launch({ channel: 'msedge', headless: true, $edgeArgs })"
+Set-Reemplazo "$erp\cargar-wms.mjs" "chromium.launch({ channel: 'msedge', headless: true })" "chromium.launch({ channel: 'msedge', headless: true, $edgeArgs })"
+Set-Reemplazo "$wms\cargar-entrada.mjs" "chromium.launch({channel:'msedge',headless:true})" "chromium.launch({channel:'msedge',headless:true,$edgeArgs})"
 Set-Reemplazo "$erp\cargar.mjs" "process.env.TMS_URL || 'https://jrm-tms.vercel.app'" "process.env.TMS_URL || '$tmsWeb'"
 Set-Reemplazo "$erp\cargar-wms.mjs" "process.env.WMS_URL || 'https://wms.jrmlogistica.app'" "process.env.WMS_URL || '$wmsWeb'"
 # El robot de ingresos solo acepta sitios WMS de producción: el local acepta ÚNICAMENTE el WMS local
