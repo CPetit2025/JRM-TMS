@@ -233,3 +233,9 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   por bucket iguales a la nube; 0 rechazos, 0 errores. Dueños: 420/420 como en la nube (los instaladores no tienen
   dueño allá tampoco). Prueba con `onprem.admin`: firma y descarga de una foto de evidencia, un documento de despacho
   y una firma; sin sesión, Storage rechaza la lectura.
+- 10-dic-2026 11:10 · `admin-pendientes.ps1` ejecutado por el usuario como administrador. 1.er intento: ADMIN_ERROR, porque la
+  regla «Docker Desktop Backend» trae EdgeTraversalPolicy DeferToUser, que Windows no deja combinar con un filtro de
+  origen. Se pasa a Block junto con LocalSubnet y ese paso ya no corta el resto (commit 2bc9959a). 2.º intento:
+  ADMIN_OK. Verificado: OnPrem App 3000, OnPrem Supabase 8000 y Docker Desktop Backend TCP/UDP solo LocalSubnet; tarea
+  `OnPrem Docker` Ready (S4U, al encender, modo prueba); app 200 en 127.0.0.1 y 10.30.100.13; robots sin cambios.
+  Pendiente para 2.a: reinicio de prueba sin iniciar sesión (ventana :10–:50, sin robots en Running).
