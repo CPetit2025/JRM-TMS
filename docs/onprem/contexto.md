@@ -105,7 +105,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | ✅ Distro + Docker CE, tarea S4U, reinicio sin sesión, **stack `jrm-tms` migrado a `/srv/jrm-tms` (ext4) con red mirrored**, Docker Desktop fuera del arranque. Falta: scripts de Windows (`docker exec ...`) vía la distro, sacar `-Prueba`, 2.º reinicio con el stack, desinstalar Docker Desktop |
 | 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ✅ | 10-dic: 430 archivos (80 MB) en 8 buckets, iguales a la nube en cantidad y bytes, 0 errores; dueños restaurados (420/420) |
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
-| 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | ✅ Parches `onprem/wms` (cookie propia incluida), stack `jrm-wms` (:8100, mínimo), app compilada y probada en :3001, copia con `-Esquemas` probada. ✅ Copia 118/118 tablas y 8 usuarios, `admin-wms.ps1` corrido, :3001 en línea. ⛔ Falta: Storage del WMS, integración TMS⇄WMS |
+| 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | ✅ Parches `onprem/wms` (cookie propia incluida), stack `jrm-wms` (:8100, mínimo), app compilada y probada en :3001, copia con `-Esquemas` probada. ✅ Copia 118/118 tablas y 8 usuarios, `admin-wms.ps1` corrido, :3001 en línea. Storage OK (bucket vacío también en la nube), ingreso del usuario OK. ⛔ Falta: integración TMS⇄WMS |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
 | 2.g | `respaldo-diario.ps1 -Registrar` a `C:\JRM-OnPrem\respaldos` + prueba de restauración en base aparte | ⏳ | |
 | 2.h | Seguridad: claves propias, Studio/Postgres solo localhost, firewall solo red interna, HTTPS interno | 🔄 | Postgres/pooler solo 127.0.0.1 ✅; firewall LocalSubnet ⛔ (UAC); Studio y HTTPS pendientes |
@@ -292,3 +292,5 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   Probado con bases ficticias (md5 idéntico). WMS en :3001 responde; reglas de firewall LocalSubnet creadas. Robots
   JRM* Ready, resultado 0. Pendiente: Storage del WMS (service_role), rotar otra vez la clave del WMS (apareció en una
   salida de herramienta), TMS_INTEGRATION_KEY.
+- 10-dic-2026 15:56 · Storage del WMS: el bucket `wh_audit_evidence` (privado) está vacío también en la nube (0 archivos,
+  mismo conteo que leyó la copia); `migrar-storage.ps1` terminó con 0 errores. Usuario ingresó al WMS local en :3001.
