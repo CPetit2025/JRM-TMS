@@ -14,8 +14,14 @@ try {
     Remove-NetFirewallRule -DisplayName $r.n -ErrorAction SilentlyContinue
     New-NetFirewallRule -DisplayName $r.n -Direction Inbound -Protocol TCP -LocalPort $r.p -RemoteAddress LocalSubnet -Action Allow | Out-Null
   }
-  Get-NetFirewallRule -DisplayName 'Docker Desktop Backend' -ErrorAction SilentlyContinue | Where-Object Direction -eq 'Inbound' | Set-NetFirewallRule -RemoteAddress LocalSubnet
-  Write-Host '1. Firewall: 3000/8000 y Docker Desktop Backend solo LocalSubnet.'
+  # La regla de Docker Desktop trae «Aplazar a usuario» (EdgeTraversalPolicy DeferToUser), que Windows no permite
+  # combinar con un filtro de origen: se pasa a Block (cruce NAT/Teredo, no se usa) junto con LocalSubnet.
+  # Si falla, se avisa y se sigue con los demás pasos.
+  try {
+    Get-NetFirewallRule -DisplayName 'Docker Desktop Backend' -ErrorAction SilentlyContinue | Where-Object Direction -eq 'Inbound' |
+      Set-NetFirewallRule -EdgeTraversalPolicy Block -RemoteAddress LocalSubnet -ErrorAction Stop
+    Write-Host '1. Firewall: 3000/8000 y Docker Desktop Backend solo LocalSubnet.'
+  } catch { Write-Warning "1. Firewall: 3000/8000 OK; no se pudo limitar 'Docker Desktop Backend': $_" }
 
   # 2. Tarea «OnPrem Docker»: arranca Docker Engine en WSL al encender, sin sesión (S4U: no guarda contraseña).
   #    En modo prueba registra en C:\JRM-OnPrem\logs\arranque-docker.log cada minuto durante 30 min.
