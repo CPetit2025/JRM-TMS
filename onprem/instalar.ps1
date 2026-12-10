@@ -71,7 +71,7 @@ NEXT_PUBLIC_SUPABASE_URL=$url`:8000
 NEXT_PUBLIC_SUPABASE_ANON_KEY=$($envSb.ANON_KEY)
 SUPABASE_SERVICE_ROLE_KEY=$($envSb.SERVICE_ROLE_KEY)
 NEXT_PUBLIC_TMS_ORIGIN=$url`:3000
-NEXT_PUBLIC_WMS_ORIGIN=
+NEXT_PUBLIC_WMS_ORIGIN=$url`:3001
 TZ=America/Lima
 "@ | ForEach-Object { [IO.File]::WriteAllText("$repo\.env.local", $_) }  # sin BOM: Next lee mal la primera variable con BOM
 
