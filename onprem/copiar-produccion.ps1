@@ -86,6 +86,21 @@ function Invoke-Dump([string]$argsDump, [string]$archivo) {
   $code = $LASTEXITCODE; $ErrorActionPreference = $prev
   return ($code -eq 0)
 }
+# Datos de UNA tabla con COPY directo (10-dic): pg_dump relee todo el catálogo por cada tabla (~10 s y consultas
+# pesadas a pg_depend) y con el pooler del WMS esas consultas se colgaban o cortaban. COPY es una sola consulta.
+# El archivo queda igual que el de pg_dump --data-only: «COPY t (cols) FROM stdin;», filas en texto y «\.».
+# $cols: columnas no generadas, ya con quote_ident (las generadas no se pueden cargar, igual que hace pg_dump).
+function Invoke-CopiaTabla([string]$t, [string]$cols) {
+  $q = Get-NombreCompleto $t
+  New-Item -ItemType Directory -Force "$dir\cmd" | Out-Null
+  $utf8 = New-Object Text.UTF8Encoding $false
+  [IO.File]::WriteAllText("$dir\cmd\$t.sql", "set default_transaction_read_only = on;`nset client_encoding = 'UTF8';`ncopy (select $cols from $q) to stdout;`n", $utf8)
+  [IO.File]::WriteAllText("$dir\cmd\$t.head", "COPY $q ($cols) FROM stdin;`n", $utf8)
+  $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  docker exec $aux sh -c "set -f; rm -f /out/datos/$t.data; timeout 1200 psql `$ORIGEN -X -q -v ON_ERROR_STOP=1 -f /out/cmd/$t.sql > /out/datos/$t.data && { cat /out/cmd/$t.head /out/datos/$t.data; printf '\\.\n'; } > /out/datos/$t.sql.tmp && mv /out/datos/$t.sql.tmp /out/datos/$t.sql; c=`$?; rm -f /out/datos/$t.data; exit `$c" 2>&1 | ForEach-Object { Write-Paso "   copy: $_" }
+  $code = $LASTEXITCODE; $ErrorActionPreference = $prev
+  return ($code -eq 0)
+}
 # En el Supabase local, postgres NO es superusuario: no puede usar session_replication_role (cargar sin disparadores
 # ni llaves foráneas) ni borrar en storage. Para eso se usa supabase_admin. El esquema se carga como postgres para que
 # las tablas queden con el mismo dueño que en la nube.
@@ -133,7 +148,11 @@ try {
 
     $tablas = @(Invoke-Nube "select case when n.nspname='public' then c.relname else n.nspname || '.' || c.relname end from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ($esqLista) and c.relkind in ('r','p') and not c.relispartition order by pg_total_relation_size(c.oid)")
     $tablas | Set-Content -Encoding utf8 "$dir\tablas.txt"
-    Write-Paso "2/5 Datos de $($tablas.Count) tablas (se retoma si ya hay archivos)..."
+    $columnas = @{}
+    foreach ($l in @(Invoke-Nube "select case when n.nspname='public' then c.relname else n.nspname || '.' || c.relname end || E'\t' || string_agg(quote_ident(a.attname), ',' order by a.attnum) from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped and a.attgenerated='' where n.nspname in ($esqLista) and c.relkind in ('r','p') and not c.relispartition group by n.nspname, c.relname")) {
+      $k, $v = $l -split "`t", 2; $columnas[$k] = $v
+    }
+    Write-Paso "2/5 Datos de $($tablas.Count) tablas con COPY (se retoma si ya hay archivos)..."
     $i = 0
     foreach ($t in $tablas) {
       $i++
@@ -141,12 +160,13 @@ try {
       if ($t -notmatch '^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$') { Write-Paso "   [$i/$($tablas.Count)] ${t}: nombre con caracteres especiales, se omite"; continue }
       if (Test-Path "$dir\datos\$t.sql") { continue }
       $ok = $false; $t0 = Get-Date
-      foreach ($intento in 1..3) {
-        if (Invoke-Dump "--data-only --no-owner --table=$(Get-NombreCompleto $t)" "datos/$t.sql") { $ok = $true; break }
-        Write-Paso "   ${t}: intento $intento falló; se reintenta en $(30 * $intento) s"
-        Start-Sleep (30 * $intento)
+      if (-not $columnas[$t]) { throw "Sin lista de columnas para $t" }
+      foreach ($intento in 1..5) {
+        if (Invoke-CopiaTabla $t $columnas[$t]) { $ok = $true; break }
+        Write-Paso "   ${t}: intento $intento falló; se reintenta en $(20 * $intento) s"
+        Start-Sleep (20 * $intento)
       }
-      if (-not $ok) { throw "No se pudo leer la tabla $t tras 3 intentos. Lo ya leído se conserva: vuelva a correr el script para seguir." }
+      if (-not $ok) { throw "No se pudo leer la tabla $t tras 5 intentos. Lo ya leído se conserva: vuelva a correr el script para seguir." }
       Write-Paso ('   [{0}/{1}] {2}: {3:N1} MB en {4:N0} s' -f $i, $tablas.Count, $t, ((Get-Item "$dir\datos\$t.sql").Length / 1MB), ((Get-Date) - $t0).TotalSeconds)
     }
 
