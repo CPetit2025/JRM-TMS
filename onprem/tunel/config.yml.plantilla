@@ -1,0 +1,38 @@
+# Túnel de Cloudflare para JRM local (fase 4.1). Plantilla: tunel.ps1 cambia __TUNEL_ID__ y __DOMINIO__.
+# Solo se publica lo que necesitan los de afuera (conductores con datos móviles, clientes con su enlace de
+# seguimiento y terceros con su enlace de entrega). La oficina entra por la red interna, nunca por aquí.
+# Todo lo que no calce con una regla termina en 404: el panel de oficina, el WMS, Studio y Postgres no salen.
+tunnel: __TUNEL_ID__
+credentials-file: /etc/cloudflared/__TUNEL_ID__.json
+no-autoupdate: true
+
+ingress:
+  # --- App del TMS (Next.js en Windows, puerto 3000) ---
+  # App del conductor (la APK carga /app/login) y registro de conductores
+  - hostname: tms.__DOMINIO__
+    path: ^/app(/.*)?$
+    service: http://__IP__:3000
+  # Seguimiento de clientes y enlaces de entrega para terceros
+  - hostname: tms.__DOMINIO__
+    path: ^/tracking(/.*)?$
+    service: http://__IP__:3000
+  # APIs que usan esas pantallas (lista sacada del código de src/app/app y src/app/tracking)
+  - hostname: tms.__DOMINIO__
+    path: ^/api/(app-version|entregas|extract-invoice|register-driver|tracking|tercero|flota)(/.*)?$
+    service: http://__IP__:3000
+  # Archivos de Next.js y estáticos
+  - hostname: tms.__DOMINIO__
+    path: ^/(_next/.*|favicon\.ico|icon.*|apple-icon.*|manifest\.(json|webmanifest)|[^/]+\.(png|svg|ico|webp|jpg|woff2?|mp3))$
+    service: http://__IP__:3000
+  - hostname: tms.__DOMINIO__
+    service: http_status:404
+
+  # --- API de Supabase del TMS (gateway en la distro, 127.0.0.1:8000) ---
+  # Solo inicio de sesión, datos (con RLS), archivos y tiempo real. Studio, /pg y funciones quedan fuera.
+  - hostname: api-tms.__DOMINIO__
+    path: ^/(auth|rest|storage|realtime)/v1/.*$
+    service: http://127.0.0.1:8000
+  - hostname: api-tms.__DOMINIO__
+    service: http_status:404
+
+  - service: http_status:404

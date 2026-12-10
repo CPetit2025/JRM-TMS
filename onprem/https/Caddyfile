@@ -29,6 +29,17 @@ https://{$ONPREM_IP}:8443, https://{$ONPREM_NOMBRE}:8443 {
 	import interno
 	reverse_proxy 127.0.0.1:8000
 }
+# Nombres de dominio dentro de la red (fase 4, cambiar-a-dominio.ps1): las PC de la oficina resuelven tms. y api-tms.
+# a este servidor (hosts-oficina.ps1 o el DNS del router) y entran directo, con el panel completo y sin depender de
+# internet. Desde afuera los mismos nombres llegan por el túnel de Cloudflare, que solo deja pasar lo público.
+https://tms.{$ONPREM_DOMINIO:jrmlogistica.app}:443 {
+	import interno
+	reverse_proxy {$ONPREM_IP}:3000
+}
+https://api-tms.{$ONPREM_DOMINIO:jrmlogistica.app}:443 {
+	import interno
+	reverse_proxy 127.0.0.1:8000
+}
 # WMS (app)
 https://{$ONPREM_IP}:3443, https://{$ONPREM_NOMBRE}:3443 {
 	import interno

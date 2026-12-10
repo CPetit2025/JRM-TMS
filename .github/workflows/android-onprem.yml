@@ -1,0 +1,65 @@
+# APK del conductor para JRM local (fase 4.2): la misma app y firma, cargando https://tms.<dominio> en vez de Vercel.
+# SOLO COMPILA: no publica, no toca Supabase ni app_versions. El APK queda como artefacto del workflow (90 días).
+# Se dispara al empujar una etiqueta onprem-apk-<versión>-<código>, por ejemplo onprem-apk-2.0.0-100
+# (el código debe ser mayor que el del último APK publicado para que instale encima). Decisión del usuario.
+name: APK JRM local (sin publicar)
+
+on:
+  push:
+    tags: ['onprem-apk-*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Version desde la etiqueta
+        id: v
+        run: |
+          t="${GITHUB_REF_NAME#onprem-apk-}"
+          echo "name=${t%-*}" >> "$GITHUB_OUTPUT"
+          echo "code=${t##*-}" >> "$GITHUB_OUTPUT"
+          [[ "${t##*-}" =~ ^[0-9]+$ ]] || { echo "::error::Etiqueta esperada: onprem-apk-<version>-<codigo>"; exit 1; }
+      - uses: actions/checkout@v4
+      - name: Solo desde la rama onprem/base
+        run: |
+          git fetch --no-tags origin onprem/base
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/onprem/base || { echo "::error::La etiqueta no está en onprem/base"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - run: npm ci
+      - name: Restore signing key
+        env:
+          JRM_RELEASE_KEYSTORE_BASE64: ${{ secrets.JRM_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$JRM_RELEASE_KEYSTORE_BASE64"
+          mkdir -p artifacts/android/signing
+          printf '%s' "$JRM_RELEASE_KEYSTORE_BASE64" | base64 --decode > artifacts/android/signing/jrm-tms-release.p12
+      - name: Build and verify APK
+        env:
+          JRM_KEYSTORE_PATH: ${{ github.workspace }}/artifacts/android/signing/jrm-tms-release.p12
+          JRM_KEYSTORE_PASSWORD: ${{ secrets.JRM_KEYSTORE_PASSWORD }}
+          JRM_KEY_ALIAS: jrm-tms-release
+          JRM_KEY_PASSWORD: ${{ secrets.JRM_KEY_PASSWORD }}
+          JRM_ANDROID_VERSION_NAME: ${{ steps.v.outputs.name }}
+          JRM_ANDROID_VERSION_CODE: ${{ steps.v.outputs.code }}
+          JRM_APP_URL: https://tms.jrmlogistica.app
+        run: npm run build:apk
+      - run: rm -rf artifacts/android/signing
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jrm-tms-local-${{ steps.v.outputs.name }}-${{ steps.v.outputs.code }}
+          path: |
+            artifacts/android/*.apk
+            artifacts/android/*.sha256
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,13 @@
+# Túnel de Cloudflare (fase 4.1) en la distro OnPremDocker. Sale hacia Cloudflare: no abre puertos en el router.
+# Lo levanta solo «tunel.ps1 -Activar» (decisión del usuario). Mientras no se active, no publica nada.
+name: onprem-tunel
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    container_name: onprem-tunel
+    restart: unless-stopped
+    network_mode: host
+    user: "0"
+    command: tunnel --config /etc/cloudflared/config.yml --metrics 127.0.0.1:20241 run
+    volumes:
+      - /srv/onprem-tunel:/etc/cloudflared

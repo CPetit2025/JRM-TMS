@@ -25,8 +25,16 @@ function run(command, args, options = {}) {
 // Capacitor writes generated configuration here; Git omits this directory in fresh checkouts.
 mkdirSync(path.join(android, 'app', 'src', 'main', 'assets'), { recursive: true });
 run(process.execPath, [capacitor, 'sync', 'android']);
-const syncedConfig = JSON.parse(readFileSync(
-  path.join(android, 'app', 'src', 'main', 'assets', 'capacitor.config.json'), 'utf8'));
+const syncedPath = path.join(android, 'app', 'src', 'main', 'assets', 'capacitor.config.json');
+const syncedConfig = JSON.parse(readFileSync(syncedPath, 'utf8'));
+// JRM local (rama onprem/base): JRM_APP_URL cambia la dirección que carga el APK sin tocar capacitor.config.ts
+// (lo verifica check-release-guards). Solo lo usa .github/workflows/android-onprem.yml.
+if (process.env.JRM_APP_URL) {
+  if (!/^https:\/\/[a-z0-9.-]+$/i.test(process.env.JRM_APP_URL)) throw new Error('JRM_APP_URL debe ser https://nombre, sin ruta.');
+  syncedConfig.server.url = process.env.JRM_APP_URL;
+  writeFileSync(syncedPath, JSON.stringify(syncedConfig, null, 2));
+  console.log(`server.url del APK: ${syncedConfig.server.url}`);
+}
 if (!syncedConfig.server?.url?.startsWith('https://') || !syncedConfig.server?.appStartPath) {
   throw new Error('La configuración Android debe incluir server.url HTTPS y server.appStartPath.');
 }

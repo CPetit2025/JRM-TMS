@@ -129,8 +129,9 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
 
 | # | Tarea | Estado |
 |---|---|---|
-| 4.1 | Scripts de túnel (solo `/tercero`, `/tracking`, app del conductor) | ⏳ |
-| 4.2 | APK apuntando al servidor local, sin publicar | ⏳ |
+| 4.0 | Dominio `jrmlogistica.app` con DNS en Cloudflare (cuenta del usuario, plan gratis) | ✅ DNS en Cloudflare desde 10-dic; raíz, `www` y `wms` siguen en Vercel. ⛔ Usuario: pagar Vercel (registro ahí hasta poder transferir el 6-ene-2027), verificación en dos pasos en Cloudflare |
+| 4.1 | Scripts de túnel (solo `/tercero`, `/tracking`, app del conductor) | ✅ preparado sin publicar: `onprem/tunel/` (`tunel.ps1 -Validar` 23/23), `cambiar-a-dominio.ps1`, `hosts-oficina.ps1`, Caddy por nombre. ⛔ Crear/activar: usuario |
+| 4.2 | APK apuntando al servidor local, sin publicar | ✅ preparado: `android-onprem.yml` (etiqueta `onprem-apk-*`, solo compila) + `JRM_APP_URL` en `build-apk.cjs`. ⛔ Compilar: usuario (usa la firma de producción) |
 
 **Entrega final**
 
@@ -334,3 +335,10 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   (SYSTEM, cada 5 min → `sincronizar-wms-tms.ps1` → /api/wms/tms-cron con CRON_SECRET). Primera corrida: 84
   solicitudes traídas, 43 estados informados; el TMS local registra el latido (`wms_status_last_report`) y
   `request_wms_status`. La tarea corre sola (17:55 OK). Robots sin cambios. Tras cada copia, volver a ejecutarlo.
+- 10-dic-2026 18:10 · Fase 4 preparada, sin publicar. Dominio `jrmlogistica.app` (registrado en Vercel, sin transferir
+  hasta el 6-ene-2027) pasó su DNS a Cloudflare (cuenta del usuario): se borraron 200 registros falsos del escaneo (el
+  comodín de Vercel) y quedaron raíz, `www` y `wms` hacia Vercel en «DNS only»; sitios verificados con certificado
+  válido. `onprem/tunel/`: plantilla de cloudflared que publica solo `/app`, `/tracking`, sus 7 APIs y auth/rest/
+  storage/realtime de Supabase (`tunel.ps1 -Validar` 23/23, origen alcanzable desde la distro); `cambiar-a-dominio.ps1`
+  (reversible) y `hosts-oficina.ps1` para que la oficina entre directo por Caddy; APK por `android-onprem.yml` (solo
+  compila). Nada se aplicó al servidor ni a la nube; robots sin cambios.
