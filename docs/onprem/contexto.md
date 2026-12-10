@@ -103,7 +103,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.b2 | `copiar-produccion.ps1` (TMS) | ✅ | 10-dic: 318 tablas leídas de la nube en solo lectura (`C:\JRM-OnPrem\copias\tms`); se puede repetir la carga con `-SoloRestaurar` sin tocar la nube |
 | 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ✅ | 318/318 tablas con filas iguales, 32/32 usuarios, 8 buckets, 34 políticas; login real con 3 usuarios de prueba locales (API). Falta prueba en navegador desde localhost |
 | 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | Distro `OnPremDocker` + Docker CE ✅ (hello-world). Falta: tarea `OnPrem Docker` (⛔ `admin-pendientes.ps1`), prueba de reinicio sin sesión, migrar el stack, retirar Docker Desktop |
-| 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | 🔄 | `migrar-storage.ps1/.mjs` probado en local (155 archivos, reanudación OK). ⛔ Falta la service_role key de la nube (se pide 1 vez) y que termine 2.b2 |
+| 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ✅ | 10-dic: 430 archivos (80 MB) en 8 buckets, iguales a la nube en cantidad y bytes, 0 errores; dueños restaurados (420/420) |
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | Parches de app listos en `onprem/wms` (worktree `C:\JRM-OnPrem\wms-app`, 3 commits). Falta: cadena del WMS, stack `jrm-wms` |
 | 2.f | Robots: copia de la configuración apuntando a la base local, tarea `OnPrem*` DESACTIVADA | ⏳ | |
@@ -227,3 +227,9 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   Usuarios de prueba **solo locales** `onprem.admin`, `onprem.despacho`, `onprem.conductor` (@prueba.local;
   contraseñas en `C:\JRM-OnPrem\secretos`, fuera de git): login por API OK y cada uno lee su perfil con RLS.
   `storage.objects` = 0 hasta correr 2.c (falta la llave service_role de la nube).
+- 10-dic-2026 10:55 · Storage (2.c) con `migrar-storage.ps1` (llave service_role de la nube cifrada con DPAPI; en la
+  nube solo listar y bajar): 430 archivos, 80 MB — driver_evidence 402, dispatch_documents 20, jrm-android-installers
+  7, signatures 1; caja_receipts, evidence, audit_findings y outsourcing vacíos también en la nube. Cantidad y bytes
+  por bucket iguales a la nube; 0 rechazos, 0 errores. Dueños: 420/420 como en la nube (los instaladores no tienen
+  dueño allá tampoco). Prueba con `onprem.admin`: firma y descarga de una foto de evidencia, un documento de despacho
+  y una firma; sin sesión, Storage rechaza la lectura.
