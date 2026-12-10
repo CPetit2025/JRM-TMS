@@ -102,7 +102,7 @@ Estados: ✅ hecho · 🔄 en curso · ⏳ pendiente · ⛔ bloqueado (espera al
 | 2.b1 | `instalar.ps1 -Servidor 10.30.100.13` | ✅ | INSTALAR_OK, «Robots del ERP: sin cambios», 11 contenedores healthy |
 | 2.b2 | `copiar-produccion.ps1` (TMS) | ✅ | 10-dic: 318 tablas leídas de la nube en solo lectura (`C:\JRM-OnPrem\copias\tms`); se puede repetir la carga con `-SoloRestaurar` sin tocar la nube |
 | 2.b3 | Verificar tablas, filas y usuarios contra la nube (solo lectura) y corregir errores del restore | ✅ | 318/318 tablas con filas iguales, 32/32 usuarios, 8 buckets, 34 políticas; login real con 3 usuarios de prueba locales (API). Falta prueba en navegador desde localhost |
-| 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | Distro + Docker CE ✅; tarea `OnPrem Docker` (S4U) ✅; **reinicio sin sesión ✅ (10-dic: Docker activo 11:12→11:35 sin nadie conectado)**. Falta: migrar el stack `jrm-tms` a la distro, quitar Docker Desktop del arranque, sacar `-Prueba` |
+| 2.a | Docker Engine en WSL arrancado por tarea `OnPrem*` al encender; medir RAM antes y después | 🔄 | ✅ Distro + Docker CE, tarea S4U, reinicio sin sesión, **stack `jrm-tms` migrado a `/srv/jrm-tms` (ext4) con red mirrored**, Docker Desktop fuera del arranque. Falta: scripts de Windows (`docker exec ...`) vía la distro, sacar `-Prueba`, 2.º reinicio con el stack, desinstalar Docker Desktop |
 | 2.c | Storage: bajar los 6 buckets (solo lectura) y subirlos al local; verificar archivos y tamaño | ✅ | 10-dic: 430 archivos (80 MB) en 8 buckets, iguales a la nube en cantidad y bytes, 0 errores; dueños restaurados (420/420) |
 | 2.d | pg_cron: inventario de las 19 tareas; activar solo las internas | 🔄 | Inventario hecho (18 internas); activar tras la copia |
 | 2.e | WMS: copia de `glecgvomkaqmkfkhtxhi` en stack propio + app de `feature/warehouse-wms-portal` compilada sin tocarla (adaptaciones en `onprem/wms`) | 🔄 | Parches de app listos en `onprem/wms` (worktree `C:\JRM-OnPrem\wms-app`, 3 commits). Falta: cadena del WMS, stack `jrm-wms` |
@@ -251,3 +251,20 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   Desktop apagado. No hizo falta LogonType Password. Robots sin cambios respecto de la foto previa, «JRM-TMS carga
   ERP» Ready res 0. Docker Desktop arrancado a mano después: stack healthy y app 200. Siguiente en 2.a: migrar el
   stack a la distro con ventana propia (respaldo previo, apagar Docker Desktop: nunca dos stacks a la vez).
+- 10-dic-2026 12:20 · **Stack `jrm-tms` migrado de Docker Desktop a `OnPremDocker`** con `onprem/wsl/migrar-a-distro.ps1`:
+  - Respaldo previo `C:\JRM-OnPrem\respaldos\migracion-20261210-1202`: pg_dumpall 57 MB (gzip OK, 318 tablas) y el
+    volumen `db-config` con `pgsodium_root.key`.
+  - Mismas imágenes descargadas antes de cortar. Datos copiados (no movidos) a ext4: `db/data` 1,9 GB y Storage
+    86 MB; el original en `C:\JRM-OnPrem\supabase\volumes` sigue intacto para `-Revertir`.
+  - `.wslconfig`: `networkingMode=mirrored` + `hostAddressLoopback=true` (respaldo `.wslconfig.antes-mirrored`).
+    El firewall de WSL hereda las reglas de Windows (AllowHostPolicyMerge): 3000/8000 solo LocalSubnet; 5432/6543
+    rechazan conexiones por 10.30.100.13, solo 127.0.0.1.
+  - Corte ~5 min (12:08–12:13). 1.er intento falló al comprobar el keepalive: el proceso de la tarea S4U no muestra
+    su línea de comandos a la sesión del usuario; se comprueba por el registro y el pid.
+  - Verificado: 11 contenedores healthy; 318 tablas, 35 usuarios (32 + 3 de prueba), 430 archivos, apt_movements
+    320 646; login de los 3 usuarios de prueba por 10.30.100.13:8000 (RLS correcto: admin ve más perfiles);
+    firma y evidencia descargables; app 200.
+  - Docker Desktop: `AutoStart` ya era false, pero había entrada en `HKCU\...\Run`; quitada (valor guardado en
+    `respaldos\run-docker-desktop.txt`). Robots sin cambios.
+  - **Pendiente:** los scripts de Windows que usan `docker` (copiar-produccion, migrar-storage, instalar, respaldos)
+    hablaban con Docker Desktop; hay que pasarlos por `wsl -d OnPremDocker -- docker`.
