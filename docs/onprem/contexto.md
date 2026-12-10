@@ -213,3 +213,7 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
   privado; `onpremOrigin()` en `wms-admin`, `central-tms-admin` (un build on-prem nunca usa el TMS de la nube) y el
   enlace de primer acceso (`NEXT_PUBLIC_WMS_ORIGIN`). Pruebas: aislamiento PASS, login 8/8, tsc sin errores nuevos
   (faltan `barcode-detector` y `uqr`: el WMS necesita su propio `npm ci`).
+- 10-dic-2026 08:20 · La PC se reinició el 9-dic 00:09 y Docker Desktop no arrancó (necesita sesión iniciada): el TMS
+  local estuvo caído hasta arrancarlo a mano hoy. Robots `JRM*` sin cambios (Ready, res 0). Confirma la urgencia de 2.a
+  (Docker Engine sin sesión). `copiar-produccion.ps1` ahora comprueba Docker y `supabase-db` healthy antes de pedir la
+  cadena, y ya no falla en `docker rm` (commit 0693375b).
