@@ -5,6 +5,10 @@
 # No toca las tareas JRM* (robots del ERP): las compara antes y después.
 param([switch]$SincronizarHora)
 $ErrorActionPreference = 'Stop'
+if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  Write-Host 'Esta ventana NO es de administrador. Clic derecho en PowerShell > «Ejecutar como administrador» y vuelva a correrlo.' -ForegroundColor Yellow
+  Read-Host 'Pulse Enter para cerrar'; exit 1
+}
 $log = 'C:\JRM-OnPrem\logs\admin-seguridad.log'
 New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
 Start-Transcript -Path $log -Append | Out-Null
