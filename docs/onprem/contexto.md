@@ -285,3 +285,10 @@ contra la copia local con usuarios de prueba solo en local: admin, despacho, con
     distinguen puertos). tsc 0, aislamiento PASS, login 8/8, `next build` OK; arrancado a mano en :3001: login 200,
     rutas protegidas 307, `/api/admin/wms` 403 sin sesión.
   - TMS recompilado con `NEXT_PUBLIC_WMS_ORIGIN=http://10.30.100.13:3001` (opción Almacén del login).
+- 10-dic-2026 15:35 · Copia del WMS terminada (2.e): 118/118 tablas coinciden, 8 usuarios, 1 bucket, 3 políticas, sin
+  errores de carga. El pooler del WMS cortaba conexiones al azar; `copiar-produccion.ps1` ahora lee con COPY por tabla
+  (no pg_dump), tablas grandes por rangos de ctid de 500 páginas con reintento por parte, consultas con tope de 2 min,
+  y fuerza `default_transaction_read_only=on` con SET (el pooler ignoraba PGOPTIONS; se detiene si no queda en on).
+  Probado con bases ficticias (md5 idéntico). WMS en :3001 responde; reglas de firewall LocalSubnet creadas. Robots
+  JRM* Ready, resultado 0. Pendiente: Storage del WMS (service_role), rotar otra vez la clave del WMS (apareció en una
+  salida de herramienta), TMS_INTEGRATION_KEY.
