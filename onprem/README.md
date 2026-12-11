@@ -147,6 +147,19 @@ permite al Jefe de Distribución o a quien tenga `mantenimiento-liberacion` (reg
 día y unidad, más un resumen diario de unidades DISPONIBLE que no se pueden programar. Entre una copia y volver a
 aplicar los parches, ese cron falla (la copia borra la función): aplicar los parches enseguida.
 
+## Pesos faltantes (líneas del ERP sin peso)
+
+`parches/pesos-faltantes.sql`: las líneas del ERP en unidades (UND · UNID · CIEN) que llegan sin peso no suman
+toneladas. Se completa el peso por unidad con la mejor fuente: **Manual** (pantalla `/apt/pesos`) › **Maestro**
+(`erp_peso_und`) › **Historial** (mediana del peso que el ERP dio al producto en otras líneas) › **Estimado** (pernería
+de acero desde la descripción: diámetro × largo, tuerca y arandela; ±15 % frente a pesos conocidos). Cada línea
+completada queda en `onprem_datos.peso_completado` con su origen: si aparece una fuente mejor se corrige y si el ERP
+trae su propio peso deja de estar completada. pg_cron `pesos-completar` (cada 10 min) completa lo que traigan las
+cargas de los robots y marca el inventario y los modelos APT para recalcular. Los pesos manuales viven en el esquema
+`onprem_datos` (no lo borra la copia de producción). «Pesos de productos» (`/apt/pesos`): productos por impacto,
+registro del peso real (permiso `apt-carga`, Administrador o Jefe de Distribución) y Excel para corregir el maestro
+del ERP.
+
 `parches/tipo-equipos.sql`: tipo de unidad `PLATAFORMA` (plataforma elevadora / tijera) como equipo de almacén: lo
 admite `vehicles.type`, lo exime de SOAT/RT y del pre uso de conductores (misma lista que `src/lib/fleet-class.ts`) y
 pasa a ese tipo las tijeras copiadas como `OTRO`. Para la nube haría falta una migración propia: no se aplica desde aquí.

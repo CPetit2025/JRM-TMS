@@ -21,6 +21,7 @@ const TABS = [
   { href: '/apt/trazabilidad', label: 'Trazabilidad' },
   { href: '/apt/flujo', label: 'Flujo entre almacenes' },
   { href: '/apt/sinceramiento', label: 'Sinceramiento' },
+  { href: '/apt/pesos', label: 'Pesos de productos' },
   { href: '/apt/erp', label: 'ERP: OT, guías y stock' },
   { href: '/apt/datos', label: 'Datos y verificación' },
   { href: '/apt/analitica', label: 'Analítica APT y Distribución' },

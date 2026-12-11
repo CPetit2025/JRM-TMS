@@ -92,6 +92,7 @@ export const NAV_SECTIONS: NavSection[] = [
     { href: '/apt/datos', label: 'Cargar datos del ERP', icon: FileUp, show: any('apt-carga'), keywords: 'carga erp excel actualizable despacho stock bodega despacho subir archivos movimientos verificacion cuadre catalogo' },
     { href: '/apt/erp', label: 'ERP: OT, guías y stock', icon: Database, show: any('apt', 'apt-carga'), keywords: 'erp actualizable despacho stock bodega ot pendiente contrato despachado guia fecha erp fecha tms listo para despachar sobrante flexline cientos' },
     { href: '/apt', label: 'Inventario multi‑almacén', icon: Boxes, show: any('apt', 'apt-carga'), keywords: 'apt inventario stock disponible estadia trazabilidad flujo bodegas almacenes 647 540 st contrato glosa lote ot guia traspaso materia prima perneria mro kardex' },
+    { href: '/apt/pesos', label: 'Pesos de productos', icon: Scale, show: any('apt', 'apt-carga'), keywords: 'peso sin peso kg toneladas tn producto perneria perno estimado historial maestro unitario' },
     { href: '/apt/analitica', label: 'Analítica APT y Distribución', icon: BarChart3, show: any('apt', 'apt-carga'), keywords: 'analitica kpi permanencia fifo despachos distribucion trazabilidad calidad flujos variacion pareto pedidos avance cumplimiento' },
   ] }] },
   // Ordenado por el ciclo del taller: ver → detectar → planificar → ejecutar; luego activos y alquiler.

@@ -387,6 +387,19 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   error por unidad frenaba la revisión). tsc/lint/guardas/build OK; apps reiniciadas (`admin-https.ps1`), robots sin
   cambios. Corregido además `aplicar-parches.ps1`: mandaba el SQL en ASCII (acentos como «?»); reparados 6168
   comentarios de inventario y APT que había dejado así el parche de despachos.
+- 11-dic-2026 · Pesos faltantes (opciones 1, 2 y 3 del usuario): `parches/pesos-faltantes.sql` completa el peso de las
+  líneas en unidades sin peso (manual › maestro › historial del ERP › estimado de pernería), con origen registrado y
+  corrección automática; pg_cron `pesos-completar` cada 10 min; pantalla «Pesos de productos» (`/apt/pesos`) con
+  registro del peso real y Excel para el ERP. Resultado local: 27 208 líneas completadas (8 574 por historial con 294 t,
+  9 142 estimadas con 611 t en inventario; el resto en APT clásico); APT desde noviembre pasa de 2 100 a 840 líneas sin
+  peso (quedan cobertura, adhesivos y otros sin fuente: se registran en la pantalla). Estimador calibrado con 17 pernos
+  de peso conocido (mayoría dentro de ±15 %); varilla en metros como barra (corrugada 3/8" × 9 m = 5,03 kg). Primera
+  corrida 5 s, siguientes < 1 s (25 s una vez al día al revisar productos sin fuente); pantalla 0,3 s (familia por
+  maestro: con subconsulta por producto tardaba 37 s). Revisor: corregidos parser que podía fallar con textos raros o
+  leer «PERNO 12», «X 25MM», «X 1 MT» como pulgadas; quitar el único peso manual no devolvía las líneas a sin peso;
+  productos solo del APT quedaban «sin fuente»; corrección que podía pisar un peso puesto por el ERP; cerrojos APT
+  (ahora sin espera cruzada); guardar con lock_timeout propio; marca en `public` para olvidar los ids tras una copia;
+  y en la pantalla, respuestas viejas, doble Enter, prellenado con el estimado y aviso para unidad CIEN.
 - 11-dic-2026 12:45 · Fase 3 · Flota y Mantenimiento: menú por ciclo del taller (Inicio · Detectar · Planificar · Ejecutar ·
   Activos · Alquiler), de 18 a 13 opciones; Preventivos, Resumen y Reporte mensual pasan a pestañas de su pantalla
   principal (misma dirección y mismo permiso; `subpages` en navConfig). Selector Transporte / Equipos de almacén / Todos
