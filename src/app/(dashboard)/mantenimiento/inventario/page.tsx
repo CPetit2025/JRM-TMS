@@ -11,6 +11,8 @@ import { Modal } from '@/components/ui/modal'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 import { Plus, RefreshCw, Loader2, Edit2, ArrowDownToLine, SlidersHorizontal, ShieldCheck } from 'lucide-react'
+import { usePermissions } from '@/hooks/usePermissions'
+import { money } from '@/lib/format-soles'
 
 // Inventario CMMS (Fase 7). Stock y costo promedio solo cambian por movimientos del kardex
 // (register_inventory_movement / consume_work_order_part); migración 20260927200000.
@@ -31,7 +33,6 @@ interface Warranty { id: string; internal_code: string; part_name: string; vehic
 interface Consumption { id?: string; month: string; vehicle_plate: string; internal_code: string; part_name: string; quantity: number; cost: number; work_orders: number }
 
 const STATUS_STYLE: Record<string, string> = { SIN_STOCK: 'bg-red-100 text-red-700', BAJO_MINIMO: 'bg-amber-100 text-amber-700', SOBRE_MAXIMO: 'bg-sky-100 text-sky-700', OK: 'bg-emerald-100 text-emerald-700' }
-const money = (n: number | null | undefined) => `S/ ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const TABS = [['stock', 'Stock'], ['kardex', 'Kardex'], ['reposicion', 'Reposición'], ['garantias', 'Garantías'], ['consumo', 'Consumo']] as const
 
 const CACHE_KEY = 'mantenimiento-inventario'
@@ -59,6 +60,8 @@ export default function InventarioPage() {
   const [statusFilter, setStatusFilter] = useState('TODOS')
   const [editing, setEditing] = useState<StockRow | 'new' | null>(null)
   const [movement, setMovement] = useState<{ part: StockRow; type: 'INGRESO' | 'AJUSTE' } | null>(null)
+  const { canWrite, isLoaded } = usePermissions()
+  const puedeEditar = isLoaded && canWrite('mantenimiento-ot')
 
   const apply = useCallback(([st, kx, rp, wr, cs, pv]: Awaited<ReturnType<typeof loadAll>>) => {
     if (st.error) toast.error('Error al cargar inventario: ' + st.error.message)
@@ -105,10 +108,11 @@ export default function InventarioPage() {
     <div className="space-y-3">
       <PageHeader showTitle title="Repuestos e inventario" description="Kardex con costo promedio ponderado, reservas por OT, reposición automática y garantías de repuestos instalados." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo repuesto</button>
+          {puedeEditar && <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo repuesto</button>}
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         </div>
 </>} />
+      {isLoaded && !puedeEditar && <p className="text-xs text-slate-400">Solo lectura: su rol no tiene permiso para modificar.</p>}
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[['Valor del stock', money(kpis.value)], ['Valor reservado', money(kpis.reserved)], ['Sin stock', kpis.empty], ['Bajo mínimo', kpis.below], ['Reposiciones abiertas', kpis.repl]]
@@ -146,11 +150,11 @@ export default function InventarioPage() {
                         <td className="p-3 text-right">{money(p.average_price_pen)}</td>
                         <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${STATUS_STYLE[p.stock_status]}`}>{p.stock_status.replace('_', ' ')}</span>{p.open_replenishment_id && <div className="text-[11px] text-amber-700">Reposición: {p.replenishment_quantity}</div>}</td>
                         <td className="p-3">
-                          <div className="flex gap-1 justify-end">
+                          {puedeEditar && <div className="flex gap-1 justify-end">
                             <button title="Ingreso" onClick={() => setMovement({ part: p, type: 'INGRESO' })} className="p-1.5 border rounded-lg"><ArrowDownToLine className="w-4 h-4" /></button>
                             <button title="Ajuste" onClick={() => setMovement({ part: p, type: 'AJUSTE' })} className="p-1.5 border rounded-lg"><SlidersHorizontal className="w-4 h-4" /></button>
                             <button title="Editar" onClick={() => setEditing(p)} className="p-1.5 border rounded-lg"><Edit2 className="w-4 h-4" /></button>
-                          </div>
+                          </div>}
                         </td>
                       </tr>
                     ))}
@@ -176,7 +180,7 @@ export default function InventarioPage() {
             <Table rows={repl} empty="Sin solicitudes de reposición" cols={[
               ['Fecha', r => format(new Date(r.created_at), 'dd/MM/yyyy')], ['Repuesto', r => `${r.spare_parts?.internal_code} · ${r.spare_parts?.name}`],
               ['Disponible al generar', r => r.available_at_request], ['Cantidad sugerida', r => r.suggested_quantity], ['Estado', r => r.status],
-              ['', r => (r.status === 'PENDIENTE' || r.status === 'APROBADA') ? (
+              ['', r => puedeEditar && (r.status === 'PENDIENTE' || r.status === 'APROBADA') ? (
                 <div className="flex gap-1 justify-end">
                   {r.status === 'PENDIENTE' && <button onClick={() => setReplStatus(r, 'APROBADA')} className="px-2 py-1 border rounded text-xs">Aprobar</button>}
                   <button onClick={() => setReplStatus(r, 'ANULADA')} className="px-2 py-1 border rounded text-xs text-red-600">Anular</button>
@@ -189,7 +193,7 @@ export default function InventarioPage() {
               ['Repuesto', r => `${r.internal_code} · ${r.part_name}`], ['Unidad', r => r.vehicle_plate], ['Proveedor', r => r.provider_name || '—'],
               ['Instalado', r => format(new Date(r.installed_at), 'dd/MM/yyyy')], ['Vence', r => r.expires_at || '—'], ['Km restantes', r => r.km_remaining ?? '—'],
               ['Estado', r => <span className={`px-2 py-0.5 rounded text-xs font-semibold ${r.warranty_status === 'VIGENTE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{r.warranty_status}</span>],
-              ['', r => r.warranty_status === 'VIGENTE' ? <button onClick={() => claimWarranty(r)} className="px-2 py-1 border rounded text-xs flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" />Reclamar</button> : null],
+              ['', r => puedeEditar && r.warranty_status === 'VIGENTE' ? <button onClick={() => claimWarranty(r)} className="px-2 py-1 border rounded text-xs flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" />Reclamar</button> : null],
             ]} />
           )}
 
@@ -202,8 +206,8 @@ export default function InventarioPage() {
         </>
       )}
 
-      {editing && <PartModal part={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />}
-      {movement && <MovementModal {...movement} providers={providers} onClose={() => setMovement(null)} onSaved={() => { setMovement(null); refresh() }} />}
+      {puedeEditar && editing && <PartModal part={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />}
+      {puedeEditar && movement && <MovementModal {...movement} providers={providers} onClose={() => setMovement(null)} onSaved={() => { setMovement(null); refresh() }} />}
     </div>
   )
 }

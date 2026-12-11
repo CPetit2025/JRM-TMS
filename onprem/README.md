@@ -183,3 +183,11 @@ y con ella Preventivos, el programador diario de OT, la elegibilidad de la unida
 planes por horas, el servicio mayor incluye a los menores cuya frecuencia lo divide: estos quedan `INCLUIDO` (columna
 `included_in`), no cuentan como vencidos ni generan OT. Al registrar el mayor, un disparador reinicia los incluidos.
 Solo local.
+
+`parches/datos-mantenimiento.sql`: limpieza de datos sin decisiones de negocio: vacía el «horómetro» copiado en
+unidades de transporte sin planes por horas (eran km antiguos), alinea el tipo de 12 planes con su unidad y marca
+REEMPLAZADO los documentos inactivos que seguían VIGENTE. Solo local.
+
+`parches/plantillas-pre-uso-equipos.sql`: plantillas de inspección de pre uso para equipos de almacén
+(`PRE_USO_MONTACARGAS` para montacargas, apilador y transpaleta; `PRE_USO_PLATAFORMA` para tijeras), sin odómetro.
+Solo local.

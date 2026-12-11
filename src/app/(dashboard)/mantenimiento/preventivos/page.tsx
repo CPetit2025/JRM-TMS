@@ -12,6 +12,7 @@ import { AlertTriangle, CalendarClock, Gauge, Loader2, Play, Plus, RefreshCw, Tr
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { useFleetClassFilter } from '@/lib/fleet-class'
+import { usePermissions } from '@/hooks/usePermissions'
 
 // Planificación preventiva (Fase 5). Vencimientos, alertas y proyección se calculan en la BD
 // (vw_maintenance_projections); el programador corre por pg_cron (migración 20260927160000).
@@ -68,6 +69,8 @@ export default function PreventivosPage() {
   const [editing, setEditing] = useState<Plan | 'new' | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const fc = useFleetClassFilter()
+  const { canWrite, isLoaded } = usePermissions()
+  const puedeEditar = isLoaded && canWrite('mantenimiento-planes')
 
   const apply = useCallback((res: Awaited<ReturnType<typeof loadAll>>) => {
     const [pr, pl, ve, sp, ru] = res
@@ -137,10 +140,11 @@ export default function PreventivosPage() {
       <PlanesPorActivarAviso />
       <PageHeader showTitle title="Planes preventivos" description="Planes por kilometraje, horómetro, fecha o combinación; vence lo primero que ocurra. Proyección según uso real." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo plan</button>
+          {puedeEditar && <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo plan</button>}
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         </div>
 </>} />
+      {isLoaded && !puedeEditar && <p className="text-xs text-slate-400">Solo lectura: su rol no tiene permiso para modificar.</p>}
 
       <div className="grid grid-cols-2 md:grid-cols-8 gap-3">
         {(['VENCIDO', 'URGENTE', 'PRÓXIMO', 'NORMAL', 'INCLUIDO'] as Alert[]).map(a => (
@@ -156,7 +160,7 @@ export default function PreventivosPage() {
       </div>
 
       <div className="flex flex-wrap gap-1 border-b">
-        {TABS.map(([k, label]) => (
+        {TABS.filter(([k]) => k !== 'lecturas' || puedeEditar).map(([k, label]) => (
           <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#1F1D1B] text-[#1F1D1B] font-semibold' : 'border-transparent text-slate-500'}`}>{label}</button>
         ))}
       </div>
@@ -192,7 +196,7 @@ export default function PreventivosPage() {
                           <td className="p-3">{p.projected_due_date ? format(new Date(`${p.projected_due_date}T12:00:00`), 'dd/MM/yyyy') : '—'}{p.avg_daily_km ? <div className="text-[11px] text-slate-500">{n(p.avg_daily_km)} km/día</div> : null}</td>
                           <td className="p-3 text-xs">{p.open_work_order_code ? `${p.open_work_order_code} (${p.open_work_order_status})` : '—'}</td>
                           <td className="p-3 text-right">
-                            {!p.open_work_order_id && p.alert_status !== 'INCLUIDO' && (
+                            {puedeEditar && !p.open_work_order_id && p.alert_status !== 'INCLUIDO' && (
                               <button disabled={busy === p.plan_id} onClick={() => generate(p)} className="px-3 py-1.5 bg-[#1F1D1B] text-white rounded-lg text-xs flex items-center gap-1 ml-auto">
                                 <Wrench className="w-3.5 h-3.5" />Generar OT
                               </button>
@@ -244,7 +248,7 @@ export default function PreventivosPage() {
                         <td className="p-3 text-xs">{[pl.frequency_km && `${n(pl.frequency_km)} km`, pl.frequency_hours && `${n(pl.frequency_hours)} h`, pl.frequency_days && `${pl.frequency_days} días`].filter(Boolean).join(' · ')}</td>
                         <td className="p-3 text-xs">{[pl.last_performed_km != null && `${n(pl.last_performed_km)} km`, pl.last_performed_hours ? `${n(pl.last_performed_hours)} h` : null, pl.last_performed_date].filter(Boolean).join(' · ')}</td>
                         <td className="p-3 text-xs">{pl.is_active ? 'Activo' : 'Inactivo'}</td>
-                        <td className="p-3 text-right"><button onClick={() => setEditing(pl)} className="p-1.5 border rounded-lg"><Edit2 className="w-4 h-4" /></button></td>
+                        <td className="p-3 text-right">{puedeEditar && <button onClick={() => setEditing(pl)} className="p-1.5 border rounded-lg"><Edit2 className="w-4 h-4" /></button>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -253,13 +257,13 @@ export default function PreventivosPage() {
             </div>
           )}
 
-          {tab === 'lecturas' && <ReadingForm vehicles={scopedVehicles} onSaved={refresh} />}
+          {tab === 'lecturas' && puedeEditar && <ReadingForm vehicles={scopedVehicles} onSaved={refresh} />}
 
           {tab === 'programador' && (
             <div className="space-y-3">
               <div className="bg-white border rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="text-sm text-slate-600">El programador corre automáticamente todos los días a las 06:00 (Lima) en la base de datos y genera OT en BORRADOR para los planes VENCIDOS o URGENTES sin OT abierta.{fc.clase !== 'TODOS' && <div className="text-xs text-slate-400 mt-1">Indicadores de toda la flota (transporte y equipos)</div>}</div>
-                <button disabled={busy === 'scheduler'} onClick={runScheduler} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Play className="w-4 h-4" />Ejecutar ahora</button>
+                {puedeEditar && <button disabled={busy === 'scheduler'} onClick={runScheduler} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Play className="w-4 h-4" />Ejecutar ahora</button>}
               </div>
               <div className="bg-white border rounded-xl overflow-x-auto">
                 <DataTable className="w-full text-sm">
@@ -275,7 +279,7 @@ export default function PreventivosPage() {
         </>
       )}
 
-      {editing && (
+      {puedeEditar && editing && (
         <PlanModal plan={editing === 'new' ? null : editing} vehicles={scopedVehicles} parts={parts}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />
       )}

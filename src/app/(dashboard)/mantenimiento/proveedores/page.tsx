@@ -11,6 +11,8 @@ import { Modal } from '@/components/ui/modal'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 import { Plus, RefreshCw, Loader2, Edit2, Check, X } from 'lucide-react'
+import { usePermissions } from '@/hooks/usePermissions'
+import { money } from '@/lib/format-soles'
 
 // Proveedores, talleres y garantías (Fase 10). Los KPI se calculan desde las OT reales
 // (vw_provider_performance); no hay puntajes almacenados (migración 20260928110000).
@@ -18,7 +20,6 @@ import { Plus, RefreshCw, Loader2, Edit2, Check, X } from 'lucide-react'
 const supabase = createClient()
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const TYPES = ['TALLER', 'REPUESTOS', 'SERVICIO_EXTERNO', 'LLANTERIA', 'GRUA', 'OTRO']
-const money = (n: unknown) => `S/ ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const pct = (n: unknown) => (n == null ? '—' : `${Number(n).toFixed(1)}%`)
 const field = 'w-full border rounded-lg px-3 py-2 text-sm'
 
@@ -49,6 +50,11 @@ export default function ProveedoresPage() {
   const [quoteDecision, setQuoteDecision] = useState<{ quote: Row; decision: 'APROBADA' | 'RECHAZADA' } | null>(null)
   const [quoteDecisionNotes, setQuoteDecisionNotes] = useState('')
   const [savingDecision, setSavingDecision] = useState(false)
+  const { canWrite, isLoaded } = usePermissions()
+  // El menú muestra esta página con mantenimiento-flota; también escribe quien tiene mantenimiento-ot.
+  // La RLS de proveedores y tarifas exige flota; cotizaciones y su decisión, ot
+  const puedeEditar = isLoaded && canWrite('mantenimiento-flota')
+  const puedeCotizar = isLoaded && canWrite('mantenimiento-ot')
 
   const apply = useCallback(([p, pr, r, q, w, wo]: Awaited<ReturnType<typeof loadAll>>) => {
     if (p.error) toast.error('Error al cargar proveedores: ' + p.error.message)
@@ -79,10 +85,11 @@ export default function ProveedoresPage() {
     <div className="space-y-3">
       <PageHeader showTitle title="Talleres y proveedores" description="Desempeño calculado desde las OT: tiempo de atención, cumplimiento de SLA, costo, retrabajos, reclamos de garantía y calificación." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo proveedor</button>
+          {puedeEditar && <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo proveedor</button>}
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         </div>
 </>} />
+      {isLoaded && !puedeEditar && !puedeCotizar && <p className="text-xs text-slate-400">Solo lectura: su rol no tiene permiso para modificar.</p>}
 
       <div className="flex gap-1 border-b">
         {([['desempeno', 'Proveedores y desempeño'], ['tarifario', 'Tarifario'], ['cotizaciones', 'Cotizaciones'], ['garantias', 'Garantías vigentes']] as const).map(([k, l]) => (
@@ -102,14 +109,14 @@ export default function ProveedoresPage() {
                 ['SLA', r => r.sla_hours ? `${pct(r.sla_compliance_pct)} ≤${r.sla_hours} h` : 'sin SLA'], ['Gasto', r => money(r.total_spend)],
                 ['Retrabajos / reclamos', r => `${r.reworks} / ${r.warranty_claims}`], ['Calificación', r => r.avg_score ?? '—'],
                 ['Índice de calidad', r => r.quality_index != null ? <b className={Number(r.quality_index) >= 80 ? 'text-emerald-700' : Number(r.quality_index) >= 60 ? 'text-amber-600' : 'text-red-600'}>{r.quality_index}</b> : '—'],
-                ['', r => <button onClick={() => setEditing(providers.find(p => p.id === r.provider_id) || null)} className="p-1.5 border rounded-lg"><Edit2 className="w-4 h-4" /></button>],
+                ['', r => puedeEditar && <button onClick={() => setEditing(providers.find(p => p.id === r.provider_id) || null)} className="p-1.5 border rounded-lg"><Edit2 className="w-4 h-4" /></button>],
               ]} />
             </div>
           )}
 
           {tab === 'tarifario' && (
             <div className="space-y-3">
-              <button onClick={() => setModal('rate')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva tarifa</button>
+              {puedeEditar && <button onClick={() => setModal('rate')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva tarifa</button>}
               <Table rows={rates} empty="Sin tarifas registradas" cols={[
                 ['Proveedor', r => r.maintenance_providers?.business_name], ['Servicio', r => r.service_name], ['Unidad', r => r.unit], ['Precio', r => money(r.price)],
                 ['Vigencia', r => `${r.valid_from}${r.valid_to ? ` → ${r.valid_to}` : ''}`]]} />
@@ -118,11 +125,11 @@ export default function ProveedoresPage() {
 
           {tab === 'cotizaciones' && (
             <div className="space-y-3">
-              <button onClick={() => setModal('quote')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Registrar cotización</button>
+              {puedeCotizar && <button onClick={() => setModal('quote')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Registrar cotización</button>}
               <Table rows={quotes} empty="Sin cotizaciones" cols={[
                 ['Fecha', r => format(new Date(r.created_at), 'dd/MM/yyyy')], ['OT', r => `${r.maintenance_work_orders?.ot_code} · ${r.maintenance_work_orders?.description ?? ''}`],
                 ['Proveedor', r => r.maintenance_providers?.business_name], ['Monto', r => money(r.amount)], ['Válida hasta', r => r.valid_until || '—'],
-                ['Estado', r => r.status], ['', r => r.status === 'PENDIENTE' ? (
+                ['Estado', r => r.status], ['', r => puedeCotizar && r.status === 'PENDIENTE' ? (
                   <div className="flex gap-1 justify-end">
                     <button title="Aprobar" onClick={() => { setQuoteDecision({ quote: r, decision: 'APROBADA' }); setQuoteDecisionNotes('') }} className="p-1.5 border rounded-lg text-emerald-700"><Check className="w-4 h-4" /></button>
                     <button title="Rechazar" onClick={() => { setQuoteDecision({ quote: r, decision: 'RECHAZADA' }); setQuoteDecisionNotes('') }} className="p-1.5 border rounded-lg text-red-600"><X className="w-4 h-4" /></button>
@@ -138,10 +145,10 @@ export default function ProveedoresPage() {
         </>
       )}
 
-      {editing && <ProviderModal provider={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />}
-      {modal === 'rate' && <RateModal providers={providers.filter(p => p.status === 'ACTIVO')} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
-      {modal === 'quote' && <QuoteModal providers={providers.filter(p => p.status === 'ACTIVO')} workOrders={openWos} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
-      {quoteDecision && <Modal isOpen onClose={() => setQuoteDecision(null)} title={quoteDecision.decision === 'APROBADA' ? 'Aprobar cotización' : 'Rechazar cotización'}>
+      {puedeEditar && editing && <ProviderModal provider={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />}
+      {puedeEditar && modal === 'rate' && <RateModal providers={providers.filter(p => p.status === 'ACTIVO')} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
+      {puedeCotizar && modal === 'quote' && <QuoteModal providers={providers.filter(p => p.status === 'ACTIVO')} workOrders={openWos} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
+      {puedeCotizar && quoteDecision && <Modal isOpen onClose={() => setQuoteDecision(null)} title={quoteDecision.decision === 'APROBADA' ? 'Aprobar cotización' : 'Rechazar cotización'}>
         <div className="space-y-4 text-sm">
           <div className="rounded-lg bg-slate-50 p-3"><b>{quoteDecision.quote.maintenance_providers?.business_name}</b><div>OT {quoteDecision.quote.maintenance_work_orders?.ot_code} · {money(quoteDecision.quote.amount)}</div></div>
           <label className="block space-y-1"><span>{quoteDecision.decision === 'RECHAZADA' ? 'Motivo del rechazo *' : 'Observación (opcional)'}</span><textarea autoFocus rows={3} className={field} value={quoteDecisionNotes} onChange={e => setQuoteDecisionNotes(e.target.value)} placeholder={quoteDecision.decision === 'RECHAZADA' ? 'Explique por qué no se aprueba' : 'Agregar contexto para la aprobación'} /></label>

@@ -14,6 +14,7 @@ import { FeActivoCard } from '@/components/fleet/FeActivoCard'
 import { MantHistorialPanel } from '@/components/fleet/MantHistorialPanel'
 import { toast } from 'sonner'
 import { ArrowLeft, Truck, ShieldCheck, ShieldAlert, AlertTriangle, Wrench, CalendarClock, ClipboardCheck, CircleDot, FileText, BarChart2, History, Gauge, Route, Image as ImageIcon, Loader2 } from 'lucide-react'
+import { money } from '@/lib/format-soles'
 
 // Ficha Flota 360° (Fase 1): una sola llamada a get_fleet_360_view, que consolida todas las fuentes
 // respetando RLS (migración 20260927140000).
@@ -45,7 +46,6 @@ const TABS = [
   ['costos', 'Costos', BarChart2], ['gasto', 'Gasto y plan', Gauge], ['operacion', 'Operación', Route], ['evidencias', 'Evidencias', ImageIcon], ['historial', 'Historial', History],
 ] as const
 
-const money = (n: unknown) => `S/ ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const date = (v: unknown, withTime = false) => v ? format(new Date(String(v)), withTime ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy') : '—'
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : String(v))
 
@@ -77,6 +77,8 @@ export default function Flota360Page() {
   )
 
   const v = data.vehicle
+  // Equipos de almacén: se controlan por horómetro y no llevan SOAT ni revisión técnica
+  const esEquipo = assetClassOf(String(v.type || '')) === 'EQUIPOS'
   const el = data.eligibility
   const elStyle = el.status === 'APTO' ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
     : el.status === 'APTO_CON_OBSERVACION' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-red-50 border-red-200 text-red-800'
@@ -142,7 +144,7 @@ export default function Flota360Page() {
           </Card>
           <Card title="Gestión">
             <Dl items={[['Propiedad', v.ownership_status], ['Criticidad', v.criticality], ['Responsable', v.responsible_name], ['Ubicación', v.current_location],
-              ['SOAT', date(v.soat_expiration)], ['Revisión técnica', date(v.technical_review_expiration)]]} />
+              ...(esEquipo ? [] : [['SOAT', date(v.soat_expiration)], ['Revisión técnica', date(v.technical_review_expiration)]] as [string, React.ReactNode][])]} />
           </Card>
           <Card title="Situación">
             <Dl items={[['Fallas abiertas', data.open_requests.length], ['OT abiertas', data.work_orders.filter(w => !['CERRADA', 'CANCELADA'].includes(String(w.status))).length],
@@ -164,8 +166,11 @@ export default function Flota360Page() {
       )}
       {tab === 'preventivos' && (
         <Table empty="Sin planes preventivos" rows={data.preventive}
-          cols={[['Plan', r => txt(r.plan_name)], ['Alerta', r => txt(r.alert_status)], ['Próx. km', r => txt(r.next_due_km)], ['Km restantes', r => txt(r.km_remaining)],
-            ['Próx. fecha', r => date(r.next_due_date)], ['Días', r => txt(r.days_remaining)], ['Próx. horas', r => txt(r.next_due_hours)]]} />
+          cols={esEquipo
+            ? [['Plan', r => txt(r.plan_name)], ['Alerta', r => txt(r.alert_status === 'INCLUIDO' && r.included_in ? `INCLUIDO en ${r.included_in}` : r.alert_status)], ['Próx. horas', r => txt(r.next_due_hours)],
+               ['Horas restantes', r => txt(r.hours_remaining)], ['Próx. fecha', r => r.frequency_hours != null ? '—' : date(r.next_due_date)], ['Fecha proyectada', r => date(r.projected_due_date)]]
+            : [['Plan', r => txt(r.plan_name)], ['Alerta', r => txt(r.alert_status)], ['Próx. km', r => txt(r.next_due_km)], ['Km restantes', r => txt(r.km_remaining)],
+               ['Próx. fecha', r => date(r.next_due_date)], ['Días', r => txt(r.days_remaining)]]} />
       )}
       {tab === 'inspecciones' && (
         <Table empty="Sin inspecciones" rows={data.inspections}

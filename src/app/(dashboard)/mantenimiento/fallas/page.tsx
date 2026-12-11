@@ -76,7 +76,9 @@ function FallasBacklog() {
   const [people, setPeople] = useState<Person[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
-  const canRelease = usePermissions().hasAccess('mantenimiento-liberacion')
+  const { canWrite, isLoaded, hasAccess } = usePermissions()
+  const canRelease = hasAccess('mantenimiento-liberacion')
+  const puedeEditar = isLoaded && canWrite('mantenimiento-fallas')
   const [search, setSearch] = useState('')
   const [severityFilter, setSeverityFilter] = useState('TODAS')
   const [statusFilter, setStatusFilter] = useState('TODOS')
@@ -151,7 +153,7 @@ function FallasBacklog() {
   }
   // ?falla=<id> (notificaciones, ficha Flota 360°, Soporte, pre uso): abre esa falla aunque sea de la otra clase
   // ?registrar=<placa> (ficha Flota 360°): abre «Registrar falla» con la unidad elegida
-  useOpenFromUrl('registrar', !loading, plate => { setForm(f => ({ ...f, vehicle_plate: plate })); setNewOpen(true) })
+  useOpenFromUrl('registrar', !loading && puedeEditar, plate => { setForm(f => ({ ...f, vehicle_plate: plate })); setNewOpen(true) })
   useOpenFromUrl('falla', !loading, id => {
     if (allItems.some(row => row.id === id)) setModal(id)
     // No está en el backlog: cerrada, descartada, o sin acceso (otra sede); se distingue para no confundir
@@ -249,8 +251,9 @@ function FallasBacklog() {
   return <div className="container mx-auto space-y-4">
     <PageHeader showTitle title="Fallas y averías" description="Gestión trazable desde el reporte hasta la OT y su cierre." actions={<div className="flex gap-2">
       <Button variant="outline" onClick={() => void refresh()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</Button>
-      <Button onClick={() => setNewOpen(true)}><Plus className="mr-2 h-4 w-4" />Registrar falla</Button>
+      {puedeEditar && <Button onClick={() => setNewOpen(true)}><Plus className="mr-2 h-4 w-4" />Registrar falla</Button>}
     </div>} />
+    {isLoaded && !puedeEditar && !canRelease && <p className="text-xs text-slate-400">Solo lectura: su rol no tiene permiso para modificar.</p>}
 
     <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
       {([
@@ -272,7 +275,7 @@ function FallasBacklog() {
       <span className="text-xs text-slate-500">{filtered.length} resultado(s)</span>
     </div>
 
-    {selectedForGroup.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+    {puedeEditar && selectedForGroup.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
       <div className="text-sm text-blue-900"><b>{selectedForGroup.length}</b> fallas seleccionadas · deben pertenecer a la misma unidad para agruparse en una OT.</div>
       <Button onClick={() => void createWorkOrder(selectedForGroup.map(item => item.id))} disabled={busy === 'group'}><ArrowRight className="mr-2 h-4 w-4" />Crear OT agrupada</Button>
     </div>}
@@ -282,12 +285,12 @@ function FallasBacklog() {
         <div className="overflow-x-auto">
           <DataTable className="w-full min-w-[1160px] text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr>
-              <th className="w-10 p-3"><input aria-label="Seleccionar fallas de esta página" type="checkbox" checked={visible.filter(item => item.status !== 'CONVERTIDA_OT').length > 0 && visible.filter(item => item.status !== 'CONVERTIDA_OT').every(item => selectedIds.includes(item.id))} onChange={togglePage} /></th>
+              <th className="w-10 p-3">{puedeEditar && <input aria-label="Seleccionar fallas de esta página" type="checkbox" checked={visible.filter(item => item.status !== 'CONVERTIDA_OT').length > 0 && visible.filter(item => item.status !== 'CONVERTIDA_OT').every(item => selectedIds.includes(item.id))} onChange={togglePage} />}</th>
               <th className="p-3">Código / fecha</th><th className="p-3">Unidad</th><th className="p-3">Origen</th><th className="p-3">Sistema afectado</th><th className="p-3">Descripción</th><th className="p-3">Criticidad</th><th className="p-3">Estado</th><th className="p-3">Responsable</th><th className="p-3">Antigüedad</th><th className="p-3">Acción</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
               {visible.map(item => <tr key={item.id} className="hover:bg-slate-50/80">
-                <td className="p-3"><input aria-label={`Seleccionar ${item.incident_code}`} type="checkbox" disabled={item.status === 'CONVERTIDA_OT'} checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} /></td>
+                <td className="p-3">{puedeEditar && <input aria-label={`Seleccionar ${item.incident_code}`} type="checkbox" disabled={item.status === 'CONVERTIDA_OT'} checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} />}</td>
                 <td className="p-3"><button className="font-semibold text-blue-900 hover:underline" onClick={() => setModal(item.id)}>{item.incident_code || item.id.slice(0, 10)}</button><div className="mt-0.5 text-xs text-slate-500">{safeDate(item.reported_at)}</div></td>
                 <td className="p-3"><MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(item.vehicle_plate)} className="font-medium text-[#1F5C99] hover:underline" title="Abrir la ficha Flota 360°">{item.vehicle_plate}</MaybeLink><div className="text-xs text-slate-500">{item.vehicle_type || 'Unidad'} · {item.vehicle_status?.replace(/_/g, ' ') || '—'}</div></td>
                 <td className="p-3 text-slate-600">{sources[item.source] || item.source}</td>
@@ -308,7 +311,7 @@ function FallasBacklog() {
 
     <FallasHistorial search={search} />
 
-    <Modal isOpen={newOpen} onClose={() => setNewOpen(false)} title="Registrar falla" maxWidth="max-w-2xl">
+    <Modal isOpen={newOpen && puedeEditar} onClose={() => setNewOpen(false)} title="Registrar falla" maxWidth="max-w-2xl">
       <form onSubmit={createRequest} className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2">
           <label><span className={label}>Unidad *</span><select required className={field} value={form.vehicle_plate} onChange={e => setForm({ ...form, vehicle_plate: e.target.value })}><option value="">Seleccione una unidad</option>{plates.map(plate => <option key={plate}>{plate}</option>)}</select></label>
@@ -351,7 +354,7 @@ function FallasBacklog() {
             <label><span className={label}>Evaluación técnica preliminar</span><textarea rows={3} className={field} value={evaluation.technical_assessment} onChange={e => setEvaluation({ ...evaluation, technical_assessment: e.target.value })} /></label>
             <label><span className={label}>Acción recomendada</span><textarea rows={3} className={field} value={evaluation.recommended_action} onChange={e => setEvaluation({ ...evaluation, recommended_action: e.target.value })} /></label>
           </div>
-          <div className="flex justify-end"><Button onClick={() => void saveEvaluation()} disabled={busy === openItem.id}>{busy === openItem.id ? 'Guardando…' : 'Guardar evaluación'}</Button></div>
+          {puedeEditar && <div className="flex justify-end"><Button onClick={() => void saveEvaluation()} disabled={busy === openItem.id}>{busy === openItem.id ? 'Guardando…' : 'Guardar evaluación'}</Button></div>}
         </div>}
 
         {tab === 'evidencias' && <div className="space-y-3"><h3 className="font-semibold">Evidencia recibida</h3>{evidence.length ? <EvidenceGallery items={evidence} title="Fotos y archivos del reporte" /> : <div className="rounded-lg border border-dashed p-8 text-center text-sm text-slate-500">Esta falla no tiene archivos adjuntos.</div>}</div>}
@@ -363,7 +366,7 @@ function FallasBacklog() {
               <label><span className={label}>Fecha prevista</span><input type="date" className={field} value={actionForm.scheduled_for} onChange={e => setActionForm({ ...actionForm, scheduled_for: e.target.value })} /></label>
               <label className="md:col-span-2"><span className={label}>Nota de seguimiento / sustento</span><textarea rows={2} className={field} value={actionForm.note} onChange={e => setActionForm({ ...actionForm, note: e.target.value })} /></label>
             </div>
-            <div className="flex flex-wrap gap-2 border-t pt-4">
+            {puedeEditar && <div className="flex flex-wrap gap-2 border-t pt-4">
               {!openItem.responsible_name && <Button variant="outline" onClick={() => void takeItem(openItem)} disabled={busy === openItem.id}><Hand className="mr-2 h-4 w-4" />Tomar caso</Button>}
               {openItem.status === 'REPORTADA' && <Button variant="outline" onClick={() => void runTransition(openItem, 'VALIDADA')} disabled={busy === openItem.id}><CheckCircle2 className="mr-2 h-4 w-4" />Validar</Button>}
               {['REPORTADA', 'VALIDADA', 'PROGRAMADA'].includes(openItem.status) && (evaluation.diagnosis.trim() && openItem.status !== 'PROGRAMADA'
@@ -372,7 +375,7 @@ function FallasBacklog() {
               {['REPORTADA', 'VALIDADA', 'DIAGNOSTICADA'].includes(openItem.status) && <Button variant="outline" onClick={() => void runTransition(openItem, 'PROGRAMADA')} disabled={busy === openItem.id}><CalendarClock className="mr-2 h-4 w-4" />Programar</Button>}
               <Button onClick={() => void createWorkOrder([openItem.id])} disabled={busy === openItem.id}><ArrowRight className="mr-2 h-4 w-4" />Crear OT</Button>
               {!discarding ? <Button variant="outline" className="text-red-700" onClick={() => setDiscarding(true)}><XCircle className="mr-2 h-4 w-4" />Descartar con sustento</Button> : <div className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3"><span className="text-sm text-red-800">Confirmar descarte. El motivo es obligatorio.</span><Button size="sm" variant="destructive" onClick={() => void runTransition(openItem, 'DESCARTADA')} disabled={busy === openItem.id || !actionForm.note.trim()}>Confirmar descarte</Button><Button size="sm" variant="outline" onClick={() => setDiscarding(false)}>Volver</Button></div>}
-            </div>
+            </div>}
           </>}
         </div>}
 

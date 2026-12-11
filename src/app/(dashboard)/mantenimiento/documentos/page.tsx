@@ -13,6 +13,8 @@ import { Modal } from '@/components/ui/modal'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 import { Plus, RefreshCw, Loader2, FileText, Upload } from 'lucide-react'
+import { usePermissions } from '@/hooks/usePermissions'
+import { money } from '@/lib/format-soles'
 
 // Cumplimiento vehicular (Fase 9): documentos (fuente única que alimenta el motor de elegibilidad),
 // documentos de conductores, multas/papeletas y siniestros (migración 20260928090000).
@@ -32,7 +34,6 @@ const LEVEL_STYLE: Record<string, string> = {
   PAGADA: 'bg-emerald-100 text-emerald-700', ANULADA: 'bg-slate-100 text-slate-600', REPORTADO: 'bg-amber-100 text-amber-700', EN_EVALUACION: 'bg-sky-100 text-sky-700',
   EN_RECLAMO: 'bg-purple-100 text-purple-700', CERRADO: 'bg-slate-100 text-slate-600',
 }
-const money = (n: number | null | undefined) => `S/ ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const d = (v: string | null | undefined) => v ? format(new Date(v.length === 10 ? `${v}T12:00:00` : v), 'dd/MM/yyyy') : '—'
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -58,6 +59,8 @@ function Cumplimiento() {
   const [tab, setTab] = useState<'alertas' | 'vehiculos' | 'conductores' | 'multas' | 'siniestros'>('alertas')
   const [data, setData] = useState<{ alerts: Row[]; vdocs: Row[]; ddocs: Row[]; fines: Row[]; incidents: Row[]; vehicles: Row[]; drivers: Row[] }>({ alerts: [], vdocs: [], ddocs: [], fines: [], incidents: [], vehicles: [], drivers: [] })
   const [loading, setLoading] = useState(true)
+  const { canWrite, isLoaded } = usePermissions()
+  const puedeEditar = isLoaded && canWrite('mantenimiento-vencimientos')
   const [modal, setModal] = useState<'vdoc' | 'ddoc' | 'fine' | 'incident' | null>(null)
   const [editIncident, setEditIncident] = useState<Row | null>(null)
   // ?documento=<placa> (ficha Flota 360°): «Documento de unidad» con la unidad elegida
@@ -71,7 +74,7 @@ function Cumplimiento() {
     setLoading(false)
   }, [])
   const refresh = useCallback(() => { setLoading(true); return loadAll().then(apply) }, [apply])
-  useOpenFromUrl('documento', data.vehicles.length > 0, plate => {
+  useOpenFromUrl('documento', puedeEditar && data.vehicles.length > 0, plate => {
     setPrefillPlate(plate); setTab('vehiculos'); setModal('vdoc')
   })
   useEffect(() => {
@@ -109,6 +112,7 @@ function Cumplimiento() {
       <PageHeader showTitle title="Documentos y cumplimiento" description="Documentos (alimentan la elegibilidad), multas y papeletas, siniestros e incidentes con su costo por activo." actions={<>
 <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
 </>} />
+      {isLoaded && !puedeEditar && <p className="text-xs text-slate-400">Solo lectura: su rol no tiene permiso para modificar.</p>}
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[['Documentos vencidos', kpis.docsExpired], ['Por vencer (30 d)', kpis.docsSoon], ['Multas abiertas', kpis.finesOpen.length],
@@ -129,7 +133,7 @@ function Cumplimiento() {
             ['Fecha', r => d(r.due_date)], ['Días', r => r.days_remaining ?? '—']]} />}
 
           {tab === 'vehiculos' && (
-            <Section action={() => setModal('vdoc')} label="Registrar documento">
+            <Section action={puedeEditar ? () => setModal('vdoc') : undefined} label="Registrar documento">
               <Table rows={data.vdocs} empty="Sin documentos registrados" cols={[
                 ['Unidad', r => r.vehicle_plate], ['Documento', r => r.document_type.replace(/_/g, ' ')], ['Número', r => r.document_number || '—'],
                 ['Emisor', r => r.issuer || '—'], ['Vence', r => d(r.expiration_date)], ['Estado', r => <Badge v={r.status} />],
@@ -138,7 +142,7 @@ function Cumplimiento() {
           )}
 
           {tab === 'conductores' && (
-            <Section action={() => setModal('ddoc')} label="Registrar documento">
+            <Section action={puedeEditar ? () => setModal('ddoc') : undefined} label="Registrar documento">
               <Table rows={data.ddocs} empty="Sin documentos de conductores" cols={[
                 ['Conductor', r => `${r.drivers?.first_name ?? ''} ${r.drivers?.last_name ?? ''}`], ['Documento', r => r.doc_type.replace(/_/g, ' ')],
                 ['Número / categoría', r => [r.doc_number, r.category].filter(Boolean).join(' · ') || '—'], ['Vence', r => d(r.expiry_date)],
@@ -147,12 +151,12 @@ function Cumplimiento() {
           )}
 
           {tab === 'multas' && (
-            <Section action={() => setModal('fine')} label="Registrar multa/papeleta">
+            <Section action={puedeEditar ? () => setModal('fine') : undefined} label="Registrar multa/papeleta">
               <Table rows={data.fines} empty="Sin multas registradas" cols={[
                 ['Fecha', r => d(r.infraction_date)], ['Unidad', r => r.vehicle_plate], ['Conductor', r => r.drivers ? `${r.drivers.first_name} ${r.drivers.last_name}` : '—'],
                 ['Entidad / N°', r => `${r.entity} · ${r.ticket_number}`], ['Código', r => r.infraction_code || '—'], ['Importe', r => money(r.amount)],
                 ['Vence', r => d(r.due_date)], ['Responsable', r => r.responsibility.replace('_', ' ')], ['Estado', r => <Badge v={r.status} />],
-                ['', r => FINE_NEXT[r.status]?.length ? (
+                ['', r => puedeEditar && FINE_NEXT[r.status]?.length ? (
                   <select className="border rounded px-1 py-0.5 text-xs" value="" onChange={e => e.target.value && transitionFine(r, e.target.value)}>
                     <option value="">Cambiar…</option>{FINE_NEXT[r.status].map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
                   </select>) : null]]} />
@@ -160,21 +164,21 @@ function Cumplimiento() {
           )}
 
           {tab === 'siniestros' && (
-            <Section action={() => setModal('incident')} label="Registrar siniestro/incidente">
+            <Section action={puedeEditar ? () => setModal('incident') : undefined} label="Registrar siniestro/incidente">
               <Table rows={data.incidents} empty="Sin siniestros registrados" cols={[
                 ['Fecha', r => d(r.occurred_at)], ['Unidad', r => r.vehicle_plate], ['Tipo', r => r.incident_type], ['Criticidad', r => r.severity],
                 ['Descripción', r => <span className="line-clamp-2 max-w-xs block">{r.description}</span>], ['Costo final', r => r.final_cost != null ? money(r.final_cost) : `est. ${money(r.estimated_cost)}`],
                 ['Seguro', r => money(r.insurance_coverage)], ['Responsable', r => r.responsibility.replace('_', ' ')], ['Estado', r => <Badge v={r.status} />],
-                ['', r => r.status !== 'CERRADO' ? <button onClick={() => setEditIncident(r)} className="px-2 py-1 border rounded text-xs">Gestionar</button> : null]]} />
+                ['', r => puedeEditar && r.status !== 'CERRADO' ? <button onClick={() => setEditIncident(r)} className="px-2 py-1 border rounded text-xs">Gestionar</button> : null]]} />
             </Section>
           )}
         </>
       )}
 
-      {modal === 'vdoc' && <VehicleDocModal key={prefillVehicle || 'vdoc'} initialVehicleId={prefillVehicle} vehicles={data.vehicles} onClose={() => { setModal(null); setPrefillPlate('') }} onSaved={() => { setModal(null); setPrefillPlate(''); refresh() }} />}
-      {modal === 'ddoc' && <DriverDocModal drivers={data.drivers} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
-      {modal === 'fine' && <FineModal vehicles={data.vehicles} drivers={data.drivers} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
-      {(modal === 'incident' || editIncident) && <IncidentModal incident={editIncident} vehicles={data.vehicles} drivers={data.drivers} onClose={() => { setModal(null); setEditIncident(null) }} onSaved={() => { setModal(null); setEditIncident(null); refresh() }} />}
+      {puedeEditar && modal === 'vdoc' && <VehicleDocModal key={prefillVehicle || 'vdoc'} initialVehicleId={prefillVehicle} vehicles={data.vehicles} onClose={() => { setModal(null); setPrefillPlate('') }} onSaved={() => { setModal(null); setPrefillPlate(''); refresh() }} />}
+      {puedeEditar && modal === 'ddoc' && <DriverDocModal drivers={data.drivers} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
+      {puedeEditar && modal === 'fine' && <FineModal vehicles={data.vehicles} drivers={data.drivers} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
+      {puedeEditar && (modal === 'incident' || editIncident) && <IncidentModal incident={editIncident} vehicles={data.vehicles} drivers={data.drivers} onClose={() => { setModal(null); setEditIncident(null) }} onSaved={() => { setModal(null); setEditIncident(null); refresh() }} />}
     </div>
   )
 }
@@ -182,8 +186,8 @@ function Cumplimiento() {
 function Badge({ v }: { v: string }) {
   return <span className={`px-2 py-0.5 rounded text-xs font-semibold ${LEVEL_STYLE[v] || 'bg-slate-100 text-slate-600'}`}>{String(v).replace(/_/g, ' ')}</span>
 }
-function Section({ action, label, children }: { action: () => void; label: string; children: React.ReactNode }) {
-  return <div className="space-y-3"><button onClick={action} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />{label}</button>{children}</div>
+function Section({ action, label, children }: { action?: () => void; label: string; children: React.ReactNode }) {
+  return <div className="space-y-3">{action && <button onClick={action} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />{label}</button>}{children}</div>
 }
 function Table({ rows, cols, empty }: { rows: Row[]; cols: [string, (r: Row) => React.ReactNode][]; empty: string }) {
   const pg = usePagination(rows, `mantenimiento-documentos:${empty}`, (r, c) => cellValue(cols[c]?.[1](r)))

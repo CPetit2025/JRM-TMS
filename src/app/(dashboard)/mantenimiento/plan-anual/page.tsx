@@ -9,6 +9,7 @@ import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, Database, G
 import { createClient } from '@/lib/supabase/client'
 import { fmt, soles } from '@/lib/fleet/api'
 import { PresupuestoAnual } from '@/components/mantenimiento/PresupuestoAnual'
+import { usePermissions } from '@/hooks/usePermissions'
 
 // Planificación de mantenimiento (migración 20261005100000): una sola pantalla con el historial único (Excel + OT + Caja).
 // Resumen de 12 meses, preventivo de los próximos 90 días, plan correctivo por frecuencia real de fallas, presupuesto
@@ -42,6 +43,8 @@ export default function PlanificacionPage() {
   const [tab, setTab] = useState<Tab>('resumen')
   const [data, setData] = useState<Data | null>(null)
   const [loading, setLoading] = useState(true)
+  const { canWrite, isLoaded } = usePermissions()
+  const puedeEditar = isLoaded && canWrite('mantenimiento-planes')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -79,8 +82,8 @@ export default function PlanificacionPage() {
       {tab === 'presupuesto' ? <PresupuestoAnual /> : loading && !data ? <div className="flex justify-center p-16"><Loader2 className="h-7 w-7 animate-spin text-[#1F1D1B]" /></div>
         : !data || !r ? null
         : tab === 'resumen' ? <ResumenTab d={data} go={go} />
-        : tab === 'preventivo' ? <PreventivoTab d={data} onDone={load} />
-        : tab === 'correctivo' ? <CorrectivoTab d={data} onDone={load} />
+        : tab === 'preventivo' ? <PreventivoTab d={data} onDone={load} puedeEditar={puedeEditar} />
+        : tab === 'correctivo' ? <CorrectivoTab d={data} onDone={load} puedeEditar={puedeEditar} />
         : <CalidadTab d={data} />}
     </div>
   )
@@ -151,12 +154,12 @@ function ResumenTab({ d, go }: { d: Data; go: (t: Tab) => void }) {
 }
 
 // ---------------------------------------------------------------- Preventivo
-function PreventivoTab({ d, onDone }: { d: Data; onDone: () => void }) {
+function PreventivoTab({ d, onDone, puedeEditar }: { d: Data; onDone: () => void; puedeEditar: boolean }) {
   const [filtro, setFiltro] = useState<'todos' | 'vencidos' | '30'>('todos')
   const items = d.proximos.filter(p => filtro === 'todos' || (filtro === 'vencidos' ? p.vencido : p.dias <= 30))
   const r = d.resumen
   return <div className="space-y-4">
-    {r.planes && r.planes.por_validar > 0 && <ActivarBanner porValidar={r.planes.por_validar} onDone={onDone} />}
+    {r.planes && r.planes.por_validar > 0 && <ActivarBanner porValidar={r.planes.por_validar} onDone={puedeEditar ? onDone : undefined} />}
     <div className="grid gap-3 sm:grid-cols-3">
       <Kpi label="Vencidos" value={fmt(r.vencidos)} sub="Hacer cuanto antes" tone={r.vencidos > 0 ? 'bad' : 'ok'} />
       <Kpi label="Próximos 30 días" value={fmt(r.proximos_30)} sub="Incluye vencidos" />
@@ -190,7 +193,7 @@ function PreventivoTab({ d, onDone }: { d: Data; onDone: () => void }) {
 }
 
 // ---------------------------------------------------------------- Correctivo
-function CorrectivoTab({ d, onDone }: { d: Data; onDone: () => void }) {
+function CorrectivoTab({ d, onDone, puedeEditar }: { d: Data; onDone: () => void; puedeEditar: boolean }) {
   const supabase = useMemo(() => createClient(), [])
   const [busy, setBusy] = useState<string | null>(null)
   const agregar = async (plate: string, s: Sist) => {
@@ -229,7 +232,7 @@ function CorrectivoTab({ d, onDone }: { d: Data; onDone: () => void }) {
               <span className="block text-xs text-slate-600">{s.recomendacion}{s.proxima ? ` · próxima probable ${fecha(s.proxima)}` : ''}</span></span>
             <span className="flex items-center gap-2"><Estado e={s.estado} />
               {s.inspeccion_dias && (s.tiene_inspeccion ? <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />En el plan</span>
-                : <button type="button" disabled={busy === c.plate + s.sistema} onClick={() => void agregar(c.plate, s)}
+                : puedeEditar && <button type="button" disabled={busy === c.plate + s.sistema} onClick={() => void agregar(c.plate, s)}
                     className="rounded-md bg-[#1F1D1B] px-2 py-1 text-xs font-semibold text-white disabled:opacity-60">Agregar inspección</button>)}
             </span>
           </li>)}</ul>}

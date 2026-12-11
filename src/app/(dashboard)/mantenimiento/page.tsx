@@ -10,16 +10,16 @@ import { HistorialResumen } from '@/components/mantenimiento/HistorialResumen'
 import { AsistenteFlota } from '@/components/mantenimiento/AsistenteFlota'
 import { useFleetClassFilter } from '@/lib/fleet-class'
 import { Activity, AlertTriangle, BarChart3, Gauge, Loader2, RefreshCw, ShieldAlert, Timer, Wrench, CircleDot, Sparkles } from 'lucide-react'
+import { moneyRedondo as money } from '@/lib/format-soles'
 
 // Centro de Control CMMS (Fase 12): todos los indicadores se calculan en la BD desde las fuentes
 // reales (get_cmms_kpis / get_cmms_copilot_brief); no hay tablas de dashboard (migración 20260928150000).
 
 const supabase = createClient()
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
-const money = (n: unknown) => `S/ ${Number(n || 0).toLocaleString('es-PE', { maximumFractionDigits: 0 })}`
 const num = (n: unknown, d = 1) => (n == null ? '—' : Number(n).toLocaleString('es-PE', { maximumFractionDigits: d }))
-const STATUS_ORDER = ['DISPONIBLE', 'ASIGNADA', 'EN_OPERACION', 'OBSERVADA', 'MANTENIMIENTO', 'BLOQUEADA']
-const STATUS_COLOR: Record<string, string> = { DISPONIBLE: 'bg-emerald-500', ASIGNADA: 'bg-sky-500', EN_OPERACION: 'bg-blue-600', OBSERVADA: 'bg-yellow-400', MANTENIMIENTO: 'bg-amber-500', BLOQUEADA: 'bg-red-600' }
+const STATUS_ORDER = ['DISPONIBLE', 'ASIGNADA', 'EN_OPERACION', 'OBSERVADA', 'MANTENIMIENTO', 'BLOQUEADA', 'FUERA_DE_SERVICIO']
+const STATUS_COLOR: Record<string, string> = { DISPONIBLE: 'bg-emerald-500', ASIGNADA: 'bg-sky-500', EN_OPERACION: 'bg-blue-600', OBSERVADA: 'bg-yellow-400', MANTENIMIENTO: 'bg-amber-500', BLOQUEADA: 'bg-red-600', FUERA_DE_SERVICIO: 'bg-slate-500' }
 const CATEGORY_LABEL: Record<string, string> = { MANTENIMIENTO: 'Mantenimiento', OPERACION: 'Operación', COMBUSTIBLE: 'Combustible', NEUMATICOS: 'Neumáticos', MULTAS: 'Multas', SINIESTROS: 'Siniestros', ALQUILER: 'Alquiler' }
 const ymd = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 
@@ -33,6 +33,7 @@ function load(days: number, plates: string[] | null) {
     supabase.rpc('get_cmms_kpis', { p_start: ymd(start), p_end: ymd(end), p_plates: plates }),
     supabase.rpc('get_cmms_copilot_brief', { p_plates: plates }),
     supabase.from('vw_maintenance_backlog').select('vehicle_plate, severity, age_days'),
+    supabase.from('maintenance_work_orders').select('vehicle_plate, status').not('status', 'in', '(CERRADA,CANCELADA)'),
   ])
 }
 
@@ -42,7 +43,10 @@ export default function CentroControlPage() {
   const [brief, setBrief] = useState<Row | null>(null)
 
   const [backlogRows, setBacklogRows] = useState<Row[]>([])
-  const apply = useCallback(([k, b, bl]: Awaited<ReturnType<typeof load>>) => {
+  const [openOts, setOpenOts] = useState<Row[]>([])
+  const apply = useCallback(([k, b, bl, ot]: Awaited<ReturnType<typeof load>>) => {
+    setOpenOts((ot.data || []) as Row[])
+    if (ot.error) toast.error('No se pudieron leer las OT abiertas: ' + ot.error.message)
     if (k.error) toast.error('No se pudieron calcular los KPI: ' + k.error.message)
     if (bl.error) toast.error('No se pudo leer el backlog de fallas: ' + bl.error.message)
     setKpi(k.data || null); setBrief(b.data || null); setBacklogRows((bl.data || []) as Row[])
@@ -81,8 +85,14 @@ export default function CentroControlPage() {
     const rows = backlogRows.filter(r => fc.byPlate(r.vehicle_plate))
     return { n: rows.length, critical: rows.filter(r => r.severity === 'CRITICA').length, avgAge: rows.length ? rows.reduce((s, r) => s + Number(r.age_days || 0), 0) / rows.length : null }
   }, [backlogRows, fc])
+  // OT abiertas de la clase: las de borrador (por aprobar) aparte de las que ya están en curso
+  const otClase = useMemo(() => {
+    const rows = openOts.filter(o => fc.byPlate(o.vehicle_plate))
+    const porAprobar = rows.filter(o => o.status === 'BORRADOR').length
+    return { porAprobar, enCurso: rows.length - porAprobar }
+  }, [openOts, fc])
   const cards: [string, string, React.ReactNode, React.ReactNode][] = kpi ? [
-    ['Disponibilidad', kpi.availability_pct != null ? `${num(kpi.availability_pct, 2)}%` : '—', <Gauge key="g" className="w-4 h-4" />, `${num(kpi.downtime_hours)} h fuera de servicio (OT y bloqueos)`],
+    ['Disponibilidad', kpi.availability_pct != null ? `${num(kpi.availability_pct, 2)}%` : '—', <Gauge key="g" className="w-4 h-4" />, `${num(kpi.downtime_hours)} h fuera de servicio · sobre 24 h × 7 días`],
     ['MTBF', kpi.mtbf_hours != null ? `${num(kpi.mtbf_hours)} h` : 'sin fallas', <Activity key="a" className="w-4 h-4" />, `${kpi.failures} fallas funcionales de ${kpi.reported_failures ?? kpi.failures} reportadas`],
     ['MTTR', kpi.mttr_hours != null ? `${num(kpi.mttr_hours)} h` : '—', <Timer key="t" className="w-4 h-4" />, `tiempo técnico sin esperas · ${kpi.mttr_n ?? 0} OT`],
     ['Backlog', `${backlog.n}`, <AlertTriangle key="b" className="w-4 h-4" />, `fallas abiertas · ${backlog.critical} críticas · prom. ${num(backlog.avgAge)} días`],
@@ -90,7 +100,7 @@ export default function CentroControlPage() {
     ['Costo por km', kpi.costs?.cost_per_km != null ? `S/ ${num(kpi.costs.cost_per_km, 3)}` : '—', <BarChart3 key="c" className="w-4 h-4" />, `${num(kpi.costs?.km, 0)} km reales`],
     ['Costo por hora', kpi.costs?.cost_per_hour != null ? `S/ ${num(kpi.costs.cost_per_hour, 2)}` : '—', <Timer key="h" className="w-4 h-4" />, 'equipos con horómetro'],
     ['Mantenimiento por unidad', money(kpi.costs?.maintenance_per_unit), <Wrench key="m" className="w-4 h-4" />, `${kpi.units} unidades activas`],
-    ['TCO del periodo', money(kpi.costs?.total), <BarChart3 key="tc" className="w-4 h-4" />, 'libro de costos'],
+    ['TCO del periodo', money(kpi.costs?.total), <BarChart3 key="tc" className="w-4 h-4" />, 'libro de costos del sistema (alquiler, OT, Caja); sin el histórico Excel'],
     ['Neumáticos por cambiar', `${kpi.tires?.to_change ?? 0}`, <CircleDot key="n" className="w-4 h-4" />, kpi.tires?.avg_cost_per_km != null ? `S/ ${num(kpi.tires.avg_cost_per_km, 4)}/km prom.` : `${kpi.tires?.installed ?? 0} instalados`],
   ] : []
 
@@ -126,7 +136,7 @@ export default function CentroControlPage() {
                 {STATUS_ORDER.filter(s => snapshot.s[s]).map(s => <div key={s} className={STATUS_COLOR[s]} style={{ width: `${(snapshot.s[s] / Math.max(1, snapshot.total)) * 100}%` }} title={`${s}: ${snapshot.s[s]}`} />)}
               </div>
               <ul className="text-sm space-y-1">{STATUS_ORDER.map(s => <li key={s} className="flex justify-between"><span className="flex items-center gap-2"><span className={`w-2.5 h-2.5 rounded-full ${STATUS_COLOR[s]}`} />{s.replace('_', ' ')}</span><b>{snapshot.s[s] || 0}</b></li>)}</ul>
-              <p className="text-xs text-slate-500 mt-2">{kpi.open_work_orders} OT abiertas</p>
+              <p className="text-xs text-slate-500 mt-2">OT abiertas: {otClase.porAprobar} por aprobar (borrador) · {otClase.enCurso} en curso</p>
             </div>
             <div className="bg-white border rounded-xl p-4">
               <h3 className="font-semibold mb-3">Costos del periodo por categoría</h3>

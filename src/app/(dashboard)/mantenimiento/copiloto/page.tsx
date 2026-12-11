@@ -3,15 +3,16 @@
 import { PageHeader } from '@/components/ui/page-header'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { Loader2, RefreshCw } from 'lucide-react'
+import { moneyRedondo as money } from '@/lib/format-soles'
 
 // Resumen de mantenimiento: respuestas con datos reales (get_cmms_copilot_brief, SECURITY INVOKER).
 
 const supabase = createClient()
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
-const money = (n: unknown) => `S/ ${Number(n || 0).toLocaleString('es-PE', { maximumFractionDigits: 0 })}`
 
 
 export default function CopilotoPage() {
@@ -23,8 +24,17 @@ export default function CopilotoPage() {
     setBrief((data as Row) || null)
     setLoading(false)
   }, [])
-  const refresh = useCallback(() => { setLoading(true); return supabase.rpc('get_cmms_copilot_brief', { p_plates: null }).then(apply) }, [apply])
-  useEffect(() => { supabase.rpc('get_cmms_copilot_brief', { p_plates: null }).then(apply) }, [apply])
+  // Sigue el selector Transporte / Equipos (mismas placas que el Centro de Control); null = toda la flota
+  const fc = useFleetClassFilter()
+  const platesKey = JSON.stringify(fc.plates)
+  const [nonce, setNonce] = useState(0)
+  const refresh = useCallback(() => setNonce(n => n + 1), [])
+  useEffect(() => {
+    let alive = true
+    setLoading(true) // eslint-disable-line react-hooks/set-state-in-effect
+    void supabase.rpc('get_cmms_copilot_brief', { p_plates: JSON.parse(platesKey) }).then(r => { if (alive) apply(r) })
+    return () => { alive = false }
+  }, [apply, platesKey, nonce])
 
   const sections: { q: string; key: string; render: (items: Row[]) => React.ReactNode }[] = [
     { q: '¿Qué unidades están bloqueadas y por qué no están disponibles?', key: 'blocked_or_unavailable', render: items => items.map(b => (

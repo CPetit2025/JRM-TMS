@@ -3,8 +3,8 @@ import {
   ArchiveRestore, BadgeCheck, BadgeDollarSign, Banknote, BarChart3, Briefcase, Building2, Calculator, CalendarClock, CalendarRange,
   ChartColumn, CircleCheckBig, CircleDot, ClipboardCheck, ClipboardList, Database, Factory, FileSignature,
   FileText, FileUp, Fuel, Gauge, HardHat, Home, KeyRound, Map as MapIcon, MapPin, PackageCheck,
-  PackageSearch, Radar, Receipt, ReceiptText, Route, Scale, Settings, Settings2, ShieldAlert, ShieldCheck, TriangleAlert,
-  Timer, Truck, UserRound, Users, Wallet, Warehouse, Wrench, Forklift, History, LayoutDashboard, Headset, Handshake, Hammer, CalendarCog, type LucideIcon,
+  Radar, Receipt, ReceiptText, Route, Scale, Settings, Settings2, ShieldAlert, ShieldCheck, TriangleAlert,
+  Timer, Truck, UserRound, Users, Wallet, Warehouse, Wrench, Forklift, History, LayoutDashboard, Hammer, CalendarCog, type LucideIcon,
 } from 'lucide-react'
 
 // Menú lateral: una sola lista para el sidebar, el buscador y el título de cada página.
@@ -96,25 +96,27 @@ export const NAV_SECTIONS: NavSection[] = [
     { href: '/apt/analitica', label: 'Analítica APT y Distribución', icon: BarChart3, show: any('apt', 'apt-carga'), keywords: 'analitica kpi permanencia fifo despachos distribucion trazabilidad calidad flujos variacion pareto pedidos avance cumplimiento' },
   ] }] },
   // Ordenado por el ciclo del taller: ver → detectar → planificar → ejecutar; luego activos y alquiler.
+  // 8 entradas de mantenimiento (informe del 11-dic-2026): las pantallas afines van como pestañas de una principal que
+  // los mismos roles ya pueden abrir (Soporte bajo el Centro, que ve quien tiene dashboard; Repuestos y Talleres bajo OT).
   // Las pantallas unidas (subpages) conservan su dirección y su permiso; los permisos son los mismos de antes.
   { id: 'flota', title: 'Flota y Mantenimiento', icon: Wrench, groups: [
     { title: 'Inicio', items: [
       { href: '/mantenimiento', label: 'Centro de Control', tab: 'Indicadores', icon: LayoutDashboard, clase: 'filtro', show: any('mantenimiento-dashboard'), keywords: 'mantenimiento cmms indicadores kpi disponibilidad mtbf mttr',
-        subpages: [{ href: '/mantenimiento/copiloto', label: 'Resumen y alertas', show: any('mantenimiento-dashboard'), keywords: 'resumen copiloto alertas bloqueadas recurrentes' }] },
+        subpages: [{ href: '/mantenimiento/copiloto', label: 'Resumen y alertas', clase: 'filtro', show: any('mantenimiento-dashboard'), keywords: 'resumen copiloto alertas bloqueadas recurrentes' },
+          { href: '/mantenimiento/soporte', label: 'Soporte mecánico', clase: 'filtro', show: any('mantenimiento-soporte', 'mantenimiento-dashboard'), keywords: 'soporte mecanico tecnico respuesta productividad informe mensual kpi' }] },
     ] },
     { title: 'Detectar', items: [
       { href: '/mantenimiento/checklists', label: 'Inspecciones', icon: ClipboardCheck, clase: 'filtro', show: any('mantenimiento-flota'), keywords: 'checklist inspeccion pre uso fr-dt 007' },
       { href: '/mantenimiento/fallas', label: 'Fallas y averías', icon: TriangleAlert, clase: 'filtro', show: any('mantenimiento-fallas'), keywords: 'falla averia backlog' },
-      { href: '/mantenimiento/soporte', label: 'Soporte mecánico', icon: Headset, clase: 'filtro', show: any('mantenimiento-soporte', 'mantenimiento-dashboard'), keywords: 'soporte mecanico tecnico respuesta productividad informe mensual kpi' },
     ] },
     { title: 'Planificar', items: [
       { href: '/mantenimiento/plan-anual', label: 'Plan de mantenimiento', tab: 'Plan anual', icon: CalendarCog, show: any('mantenimiento-planes', 'mantenimiento-dashboard', 'mantenimiento-finanzas'), keywords: 'planificacion plan anual presupuesto calendario preventivo correctivo riesgo',
         subpages: [{ href: '/mantenimiento/preventivos', label: 'Planes preventivos', clase: 'filtro', show: any('mantenimiento-planes'), keywords: 'preventivo plan proyeccion calendario lecturas programador' }] },
     ] },
     { title: 'Ejecutar', items: [
-      { href: '/mantenimiento/gestor-ot', label: 'Órdenes de trabajo', icon: Hammer, clase: 'filtro', show: any('mantenimiento-ot'), keywords: 'ot taller orden trabajo' },
-      { href: '/mantenimiento/inventario', label: 'Repuestos', icon: PackageSearch, show: any('mantenimiento-ot'), keywords: 'repuesto inventario almacen kardex' },
-      { href: '/mantenimiento/proveedores', label: 'Talleres y proveedores', icon: Handshake, show: any('mantenimiento-flota'), keywords: 'proveedor taller tarifario cotizacion garantia' },
+      { href: '/mantenimiento/gestor-ot', label: 'Órdenes de trabajo', tab: 'Órdenes', icon: Hammer, clase: 'filtro', show: any('mantenimiento-ot'), keywords: 'ot taller orden trabajo',
+        subpages: [{ href: '/mantenimiento/inventario', label: 'Repuestos', show: any('mantenimiento-ot'), keywords: 'repuesto inventario almacen kardex' },
+          { href: '/mantenimiento/proveedores', label: 'Talleres y proveedores', show: any('mantenimiento-flota', 'mantenimiento-ot'), keywords: 'proveedor taller tarifario cotizacion garantia' }] },
     ] },
     { title: 'Activos', items: [
       { href: '/mantenimiento/flota', label: 'Flota 360°', icon: Truck, clase: 'filtro', show: any('mantenimiento-flota'), keywords: 'flota unidad placa vehiculo maestro conductores montacargas equipos' },

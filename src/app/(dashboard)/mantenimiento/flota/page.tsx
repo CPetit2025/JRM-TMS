@@ -40,8 +40,10 @@ function normalizeVehicleType(raw: unknown): string {
 export default function FlotaPage() {
   const supabase = createClient()
   const router = useRouter()
-  const { role, hasAccess } = usePermissions()
+  const { role, hasAccess, canWrite, isLoaded } = usePermissions()
+  // mantenimiento-liberacion es un permiso «toggle» (se guarda sin sufijo): hasAccess lo detecta
   const canRelease = hasAccess('mantenimiento-liberacion')
+  const puedeEditar = isLoaded && canWrite('mantenimiento-flota')
   const [activeTab, setActiveTab] = useState<'vehicles' | 'drivers'>('vehicles')
   
   // Data states
@@ -488,7 +490,7 @@ export default function FlotaPage() {
     <div className="flex flex-col gap-3 min-h-[calc(100vh-theme(spacing.16))] md:h-[calc(100vh-theme(spacing.16))] bg-slate-50">
       <PageHeader showTitle title="Flota 360°" description="Maestro de unidades, equipos de almacén y conductores. Abra una unidad para ver su ficha completa." actions={<>
 <div className="flex flex-wrap items-center gap-2">
-          {activeTab === 'vehicles' ? (
+          {!puedeEditar ? null : activeTab === 'vehicles' ? (
             <>
               <button 
                 onClick={() => {
@@ -573,6 +575,7 @@ export default function FlotaPage() {
           )}
         </div>
 </>} />
+      {isLoaded && !puedeEditar && !canRelease && <p className="text-xs text-slate-400">Solo lectura: su rol no tiene permiso para modificar.</p>}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-visible md:overflow-hidden">
         {/* Tabs */}
@@ -717,17 +720,18 @@ export default function FlotaPage() {
                           <td className="p-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               <button type="button" onClick={e => { e.stopPropagation(); router.push(`/mantenimiento/flota/${v.plate}`) }} className="min-h-11 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#1F1D1B] hover:bg-slate-50">Ver ficha</button>
-                              <TableActions label={`Más acciones de ${v.plate}`} actions={[
+                              {(puedeEditar || canRelease) && <TableActions label={`Más acciones de ${v.plate}`} actions={[
                                 { id: 'edit', label: 'Editar vehículo', icon: <Edit2 className="h-4 w-4" />, onSelect: () => handleEditVehicle(v) },
                                 ...(canRelease ? [{ id: 'release-op', label: 'Liberar para operar', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => void releaseUnitForOperation(v.plate).then(ok => { if (ok) fetchData() }) }] : []),
                                 ...(!canRelease && v.status !== 'DISPONIBLE' ? [{ id: 'release', label: 'Liberar unidad', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => handleTransitionVehicle(v.plate, 'DISPONIBLE', `¿Liberar ${v.plate}? Se validará su elegibilidad.`) }] : []),
                                 ...(!['MANTENIMIENTO', 'FUERA_DE_SERVICIO'].includes(v.status) ? [{ id: 'maintenance', label: 'Enviar a mantenimiento', icon: <Wrench className="h-4 w-4" />, onSelect: () => handleTransitionVehicle(v.plate, 'MANTENIMIENTO', `¿Enviar ${v.plate} a MANTENIMIENTO?`) }] : []),
-                                { id: 'block', label: v.is_blocked ? 'Quitar bloqueo admin.' : 'Bloqueo administrativo', icon: <Lock className="h-4 w-4" />, tone: 'danger', onSelect: () => handleAdministrativeBlock(v.plate, !v.is_blocked) },
+                                { id: 'block', label: v.is_blocked ? 'Quitar bloqueo admin.' : 'Bloqueo administrativo', icon: <Lock className="h-4 w-4" />, tone: 'danger' as const, onSelect: () => handleAdministrativeBlock(v.plate, !v.is_blocked) },
                                 ...(v.status !== 'FUERA_DE_SERVICIO' ? [{ id: 'retire', label: 'Fuera de servicio', icon: <Ban className="h-4 w-4" />, onSelect: () => handleTransitionVehicle(v.plate, 'FUERA_DE_SERVICIO', `¿Dar de baja ${v.plate} (FUERA DE SERVICIO)?`) }] : []),
                                 v.is_active === false
                                   ? { id: 'active', label: 'Reactivar unidad', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => handleToggleActive(v) }
-                                  : { id: 'active', label: 'Desactivar unidad', icon: <Ban className="h-4 w-4" />, tone: 'danger', onSelect: () => handleToggleActive(v) },
-                              ]} />
+                                  : { id: 'active', label: 'Desactivar unidad', icon: <Ban className="h-4 w-4" />, tone: 'danger' as const, onSelect: () => handleToggleActive(v) },
+                              // transition_vehicle_status acepta mantenimiento-liberacion: el Jefe también envía a mantenimiento o da de baja
+                              ].filter(a => puedeEditar || ['release-op', 'maintenance', 'retire'].includes(a.id))} />}
                             </div>
                           </td>
                         </tr>
@@ -800,13 +804,13 @@ export default function FlotaPage() {
                           </td>
                           <td className="p-4 text-right">
                             <div className="flex items-center justify-end gap-2">
-                              <button 
+                              {puedeEditar && <button
                                 onClick={() => handleEditDriver(d)}
                                 className="p-2 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded-lg hover:bg-slate-100"
                                 title="Editar Conductor"
                               >
                                 <Edit2 className="w-4 h-4" />
-                              </button>
+                              </button>}
                               {role === 'admin' && <button
                                 type="button"
                                 onClick={() => openDriverAccess(d)}
@@ -815,13 +819,13 @@ export default function FlotaPage() {
                               >
                                 <KeyRound className="w-4 h-4" />
                               </button>}
-                              <button 
+                              {puedeEditar && <button
                                 onClick={() => handleDeleteDriver(d.id)}
                                 className="p-2 text-slate-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50"
                                 title="Eliminar Conductor"
                               >
                                 <Trash2 className="w-4 h-4" />
-                              </button>
+                              </button>}
                             </div>
                           </td>
                         </tr>

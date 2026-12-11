@@ -19,6 +19,7 @@ import {
   Loader2, Plus, RefreshCw, Wrench, CheckCircle2, PlayCircle, PauseCircle, Flag, ShieldCheck, XCircle,
   Lock, Trash2, Upload, ClipboardList, Package, FileText,
 } from 'lucide-react'
+import { money } from '@/lib/format-soles'
 
 const supabase = createClient()
 
@@ -103,7 +104,6 @@ const STATUS_STYLE: Record<WoStatus, string> = {
 const ORDER_TYPES = ['CORRECTIVA', 'PREVENTIVA', 'EMERGENCIA', 'INSPECCION', 'MEJORA']
 const PRIORITIES = ['BAJA', 'NORMAL', 'ALTA', 'CRITICA']
 const OPEN_STATUSES: WoStatus[] = ['BORRADOR', 'APROBADA', 'PROGRAMADA', 'EN_PROCESO', 'EN_ESPERA', 'TERMINADA', 'VALIDACION']
-const money = (n: number | null | undefined) => `S/ ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 function queryWorkOrders() {
   return supabase.from('vw_work_orders').select('*').order('created_at', { ascending: false }).limit(300)
@@ -128,6 +128,8 @@ function GestorOTPage() {
   const [loadedAt, setLoadedAt] = useState(() => Date.now())
   const fc = useFleetClassFilter()
   const canOpen = useCanOpen()
+  const { canWrite, isLoaded } = usePermissions()
+  const puedeEditar = isLoaded && canWrite('mantenimiento-ot')
   // OT abierta por ?ot= que no está entre las 300 recientes: se conserva al recargar la lista
   const [pinned, setPinned] = useState<WorkOrder | null>(null)
 
@@ -201,7 +203,7 @@ function GestorOTPage() {
   // ?ot=<id> (notificaciones, Fallas, ficha Flota 360°): abre esa OT; si no está entre las 300 recientes, se trae sola
   // ?nueva=<placa> (ficha Flota 360°): abre «Nueva OT» con la unidad elegida
   const [prefillVehicle, setPrefillVehicle] = useState('')
-  useOpenFromUrl('nueva', vehicles.length > 0, plate => {
+  useOpenFromUrl('nueva', puedeEditar && vehicles.length > 0, plate => {
     setPrefillVehicle(vehicles.find(v => v.label.startsWith(`${plate} · `))?.id || ''); setCreateOpen(true)
   })
   useOpenFromUrl('ot', !loading, id => {
@@ -216,9 +218,9 @@ function GestorOTPage() {
     <div className="space-y-3">
       <PageHeader showTitle title="Órdenes de trabajo" description="Correctivas, preventivas, emergencias e inspecciones con costos, tiempos y liberación por motor de elegibilidad." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setCreateOpen(true)} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg flex items-center gap-2 text-sm font-medium">
+          {puedeEditar && <button onClick={() => setCreateOpen(true)} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg flex items-center gap-2 text-sm font-medium">
             <Plus className="w-4 h-4" /> Nueva OT
-          </button>
+          </button>}
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2" disabled={loading}>
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Actualizar
           </button>
@@ -286,10 +288,10 @@ function GestorOTPage() {
         )}
       </div>
 
-      <CreateWorkOrderModal key={prefillVehicle || 'nueva'} initialVehicleId={prefillVehicle} open={createOpen} onClose={() => { setCreateOpen(false); setPrefillVehicle('') }} vehicles={classVehicles} providers={providers}
+      <CreateWorkOrderModal key={prefillVehicle || 'nueva'} initialVehicleId={prefillVehicle} open={puedeEditar && createOpen} onClose={() => { setCreateOpen(false); setPrefillVehicle('') }} vehicles={classVehicles} providers={providers}
         people={people} onCreated={() => { setCreateOpen(false); refresh() }} />
       {selected && (
-        <WorkOrderDetail order={selected} providers={providers} people={people}
+        <WorkOrderDetail key={selected.id} order={selected} providers={providers} people={people}
           onClose={() => setSelectedId(null)} onChanged={refresh} />
       )}
     </div>
@@ -411,6 +413,22 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
       .then(({ data }) => setLife(data as Lifecycle | null))
   }, [order.id])
   useEffect(() => { loadLifecycle() }, [loadLifecycle, order.status])
+  // Lectura al fin técnico de una OT preventiva: transition_work_order guarda la lectura de la unidad al pasar a TERMINADA
+  // y complete_maintenance_order reinicia el plan con ella, así que se pide confirmarla en ese paso (km o horas según el
+  // plan). Si es mayor que la registrada, se guarda antes (register_asset_reading, que acepta mantenimiento-ot).
+  const necesitaLectura = !!order.plan_name && (life?.due_km != null || life?.due_hours != null)
+  const porHoras = life?.due_hours != null
+  const [actual, setActual] = useState<{ km: number | null; h: number | null } | null>(null)
+  const [lecturaCierre, setLecturaCierre] = useState('')
+  useEffect(() => {
+    if (transitionForm.status !== 'TERMINADA' || !necesitaLectura) return
+    let alive = true
+    void supabase.from('vehicles').select('current_odometer, current_hours').eq('plate', order.vehicle_plate).maybeSingle()
+      .then(({ data }) => { if (alive) setActual({ km: data?.current_odometer ?? null, h: data?.current_hours ?? null }) })
+    return () => { alive = false }
+  }, [transitionForm.status, necesitaLectura, order.vehicle_plate])
+  const lecturaActual = porHoras ? actual?.h : actual?.km
+  const lecturaValor = lecturaCierre !== '' ? lecturaCierre : lecturaActual != null ? String(lecturaActual) : ''
   const canOpen = useCanOpen()
   const [linkedFaults, setLinkedFaults] = useState<{ id: string; incident_code: string | null; status: string }[]>([])
   useEffect(() => { void supabase.from('maintenance_requests').select('id, incident_code, status').eq('work_order_id', order.id).order('reported_at').then(({ data }) => setLinkedFaults(data || [])) }, [order.id])
@@ -495,6 +513,18 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
       if ((reserved || []).some(r => r.use && !(Number(r.qty) > 0 && Number(r.qty) <= r.pending))) return toast.error('Revise las cantidades de repuestos: deben ser mayores que 0 y no superar lo reservado')
       success = await rpc('complete_maintenance_order', { p_order_id: order.id, p_used_parts: (reserved || []).filter(r => r.use && Number(r.qty) > 0).map(r => ({ part_id: r.part_id, quantity: Number(r.qty) })), p_closing_notes: transitionForm.notes.trim() || null }, 'OT cerrada; se validó la elegibilidad de la unidad')
     } else {
+      if (status === 'TERMINADA' && necesitaLectura) {
+        const v = Number(lecturaValor)
+        if (!lecturaValor || !(v > 0)) return toast.error(`Registre la lectura al fin técnico (${porHoras ? 'horómetro' : 'odómetro'}): con ella se reinicia el plan preventivo`)
+        if (lecturaActual != null && v < Number(lecturaActual)) return toast.error(`La lectura no puede ser menor que la registrada (${Number(lecturaActual).toLocaleString('es-PE')})`)
+        if (lecturaActual == null || v > Number(lecturaActual)) {
+          const { data, error } = await supabase.rpc('register_asset_reading', { p_vehicle_plate: order.vehicle_plate, p_odometer: porHoras ? null : v, p_hours: porHoras ? v : null, p_source: 'MANTENIMIENTO', p_notes: `Fin técnico ${order.ot_code}` })
+          if (error || !data?.success) return toast.error('No se pudo guardar la lectura: ' + (error?.message || data?.error || 'sin detalle'))
+          if (data.status === 'REQUIERE_AUDITORIA') return toast.error(data.message || 'La lectura quedó para revisión y no actualiza la unidad; revise el valor antes de terminar')
+          // La unidad ya tiene esta lectura: un reintento no la vuelve a registrar
+          setActual(a => ({ km: porHoras ? a?.km ?? null : v, h: porHoras ? v : a?.h ?? null }))
+        }
+      }
       success = await rpc('transition_work_order', { p_work_order_id: order.id, p_new_status: status, p_notes: transitionForm.notes.trim() || null }, `OT ${order.ot_code} → ${status}`)
     }
     if (success) { setTransitionForm({ status: null, notes: '' }); loadLifecycle() }
@@ -651,7 +681,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
 
         {!locked && (
           <div className="flex flex-wrap gap-2">
-            {(actions[order.status] || []).map(([st, label, icon]) => (
+            {(actions[order.status] || []).filter(([st]) => canConsume || (canVerifyThis && (st === 'VALIDACION' || (order.status === 'VALIDACION' && st === 'EN_PROCESO')))).map(([st, label, icon]) => (
               <button key={st} disabled={busy} onClick={() => transition(st)}
                 className={`px-3 py-1.5 rounded-lg border text-sm flex items-center gap-1 ${st === 'CANCELADA' ? 'text-red-600 border-red-200' : 'text-slate-700'}`}>
                 {icon}{label}
@@ -693,6 +723,11 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
               <span className="text-slate-500">de {r.pending}</span>
             </label>)}
           </div>}
+          {transitionForm.status === 'TERMINADA' && necesitaLectura && <label className="block rounded-lg border border-blue-200 bg-white p-3 text-xs text-blue-950">
+            <span className="mb-1 block font-semibold">Lectura al fin técnico ({porHoras ? 'horómetro, h' : 'odómetro, km'}) *</span>
+            <input type="number" min={0} step={porHoras ? 1 : 1} className="w-40 rounded border px-2 py-1 text-sm" value={lecturaValor} onChange={e => setLecturaCierre(e.target.value)} aria-label="Lectura al fin técnico" />
+            <span className="ml-2 text-slate-500">{lecturaActual != null ? `registrada: ${Number(lecturaActual).toLocaleString('es-PE')}` : 'sin lectura registrada'} · al cerrar la OT, el plan se reinicia con este valor</span>
+          </label>}
           <textarea rows={3} className="w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm" value={transitionForm.notes} onChange={e => setTransitionForm({ ...transitionForm, notes: e.target.value })}
             placeholder={transitionForm.status === 'CANCELADA' ? 'Motivo obligatorio de cancelación' : transitionForm.status === 'TERMINADA' ? 'Actividades realizadas' : transitionForm.status === 'EN_ESPERA' ? 'Detalle de la espera (opcional)' : 'Observación de la transición (opcional)'} />
           <div className="flex justify-end gap-2"><button type="button" className="rounded-lg border bg-white px-3 py-1.5" onClick={() => setTransitionForm({ status: null, notes: '' })}>Volver</button><button type="button" disabled={busy || reserved === null} onClick={() => void submitTransition()} className="rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-white disabled:opacity-50">{busy ? 'Procesando…' : transitionForm.status === 'CERRADA' ? 'Confirmar cierre' : 'Confirmar cambio'}</button></div>
@@ -761,16 +796,16 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
 
         {activeTab === 'trabajos' && <section className="space-y-2">
           <h3 className="font-semibold flex items-center gap-2"><Wrench className="w-4 h-4" />Diagnóstico y tareas</h3>
-          <textarea disabled={locked} className={`${field} w-full`} rows={2} value={diagnostic} onChange={e => setDiagnostic(e.target.value)} placeholder="Diagnóstico técnico" />
+          <textarea disabled={locked || !canConsume} className={`${field} w-full`} rows={2} value={diagnostic} onChange={e => setDiagnostic(e.target.value)} placeholder="Diagnóstico técnico" />
           <ul className="space-y-1">
             {tasks.map((t, i) => (
               <li key={i} className="flex items-center gap-2">
-                <input type="checkbox" disabled={locked} checked={t.done} onChange={() => setTasks(tasks.map((x, j) => j === i ? { ...x, done: !x.done } : x))} />
+                <input type="checkbox" disabled={locked || !canConsume} checked={t.done} onChange={() => setTasks(tasks.map((x, j) => j === i ? { ...x, done: !x.done } : x))} />
                 <span className={t.done ? 'line-through text-slate-400' : ''}>{t.text}</span>
               </li>
             ))}
           </ul>
-          {!locked && (
+          {!locked && canConsume && (
             <div className="flex gap-2">
               <input className={`${field} flex-1`} value={newTask} onChange={e => setNewTask(e.target.value)} placeholder="Nueva tarea" />
               <button type="button" className="px-3 border rounded-lg" onClick={() => { if (newTask.trim()) { setTasks([...tasks, { text: newTask.trim(), done: false }]); setNewTask('') } }}>Agregar</button>
@@ -793,7 +828,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
             <textarea className={`${field} bg-white`} rows={2} placeholder="Observación de aprobación o motivo obligatorio de rechazo" value={budgetDecisionNotes} onChange={e => setBudgetDecisionNotes(e.target.value)} />
             <div className="flex gap-2"><button type="button" disabled={busy} onClick={() => void decideBudget('APROBADA')} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm text-white">Aprobar presupuesto</button><button type="button" disabled={busy || !budgetDecisionNotes.trim()} onClick={() => void decideBudget('RECHAZADA')} className="rounded-lg border border-red-300 px-3 py-1.5 text-sm text-red-700">Rechazar</button></div>
           </div>}
-          {!locked && <form onSubmit={requestBudget} className="flex flex-wrap gap-2 rounded-lg border p-3">
+          {!locked && canConsume && <form onSubmit={requestBudget} className="flex flex-wrap gap-2 rounded-lg border p-3">
             <input required type="number" min={0} step="0.01" className={`${field} w-36`} placeholder="Monto S/" value={budgetForm.amount} onChange={e => setBudgetForm({ ...budgetForm, amount: e.target.value })} />
             <input required className={`${field} min-w-48 flex-1`} placeholder="Sustento del presupuesto o ampliación" value={budgetForm.reason} onChange={e => setBudgetForm({ ...budgetForm, reason: e.target.value })} />
             <button disabled={busy} className="rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-sm text-white">Solicitar aprobación</button>
@@ -812,19 +847,19 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
                   <td className="py-1.5"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{c.stage}</span>{c.currency !== 'PEN' ? <span className="ml-1 text-[10px] text-slate-500">{c.currency} {c.original_amount} · TC {c.exchange_rate}</span> : null}</td>
                   <td className="py-1.5 text-right">{money(c.amount)}{Number(c.amount) === 0 && c[STAGE_COLUMN[c.stage]] != null ? <span className="block text-[10px] text-slate-400">{c.stage.toLowerCase()} {money(Number(c[STAGE_COLUMN[c.stage]]))}</span> : null}{c.igv_amount > 0 ? <span className="block text-[10px] text-slate-400">IGV {money(c.igv_amount)}</span> : null}</td>
                   <td className="py-1.5 text-right">
-                    {!locked && c.cost_type !== 'REPUESTOS' && c.stage !== 'PAGADO' && <select aria-label="Avanzar etapa" className="rounded border px-1 py-0.5 text-[11px]" value="" onChange={e => { if (e.target.value) void advanceCost(c, e.target.value as CostStage) }}>
+                    {!locked && canConsume && c.cost_type !== 'REPUESTOS' && c.stage !== 'PAGADO' && <select aria-label="Avanzar etapa" className="rounded border px-1 py-0.5 text-[11px]" value="" onChange={e => { if (e.target.value) void advanceCost(c, e.target.value as CostStage) }}>
                       <option value="">Etapa…</option>
                       {COST_STAGES.slice(COST_STAGES.indexOf(c.stage) + 1).map(st => <option key={st} value={st}>{st.toLowerCase()}</option>)}
                     </select>}
                   </td>
                   <td className="py-1.5 text-right w-8">
-                    {!locked && c.cost_type !== 'REPUESTOS' && <button onClick={() => setCostToRemove(c)} className="text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>}
+                    {!locked && canConsume && c.cost_type !== 'REPUESTOS' && <button onClick={() => setCostToRemove(c)} className="text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>}
                   </td>
                 </tr>
               ))}
             </tbody>
           </DataTable>
-          {!locked && (
+          {!locked && canConsume && (
             <>
               <form onSubmit={addCost} className="flex flex-wrap gap-2">
                 <select className={field} value={costForm.cost_type} onChange={e => setCostForm({ ...costForm, cost_type: e.target.value })}>
@@ -871,7 +906,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
             ))}
             {!order.evidence_urls?.length && <span className="text-slate-400 text-xs">Sin evidencias</span>}
           </div>
-          {!locked && (
+          {!locked && canConsume && (
             <label className="inline-flex items-center gap-2 px-3 py-1.5 border rounded-lg cursor-pointer text-sm">
               <Upload className="w-4 h-4" /> Adjuntar foto/documento
               <input type="file" className="hidden" accept="image/*,application/pdf" onChange={e => e.target.files?.[0] && uploadEvidence(e.target.files[0])} />
@@ -881,7 +916,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
           <div className="space-y-3 border-t pt-4">
             <div><h3 className="font-semibold">Informes técnicos PDF versionados</h3><p className="mt-1 text-xs text-slate-500">Cada emisión conserva una versión inmutable en el expediente de esta OT.</p></div>
             <div className="flex flex-wrap gap-2">
-              {!locked && <button disabled={busy} onClick={() => void generateReport('PREVIO')} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm disabled:opacity-50"><FileText className="h-4 w-4" />Emitir informe previo</button>}
+              {!locked && canConsume && <button disabled={busy} onClick={() => void generateReport('PREVIO')} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm disabled:opacity-50"><FileText className="h-4 w-4" />Emitir informe previo</button>}
               {order.status === 'CERRADA' && <button disabled={busy} onClick={() => void generateReport('CIERRE')} className="inline-flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 py-2 text-sm text-white disabled:opacity-50"><FileText className="h-4 w-4" />Emitir informe de cierre</button>}
             </div>
             {reports.length ? <DataTable className="w-full text-xs"><thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-2">Tipo</th><th className="p-2">Versión</th><th className="p-2">Emitido</th><th className="p-2">Archivo</th></tr></thead><tbody className="divide-y">{reports.map(report => {

@@ -8,6 +8,7 @@ import { AlertTriangle, CheckCircle2, ClipboardCheck, Loader2, Receipt, Wrench }
 import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 import { fmt, soles } from '@/lib/fleet/api'
+import { usePermissions } from '@/hooks/usePermissions'
 
 // Plan anual de mantenimiento (Fases 2 y 3, migración 20261004160000): servicios proyectados por mes según el uso real,
 // presupuesto preventivo con costo del historial, reserva de correctivo, real del año e indicadores; validación de la
@@ -44,6 +45,10 @@ export function PresupuestoAnual() {
   const [data, setData] = useState<Plan | null>(null)
   const [loading, setLoading] = useState(true)
   const [validar, setValidar] = useState<Unidad | null>(null)
+  // Mismos permisos que exigen mant_validar_planes (planes) y mant_asignar_gasto (flota o aprobación de Caja)
+  const { canWrite, hasAccess, isLoaded } = usePermissions()
+  const puedeValidar = isLoaded && canWrite('mantenimiento-planes')
+  const puedeAsignar = isLoaded && (canWrite('mantenimiento-flota') || hasAccess('caja-aprobacion'))
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -118,14 +123,14 @@ export function PresupuestoAnual() {
                 <th className="p-2 text-right">Preventivo</th><th className="p-2 text-right">Reserva corr.</th><th className="p-2 text-right">% corr. 12m</th><th className="p-2 text-right">MTBF</th><th className="p-2">Planes</th></tr>
             </thead>
             <tbody>
-              {grupos.map(([fam, us]) => <FamRows key={fam} fam={fam} us={us} umbral={data.meta_correctivo} onValidar={setValidar} />)}
+              {grupos.map(([fam, us]) => <FamRows key={fam} fam={fam} us={us} umbral={data.meta_correctivo} onValidar={puedeValidar ? setValidar : undefined} />)}
             </tbody>
           </DataTable>
           <p className="border-t p-2 text-[11px] text-slate-500">Cada celda muestra los servicios del mes (A, B, C; 250 h, 500 h…; M = mensual, T = trimestral, An = anual). En rojo, vencidos. Un servicio mayor reemplaza a los que incluye en el mismo mes. MTBF = días promedio entre correctivos.</p>
         </section>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <CajaSinUnidad items={data.caja_sin_unidad} plates={data.unidades.map(u => u.plate)} onDone={load} />
+          <CajaSinUnidad items={data.caja_sin_unidad} plates={data.unidades.map(u => u.plate)} onDone={load} puedeAsignar={puedeAsignar} />
           <section className="rounded-xl border bg-white p-4">
             <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-800"><Wrench className="h-4 w-4 text-[#1F1D1B]" />Reparaciones mayores</h2>
             <p className="mb-3 text-xs text-slate-500">Una OT correctiva de más de {soles(data.umbral)} no se aprueba ni se inicia sin cotización aprobada. Antes de aprobarla, revise la decisión de Eficiencia de Flota de la unidad.</p>
@@ -144,7 +149,7 @@ export function PresupuestoAnual() {
   )
 }
 
-function FamRows({ fam, us, umbral, onValidar }: { fam: string; us: Unidad[]; umbral: number; onValidar: (u: Unidad) => void }) {
+function FamRows({ fam, us, umbral, onValidar }: { fam: string; us: Unidad[]; umbral: number; onValidar?: (u: Unidad) => void }) {
   return <>
     <tr className="bg-slate-50/60"><td colSpan={18} className="px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-[#1F1D1B]">{fam}</td></tr>
     {us.map(u => <tr key={u.vehicle_id} className="border-t align-top">
@@ -161,8 +166,9 @@ function FamRows({ fam, us, umbral, onValidar }: { fam: string; us: Unidad[]; um
       <td className={`p-2 text-right font-semibold ${(u.pct_correctivo_12m ?? 0) > umbral ? 'text-[#cf152d]' : 'text-slate-700'}`}>{u.pct_correctivo_12m != null ? `${u.pct_correctivo_12m} %` : '—'}</td>
       <td className="p-2 text-right text-slate-600">{u.mtbf_dias != null ? `${u.mtbf_dias} d` : '—'}</td>
       <td className="p-2">
-        {u.planes && u.planes.por_validar > 0 ? <button type="button" onClick={() => onValidar(u)} className="whitespace-nowrap rounded-md bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900 hover:bg-amber-200">Validar ({u.planes.por_validar})</button>
-          : u.planes ? <button type="button" onClick={() => onValidar(u)} className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />{u.planes.activos} activos</button> : '—'}
+        {u.planes && !onValidar ? <span className="whitespace-nowrap text-xs text-slate-500">{u.planes.activos} activos{u.planes.por_validar ? ` · ${u.planes.por_validar} por validar` : ''}</span>
+          : u.planes && onValidar && u.planes.por_validar > 0 ? <button type="button" onClick={() => onValidar(u)} className="whitespace-nowrap rounded-md bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900 hover:bg-amber-200">Validar ({u.planes.por_validar})</button>
+          : u.planes && onValidar ? <button type="button" onClick={() => onValidar(u)} className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />{u.planes.activos} activos</button> : '—'}
       </td>
     </tr>)}
   </>
@@ -223,7 +229,7 @@ function ValidarPlanes({ unidad, onClose, onSaved }: { unidad: Unidad; onClose: 
   )
 }
 
-function CajaSinUnidad({ items, plates, onDone }: { items: Plan['caja_sin_unidad']; plates: string[]; onDone: () => void }) {
+function CajaSinUnidad({ items, plates, onDone, puedeAsignar }: { items: Plan['caja_sin_unidad']; plates: string[]; onDone: () => void; puedeAsignar: boolean }) {
   const supabase = useMemo(() => createClient(), [])
   const [sel, setSel] = useState<Record<string, string>>({})
   const asignar = async (id: string) => {
@@ -243,7 +249,7 @@ function CajaSinUnidad({ items, plates, onDone }: { items: Plan['caja_sin_unidad
             <select className="rounded border px-2 py-1 text-sm" value={sel[e.id] || ''} onChange={ev => setSel(s => ({ ...s, [e.id]: ev.target.value }))}>
               <option value="">Unidad…</option>{plates.map(p => <option key={p} value={p}>{p}</option>)}
             </select>
-            <button type="button" onClick={() => void asignar(e.id)} className="rounded bg-[#1F1D1B] px-2 py-1 text-xs font-semibold text-white">Asignar</button>
+            {puedeAsignar && <button type="button" onClick={() => void asignar(e.id)} className="rounded bg-[#1F1D1B] px-2 py-1 text-xs font-semibold text-white">Asignar</button>}
           </span>
         </li>)}</ul>}
       {items.length > 0 && <p className="mt-2 flex items-center gap-1 text-[11px] text-amber-700"><AlertTriangle className="h-3 w-3" />Solo se asigna la placa; el gasto no cambia en Caja.</p>}

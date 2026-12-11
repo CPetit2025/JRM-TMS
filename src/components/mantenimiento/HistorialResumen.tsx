@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, History } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fmt, soles } from '@/lib/fleet/api'
-import { useFleetClass } from '@/lib/fleet-class'
+import { useFleetClass, useFleetClassFilter } from '@/lib/fleet-class'
 
 // Centro de Control › bloque con el historial único (Excel + OT + Caja) de los últimos 12 meses. Los indicadores de
 // abajo solo cuentan lo registrado en el sistema; este bloque da la foto completa y lleva a la Planificación.
@@ -16,6 +16,15 @@ export function HistorialResumen() {
   const supabase = useMemo(() => createClient(), [])
   const [r, setR] = useState<R | null>(null)
   const [alto, setAlto] = useState<string[]>([])
+  // Preventivos vencidos: la misma cifra de Planes preventivos (vw_maintenance_projections) con la clase elegida
+  const fc = useFleetClassFilter()
+  const [proj, setProj] = useState<Array<{ vehicle_plate: string; alert_status: string }> | null>(null)
+  useEffect(() => {
+    let alive = true
+    void supabase.from('vw_maintenance_projections').select('vehicle_plate, alert_status').then(({ data, error }) => { if (alive) setProj(error ? null : data || []) })
+    return () => { alive = false }
+  }, [supabase])
+  const vencidos = proj ? proj.filter(p => p.alert_status === 'VENCIDO' && fc.byPlate(p.vehicle_plate)).length : null
   useEffect(() => {
     let alive = true
     supabase.rpc('mant_planificacion').then(({ data }) => {
@@ -27,9 +36,9 @@ export function HistorialResumen() {
   }, [supabase])
   if (!r) return null
   const items: Array<[string, string, boolean]> = [
-    ['Gasto 12 meses', soles(r.total), false],
+    ['Gasto 12 meses (con Excel)', soles(r.total), false],
     ['Correctivo', r.pct_correctivo != null ? `${r.pct_correctivo} %` : '—', (r.pct_correctivo ?? 0) > r.meta_correctivo],
-    ['Preventivos vencidos', fmt(r.vencidos), r.vencidos > 0],
+    ['Preventivos vencidos', fmt(vencidos ?? r.vencidos), (vencidos ?? r.vencidos) > 0],
     ['Próximos 30 días', fmt(r.proximos_30), false],
     ['Unidades en riesgo alto', fmt(alto.length), alto.length > 0],
     ['Planes sin activar', fmt(r.planes?.por_validar ?? 0), (r.planes?.por_validar ?? 0) > 0],

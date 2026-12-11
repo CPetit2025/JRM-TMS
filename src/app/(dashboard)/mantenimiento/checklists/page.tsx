@@ -13,7 +13,8 @@ import { Plus, RefreshCw, Loader2, Trash2, Edit2, Camera, Eraser } from 'lucide-
 import { PreuseReports } from '@/components/driver/PreuseReports'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
-import { useFleetClassFilter } from '@/lib/fleet-class'
+import { isEquipmentType, useFleetClassFilter } from '@/lib/fleet-class'
+import { usePermissions } from '@/hooks/usePermissions'
 
 // Inspecciones y checklist (Fase 6). Toda inspección entra por submit_inspection (web y App);
 // una respuesta crítica genera la falla y bloquea la unidad (migración 20260927180000).
@@ -56,7 +57,11 @@ function Checklists() {
   const [allVehicles, setVehicles] = useState<Vehicle[]>([])
   // Solo la clase de activo elegida: inspecciones por placa, unidades por tipo y plantillas por sus tipos (sin tipos = todas).
   const fc = useFleetClassFilter()
-  const inspections = useMemo(() => allInspections.filter(i => fc.byPlate(i.vehicle_plate)), [allInspections, fc])
+  const { canWrite, isLoaded } = usePermissions()
+  const puedeEditar = isLoaded && canWrite('mantenimiento-flota')
+  // submit_inspection acepta fallas, flota u ot; las plantillas sí exigen flota
+  const puedeInspeccionar = isLoaded && (canWrite('mantenimiento-flota') || canWrite('mantenimiento-ot') || canWrite('mantenimiento-fallas'))
+  const inspections =useMemo(() => allInspections.filter(i => fc.byPlate(i.vehicle_plate)), [allInspections, fc])
   const vehicles = useMemo(() => allVehicles.filter(v => fc.byType(v.type)), [allVehicles, fc])
   const templates = useMemo(() => allTemplates.filter(t => !t.asset_types?.length || t.asset_types.some(a => fc.byType(a))), [allTemplates, fc])
   const [loading, setLoading] = useState(true)
@@ -65,7 +70,7 @@ function Checklists() {
   const [editing, setEditing] = useState<Template | 'new' | null>(null)
   // ?inspeccionar=<placa> (ficha Flota 360°): pestaña «Nueva inspección» con la unidad elegida
   const [prefillPlate, setPrefillPlate] = useState('')
-  useOpenFromUrl('inspeccionar', true, plate => { setPrefillPlate(plate); setTab('nueva') })
+  useOpenFromUrl('inspeccionar', puedeInspeccionar, plate => { setPrefillPlate(plate); setTab('nueva') })
 
   const apply = useCallback(([ins, tpl, veh]: Awaited<ReturnType<typeof loadAll>>) => {
     if (ins.error || tpl.error) toast.error('Error al cargar: ' + (ins.error || tpl.error)?.message)
@@ -86,6 +91,7 @@ function Checklists() {
       <PageHeader showTitle title="Inspecciones" description="Plantillas por tipo de activo. Una respuesta crítica genera la falla y bloquea la unidad automáticamente." actions={<>
 <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
 </>} />
+      {isLoaded && !puedeEditar && !puedeInspeccionar && <p className="text-xs text-slate-400">Solo lectura: su rol no tiene permiso para modificar.</p>}
 
       {tab !== 'preuso' && <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[['Inspecciones', inspections.length], ['Aprobadas', inspections.filter(i => i.global_result === 'PASSED').length],
@@ -94,7 +100,7 @@ function Checklists() {
       </div>}
 
       <div className="flex flex-wrap gap-1 border-b">
-        {([['preuso', 'FR-DT 007 · Pre uso'], ['inspecciones', 'Inspecciones'], ['nueva', 'Nueva inspección'], ['plantillas', 'Plantillas']] as const).map(([k, l]) => (
+        {([['preuso', 'FR-DT 007 · Pre uso'], ['inspecciones', 'Inspecciones'], ['nueva', 'Nueva inspección'], ['plantillas', 'Plantillas']] as const).filter(([k]) => k !== 'nueva' || puedeInspeccionar).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[#1F1D1B] text-[#1F1D1B] font-semibold' : 'border-transparent text-slate-500'}`}>{l}</button>
         ))}
       </div>
@@ -132,16 +138,16 @@ function Checklists() {
               </div>
             </div>
           )}
-          {tab === 'nueva' && <InspectionForm key={prefillPlate || 'nueva'} initialPlate={prefillPlate} templates={templates.filter(t => t.active !== false && t.code !== 'FR_DT007')} vehicles={vehicles} onDone={() => { setPrefillPlate(''); setTab('inspecciones'); refresh() }} />}
+          {tab === 'nueva' && puedeInspeccionar && <InspectionForm key={prefillPlate || 'nueva'} initialPlate={prefillPlate} templates={templates.filter(t => t.active !== false && t.code !== 'FR_DT007')} vehicles={vehicles} onDone={() => { setPrefillPlate(''); setTab('inspecciones'); refresh() }} />}
           {tab === 'plantillas' && (
             <div className="space-y-3">
-              <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva plantilla</button>
+              {puedeEditar && <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva plantilla</button>}
               <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {templates.map(t => (
                   <div key={t.id} className="bg-white border rounded-xl p-4 space-y-2">
                     <div className="flex justify-between gap-2">
                       <div><div className="font-semibold">{t.name}</div><div className="text-xs text-slate-500">{t.type} · {t.asset_types?.length ? t.asset_types.join(', ') : 'todos los activos'}</div></div>
-                      {!['APP_PRE_RUTA','FR_DT007'].includes(t.code || '') && <button onClick={() => setEditing(t)} className="p-1.5 border rounded-lg h-fit"><Edit2 className="w-4 h-4" /></button>}
+                      {puedeEditar && !['APP_PRE_RUTA','FR_DT007'].includes(t.code || '') && <button onClick={() => setEditing(t)} className="p-1.5 border rounded-lg h-fit"><Edit2 className="w-4 h-4" /></button>}
                     </div>
                     <div className="text-xs text-slate-500">{t.checklist_items.length} preguntas · {t.checklist_items.filter(i => i.is_critical).length} críticas{t.requires_signature ? ' · requiere firma' : ''}{t.code === 'APP_PRE_RUTA' ? ' · plantilla del sistema (App)' : ''}</div>
                     <ul className="text-xs text-slate-600 list-disc ml-4">{t.checklist_items.slice(0, 5).map(i => <li key={i.id}>{i.text}{i.is_critical ? ' ⚠' : ''}</li>)}</ul>
@@ -154,7 +160,7 @@ function Checklists() {
       )}
 
       {detail && <InspectionDetail row={detail} onClose={() => setDetail(null)} />}
-      {editing && <TemplateModal template={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />}
+      {editing && puedeEditar && <TemplateModal template={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />}
     </div>
   )
 }
@@ -208,6 +214,8 @@ function InspectionForm({ templates, vehicles, onDone, initialPlate }: { templat
   const drawing = useRef(false)
   const [signed, setSigned] = useState(false)
   const vehicle = vehicles.find(v => v.plate === plate)
+  // Equipos de almacén: solo horómetro; transporte: solo odómetro (sin unidad elegida se muestran los dos)
+  const esEquipo = vehicle ? isEquipmentType(vehicle.type) : null
   const available = templates.filter(t => t.code !== 'APP_PRE_RUTA' && (!t.asset_types?.length || (vehicle && t.asset_types.includes(vehicle.type))))
   const template = available.find(t => t.id === templateId)
 
@@ -273,8 +281,8 @@ function InspectionForm({ templates, vehicles, onDone, initialPlate }: { templat
           <option value="">Seleccionar…</option>{vehicles.map(v => <option key={v.plate} value={v.plate}>{v.plate} · {v.type}</option>)}</select></label>
         <label>Plantilla<select required className={`${field} w-full`} value={templateId} onChange={e => { setTemplateId(e.target.value); setAnswers({}) }} disabled={!plate}>
           <option value="">{plate ? (available.length ? 'Seleccionar…' : 'Sin plantillas para este tipo') : 'Elija la unidad'}</option>{available.map(t => <option key={t.id} value={t.id}>{t.name} ({t.type})</option>)}</select></label>
-        <label>Odómetro {vehicle && <span className="text-[11px] text-slate-400">(actual {vehicle.current_odometer ?? 0})</span>}<input type="number" min={0} className={`${field} w-full`} value={odometer} onChange={e => setOdometer(e.target.value)} /></label>
-        <label>Horómetro {vehicle && <span className="text-[11px] text-slate-400">(actual {vehicle.current_hours ?? 0})</span>}<input type="number" min={0} step="0.1" className={`${field} w-full`} value={hours} onChange={e => setHours(e.target.value)} /></label>
+        {esEquipo !== true && <label>Odómetro {vehicle && <span className="text-[11px] text-slate-400">(actual {vehicle.current_odometer ?? 0})</span>}<input type="number" min={0} className={`${field} w-full`} value={odometer} onChange={e => setOdometer(e.target.value)} /></label>}
+        {esEquipo !== false && <label>Horómetro {vehicle && <span className="text-[11px] text-slate-400">(actual {vehicle.current_hours ?? 0})</span>}<input type="number" min={0} step="0.1" className={`${field} w-full`} value={hours} onChange={e => setHours(e.target.value)} /></label>}
       </div>
 
       {template && (

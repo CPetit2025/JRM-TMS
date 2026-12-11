@@ -12,6 +12,8 @@ import { Plus, RefreshCw, Loader2, Activity, History } from 'lucide-react'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { useFleetClassFilter } from '@/lib/fleet-class'
+import { usePermissions } from '@/hooks/usePermissions'
+import { money } from '@/lib/format-soles'
 
 // Neumáticos (Fase 8): cada evento del ciclo de vida pasa por register_tire_event
 // (instalación, rotación, desmontaje, medición, reencauche, baja); migración 20260927220000.
@@ -36,7 +38,6 @@ const EVENTS_BY_STATE: Record<string, [string, string][]> = {
   REENCAUCHE: [['RETORNO_REENCAUCHE', 'Recibir de reencauche'], ['BAJA', 'Dar de baja']],
   BAJA: [],
 }
-const money = (n: number | null | undefined) => `S/ ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 function loadAll() {
   return Promise.all([
@@ -65,6 +66,10 @@ function Neumaticos() {
   const [eventFor, setEventFor] = useState<{ tire: TireRow; event: string } | null>(null)
   const [historyTire, setHistoryTire] = useState<string>('')
   const fc = useFleetClassFilter()
+  const { canWrite, isLoaded } = usePermissions()
+  const puedeEditar = isLoaded && canWrite('mantenimiento-flota')
+  // register_tire_event acepta flota u ot; el alta del neumático exige flota
+  const puedeEventos = isLoaded && (canWrite('mantenimiento-flota') || canWrite('mantenimiento-ot'))
   // ?placa=<placa> (ficha Flota 360°): los neumáticos de esa unidad, para montar, rotar o desmontar desde la lista
   useOpenFromUrl('placa', true, plate => { setSearch(plate); setTab('neumaticos') })
 
@@ -110,10 +115,12 @@ function Neumaticos() {
     <div className="space-y-3">
       <PageHeader showTitle title="Neumáticos" description="Identidad individual, posiciones, cocada, reencauches y costo por kilómetro con el odómetro real." actions={<>
 <div className="flex gap-2">
-          <button onClick={() => setCreating(true)} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo neumático</button>
+          {puedeEditar && <button onClick={() => setCreating(true)} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo neumático</button>}
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
         </div>
 </>} />
+      {isLoaded && !puedeEditar && !puedeEventos && <p className="text-xs text-slate-400">Solo lectura: su rol no tiene permiso para modificar.</p>}
+      {fc.clase === 'EQUIPOS' && <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">Esta pantalla controla neumáticos de transporte por kilómetro (cocada, reencauche, costo por km). Las ruedas y llantas sólidas de los equipos de almacén se revisan en la inspección de pre uso y se cambian con una OT.</p>}
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[['Instalados', kpis.installed], ['En almacén', kpis.stock], ['En reencauche', kpis.retread], ['Por cambiar', kpis.toChange], ['Costo/km promedio', kpis.cpk == null ? '—' : `S/ ${kpis.cpk.toFixed(4)}`]]
@@ -157,7 +164,7 @@ function Neumaticos() {
                         <td className="p-3 text-right">{t.cost_per_km != null ? `S/ ${Number(t.cost_per_km).toFixed(4)}` : '—'}</td>
                         <td className="p-3">
                           <div className="flex gap-1 justify-end">
-                            {EVENTS_BY_STATE[t.estado].length > 0 && (
+                            {puedeEventos && EVENTS_BY_STATE[t.estado].length > 0 && (
                               <select className="border rounded-lg px-2 py-1 text-xs" value="" onChange={e => e.target.value && setEventFor({ tire: t, event: e.target.value })}>
                                 <option value="">Evento…</option>{EVENTS_BY_STATE[t.estado].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                               </select>
@@ -230,8 +237,8 @@ function Neumaticos() {
         </>
       )}
 
-      {creating && <CreateTireModal providers={providers} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); refresh() }} />}
-      {eventFor && <EventModal {...eventFor} vehicles={scopedVehicles} providers={providers} onClose={() => setEventFor(null)} onSaved={() => { setEventFor(null); refresh() }} />}
+      {puedeEditar && creating && <CreateTireModal providers={providers} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); refresh() }} />}
+      {puedeEventos && eventFor && <EventModal {...eventFor} vehicles={scopedVehicles} providers={providers} onClose={() => setEventFor(null)} onSaved={() => { setEventFor(null); refresh() }} />}
     </div>
   )
 }

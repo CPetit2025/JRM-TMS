@@ -461,4 +461,12 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   Las 7 OT preventivas en BORRADOR de servicios ahora INCLUIDO se cancelaron (decisión del usuario) con transition_work_order\n  y motivo; solo en la base local (una nueva copia de producción las traería de vuelta).
 - 11-dic-2026 16:40 · Fase 3 · Flota y Mantenimiento: informe de análisis completo previo a la limpieza
   (docs/onprem/informe-flota-mantenimiento-2026-12-11.md): flujo, pantallas, transporte vs equipos, datos, indicadores,
-  código; plan en 7 etapas, menú de 9 entradas y 8 decisiones de negocio pendientes. Sin cambios de código ni de datos.
+  código; plan en 7 etapas, menú de 9 entradas y 8 decisiones de negocio pendientes. Sin cambios de código ni de datos.- 11-dic-2026 19:30 · Fase 3 · Flota y Mantenimiento: limpieza en 7 etapas según el informe. (1) Permisos: los controles de
+  escritura se ocultan según canWrite por pantalla, alineados con lo que exige cada RPC/RLS (inspecciones: fallas|flota|ot;
+  eventos de neumático: flota|ot; cotizaciones: ot; el Jefe conserva liberar, enviar a mantenimiento y baja). (2) Datos:
+  parche datos-mantenimiento.sql (horómetro nulo en unidades de transporte, tipo de plan = tipo de unidad, documentos
+  inactivos → REEMPLAZADO). (3) Flujo: la OT preventiva pide la lectura al «Fin técnico» (ahí la guarda la BD y con ella se
+  reinicia el plan). (4) Indicadores: OT abiertas por aprobar/en curso en el Centro, vencidos unificados, copiloto por clase,
+  rótulos de disponibilidad/TCO. (5) Equipos: parche plantillas-pre-uso-equipos.sql (montacargas y plataforma), formulario
+  y ficha por horas. (6) Menú de 8 entradas (Soporte en Centro; Repuestos y Talleres en Órdenes). (7) src/lib/format-soles.ts.
+  Revisor independiente: 8 hallazgos corregidos. Pendientes de decisión de negocio: ver el informe.

@@ -8,13 +8,13 @@ import { toast } from 'sonner'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { moneyRedondo as money } from '@/lib/format-soles'
 
 // Finanzas y TCO (Fase 11): todo sale del libro de costos por activo (vw_vehicle_cost_ledger):
 // mantenimiento, operación, combustible, neumáticos, multas/siniestros y alquiler (migración 20260928130000).
 
 const supabase = createClient()
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
-const money = (n: unknown) => `S/ ${Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
 const CATS = [['maintenance_cost', 'Mantenimiento'], ['operating_cost', 'Operación'], ['fuel_cost', 'Combustible'], ['tires_cost', 'Neumáticos'], ['compliance_cost', 'Multas y siniestros'], ['lease_cost', 'Alquiler']] as const
 
 function loadAll() {
