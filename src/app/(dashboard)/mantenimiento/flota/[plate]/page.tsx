@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import { FALLAS_PATH, OT_PATH, fallaHref, otHref, useCanOpen } from '@/lib/mantenimiento-links'
 import { format } from 'date-fns'
 import { EvidenceGallery } from '@/components/evidence/EvidenceGallery'
 import { FeActivoCard } from '@/components/fleet/FeActivoCard'
@@ -47,6 +48,7 @@ const date = (v: unknown, withTime = false) => v ? format(new Date(String(v)), w
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : String(v))
 
 export default function Flota360Page() {
+  const canOpen = useCanOpen()
   const params = useParams()
   const plate = decodeURIComponent(params.plate as string)
   const [data, setData] = useState<Fleet360 | null>(null)
@@ -132,11 +134,11 @@ export default function Flota360Page() {
 
       {tab === 'fallas' && (
         <Table empty="Sin fallas registradas" rows={data.requests_history}
-          cols={[['Fecha', r => date(r.reported_at, true)], ['Criticidad', r => txt(r.severity)], ['Estado', r => txt(r.status)], ['Origen', r => txt(r.source)], ['Descripción', r => txt(r.description)]]} />
+          cols={[['Fecha', r => canOpen(FALLAS_PATH) && r.id && !['CERRADA', 'DESCARTADA'].includes(String(r.status)) ? <Link href={fallaHref(String(r.id))} className="font-semibold text-[#1F5C99] hover:underline">{date(r.reported_at, true)}</Link> : date(r.reported_at, true)], ['Criticidad', r => txt(r.severity)], ['Estado', r => txt(r.status)], ['Origen', r => txt(r.source)], ['Descripción', r => txt(r.description)]]} />
       )}
       {tab === 'ot' && (
         <Table empty="Sin órdenes de trabajo" rows={data.work_orders}
-          cols={[['OT', r => txt(r.ot_code)], ['Tipo', r => txt(r.order_type)], ['Estado', r => txt(r.status)], ['Indisp. (h)', r => r.downtime_hours != null ? Number(r.downtime_hours).toFixed(1) : '—'],
+          cols={[['OT', r => canOpen(OT_PATH) && r.id ? <Link href={otHref(String(r.id))} className="font-semibold text-[#1F5C99] hover:underline">{txt(r.ot_code)}</Link> : txt(r.ot_code)], ['Tipo', r => txt(r.order_type)], ['Estado', r => txt(r.status)], ['Indisp. (h)', r => r.downtime_hours != null ? Number(r.downtime_hours).toFixed(1) : '—'],
             ['Costo', r => money(r.total_cost)], ['Creada', r => date(r.created_at)]]} />
       )}
       {tab === 'preventivos' && (

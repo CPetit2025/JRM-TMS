@@ -398,3 +398,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   calcular/aprobar solo con escritura en Flota, Caja ve y envía; OT: selectores de asignación con el valor real (y
   «Sin asignar»), y al cerrar se ofrecen los repuestos reservados para descontarlos (antes se liberaban sin descontar).
   Validado: tsc, lint, guardas, build, revisor (2 graves + 2 medios + menores corregidos) y navegador. Robots sin cambios.
+- 11-dic-2026 13:50 · Fase 3 · Flota y Mantenimiento, etapa 1 (navegación con contexto): ?falla= y ?ot= abren el registro
+  exacto (también estando ya en la página; una OT antigua se trae aunque no esté entre las 300 recientes); placas que
+  llevan a la ficha Flota 360°; la ficha, Soporte y Pre uso enlazan la falla o la OT; enlaces solo si el usuario puede
+  abrir el destino (`mantenimiento-links.ts`). Parche local `enlaces-notificaciones.sql`: las notificaciones abren el
+  registro. Validado: tsc, lint, guardas, build, revisor (4 + 2 menores corregidos) y navegador. Robots sin cambios.

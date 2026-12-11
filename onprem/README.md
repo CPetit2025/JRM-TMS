@@ -150,3 +150,6 @@ aplicar los parches, ese cron falla (la copia borra la función): aplicar los pa
 `parches/tipo-equipos.sql`: tipo de unidad `PLATAFORMA` (plataforma elevadora / tijera) como equipo de almacén: lo
 admite `vehicles.type`, lo exime de SOAT/RT y del pre uso de conductores (misma lista que `src/lib/fleet-class.ts`) y
 pasa a ese tipo las tijeras copiadas como `OTRO`. Para la nube haría falta una migración propia: no se aplica desde aquí.
+
+`parches/enlaces-notificaciones.sql`: las notificaciones de Fallas y OT abren el registro exacto (`?falla=`, `?ot=`).
+`notif_list` arma el enlace al leer, con el id de `dedupe_key`; no cambia disparadores ni filas. Solo local.

@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { protectedFileHref } from '@/lib/protected-files'
 import { DataTable } from '@/components/ui/data-table'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 import { toast } from 'sonner'
@@ -12,6 +12,8 @@ import { buildMaintenanceWorkOrderReport, type MaintenanceReportKind } from '@/l
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { usePermissions } from '@/hooks/usePermissions'
+import { FALLAS_PATH, FICHA_PATH, MaybeLink, fallaHref, fichaHref, useCanOpen, useOpenFromUrl } from '@/lib/mantenimiento-links'
+import Link from 'next/link'
 import { useFleetClassFilter } from '@/lib/fleet-class'
 import {
   Loader2, Plus, RefreshCw, Wrench, CheckCircle2, PlayCircle, PauseCircle, Flag, ShieldCheck, XCircle,
@@ -107,7 +109,12 @@ function queryWorkOrders() {
   return supabase.from('vw_work_orders').select('*').order('created_at', { ascending: false }).limit(300)
 }
 
+// Suspense: useOpenFromUrl lee ?ot= con useSearchParams (requisito de Next al prerenderizar)
 export default function GestorOT() {
+  return <Suspense fallback={null}><GestorOTPage /></Suspense>
+}
+
+function GestorOTPage() {
   const [orders, setOrders] = useState<WorkOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState<string>('ABIERTAS')
@@ -120,6 +127,9 @@ export default function GestorOT() {
   const [people, setPeople] = useState<Option[]>([])
   const [loadedAt, setLoadedAt] = useState(() => Date.now())
   const fc = useFleetClassFilter()
+  const canOpen = useCanOpen()
+  // OT abierta por ?ot= que no está entre las 300 recientes: se conserva al recargar la lista
+  const [pinned, setPinned] = useState<WorkOrder | null>(null)
 
   const applyOrders = useCallback(({ data, error }: { data: unknown[] | null; error: { message: string } | null }) => {
     if (error) toast.error('No se pudieron cargar las OT: ' + error.message)
@@ -167,7 +177,21 @@ export default function GestorOT() {
     }
   }, [scoped, loadedAt])
 
-  const selected = orders.find(o => o.id === selectedId) || null
+  const selected = orders.find(o => o.id === selectedId) || (pinned?.id === selectedId ? pinned : null)
+  // Cada recarga de la lista también refresca la OT fijada (sus cambios de estado se ven en el detalle)
+  const pinnedId = pinned?.id
+  useEffect(() => {
+    if (!pinnedId) return
+    void supabase.from('vw_work_orders').select('*').eq('id', pinnedId).maybeSingle().then(({ data }) => { if (data) setPinned(data as WorkOrder) })
+  }, [pinnedId, loadedAt])
+  // ?ot=<id> (notificaciones, Fallas, ficha Flota 360°): abre esa OT; si no está entre las 300 recientes, se trae sola
+  useOpenFromUrl('ot', !loading, id => {
+    if (orders.some(o => o.id === id)) return setSelectedId(id)
+    void supabase.from('vw_work_orders').select('*').eq('id', id).maybeSingle().then(({ data }) => {
+      if (!data) return toast.error('No se encontró esa orden de trabajo o no tiene acceso a ella')
+      setPinned(data as WorkOrder); setSelectedId(id)
+    })
+  })
 
   return (
     <div className="space-y-3">
@@ -229,7 +253,7 @@ export default function GestorOT() {
               {pg.pageRows.map(o => (
                 <tr key={o.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedId(o.id)}>
                   <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{o.ot_code}</div><div className="text-xs text-slate-500 line-clamp-1 max-w-xs">{o.description}</div></td>
-                  <td className="p-3"><div className="font-medium">{o.vehicle_plate}</div><div className="text-xs text-slate-500">{o.vehicle_status?.replace(/_/g, ' ')}</div></td>
+                  <td className="p-3"><MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(o.vehicle_plate)} onClick={e => e.stopPropagation()} className="font-medium text-[#1F5C99] hover:underline" title="Abrir la ficha Flota 360°">{o.vehicle_plate}</MaybeLink><div className="text-xs text-slate-500">{o.vehicle_status?.replace(/_/g, ' ')}</div></td>
                   <td className="p-3"><div>{o.order_type}</div><div className={`text-xs ${o.priority === 'CRITICA' ? 'text-red-600 font-semibold' : 'text-slate-500'}`}>{o.priority}</div></td>
                   <td className="p-3"><span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[o.status]}`}>{o.status.replace('_', ' ')}</span></td>
                   <td className="p-3 text-slate-600">{o.responsible_name || '—'}</td>
@@ -368,6 +392,9 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
       .then(({ data }) => setLife(data as Lifecycle | null))
   }, [order.id])
   useEffect(() => { loadLifecycle() }, [loadLifecycle, order.status])
+  const canOpen = useCanOpen()
+  const [linkedFaults, setLinkedFaults] = useState<{ id: string; incident_code: string | null; status: string }[]>([])
+  useEffect(() => { void supabase.from('maintenance_requests').select('id, incident_code, status').eq('work_order_id', order.id).order('reported_at').then(({ data }) => setLinkedFaults(data || [])) }, [order.id])
   // Repuestos reservados aún no consumidos: al cerrar, la reserva se libera sola (trigger), así que se
   // ofrecen para declararlos usados y descontarlos del almacén en el mismo cierre (p_used_parts).
   const [reserved, setReserved] = useState<{ part_id: string; label: string; pending: number; use: boolean; qty: string }[] | null>([])
@@ -594,6 +621,8 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
           <span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[order.status]}`}>{order.status.replace('_', ' ')}</span>
           <span className="text-slate-500">{order.order_type} · prioridad {order.priority} · origen {order.source_type || 'MANUAL'}{order.plan_name ? ` · plan ${order.plan_name}` : ''}</span>
           {order.linked_requests > 0 && <span className="text-slate-500">· {order.linked_requests} falla(s) vinculada(s)</span>}
+          {canOpen(FALLAS_PATH) && linkedFaults.filter(f => !['CERRADA', 'DESCARTADA'].includes(f.status)).map(f => <Link key={f.id} href={fallaHref(f.id)} className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 hover:underline">{f.incident_code || 'Falla'} →</Link>)}
+          {canOpen(FICHA_PATH) && <Link href={fichaHref(order.vehicle_plate)} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 hover:underline">Ficha de {order.vehicle_plate} →</Link>}
         </div>
         <nav className="flex flex-wrap gap-1 border-b" aria-label="Secciones de la orden de trabajo">
           {([['resumen', 'Resumen'], ['alcance', 'Taller y programación'], ['trabajos', 'Diagnóstico y trabajos'], ['costos', 'Costos y aprobaciones'], ['documentos', 'Evidencias e informes'], ['historial', 'Historial y cierre']] as const).map(([key, title]) => (

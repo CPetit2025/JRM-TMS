@@ -10,6 +10,7 @@ import { filterPreuse, preuseItemRanking, preuseResult, sortPreuse, type PreuseF
 import { exportPreusePdf } from '@/lib/preuse-pdf'
 import { toast } from 'sonner'
 import { useFleetClassFilter } from '@/lib/fleet-class'
+import { FALLAS_PATH, fallaHref, useCanOpen } from '@/lib/mantenimiento-links'
 
 const initial = (): PreuseFilters => ({ from: limaDay(), to: limaDay(), search: '', driver: '', plate: '', inspector: '', result: '' })
 const field = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm'
@@ -22,6 +23,7 @@ const columns: { key: PreuseSort['key']; label: string }[] = [
   { key: 'result', label: 'Resultado' }, { key: 'inspector_name', label: 'Inspeccionado por' },
 ]
 export function PreuseReports() {
+  const canOpen = useCanOpen()
   const supabase = useMemo(() => createClient(), [])
   const [filters, setFilters] = useState(initial), [query, setQuery] = useState<PreuseFilters | null>(null)
   const [rows, setRows] = useState<PreuseInspection[]>([])
@@ -77,7 +79,7 @@ export function PreuseReports() {
     } catch (e) { toast.error(errorMessage(e)) } finally { setAuthorizing(false) }
   }
   const ranking = current ? preuseItemRanking(filtered, PREUSE_FORMAT.items) : []
-  const faultLinks = (row: PreuseInspection) => (faults[row.operation_id] || []).map(f => <a key={f.id} href="/mantenimiento/fallas" className={`mt-1 block w-fit rounded px-2 py-0.5 text-xs font-semibold underline ${faultTone(f)}`}>Falla {f.severity.toLowerCase()} · {f.status.toLowerCase().replace(/_/g, ' ')}</a>)
+  const faultLinks = (row: PreuseInspection) => (faults[row.operation_id] || []).map(f => <a key={f.id} href={canOpen(FALLAS_PATH) ? fallaHref(f.id) : undefined} className={`mt-1 block w-fit rounded px-2 py-0.5 text-xs font-semibold underline ${faultTone(f)}`}>Falla {f.severity.toLowerCase()} · {f.status.toLowerCase().replace(/_/g, ' ')}</a>)
   return <section className="space-y-4">
     <div className="rounded-xl border border-blue-200 bg-blue-50 p-4"><h2 className="font-bold text-[#1F1D1B]">FR-DT 007 · Inspección de pre uso</h2><p className="mt-1 text-sm text-slate-600">Un registro ordinario por conductor, unidad y día de Lima. Cada inspección conserva su formato y firma. Un resultado No apto genera la falla en Mantenimiento y deja la unidad observada hasta su revisión; al cerrarla, el conductor puede reinspeccionar sin otra autorización.</p></div>
     <form onSubmit={event => { event.preventDefault(); void load(filters) }} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">

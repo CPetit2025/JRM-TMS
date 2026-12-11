@@ -12,12 +12,14 @@ import { EvidenceGallery, type EvidenceItem } from '@/components/evidence/Eviden
 import { createClient } from '@/lib/supabase/client'
 import { format } from 'date-fns'
 import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock3, Hand, Loader2, Plus, RefreshCw, Search, ShieldAlert, Stethoscope, Wrench, XCircle } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { usePermissions } from '@/hooks/usePermissions'
 import { releaseUnitForOperation } from '@/lib/eligibility'
 import { useFleetClassFilter } from '@/lib/fleet-class'
 import { FallasHistorial } from '@/components/mantenimiento/FallasHistorial'
+import { FICHA_PATH, MaybeLink, OT_PATH, fichaHref, otHref, useCanOpen, useOpenFromUrl } from '@/lib/mantenimiento-links'
+import Link from 'next/link'
 
 const supabase = createClient()
 type Severity = 'CRITICA' | 'ALTA' | 'MEDIA' | 'BAJA'
@@ -58,11 +60,17 @@ async function loadEvidence(requestId: string): Promise<EvidenceItem[]> {
   return [row.photo_url, row.audio_url, ...extra].filter((path): path is string => Boolean(path)).map((path, index) => ({ kind: index === 1 ? 'AUDIO' : 'FALLA', label: index === 1 ? 'Audio del reporte' : 'Evidencia de la falla', path }))
 }
 
+// Suspense: useOpenFromUrl lee ?falla= con useSearchParams (requisito de Next al prerenderizar)
 export default function FallasBacklogPage() {
+  return <Suspense fallback={null}><FallasBacklog /></Suspense>
+}
+
+function FallasBacklog() {
   const [allItems, setItems] = useState<BacklogItem[]>([])
   const [allPlates, setPlates] = useState<string[]>([])
   // Solo las unidades de la clase de activo elegida (fallas, KPI y selector de unidad).
   const fc = useFleetClassFilter()
+  const canOpen = useCanOpen()
   const items = useMemo(() => allItems.filter(item => fc.byPlate(item.vehicle_plate)), [allItems, fc])
   const plates = useMemo(() => allPlates.filter(p => fc.byPlate(p)), [allPlates, fc])
   const [people, setPeople] = useState<Person[]>([])
@@ -132,7 +140,7 @@ export default function FallasBacklogPage() {
   }, [openItem, openItem?.id])
 
   const setModal = (id: string) => {
-    const item = items.find(row => row.id === id)
+    const item = allItems.find(row => row.id === id)
     if (item && evaluationId.current !== id) {
       setEvaluation({ affected_system: item.affected_system || '', affected_component: item.affected_component || '', technical_assessment: item.technical_assessment || '', diagnosis: item.diagnosis || '', recommended_action: item.recommended_action || '', severity: item.severity })
       setActionForm({ note: '', scheduled_for: item.scheduled_for || '', responsible_id: item.responsible_id || '' })
@@ -141,6 +149,14 @@ export default function FallasBacklogPage() {
     }
     setSelectedId(id); setTab('resumen')
   }
+  // ?falla=<id> (notificaciones, ficha Flota 360°, Soporte, pre uso): abre esa falla aunque sea de la otra clase
+  useOpenFromUrl('falla', !loading, id => {
+    if (allItems.some(row => row.id === id)) setModal(id)
+    // No está en el backlog: cerrada, descartada, o sin acceso (otra sede); se distingue para no confundir
+    else void supabase.from('maintenance_requests').select('incident_code, status').eq('id', id).maybeSingle().then(({ data }) => data
+      ? toast.info(`${data.incident_code || 'La falla'} está ${String(data.status).toLowerCase()}: véala en el historial de cerradas y descartadas, al pie.`)
+      : toast.error('No se encontró esa falla o no tiene acceso a ella'))
+  })
   const closeModal = () => { setSelectedId(null); setDiscarding(false) }
 
   const saveEvaluation = async () => {
@@ -271,10 +287,10 @@ export default function FallasBacklogPage() {
               {visible.map(item => <tr key={item.id} className="hover:bg-slate-50/80">
                 <td className="p-3"><input aria-label={`Seleccionar ${item.incident_code}`} type="checkbox" disabled={item.status === 'CONVERTIDA_OT'} checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} /></td>
                 <td className="p-3"><button className="font-semibold text-blue-900 hover:underline" onClick={() => setModal(item.id)}>{item.incident_code || item.id.slice(0, 10)}</button><div className="mt-0.5 text-xs text-slate-500">{safeDate(item.reported_at)}</div></td>
-                <td className="p-3"><div className="font-medium">{item.vehicle_plate}</div><div className="text-xs text-slate-500">{item.vehicle_type || 'Unidad'} · {item.vehicle_status?.replace(/_/g, ' ') || '—'}</div></td>
+                <td className="p-3"><MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(item.vehicle_plate)} className="font-medium text-[#1F5C99] hover:underline" title="Abrir la ficha Flota 360°">{item.vehicle_plate}</MaybeLink><div className="text-xs text-slate-500">{item.vehicle_type || 'Unidad'} · {item.vehicle_status?.replace(/_/g, ' ') || '—'}</div></td>
                 <td className="p-3 text-slate-600">{sources[item.source] || item.source}</td>
                 <td className="p-3"><div>{item.affected_system || 'Sin clasificar'}</div><div className="text-xs text-slate-500">{item.affected_component || '—'}</div></td>
-                <td className="max-w-[260px] p-3"><div className="line-clamp-2" title={item.description}>{item.description}</div>{item.work_order_code && <div className="mt-1 text-xs text-blue-700">OT {item.work_order_code}</div>}</td>
+                <td className="max-w-[260px] p-3"><div className="line-clamp-2" title={item.description}>{item.description}</div>{item.work_order_code && item.work_order_id && <MaybeLink can={canOpen(OT_PATH)} href={otHref(item.work_order_id)} className="mt-1 block text-xs text-blue-700 hover:underline">OT {item.work_order_code}</MaybeLink>}</td>
                 <td className="p-3"><Badge className={severityStyle[item.severity]}>{item.severity}</Badge></td>
                 <td className="p-3"><Badge className={statusStyle[item.status]}>{item.status.replace(/_/g, ' ')}</Badge></td>
                 <td className="p-3 text-slate-600">{item.responsible_name || 'Sin asignar'}</td>
@@ -309,7 +325,8 @@ export default function FallasBacklogPage() {
       <div className="max-h-[78vh] space-y-4 overflow-y-auto pr-1">
         <div className="flex flex-wrap items-center gap-2"><Badge className={severityStyle[openItem.severity]}>{openItem.severity}</Badge><Badge className={statusStyle[openItem.status]}>{openItem.status.replace(/_/g, ' ')}</Badge><span className="text-xs text-slate-500">Reportada {safeDate(openItem.reported_at)} · {sources[openItem.source] || openItem.source}</span>
           {openItem.impact === 'BLOQUEA_ACTIVO' && <span className="rounded-full bg-red-50 px-2 py-1 text-xs font-medium text-red-700">Unidad {openItem.vehicle_status}</span>}
-          {openItem.work_order_code && <span className="rounded-full bg-blue-50 px-2 py-1 text-xs text-blue-800">OT {openItem.work_order_code} · {openItem.work_order_status}</span>}
+          {openItem.work_order_code && openItem.work_order_id && (canOpen(OT_PATH) ? <Link href={otHref(openItem.work_order_id)} className="rounded-full bg-blue-50 px-2 py-1 text-xs text-blue-800 hover:underline">OT {openItem.work_order_code} · {openItem.work_order_status} →</Link> : <span className="rounded-full bg-blue-50 px-2 py-1 text-xs text-blue-800">OT {openItem.work_order_code} · {openItem.work_order_status}</span>)}
+          {canOpen(FICHA_PATH) && <Link href={fichaHref(openItem.vehicle_plate)} className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700 hover:underline">Ficha de {openItem.vehicle_plate} →</Link>}
           {canRelease && <Button className="ml-auto" onClick={() => void releaseUnitForOperation(openItem.vehicle_plate).then(ok => { if (ok) { closeModal(); void refresh() } })}><CheckCircle2 className="mr-1 h-4 w-4" />Liberar unidad para operar</Button>}
         </div>
         <div className="flex flex-wrap gap-1 border-b">

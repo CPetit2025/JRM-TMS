@@ -11,6 +11,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { fmt } from '@/lib/fleet/api'
 import { MiAvanceWidget } from '@/components/kpi/MiAvance'
 import { useFleetClassFilter } from '@/lib/fleet-class'
+import { FALLAS_PATH, FICHA_PATH, MaybeLink, fallaHref, fichaHref, useCanOpen } from '@/lib/mantenimiento-links'
 
 // Soporte Mecánico › tablero del equipo (soporte_tablero, migración 20261006150000): atención de fallas con o sin técnico
 // asignado, tiempos contra el SLA por criticidad, backlog, evolución, resultado por técnico y fallas abiertas para tomar.
@@ -54,6 +55,7 @@ function Barra({ v }: { v: number | null | undefined }) {
 }
 
 export default function SoporteTablero() {
+  const canOpen = useCanOpen()
   const { canWrite, isLoaded } = usePermissions()
   const puedeTomar = isLoaded && (canWrite('mantenimiento-soporte') || canWrite('mantenimiento-fallas'))
   const [periodo, setPeriodo] = useState<Periodo>('3m')
@@ -191,9 +193,9 @@ export default function SoporteTablero() {
                   <tbody className="divide-y">
                     {abiertas.map((f: Row) => (
                       <tr key={f.id} className={f.fuera_sla ? 'bg-red-50/50' : ''}>
-                        <td className="p-2 font-bold text-[#1F1D1B]">{f.placa}</td>
+                        <td className="p-2 font-bold"><MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(f.placa)} className="text-[#1F5C99] hover:underline" title="Abrir la ficha Flota 360°">{f.placa}</MaybeLink></td>
                         <td className="p-2"><span className={`rounded px-2 py-0.5 text-xs font-bold ${SEV[f.criticidad] || ''}`}>{SEV_TXT[f.criticidad] || f.criticidad}</span></td>
-                        <td className="max-w-[320px] p-2 text-xs text-slate-700">{f.descripcion}</td>
+                        <td className="max-w-[320px] p-2 text-xs text-slate-700"><MaybeLink can={canOpen(FALLAS_PATH)} href={fallaHref(f.id)} className="hover:underline" title="Abrir la falla">{f.descripcion}</MaybeLink></td>
                         <td className="p-2 text-xs text-slate-500">{f.reporto}</td>
                         <td className="whitespace-nowrap p-2 text-right">{horas(f.horas_abierta)}{f.fuera_sla && <div className="text-[10px] font-bold text-[#cf152d]">fuera de plazo ({horas(f.sla_respuesta_h)})</div>}</td>
                         <td className="p-2 text-xs">{f.estado}</td>
@@ -239,7 +241,7 @@ export default function SoporteTablero() {
                     const max = maxFallas // calculado sobre las unidades visibles
                     return (
                       <li key={u.placa} className="grid grid-cols-[140px_1fr_auto] items-center gap-2 text-sm">
-                        <span className="truncate font-semibold text-slate-800">{u.placa}</span>
+                        <MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(u.placa)} className="truncate font-semibold text-[#1F5C99] hover:underline" plainClassName="truncate font-semibold text-slate-800">{u.placa}</MaybeLink>
                         <div className="h-2 rounded bg-slate-100"><div className="h-2 rounded bg-[#2a78d6]" style={{ width: `${(u.fallas / max) * 100}%` }} /></div>
                         <span className="text-xs text-slate-600">{u.fallas}{u.criticas ? ` · ${u.criticas} crít.` : ''}{u.abiertas ? ` · ${u.abiertas} abiertas` : ''}</span>
                       </li>
