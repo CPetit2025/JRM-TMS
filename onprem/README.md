@@ -125,3 +125,8 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   solo hacia adelante y solo si la guía viene en Salidas. El parche: (1) en `erp_derive_core`, guía sin Salidas → sale
   de ST con su traspaso; (2) historial: cada despacho derivado en 647/540 pasa a ST con su traspaso del mismo día
   (`ERP-T-STFIX-<id>`) en inventario y APT clásico. El stock final por bodega no cambia.
+- `reporte-tn-reprocesos.sql`: `inv_reporte_tn` con desglose de **reproceso** (documento ERP «ERROR DE CONTRATO», lote
+  `-E`) y **garantía** (lote `-G`) dentro de producción y despacho, y **devolución probable** (ingreso derivado del ERP
+  de un producto y lote despachado un día anterior; el ERP no envía guías de recojo desde el 22-oct-2026). La pantalla
+  `/apt/recepcion-despacho` (rama onprem/base) los muestra: KPI, columnas Reproceso / Desp. reproc., filtro «Solo
+  reprocesos», vista previa y Excel.

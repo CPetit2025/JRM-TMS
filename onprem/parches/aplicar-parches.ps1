@@ -6,7 +6,7 @@ param([switch]$Probar)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\..\lib\docker.ps1"
 foreach ($f in Get-ChildItem $PSScriptRoot -Filter *.sql | Sort-Object Name) {
-  $sql = [IO.File]::ReadAllText($f.FullName)
+  $sql = [IO.File]::ReadAllText($f.FullName).Replace([string][char]0xFEFF, '')
   if ($Probar) {
     $sql = $sql -replace '(?m)^COMMIT;\s*$', @'
 SELECT 'despachos derivados en 647/540: ' || count(*) FROM public.inv_movements WHERE active AND tipodocto = 'DESPACHO VENTAS'

@@ -34,7 +34,12 @@ export type Ver = 'ambos' | 'rec' | 'desp'
 export const VER: Array<{ k: Ver; l: string }> = [{ k: 'ambos', l: 'Ambos' }, { k: 'rec', l: 'Recepción' }, { k: 'desp', l: 'Despacho' }]
 /** La OT tuvo movimiento del lado que se muestra */
 export const delLado = (c: InvReporteTnContrato, ver: Ver) => ver === 'ambos' || (ver === 'rec' ? (c.rec_lineas ?? 0) > 0 || c.rec_kg > 0 : c.desp_kg > 0 || c.guias > 0)
-const COLS_REC = [3, 4, 5, 6], COLS_DESP = [7, 8]
+const COLS_REC = [3, 4, 5, 6, 7], COLS_DESP = [8, 9, 10]
+/** La OT tuvo reproceso (documento ERP «ERROR DE CONTRATO», lote -E) en el período */
+export const conReproceso = (c: InvReporteTnContrato, ver: Ver = 'ambos') => ver === 'rec' ? (c.prod_rep_kg ?? 0) > 0
+  : ver === 'desp' ? (c.desp_rep_kg ?? 0) > 0 : (c.rep_lineas ?? 0) > 0 || (c.prod_rep_kg ?? 0) > 0 || (c.desp_rep_kg ?? 0) > 0
+/** Devoluciones (guía de recojo y probables) y otros ingresos */
+export const devOtros = (c: { dev_kg: number; otros_kg: number; dev_prob_kg?: number }) => c.dev_kg + (c.dev_prob_kg ?? 0) + c.otros_kg
 /** Columnas de HEAD visibles según lo que se muestra */
 const columnas = (ver: Ver) => HEAD.map((_, i) => i).filter(i => !(ver === 'rec' && COLS_DESP.includes(i)) && !(ver === 'desp' && COLS_REC.includes(i)))
 const SUFIJO = { ambos: 'DE TONELADAS', rec: 'DE TONELADAS RECEPCIONADAS', desp: 'DE TONELADAS DESPACHADAS' }
@@ -45,16 +50,18 @@ const lados = (ver: Ver, t: InvReporteTn['totales']) => ([['Recepcionado TN', 'r
 export const sinPeso = (ver: Ver, t: InvReporteTn['totales']) => ver === 'rec' ? `${fmtN(t.sin_peso_rec)} líneas de recepción`
   : ver === 'desp' ? `${fmtN(t.sin_peso_desp)} líneas de despacho` : `${fmtN(t.sin_peso_rec)} líneas de recepción y ${fmtN(t.sin_peso_desp)} de despacho`
 
+/** Detalle de la recepción por origen (devoluciones de guía de recojo y probables; reproceso y garantía dentro de producción) */
+export const origen = (t: InvReporteTn['totales']) => `Traspasos ${tn(t.tras_kg)} · Devol. ${tn(t.dev_kg)} · Devol. probable ${tn(t.dev_prob_kg)} · Otros ${tn(t.otros_kg)} TN · de la producción: reproceso ${tn(t.prod_rep_kg)} · garantía ${tn(t.prod_gar_kg)} TN`
 const TITULO = { semanal: 'REPORTE SEMANAL', quincenal: 'REPORTE QUINCENAL', mensual: 'REPORTE MENSUAL', rango: 'REPORTE' }
-const HEAD = ['OT', 'CONTRATO ERP', 'CLIENTE', 'RECEP. TN', 'PRODUCCIÓN', 'TRASPASOS', 'DEVOL. / OTROS', 'DESP. TN', 'GUÍAS', 'AVANCE ACUM.', 'STOCK TN']
-const NUM = new Set([3, 4, 5, 6, 7, 8, 9, 10])
+const HEAD = ['OT', 'CONTRATO ERP', 'CLIENTE', 'RECEP. TN', 'PRODUCCIÓN', 'REPROCESO', 'TRASPASOS', 'DEVOL. / OTROS', 'DESP. TN', 'DESP. REPROC.', 'GUÍAS', 'AVANCE ACUM.', 'STOCK TN']
+const NUM = new Set([3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
 const celdas = (c: InvReporteTnContrato): Array<string | number | null> => [c.ot ?? 'Sin OT',
   c.contrato ? `${c.contrato}${c.documentos && c.documentos > 1 ? ` (+${c.documentos - 1} doc.)` : ''}` : null, c.cliente,
-  c.rec_kg / 1000, c.prod_kg / 1000, c.tras_kg / 1000, (c.dev_kg + c.otros_kg) / 1000, c.desp_kg / 1000, c.guias,
+  c.rec_kg / 1000, c.prod_kg / 1000, (c.prod_rep_kg ?? 0) / 1000, c.tras_kg / 1000, devOtros(c) / 1000, c.desp_kg / 1000, (c.desp_rep_kg ?? 0) / 1000, c.guias,
   c.avance_pct === null ? null : c.avance_pct / 100, c.stock_kg === null ? null : c.stock_kg / 1000]
 const fmtCelda = (v: string | number | null, i: number) => v === null || v === '' ? '—'
-  : i === 9 ? `${((v as number) * 100).toLocaleString('es-PE', { maximumFractionDigits: 1 })} %`
-  : i === 8 ? fmtN(v as number) : typeof v === 'number' ? v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v
+  : i === 11 ? `${((v as number) * 100).toLocaleString('es-PE', { maximumFractionDigits: 1 })} %`
+  : i === 10 ? fmtN(v as number) : typeof v === 'number' ? v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v
 
 interface Props { data: InvReporteTn; anterior: InvReporteTn | null; anteriorNombre: string; periodo: Periodo; ver: Ver; filas: InvReporteTnContrato[]; filtros: string[]; onClose: () => void }
 
@@ -65,17 +72,18 @@ export function ReporteTnVista({ data, anterior, anteriorNombre, periodo, ver, f
   const generado = new Date()
   const t = data.totales
   const serie = porCorte(periodo, data.dias)
-  const tot = filas.reduce((a, c) => ({ rec: a.rec + c.rec_kg, prod: a.prod + c.prod_kg, tras: a.tras + c.tras_kg, otros: a.otros + c.dev_kg + c.otros_kg, desp: a.desp + c.desp_kg, guias: a.guias + c.guias }),
-    { rec: 0, prod: 0, tras: 0, otros: 0, desp: 0, guias: 0 })
+  const tot = filas.reduce((a, c) => ({ rec: a.rec + c.rec_kg, prod: a.prod + c.prod_kg, prodRep: a.prodRep + (c.prod_rep_kg ?? 0), tras: a.tras + c.tras_kg,
+    otros: a.otros + devOtros(c), desp: a.desp + c.desp_kg, despRep: a.despRep + (c.desp_rep_kg ?? 0), guias: a.guias + c.guias }),
+    { rec: 0, prod: 0, prodRep: 0, tras: 0, otros: 0, desp: 0, despRep: 0, guias: 0 })
   const titulo = `${TITULO[periodo.tipo]} ${SUFIJO[ver]} · APT`
   const cols = columnas(ver)
   const resumen: Array<[string, string, string]> = ([
     ['TN recepcionadas', tn(t.rec_kg), variacion(t.rec_kg, anterior?.totales.rec_kg, anteriorNombre)],
     ['TN despachadas', tn(t.desp_kg), variacion(t.desp_kg, anterior?.totales.desp_kg, anteriorNombre)],
-    ['Recepción por origen', `${tn(t.prod_kg)} prod.`, `Traspasos ${tn(t.tras_kg)} · Devol. ${tn(t.dev_kg)} · Otros ${tn(t.otros_kg)} TN`],
-    ['Guías / OT', `${fmtN(t.guias)} guías`, `${fmtN(t.ots_desp)} OT despachadas · ${fmtN(t.ots_rec)} con recepción`],
+    ['Recepción por origen', `${tn(t.prod_kg)} prod.`, origen(t)],
+    ['Guías / OT', `${fmtN(t.guias)} guías`, `${fmtN(t.ots_desp)} OT despachadas · ${fmtN(t.ots_rec)} con recepción · del despacho: reproceso ${tn(t.desp_rep_kg)} · garantía ${tn(t.desp_gar_kg)} TN`],
   ] as Array<[string, string, string]>).filter((_, i) => ver === 'ambos' || (ver === 'rec') === (i % 2 === 0))  // pares: recepción, impares: despacho
-  const nota = `Recepción: toda entrada a las bodegas APT (647 · 540 · ST) que no es traspaso entre ellas; despacho: guías de venta (ERP). El sinceramiento al almacén virtual SF no cuenta. Avance y stock: acumulados de la OT al corte.${
+  const nota = `Recepción: toda entrada a las bodegas APT (647 · 540 · ST) que no es traspaso entre ellas; despacho: guías de venta (ERP). El sinceramiento al almacén virtual SF no cuenta. Reproceso: documento ERP «Error de contrato» (lote -E); garantía: lote -G; ya incluidos en producción y despacho. Devolución probable: ingreso derivado del ERP de un lote despachado en un día anterior (el ERP no envía guías de recojo desde el 22-oct-2026). Avance y stock: acumulados de la OT al corte.${
     t.sin_peso_rec || t.sin_peso_desp ? ` Sin peso en el ERP (no suman): ${sinPeso(ver, t)}.` : ''}`
   const meta = { periodo, corte: data.corte, generado, filtros, titulo, resumen, nota, serie, tot, cols, lados: lados(ver, t) }
   const descargar = async () => {
@@ -124,7 +132,7 @@ export function ReporteTnVista({ data, anterior, anteriorNombre, periodo, ver, f
               {cols.map(i => [celdas(c)[i], i] as const).map(([v, i]) => <td key={i} className={`px-1.5 py-0.5 ${NUM.has(i) ? 'text-right tabular-nums' : ''} ${i === 0 ? 'font-bold text-[#1F1D1B]' : ''} ${i === 2 ? 'max-w-72' : ''}`}>{fmtCelda(v, i)}</td>)}
             </tr>)}
             <tr className="border-t-2 border-[#1F1D1B] bg-[#e8eef7] font-bold text-[#1F1D1B]"><td colSpan={3} className="px-1.5 py-1">TOTAL · {fmtN(filas.length)} OT</td>
-              {totales(tot, cols).map(([i, v]) => <td key={i} className="px-1.5 text-right tabular-nums">{i === 8 ? fmtN(v) : tn(v * 1000)}</td>)}<td colSpan={2} /></tr>
+              {totales(tot, cols).map(([i, v]) => <td key={i} className="px-1.5 text-right tabular-nums">{i === 10 ? fmtN(v) : tn(v * 1000)}</td>)}<td colSpan={2} /></tr>
           </tbody>
         </table>
         <p className="mt-2 text-[9px] text-slate-500">{nota}</p>
@@ -133,13 +141,13 @@ export function ReporteTnVista({ data, anterior, anteriorNombre, periodo, ver, f
   </Modal>
 }
 
-type Tot = { rec: number; prod: number; tras: number; otros: number; desp: number; guias: number }
+type Tot = { rec: number; prod: number; prodRep: number; tras: number; otros: number; desp: number; despRep: number; guias: number }
 type Meta = { periodo: Periodo; corte: string | null; generado: Date; filtros: string[]; titulo: string; resumen: Array<[string, string, string]>; nota: string
   serie: ReturnType<typeof porCorte>; tot: Tot; cols: number[]; lados: ReturnType<typeof lados> }
 
 /** Total de cada columna numérica visible de Recep. a Guías: [columna, valor en TN o en guías] */
 const totales = (t: Tot, cols: number[]) => {
-  const v: Record<number, number> = { 3: t.rec / 1000, 4: t.prod / 1000, 5: t.tras / 1000, 6: t.otros / 1000, 7: t.desp / 1000, 8: t.guias }
+  const v: Record<number, number> = { 3: t.rec / 1000, 4: t.prod / 1000, 5: t.prodRep / 1000, 6: t.tras / 1000, 7: t.otros / 1000, 8: t.desp / 1000, 9: t.despRep / 1000, 10: t.guias }
   return cols.filter(i => i in v).map(i => [i, v[i]] as const)
 }
 
@@ -151,7 +159,7 @@ async function descargarExcel(filas: InvReporteTnContrato[], meta: Meta) {
   ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true,
     margins: { left: 0.3, right: 0.3, top: 0.45, bottom: 0.5, header: 0.2, footer: 0.25 } } as never
   ws.headerFooter = { oddFooter: `&L&8JRM · ${meta.titulo} · ${meta.periodo.nombre}&C&8Página &P de &N&R&8Generado ${fecha(meta.generado)}` }
-  const n = meta.cols.length, ANCHO = [10, 20, 40, 12, 12, 12, 13, 12, 8, 12, 11]
+  const n = meta.cols.length, ANCHO = [10, 20, 40, 12, 12, 11, 12, 13, 12, 11, 8, 12, 11]
   meta.cols.forEach((c, i) => { ws.getColumn(i + 1).width = ANCHO[c] })
   const azul = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF002855' } } as const
   for (let r = 1; r <= 3; r++) ws.getRow(r).height = 22
@@ -183,11 +191,11 @@ async function descargarExcel(filas: InvReporteTnContrato[], meta: Meta) {
   head(meta.cols.map(i => HEAD[i]))
   filas.forEach(c => {
     const v = celdas(c), row = ws.addRow(meta.cols.map(i => v[i])); row.font = { size: 9 }
-    meta.cols.forEach((i, j) => { if (!NUM.has(i)) return; const cell = row.getCell(j + 1); cell.numFmt = i === 8 ? '#,##0' : i === 9 ? '0.0%' : '#,##0.00'; cell.alignment = { horizontal: 'right' } })
+    meta.cols.forEach((i, j) => { if (!NUM.has(i)) return; const cell = row.getCell(j + 1); cell.numFmt = i === 10 ? '#,##0' : i === 11 ? '0.0%' : '#,##0.00'; cell.alignment = { horizontal: 'right' } })
     row.getCell(1).font = { size: 9, bold: true, color: { argb: 'FF002855' } }
   })
   const tv = totales(meta.tot, meta.cols), tot = ws.addRow([`TOTAL · ${filas.length} OT`, '', '', ...tv.map(([, v]) => v)])
-  tot.font = { size: 9, bold: true, color: { argb: 'FF002855' } }; tv.forEach(([i], j) => { tot.getCell(j + 4).numFmt = i === 8 ? '#,##0' : '#,##0.00' })
+  tot.font = { size: 9, bold: true, color: { argb: 'FF002855' } }; tv.forEach(([i], j) => { tot.getCell(j + 4).numFmt = i === 10 ? '#,##0' : '#,##0.00' })
   ws.addRow([])
   const nr = ws.addRow([meta.nota]); ws.mergeCells(nr.number, 1, nr.number, n); nr.height = 30; nr.getCell(1).font = { size: 8, color: { argb: 'FF64748B' } }; nr.getCell(1).alignment = { wrapText: true, vertical: 'top' }
   const url = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))

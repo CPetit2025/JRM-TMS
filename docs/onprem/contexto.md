@@ -367,3 +367,9 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   APT clásico). Verificado: stock por bodega idéntico antes/después, 2 056 traspasos más enlazados (sin origen 0),
   inventario y modelos APT recalculados; reporte nov: TODO = ST = 569 t / 106 guías, 647 y 540 = 0. La nube no se tocó:
   su historial sigue igual (corregirlo allá es decisión del equipo de producción).
+- 11-dic-2026 10:00 · Reporte /apt/recepcion-despacho con reprocesos y devolución probable (parche local
+  `reporte-tn-reprocesos.sql` + página, vista previa y Excel). Nov: reproceso 25,05 t prod. / 19,58 t desp. en 34 OT,
+  garantía 10,18 / 10,15 t, devolución probable 1,39 t; dic: 23,98 t (OT 16476 vuelve a ST el 01-12 con exactamente lo
+  despachado el 21-09). Totales existentes sin cambio salvo «otros». Revisor: 2 errores corregidos (mismo día contaba
+  como devolución; parche sin BEGIN/COMMIT hacía que -Probar aplicara). tsc, eslint, check:guards y build OK; prueba en
+  navegador con usuario local (KPI, columnas, filtro 34 OT, vista previa). Robots sin cambios.

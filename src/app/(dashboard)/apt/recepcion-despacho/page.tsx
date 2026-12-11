@@ -6,7 +6,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { ChartCard, ErrorBlock, KpiCard, LoadingBlock } from '@/components/apt/ui'
 import { Table, td, tdNum, th } from '@/components/inventario/parts'
 import { useInvQuery } from '@/components/inventario/useInvQuery'
-import { ReporteTnVista, VER, delLado, porCorte, sinPeso, tn, variacion, type Ver } from '@/components/inventario/ReporteTn'
+import { ReporteTnVista, VER, conReproceso, delLado, devOtros, origen, porCorte, sinPeso, tn, variacion, type Ver } from '@/components/inventario/ReporteTn'
 import { invApi } from '@/lib/inventario/api'
 import { fmtN } from '@/lib/inventario/format'
 import { anterior, ddmm, etiqueta, lista, mover, periodo, porSemana, rango, rangoInvalido, type Periodo, type TipoPeriodo } from '@/lib/inventario/reporte-tn'
@@ -26,6 +26,7 @@ export default function RecepcionDespachoPage() {
   const [ver, setVer] = useState<Ver>('ambos')
   const rec = ver !== 'desp', desp = ver !== 'rec'
   const [texto, setTexto] = useState('')
+  const [soloRep, setSoloRep] = useState(false)
   const [reporte, setReporte] = useState(false)
   const hoyStr = hoy()
   const errRango = tipo === 'rango' ? rangoInvalido(rDesde, rHasta) : ''
@@ -50,10 +51,10 @@ export default function RecepcionDespachoPage() {
   const d = q.data
   const filas = useMemo(() => {
     const t = texto.trim().toLowerCase()
-    return (d?.contratos ?? []).filter(c => delLado(c, ver) && (!t || [c.ot, c.contrato, c.cliente].some(v => v?.toLowerCase().includes(t))))
-  }, [d, texto, ver])
+    return (d?.contratos ?? []).filter(c => delLado(c, ver) && (!soloRep || conReproceso(c, ver)) && (!t || [c.ot, c.contrato, c.cliente].some(v => v?.toLowerCase().includes(t))))
+  }, [d, texto, ver, soloRep])
   const serie = useMemo(() => (d ? porCorte(p, d.dias) : []), [d, p])
-  const filtros = [ALMACENES.find(a => a.k === alm)!.l, ...(ver !== 'ambos' ? [`Solo ${VER.find(v => v.k === ver)!.l.toLowerCase()}`] : []), ...(texto.trim() ? [`Búsqueda: ${texto.trim()}`] : [])]
+  const filtros = [ALMACENES.find(a => a.k === alm)!.l, ...(ver !== 'ambos' ? [`Solo ${VER.find(v => v.k === ver)!.l.toLowerCase()}`] : []), ...(soloRep ? ['Solo reprocesos'] : []), ...(texto.trim() ? [`Búsqueda: ${texto.trim()}`] : [])]
 
   return (
     <div className="space-y-4">
@@ -84,6 +85,8 @@ export default function RecepcionDespachoPage() {
         <label className="text-xs font-semibold text-slate-600">Bodega
           <select value={alm} onChange={e => setAlm(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-2 text-sm">
             {ALMACENES.map(a => <option key={a.k} value={a.k}>{a.l}</option>)}</select></label>
+        <label className="flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-700">
+          <input type="checkbox" checked={soloRep} onChange={e => setSoloRep(e.target.checked)} className="h-4 w-4" /> Solo reprocesos</label>
         <div className="ml-auto flex items-center gap-2">
           <div className="text-right"><p className="text-sm font-bold text-[#1F1D1B]">{p.nombre}</p>
             <p className="text-xs text-slate-600">Del {ddmm(p.desde)} al {ddmm(p.hasta)}{p.desde <= hoyStr && p.hasta > hoyStr ? ` · en curso, datos al ${ddmm(hoyStr)}` : ''}</p></div>
@@ -96,12 +99,14 @@ export default function RecepcionDespachoPage() {
       {q.loading && !d ? <LoadingBlock label="Calculando las toneladas del período…" className="h-72" />
         : q.error ? <ErrorBlock message={q.error} onRetry={q.reload} />
         : d && <>
-          <div className={`grid grid-cols-2 gap-3 ${ver === 'ambos' ? 'lg:grid-cols-4' : ''}`}>
+          <div className={`grid grid-cols-2 gap-3 ${ver === 'ambos' ? 'lg:grid-cols-5' : 'lg:grid-cols-3'}`}>
             {rec && <KpiCard label="TN recepcionadas" tone="navy" value={tn(d.totales.rec_kg)} unit="TN" hint={variacion(d.totales.rec_kg, qa.data?.totales.rec_kg, ant.nombre)} />}
             {desp && <KpiCard label="TN despachadas" tone="ok" value={tn(d.totales.desp_kg)} unit="TN" hint={variacion(d.totales.desp_kg, qa.data?.totales.desp_kg, ant.nombre)} />}
             {desp && <KpiCard label="Guías de despacho" value={fmtN(d.totales.guias)} hint={`${fmtN(d.totales.ots_desp)} OT despachadas · ${fmtN(d.totales.ots_rec)} con recepción`} />}
             {rec && <KpiCard label="Recepción por origen" value={tn(d.totales.prod_kg)} unit="TN prod." tone="default"
-              hint={`Traspasos ${tn(d.totales.tras_kg)} · Devoluciones ${tn(d.totales.dev_kg)} · Otros ${tn(d.totales.otros_kg)} TN`} />}
+              hint={origen(d.totales)} />}
+            <KpiCard label="Reprocesos (error de contrato)" tone="default" value={tn(rec && !desp ? d.totales.prod_rep_kg : d.totales.desp_rep_kg)} unit={rec && !desp ? 'TN prod.' : 'TN desp.'}
+              hint={`${fmtN(d.totales.ots_rep ?? 0)} OT · producción ${tn(d.totales.prod_rep_kg)} · despacho ${tn(d.totales.desp_rep_kg)} TN · garantías: producción ${tn(d.totales.prod_gar_kg)} · despacho ${tn(d.totales.desp_gar_kg)} TN`} />
           </div>
           {((rec && d.totales.sin_peso_rec > 0) || (desp && d.totales.sin_peso_desp > 0)) && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
             Sin peso en el ERP (no suman TN): {sinPeso(ver, d.totales)}.</p>}
@@ -127,15 +132,15 @@ export default function RecepcionDespachoPage() {
               <input value={texto} onChange={e => setTexto(e.target.value)} placeholder="OT, contrato o cliente" className="min-h-9 rounded-lg border border-slate-300 pl-8 pr-2 text-sm" /></label>}>
             <Table empty={!filas.length} head={<tr>
               <th className={th}>OT</th><th className={th}>Contrato ERP</th><th className={th}>Cliente</th>
-              {rec && <><th className={`${th} text-right`}>Recep. TN</th><th className={`${th} text-right`}>Producción</th><th className={`${th} text-right`}>Traspasos</th>
-              <th className={`${th} text-right`}>Devol. / otros</th></>}{desp && <><th className={`${th} text-right`}>Desp. TN</th><th className={`${th} text-right`}>Guías</th></>}
+              {rec && <><th className={`${th} text-right`}>Recep. TN</th><th className={`${th} text-right`}>Producción</th><th className={`${th} text-right`}>Reproceso</th><th className={`${th} text-right`}>Traspasos</th>
+              <th className={`${th} text-right`}>Devol. / otros</th></>}{desp && <><th className={`${th} text-right`}>Desp. TN</th><th className={`${th} text-right`}>Desp. reproc.</th><th className={`${th} text-right`}>Guías</th></>}
               <th className={`${th} text-right`}>Avance acum.</th><th className={`${th} text-right`}>Stock TN</th></tr>}>
               {filas.map(c => <tr key={c.ot ?? 'sin-ot'} className="hover:bg-slate-50">
                 <td className={`${td} font-bold text-[#1F1D1B]`}>{c.ot ?? 'Sin OT'}</td>
                 <td className={td}>{c.contrato ?? '—'}{c.documentos && c.documentos > 1 ? <span className="ml-1 text-[10px] text-slate-500">+{c.documentos - 1} doc.</span> : null}</td>
                 <td className={`${td} max-w-64 truncate`} title={c.cliente ?? ''}>{c.cliente ?? '—'}</td>
-                {rec && <><td className={`${tdNum} font-semibold`}>{tn(c.rec_kg)}</td><td className={tdNum}>{tn(c.prod_kg)}</td><td className={tdNum}>{tn(c.tras_kg)}</td>
-                <td className={tdNum}>{tn(c.dev_kg + c.otros_kg)}</td></>}{desp && <><td className={`${tdNum} font-semibold`}>{tn(c.desp_kg)}</td><td className={tdNum}>{fmtN(c.guias)}</td></>}
+                {rec && <><td className={`${tdNum} font-semibold`}>{tn(c.rec_kg)}</td><td className={tdNum}>{tn(c.prod_kg)}</td><td className={tdNum}>{tn(c.prod_rep_kg)}</td><td className={tdNum}>{tn(c.tras_kg)}</td>
+                <td className={tdNum} title={c.dev_prob_kg ? `Incluye ${tn(c.dev_prob_kg)} TN de devolución probable` : undefined}>{tn(devOtros(c))}</td></>}{desp && <><td className={`${tdNum} font-semibold`}>{tn(c.desp_kg)}</td><td className={tdNum}>{tn(c.desp_rep_kg)}</td><td className={tdNum}>{fmtN(c.guias)}</td></>}
                 <td className={tdNum}>{c.avance_pct === null ? '—' : `${c.avance_pct.toLocaleString('es-PE')} %`}</td><td className={tdNum}>{c.stock_kg === null ? '—' : tn(c.stock_kg)}</td>
               </tr>)}
             </Table>

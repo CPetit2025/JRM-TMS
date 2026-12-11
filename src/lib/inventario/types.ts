@@ -225,11 +225,14 @@ export interface InvReporteTnContrato {
   ot: string | null; contrato: string | null; documentos: number | null; fecha_contrato: string | null; cliente: string | null
   rec_kg: number; prod_kg: number; tras_kg: number; dev_kg: number; otros_kg: number; desp_kg: number; guias: number; sin_peso: number; rec_lineas?: number
   ingresado_total_kg: number | null; despachado_total_kg: number | null; stock_kg: number | null; avance_pct: number | null; fecha_entrega: string | null
+  /** Desglose (on-prem): devolución probable (fuera de otros_kg); reproceso -E y garantía -G (dentro de prod_kg/desp_kg) */
+  dev_prob_kg?: number; prod_rep_kg?: number; prod_gar_kg?: number; desp_rep_kg?: number; desp_gar_kg?: number; rep_lineas?: number
 }
 export interface InvReporteTn {
   desde: string; hasta: string; almacen: string | null; corte: string | null
   totales: { rec_kg: number; prod_kg: number; tras_kg: number; dev_kg: number; otros_kg: number; desp_kg: number; guias: number
-    ots_rec: number; ots_desp: number; sin_peso_rec: number; sin_peso_desp: number }
+    ots_rec: number; ots_desp: number; sin_peso_rec: number; sin_peso_desp: number
+    dev_prob_kg?: number; prod_rep_kg?: number; prod_gar_kg?: number; desp_rep_kg?: number; desp_gar_kg?: number; ots_rep?: number }
   dias: Array<{ fecha: string; rec_kg: number; desp_kg: number }>
   contratos: InvReporteTnContrato[]
 }
