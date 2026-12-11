@@ -7,6 +7,7 @@ import { ChartCard, ErrorBlock, KpiCard, LoadingBlock } from '@/components/apt/u
 import { Table, td, tdNum, th } from '@/components/inventario/parts'
 import { useInvQuery } from '@/components/inventario/useInvQuery'
 import { ReporteTnVista, VER, conReproceso, delLado, devOtros, origen, porCorte, sinPeso, tn, variacion, type Ver } from '@/components/inventario/ReporteTn'
+import { ReprocesosDetalle, type ReprocesosFiltro } from '@/components/inventario/ReprocesosDetalle'
 import { invApi } from '@/lib/inventario/api'
 import { fmtN } from '@/lib/inventario/format'
 import { anterior, ddmm, etiqueta, lista, mover, periodo, porSemana, rango, rangoInvalido, type Periodo, type TipoPeriodo } from '@/lib/inventario/reporte-tn'
@@ -27,6 +28,7 @@ export default function RecepcionDespachoPage() {
   const rec = ver !== 'desp', desp = ver !== 'rec'
   const [texto, setTexto] = useState('')
   const [soloRep, setSoloRep] = useState(false)
+  const [detRep, setDetRep] = useState<ReprocesosFiltro | null>(null)
   const [reporte, setReporte] = useState(false)
   const hoyStr = hoy()
   const errRango = tipo === 'rango' ? rangoInvalido(rDesde, rHasta) : ''
@@ -54,6 +56,11 @@ export default function RecepcionDespachoPage() {
     return (d?.contratos ?? []).filter(c => delLado(c, ver) && (!soloRep || conReproceso(c, ver)) && (!t || [c.ot, c.contrato, c.cliente].some(v => v?.toLowerCase().includes(t))))
   }, [d, texto, ver, soloRep])
   const serie = useMemo(() => (d ? porCorte(p, d.dias) : []), [d, p])
+  const abrirRep = (ot?: string) => setDetRep({ desde: p.desde, hasta: p.hasta, almacen: alm || undefined, ot, periodo: p.nombre, almacenNombre: ALMACENES.find(a => a.k === alm)!.l })
+  // Celda de reproceso: abre el detalle de materiales de la OT
+  const celdaRep = (v: number | undefined, ot: string | null) => (v && v > 0 && ot
+    ? <button type="button" onClick={() => abrirRep(ot)} title={`Ver los materiales reprocesados de la OT ${ot}`} className="font-semibold text-[#d71920] underline decoration-dotted hover:decoration-solid">{tn(v)}</button>
+    : tn(v))
   const filtros = [ALMACENES.find(a => a.k === alm)!.l, ...(ver !== 'ambos' ? [`Solo ${VER.find(v => v.k === ver)!.l.toLowerCase()}`] : []), ...(soloRep ? ['Solo reprocesos'] : []), ...(texto.trim() ? [`Búsqueda: ${texto.trim()}`] : [])]
 
   return (
@@ -105,8 +112,8 @@ export default function RecepcionDespachoPage() {
             {desp && <KpiCard label="Guías de despacho" value={fmtN(d.totales.guias)} hint={`${fmtN(d.totales.ots_desp)} OT despachadas · ${fmtN(d.totales.ots_rec)} con recepción`} />}
             {rec && <KpiCard label="Recepción por origen" value={tn(d.totales.prod_kg)} unit="TN prod." tone="default"
               hint={origen(d.totales)} />}
-            <KpiCard label="Reprocesos (error de contrato)" tone="default" value={tn(rec && !desp ? d.totales.prod_rep_kg : d.totales.desp_rep_kg)} unit={rec && !desp ? 'TN prod.' : 'TN desp.'}
-              hint={`${fmtN(d.totales.ots_rep ?? 0)} OT · producción ${tn(d.totales.prod_rep_kg)} · despacho ${tn(d.totales.desp_rep_kg)} TN · garantías: producción ${tn(d.totales.prod_gar_kg)} · despacho ${tn(d.totales.desp_gar_kg)} TN`} />
+            <KpiCard label="Reprocesos (error de contrato)" tone="default" onClick={() => abrirRep()} value={tn(rec && !desp ? d.totales.prod_rep_kg : d.totales.desp_rep_kg)} unit={rec && !desp ? 'TN prod.' : 'TN desp.'}
+              hint={`${fmtN(d.totales.ots_rep ?? 0)} OT · producción ${tn(d.totales.prod_rep_kg)} · despacho ${tn(d.totales.desp_rep_kg)} TN · garantías: producción ${tn(d.totales.prod_gar_kg)} · despacho ${tn(d.totales.desp_gar_kg)} TN · clic: ver materiales`} />
           </div>
           {((rec && d.totales.sin_peso_rec > 0) || (desp && d.totales.sin_peso_desp > 0)) && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
             Sin peso en el ERP (no suman TN): {sinPeso(ver, d.totales)}.</p>}
@@ -139,13 +146,14 @@ export default function RecepcionDespachoPage() {
                 <td className={`${td} font-bold text-[#1F1D1B]`}>{c.ot ?? 'Sin OT'}</td>
                 <td className={td}>{c.contrato ?? '—'}{c.documentos && c.documentos > 1 ? <span className="ml-1 text-[10px] text-slate-500">+{c.documentos - 1} doc.</span> : null}</td>
                 <td className={`${td} max-w-64 truncate`} title={c.cliente ?? ''}>{c.cliente ?? '—'}</td>
-                {rec && <><td className={`${tdNum} font-semibold`}>{tn(c.rec_kg)}</td><td className={tdNum}>{tn(c.prod_kg)}</td><td className={tdNum}>{tn(c.prod_rep_kg)}</td><td className={tdNum}>{tn(c.tras_kg)}</td>
-                <td className={tdNum} title={c.dev_prob_kg ? `Incluye ${tn(c.dev_prob_kg)} TN de devolución probable` : undefined}>{tn(devOtros(c))}</td></>}{desp && <><td className={`${tdNum} font-semibold`}>{tn(c.desp_kg)}</td><td className={tdNum}>{tn(c.desp_rep_kg)}</td><td className={tdNum}>{fmtN(c.guias)}</td></>}
+                {rec && <><td className={`${tdNum} font-semibold`}>{tn(c.rec_kg)}</td><td className={tdNum}>{tn(c.prod_kg)}</td><td className={tdNum}>{celdaRep(c.prod_rep_kg, c.ot)}</td><td className={tdNum}>{tn(c.tras_kg)}</td>
+                <td className={tdNum} title={c.dev_prob_kg ? `Incluye ${tn(c.dev_prob_kg)} TN de devolución probable` : undefined}>{tn(devOtros(c))}</td></>}{desp && <><td className={`${tdNum} font-semibold`}>{tn(c.desp_kg)}</td><td className={tdNum}>{celdaRep(c.desp_rep_kg, c.ot)}</td><td className={tdNum}>{fmtN(c.guias)}</td></>}
                 <td className={tdNum}>{c.avance_pct === null ? '—' : `${c.avance_pct.toLocaleString('es-PE')} %`}</td><td className={tdNum}>{c.stock_kg === null ? '—' : tn(c.stock_kg)}</td>
               </tr>)}
             </Table>
           </ChartCard>
           {reporte && <ReporteTnVista data={d} anterior={qa.data} anteriorNombre={ant.nombre} periodo={p} ver={ver} filas={filas} filtros={filtros} onClose={() => setReporte(false)} />}
+          <ReprocesosDetalle filtro={detRep} onClose={() => setDetRep(null)} />
         </>}
     </div>
   )

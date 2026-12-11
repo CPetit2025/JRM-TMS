@@ -130,3 +130,7 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   de un producto y lote despachado un día anterior; el ERP no envía guías de recojo desde el 22-oct-2026). La pantalla
   `/apt/recepcion-despacho` (rama onprem/base) los muestra: KPI, columnas Reproceso / Desp. reproc., filtro «Solo
   reprocesos», vista previa y Excel.
+- `reporte-tn-reprocesos-detalle.sql`: función `inv_reporte_tn_reprocesos(desde, hasta, almacén, OT)` con los materiales
+  reprocesados (documentos «ERROR DE CONTRATO», lote `-E`): por documento y material (contratado/pendiente del ERP,
+  producido y despachado en el período) y por movimiento. En `/apt/recepcion-despacho` se abre con clic en el KPI de
+  reprocesos o en las celdas Reproceso / Desp. reproc. de cada OT; enlaza a la trazabilidad y exporta a Excel.

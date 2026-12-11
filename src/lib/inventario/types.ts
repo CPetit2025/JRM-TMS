@@ -221,6 +221,18 @@ export type InvSincPropuesta = { ot: string; cliente?: string | null; motivo: Si
   lineas: Array<{ bodega: string; producto: string; glosa: string | null; lote: string; unidad: string | null; cantidad: number; peso_unit: number | null }> }
 
 // Reporte de toneladas recepcionadas y despachadas del APT por período (inv_reporte_tn); pesos en kg
+// Detalle de reprocesos (documentos ERP «ERROR DE CONTRATO», lote -E) del reporte de toneladas
+export interface InvReprocesoDoc {
+  ot: string | null; documento: string; producto: string; glosa: string | null; unidad: string | null; cliente: string | null
+  fecha_contrato: string | null; estado: string | null; contratado: number | null; despachado_erp: number | null; pendiente: number | null
+  prod_cant: number; prod_kg: number; desp_cant: number; desp_kg: number; guias: string | null
+}
+export interface InvReprocesoMov {
+  fecha: string; tipo: 'PRODUCCION' | 'DESPACHO'; bodega: string; numero: string; ot: string | null; documento: string
+  producto: string; glosa: string | null; cantidad: number; unidad: string | null; kg: number
+}
+export interface InvReporteTnReprocesos { success: true; desde: string; hasta: string; almacen: string | null; ot: string | null; documentos: InvReprocesoDoc[]; movimientos: InvReprocesoMov[] }
+
 export interface InvReporteTnContrato {
   ot: string | null; contrato: string | null; documentos: number | null; fecha_contrato: string | null; cliente: string | null
   rec_kg: number; prod_kg: number; tras_kg: number; dev_kg: number; otros_kg: number; desp_kg: number; guias: number; sin_peso: number; rec_lineas?: number

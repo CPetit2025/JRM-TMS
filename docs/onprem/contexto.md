@@ -373,3 +373,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   despachado el 21-09). Totales existentes sin cambio salvo «otros». Revisor: 2 errores corregidos (mismo día contaba
   como devolución; parche sin BEGIN/COMMIT hacía que -Probar aplicara). tsc, eslint, check:guards y build OK; prueba en
   navegador con usuario local (KPI, columnas, filtro 34 OT, vista previa). Robots sin cambios.
+- 11-dic-2026 10:20 · Detalle de reprocesos en /apt/recepcion-despacho (parche `reporte-tn-reprocesos-detalle.sql` +
+  modal por documento/material y por movimiento, enlace a trazabilidad, Excel). Nov: 65 documentos -E en 34 OT, 25,05 t
+  prod. / 19,58 t desp., cuadra con el KPI. Revisor: despacho sin exigir salida, código de producto con distinta
+  mayúscula entre ERP e inventario, estado ERP mixto y OT nula en el conteo; corregidos. tsc, eslint, guardas, build y
+  navegador OK. Robots sin cambios.
