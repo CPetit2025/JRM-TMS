@@ -60,6 +60,11 @@ desde `oficina.`; así nunca le piden a un cliente el código de Access.
 
 ## Orden para activarlo
 
+> **Activado el 10-dic-2026** (túnel `onprem-jrm`, id `3a75770e-1907-44aa-808f-026d98bab9d8`).
+> Si `tunel.ps1 -Crear` corta con «context deadline exceeded» (cloudflared espera ~3 min la autorización): autoriza
+> igual en el navegador y baja el certificado desde el enlace de callback, dentro de la distro:
+> `curl -o /srv/onprem-tunel/cert.pem "https://login.cloudflareaccess.org/<clave del enlace>"` (chmod 600).
+
 1. `tunel.ps1 -Crear` (usuario): autoriza en el navegador la cuenta de Cloudflare, crea el túnel `onprem-jrm` y los
    nombres `tms.`, `api-tms.` y `oficina.`. Todavía no publica.
 2. Cloudflare Access (sección anterior) y `tunel.ps1 -ConfigurarAccess`.
