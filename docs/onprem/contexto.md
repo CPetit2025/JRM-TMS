@@ -448,4 +448,4 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   local `preventivos-por-horas.sql` sobre vw_maintenance_projections (lo leen también el programador de OT, la
   elegibilidad y Flota 360°): vencidos 36 → 28. Planificación da 22: la diferencia que queda son los servicios anidados
   (250/500/1.000 h de la misma unidad, Preventivos los cuenta por separado) y BHW001 «Servicio C» sin plan activo.
-  Textos de ficha, Plan anual y Preventivos ajustados. Compilado; falta reiniciar las apps (UAC cancelado).
+  Textos de ficha, Plan anual y Preventivos ajustados. Compilado; apps reiniciadas por el usuario a las 15:32 (ROBOTS SIN CAMBIOS).
