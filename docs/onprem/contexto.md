@@ -393,3 +393,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   en 8 pantallas (`fleet-class.ts`, `ModuleBar`), recordado por usuario y en `?clase=`. Parche local `tipo-equipos.sql`:
   tipo PLATAFORMA; las 4 tijeras dejan de exigir SOAT/RT. Validado: tsc, lint (sin errores nuevos), guardas, pruebas de
   acceso y filtros, build, revisor (2 medios + 5 menores corregidos) y navegador. Robots sin cambios.
+- 11-dic-2026 13:40 · Fase 3 · Flota y Mantenimiento, etapa 0 (flujo): Fallas con «Marcar diagnosticada» e historial de
+  cerradas/descartadas (por fecha de cierre); Jornadas conserva la unidad (?plate= → ?unidad=); Liquidaciones de alquiler:
+  calcular/aprobar solo con escritura en Flota, Caja ve y envía; OT: selectores de asignación con el valor real (y
+  «Sin asignar»), y al cerrar se ofrecen los repuestos reservados para descontarlos (antes se liberaban sin descontar).
+  Validado: tsc, lint, guardas, build, revisor (2 graves + 2 medios + menores corregidos) y navegador. Robots sin cambios.

@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 import { usePermissions } from '@/hooks/usePermissions'
 import { releaseUnitForOperation } from '@/lib/eligibility'
 import { useFleetClassFilter } from '@/lib/fleet-class'
+import { FallasHistorial } from '@/components/mantenimiento/FallasHistorial'
 
 const supabase = createClient()
 type Severity = 'CRITICA' | 'ALTA' | 'MEDIA' | 'BAJA'
@@ -287,6 +288,8 @@ export default function FallasBacklogPage() {
       </>}
     </div>
 
+    <FallasHistorial search={search} />
+
     <Modal isOpen={newOpen} onClose={() => setNewOpen(false)} title="Registrar falla" maxWidth="max-w-2xl">
       <form onSubmit={createRequest} className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2">
@@ -344,7 +347,9 @@ export default function FallasBacklogPage() {
             <div className="flex flex-wrap gap-2 border-t pt-4">
               {!openItem.responsible_name && <Button variant="outline" onClick={() => void takeItem(openItem)} disabled={busy === openItem.id}><Hand className="mr-2 h-4 w-4" />Tomar caso</Button>}
               {openItem.status === 'REPORTADA' && <Button variant="outline" onClick={() => void runTransition(openItem, 'VALIDADA')} disabled={busy === openItem.id}><CheckCircle2 className="mr-2 h-4 w-4" />Validar</Button>}
-              {['REPORTADA', 'VALIDADA', 'PROGRAMADA'].includes(openItem.status) && <Button variant="outline" onClick={() => { setTab('evaluacion'); if (!evaluation.diagnosis) toast.info('Registre el diagnóstico en Evaluación técnica antes de avanzar.') }}><Stethoscope className="mr-2 h-4 w-4" />Completar diagnóstico</Button>}
+              {['REPORTADA', 'VALIDADA', 'PROGRAMADA'].includes(openItem.status) && (evaluation.diagnosis.trim() && openItem.status !== 'PROGRAMADA'
+                ? <Button variant="outline" onClick={() => void runTransition(openItem, 'DIAGNOSTICADA')} disabled={busy === openItem.id}><Stethoscope className="mr-2 h-4 w-4" />Marcar diagnosticada</Button>
+                : <Button variant="outline" onClick={() => { setTab('evaluacion'); toast.info('Registre el diagnóstico en Evaluación técnica; luego podrá marcarla diagnosticada.') }}><Stethoscope className="mr-2 h-4 w-4" />Completar diagnóstico</Button>)}
               {['REPORTADA', 'VALIDADA', 'DIAGNOSTICADA'].includes(openItem.status) && <Button variant="outline" onClick={() => void runTransition(openItem, 'PROGRAMADA')} disabled={busy === openItem.id}><CalendarClock className="mr-2 h-4 w-4" />Programar</Button>}
               <Button onClick={() => void createWorkOrder([openItem.id])} disabled={busy === openItem.id}><ArrowRight className="mr-2 h-4 w-4" />Crear OT</Button>
               {!discarding ? <Button variant="outline" className="text-red-700" onClick={() => setDiscarding(true)}><XCircle className="mr-2 h-4 w-4" />Descartar con sustento</Button> : <div className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3"><span className="text-sm text-red-800">Confirmar descarte. El motivo es obligatorio.</span><Button size="sm" variant="destructive" onClick={() => void runTransition(openItem, 'DESCARTADA')} disabled={busy === openItem.id || !actionForm.note.trim()}>Confirmar descarte</Button><Button size="sm" variant="outline" onClick={() => setDiscarding(false)}>Volver</Button></div>}

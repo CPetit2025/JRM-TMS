@@ -51,7 +51,9 @@ function ControlJornada() {
 
   // Filtros, período y orden en la dirección: el detalle (anterior / siguiente) y el regreso los respetan
   const set = useCallback((changes: Record<string, string>) => {
-    const next = new URLSearchParams(params.toString()); next.delete('plate')
+    // ?plate= (enlace desde la ficha Flota 360°) se convierte en el filtro «unidad» para no perderlo al cambiar otro filtro
+    const next = new URLSearchParams(params.toString()); const plate = next.get('plate'); next.delete('plate')
+    if (plate && !next.get('unidad')) next.set('unidad', plate)
     for (const [k, v] of Object.entries(changes)) { if (v) next.set(k, v); else next.delete(k) }
     router.replace(`${path}?${next.toString()}`, { scroll: false })
   }, [params, path, router])

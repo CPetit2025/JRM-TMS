@@ -77,7 +77,7 @@ interface CostLine { id: string; cost_type: string; amount: number; quantity: nu
   stage: CostStage; estimated_amount: number | null; quoted_amount: number | null; authorized_amount: number | null; invoiced_amount: number | null; paid_amount: number | null
   igv_amount: number; currency: string; original_amount: number | null; exchange_rate: number | null }
 interface WaitLine { id: string; reason: string; started_at: string; ended_at: string | null; notes: string | null }
-interface Lifecycle { mechanic_id: string | null; finished_at: string | null; validated_at: string | null; due_date: string | null; due_km: number | null; due_hours: number | null; preventive_compliance: string | null }
+interface Lifecycle { mechanic_id: string | null; responsible_id: string | null; finished_at: string | null; validated_at: string | null; due_date: string | null; due_km: number | null; due_hours: number | null; preventive_compliance: string | null }
 const COST_STAGES: CostStage[] = ['ESTIMADO', 'COTIZADO', 'AUTORIZADO', 'FACTURADO', 'PAGADO']
 const STAGE_COLUMN = { ESTIMADO: 'estimated_amount', COTIZADO: 'quoted_amount', AUTORIZADO: 'authorized_amount', FACTURADO: 'invoiced_amount', PAGADO: 'paid_amount' } as const
 const WAIT_REASONS = [['REPUESTO', 'Repuesto'], ['AUTORIZACION', 'Autorización'], ['TALLER', 'Taller / proveedor']] as const
@@ -351,7 +351,9 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
   const [waitReason, setWaitReason] = useState('REPUESTO')
   const [waits, setWaits] = useState<WaitLine[]>([])
   const [life, setLife] = useState<Lifecycle | null>(null)
-  const { hasAccess, role } = usePermissions()
+  const { hasAccess, canWrite, role } = usePermissions()
+  // consume_work_order_part exige mantenimiento-ot con escritura; sin ella el cierre con repuestos fallaría
+  const canConsume = canWrite('mantenimiento-ot')
   const canVerify = hasAccess('mantenimiento-liberacion')
   const [partForm, setPartForm] = useState({ part_id: '', quantity: '1' })
   const [budgetForm, setBudgetForm] = useState({ amount: '', reason: '' })
@@ -362,10 +364,14 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
   const loadLifecycle = useCallback(() => {
     void supabase.from('maintenance_work_order_waits').select('id, reason, started_at, ended_at, notes').eq('work_order_id', order.id).order('started_at')
       .then(({ data }) => setWaits((data || []) as WaitLine[]))
-    void supabase.from('maintenance_work_orders').select('mechanic_id, finished_at, validated_at, due_date, due_km, due_hours, preventive_compliance').eq('id', order.id).maybeSingle()
+    return supabase.from('maintenance_work_orders').select('mechanic_id, responsible_id, finished_at, validated_at, due_date, due_km, due_hours, preventive_compliance').eq('id', order.id).maybeSingle()
       .then(({ data }) => setLife(data as Lifecycle | null))
   }, [order.id])
   useEffect(() => { loadLifecycle() }, [loadLifecycle, order.status])
+  // Repuestos reservados aún no consumidos: al cerrar, la reserva se libera sola (trigger), así que se
+  // ofrecen para declararlos usados y descontarlos del almacén en el mismo cierre (p_used_parts).
+  const [reserved, setReserved] = useState<{ part_id: string; label: string; pending: number; use: boolean; qty: string }[] | null>([])
+  const [assigning, setAssigning] = useState(false)
   const openWait = waits.find(w => !w.ended_at)
   const [uid, setUid] = useState<string | null>(null)
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUid(data.user?.id ?? null)) }, [])
@@ -420,7 +426,14 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
     return true
   }
 
-  const transition = (status: WoStatus) => setTransitionForm({ status, notes: status === 'TERMINADA' ? order.activities_performed || '' : '' })
+  const transition = (status: WoStatus) => {
+    setTransitionForm({ status, notes: status === 'TERMINADA' ? order.activities_performed || '' : '' })
+    setReserved(status === 'CERRADA' ? null : [])
+    if (status === 'CERRADA') void supabase.from('spare_part_reservations').select('spare_part_id, quantity, consumed, spare_parts(internal_code, name)')
+      .eq('work_order_id', order.id).eq('status', 'ACTIVA').then(({ data }) => setReserved(((data || []) as unknown as { spare_part_id: string; quantity: number; consumed: number | null; spare_parts: { internal_code: string; name: string } | null }[])
+        .map(r => ({ part_id: r.spare_part_id, label: r.spare_parts ? `${r.spare_parts.internal_code} · ${r.spare_parts.name}` : r.spare_part_id, pending: Number(r.quantity) - Number(r.consumed || 0), use: false, qty: String(Number(r.quantity) - Number(r.consumed || 0)) }))
+        .filter(r => r.pending > 0)), () => setReserved([]))
+  }
 
   const submitTransition = async () => {
     const status = transitionForm.status
@@ -433,7 +446,8 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
     } else if (status === 'EN_PROCESO' && order.status === 'EN_ESPERA') {
       success = await rpc('work_order_wait_end', { p_work_order_id: order.id, p_notes: transitionForm.notes.trim() || null })
     } else if (status === 'CERRADA') {
-      success = await rpc('complete_maintenance_order', { p_order_id: order.id, p_used_parts: [], p_closing_notes: transitionForm.notes.trim() || null }, 'OT cerrada; se validó la elegibilidad de la unidad')
+      if ((reserved || []).some(r => r.use && !(Number(r.qty) > 0 && Number(r.qty) <= r.pending))) return toast.error('Revise las cantidades de repuestos: deben ser mayores que 0 y no superar lo reservado')
+      success = await rpc('complete_maintenance_order', { p_order_id: order.id, p_used_parts: (reserved || []).filter(r => r.use && Number(r.qty) > 0).map(r => ({ part_id: r.part_id, quantity: Number(r.qty) })), p_closing_notes: transitionForm.notes.trim() || null }, 'OT cerrada; se validó la elegibilidad de la unidad')
     } else {
       success = await rpc('transition_work_order', { p_work_order_id: order.id, p_new_status: status, p_notes: transitionForm.notes.trim() || null }, `OT ${order.ot_code} → ${status}`)
     }
@@ -621,9 +635,19 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
             <select className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm" value={waitReason} onChange={e => setWaitReason(e.target.value)}>
               {WAIT_REASONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select></label>}
+          {transitionForm.status === 'CERRADA' && reserved && reserved.length > 0 && <div className="rounded-lg border border-blue-200 bg-white p-3 text-xs text-blue-950">
+            <div className="mb-1 font-semibold">Repuestos reservados sin consumir</div>
+            <p className="mb-2 text-slate-600">{canConsume ? 'Marque los que se usaron: se descuentan del almacén al cerrar. Los no marcados vuelven a estar disponibles.' : 'Al cerrar, estas reservas se liberan. Si se usaron, pida a quien ejecuta la OT que los consuma en la pestaña de costos antes del cierre.'}</p>
+            {reserved.map((r, i) => <label key={r.part_id} className="flex items-center gap-2 py-0.5">
+              <input type="checkbox" disabled={!canConsume} checked={r.use} onChange={e => setReserved(rs => (rs || []).map((x, j) => j === i ? { ...x, use: e.target.checked } : x))} />
+              <span className="flex-1">{r.label}</span>
+              <input type="number" min={0.01} max={r.pending} step="0.01" disabled={!r.use} aria-label={`Cantidad usada de ${r.label}`} className="w-20 rounded border px-2 py-0.5" value={r.qty} onChange={e => setReserved(rs => (rs || []).map((x, j) => j === i ? { ...x, qty: e.target.value } : x))} />
+              <span className="text-slate-500">de {r.pending}</span>
+            </label>)}
+          </div>}
           <textarea rows={3} className="w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm" value={transitionForm.notes} onChange={e => setTransitionForm({ ...transitionForm, notes: e.target.value })}
             placeholder={transitionForm.status === 'CANCELADA' ? 'Motivo obligatorio de cancelación' : transitionForm.status === 'TERMINADA' ? 'Actividades realizadas' : transitionForm.status === 'EN_ESPERA' ? 'Detalle de la espera (opcional)' : 'Observación de la transición (opcional)'} />
-          <div className="flex justify-end gap-2"><button type="button" className="rounded-lg border bg-white px-3 py-1.5" onClick={() => setTransitionForm({ status: null, notes: '' })}>Volver</button><button type="button" disabled={busy} onClick={() => void submitTransition()} className="rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-white disabled:opacity-50">{busy ? 'Procesando…' : transitionForm.status === 'CERRADA' ? 'Confirmar cierre' : 'Confirmar cambio'}</button></div>
+          <div className="flex justify-end gap-2"><button type="button" className="rounded-lg border bg-white px-3 py-1.5" onClick={() => setTransitionForm({ status: null, notes: '' })}>Volver</button><button type="button" disabled={busy || reserved === null} onClick={() => void submitTransition()} className="rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-white disabled:opacity-50">{busy ? 'Procesando…' : transitionForm.status === 'CERRADA' ? 'Confirmar cierre' : 'Confirmar cambio'}</button></div>
         </div>}
 
         {activeTab === 'resumen' && order.status === 'CERRADA' && order.release_result?.eligibility && (
@@ -672,11 +696,13 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
         {activeTab === 'alcance' && <section className="space-y-4">
         <h3 className="font-semibold">Responsables, proveedor y programación</h3>
         <div className="grid md:grid-cols-3 gap-3">
-          {([['responsible_id', 'Responsable', people, order.responsible_name], ['mechanic_id', 'Mecánico', people, order.mechanic_name], ['provider_id', 'Proveedor', providers, order.provider_name]] as const).map(([key, label, opts, current]) => (
+          {([['responsible_id', 'Responsable', people, life?.responsible_id, order.responsible_name], ['mechanic_id', 'Mecánico', people, life?.mechanic_id, order.mechanic_name], ['provider_id', 'Proveedor', providers, order.provider_id, order.provider_name]] as const).map(([key, label, opts, currentId, currentName]) => (
             <label key={key} className="text-xs text-slate-500">{label}
-              <select disabled={locked} className={`${field} w-full mt-1`} defaultValue=""
-                onChange={e => setAssignment(key, e.target.value)}>
-                <option value="">{current || '—'}</option>
+              {/* Controlado por el id guardado: elegir la misma persona no la borra y «Sin asignar» la quita a propósito */}
+              <select disabled={locked || assigning || (key !== 'provider_id' && !life)} className={`${field} w-full mt-1`} value={currentId || ''}
+                onChange={e => { setAssigning(true); void setAssignment(key, e.target.value).then(loadLifecycle).finally(() => setAssigning(false)) }}>
+                <option value="">Sin asignar</option>
+                {currentId && !opts.some(o => o.id === currentId) && <option value={currentId}>{currentName || 'Asignado'} (inactivo)</option>}
                 {opts.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             </label>

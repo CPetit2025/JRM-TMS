@@ -10,6 +10,7 @@ import { descargarLiquidacionExcel, observacionesLiquidacion, FUENTE_KM as FUENT
 import { LiquidacionAlquilerView, mesDe } from '@/components/flota/LiquidacionAlquilerDoc'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { usePermissions } from '@/hooks/usePermissions'
 
 // Liquidación de alquiler seco (Fase 11): cálculo con km/horas REALES del periodo y descuento por
 // indisponibilidad; se registra en BORRADOR y la aprueba un usuario distinto (migración 20260928130000).
@@ -29,6 +30,7 @@ function loadAll() {
 }
 
 export default function LiquidacionesAlquilerPage() {
+  const puedeEditar = usePermissions().canWrite('mantenimiento-flota')  // = has_cmms_permission('flota') de los RPC
   const [contracts, setContracts] = useState<Row[]>([])
   const [settlements, setSettlements] = useState<Row[]>([])
   const [sends, setSends] = useState<Record<string, Row>>({})
@@ -126,10 +128,10 @@ export default function LiquidacionesAlquilerPage() {
           <div className="mt-2 divide-y divide-black/5">
             {pendientes.map(p => (
               <div key={p.c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span><b>{p.c.vehicles?.plate}</b> · {p.c.carriers?.business_name} · <span className="text-slate-600">{!p.s ? 'falta calcular y registrar' : p.s.status === 'BORRADOR' ? 'registrada, falta aprobar y enviar' : 'aprobada, falta enviar'}</span></span>
+                <span><b>{p.c.vehicles?.plate}</b> · {p.c.carriers?.business_name} · <span className="text-slate-600">{!p.s ? 'falta calcular y registrar' : p.s.status === 'BORRADOR' ? (puedeEditar ? 'registrada, falta aprobar y enviar' : 'registrada, falta que Flota la apruebe') : 'aprobada, falta enviar'}</span></span>
                 {p.s ? (
                   <button onClick={() => setViewing(p.s!.id)} className="flex items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 py-1.5 text-xs font-semibold text-white"><Mail className="h-3.5 w-3.5" />Abrir y enviar</button>
-                ) : (
+                ) : !puedeEditar ? <span className="text-xs text-slate-500">Pendiente de cálculo por Flota</span> : (
                   <button onClick={() => { setForm(f => ({ ...f, contract_id: p.c.id, period_start: p.ini, period_end: p.fin })); setPreview(null) }} className="flex items-center gap-1 rounded-lg border bg-white px-3 py-1.5 text-xs font-semibold"><Calculator className="h-3.5 w-3.5" />Preparar cálculo</button>
                 )}
               </div>
@@ -138,7 +140,8 @@ export default function LiquidacionesAlquilerPage() {
         </div>
       )}
 
-      <div className="bg-white border rounded-xl p-4 space-y-3 text-sm">
+      {/* Calcular y registrar: solo Flota (create_lease_settlement exige mantenimiento-flota); Caja ve, descarga y envía */}
+      {puedeEditar && <div className="bg-white border rounded-xl p-4 space-y-3 text-sm">
         <div className="grid md:grid-cols-4 gap-3">
           <label className="md:col-span-2">Contrato<select className={field} value={form.contract_id} onChange={e => { setForm({ ...form, contract_id: e.target.value }); setPreview(null) }}>
             <option value="">Seleccionar…</option>{contracts.map(c => <option key={c.id} value={c.id}>{c.contract_code} · {c.vehicles?.plate} · {c.carriers?.business_name} · {c.rate_type} {money(c.rate_amount)}</option>)}</select></label>
@@ -157,7 +160,7 @@ export default function LiquidacionesAlquilerPage() {
             className="px-4 py-2 border rounded-lg flex items-center gap-2"><FileSpreadsheet className="w-4 h-4" />Exportar preliquidación</button>}
         </div>
         {preview && <Breakdown s={preview} />}
-      </div>
+      </div>}
 
       <div className="bg-white border rounded-xl overflow-x-auto">
         {loading ? <div className="p-8 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div> : settlements.length === 0 ? (
@@ -178,7 +181,7 @@ export default function LiquidacionesAlquilerPage() {
                   <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${s.status === 'APROBADA' ? 'bg-emerald-100 text-emerald-700' : s.status === 'ANULADA' ? 'bg-slate-100 text-slate-500' : 'bg-amber-100 text-amber-700'}`}>{s.status}</span></td>
                   <td className="p-3 text-xs">{sends[s.id] ? <span className="text-emerald-700">Enviada {new Date(sends[s.id].sent_at).toLocaleDateString('es-PE')}<div className="text-slate-500">{sends[s.id].sent_to}</div></span> : s.status === 'ANULADA' ? '—' : <span className="text-amber-700">Pendiente</span>}</td>
                   <td className="p-3"><div className="flex gap-1 justify-end">
-                    {s.status === 'BORRADOR' && <>
+                    {s.status === 'BORRADOR' && puedeEditar && <>
                       <button title="Aprobar" onClick={() => decide(s, 'APROBADA')} className="p-1.5 border rounded-lg text-emerald-700"><Check className="w-4 h-4" /></button>
                       <button title="Anular" onClick={() => decide(s, 'ANULADA')} className="p-1.5 border rounded-lg text-red-600"><X className="w-4 h-4" /></button>
                     </>}
