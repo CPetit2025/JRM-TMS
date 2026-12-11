@@ -150,6 +150,8 @@ function FallasBacklog() {
     setSelectedId(id); setTab('resumen')
   }
   // ?falla=<id> (notificaciones, ficha Flota 360°, Soporte, pre uso): abre esa falla aunque sea de la otra clase
+  // ?registrar=<placa> (ficha Flota 360°): abre «Registrar falla» con la unidad elegida
+  useOpenFromUrl('registrar', !loading, plate => { setForm(f => ({ ...f, vehicle_plate: plate })); setNewOpen(true) })
   useOpenFromUrl('falla', !loading, id => {
     if (allItems.some(row => row.id === id)) setModal(id)
     // No está en el backlog: cerrada, descartada, o sin acceso (otra sede); se distingue para no confundir

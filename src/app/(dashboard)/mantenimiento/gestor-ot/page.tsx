@@ -185,6 +185,11 @@ function GestorOTPage() {
     void supabase.from('vw_work_orders').select('*').eq('id', pinnedId).maybeSingle().then(({ data }) => { if (data) setPinned(data as WorkOrder) })
   }, [pinnedId, loadedAt])
   // ?ot=<id> (notificaciones, Fallas, ficha Flota 360°): abre esa OT; si no está entre las 300 recientes, se trae sola
+  // ?nueva=<placa> (ficha Flota 360°): abre «Nueva OT» con la unidad elegida
+  const [prefillVehicle, setPrefillVehicle] = useState('')
+  useOpenFromUrl('nueva', vehicles.length > 0, plate => {
+    setPrefillVehicle(vehicles.find(v => v.label.startsWith(`${plate} · `))?.id || ''); setCreateOpen(true)
+  })
   useOpenFromUrl('ot', !loading, id => {
     if (orders.some(o => o.id === id)) return setSelectedId(id)
     void supabase.from('vw_work_orders').select('*').eq('id', id).maybeSingle().then(({ data }) => {
@@ -267,7 +272,7 @@ function GestorOTPage() {
         )}
       </div>
 
-      <CreateWorkOrderModal open={createOpen} onClose={() => setCreateOpen(false)} vehicles={classVehicles} providers={providers}
+      <CreateWorkOrderModal key={prefillVehicle || 'nueva'} initialVehicleId={prefillVehicle} open={createOpen} onClose={() => { setCreateOpen(false); setPrefillVehicle('') }} vehicles={classVehicles} providers={providers}
         people={people} onCreated={() => { setCreateOpen(false); refresh() }} />
       {selected && (
         <WorkOrderDetail order={selected} providers={providers} people={people}
@@ -277,11 +282,11 @@ function GestorOTPage() {
   )
 }
 
-function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCreated }: {
-  open: boolean; onClose: () => void; vehicles: Option[]; providers: Option[]; people: Option[]; onCreated: () => void
+function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCreated, initialVehicleId }: {
+  initialVehicleId?: string; open: boolean; onClose: () => void; vehicles: Option[]; providers: Option[]; people: Option[]; onCreated: () => void
 }) {
   const empty = { vehicle_id: '', order_type: 'CORRECTIVA', priority: 'NORMAL', description: '', start_date: '', estimated_end_date: '', responsible_id: '', mechanic_id: '', provider_id: '', workshop_name: '' }
-  const [form, setForm] = useState(empty)
+  const [form, setForm] = useState(() => ({ ...empty, vehicle_id: initialVehicleId || '' }))
   const [saving, setSaving] = useState(false)
 
   const submit = async (e: React.FormEvent) => {

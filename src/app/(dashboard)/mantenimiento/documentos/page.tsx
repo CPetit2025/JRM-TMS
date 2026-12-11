@@ -6,7 +6,8 @@ import { cellValue, usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { readCache, writeCache } from '@/lib/use-cached'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useOpenFromUrl } from '@/lib/mantenimiento-links'
 import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 import { toast } from 'sonner'
@@ -48,12 +49,20 @@ function loadAll() {
   ]).then(res => { if (res.every(r => !r.error)) writeCache(CACHE_KEY, res); return res })
 }
 
+// Suspense: useOpenFromUrl lee ?documento= con useSearchParams (requisito de Next al prerenderizar)
 export default function CumplimientoPage() {
+  return <Suspense fallback={null}><Cumplimiento /></Suspense>
+}
+
+function Cumplimiento() {
   const [tab, setTab] = useState<'alertas' | 'vehiculos' | 'conductores' | 'multas' | 'siniestros'>('alertas')
   const [data, setData] = useState<{ alerts: Row[]; vdocs: Row[]; ddocs: Row[]; fines: Row[]; incidents: Row[]; vehicles: Row[]; drivers: Row[] }>({ alerts: [], vdocs: [], ddocs: [], fines: [], incidents: [], vehicles: [], drivers: [] })
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState<'vdoc' | 'ddoc' | 'fine' | 'incident' | null>(null)
   const [editIncident, setEditIncident] = useState<Row | null>(null)
+  // ?documento=<placa> (ficha Flota 360°): «Documento de unidad» con la unidad elegida
+  const [prefillPlate, setPrefillPlate] = useState('')
+  const prefillVehicle = prefillPlate ? String(data.vehicles.find(v => v.plate === prefillPlate)?.id || '') : ''
 
   const apply = useCallback(([a, vd, dd, f, i, v, dr]: Awaited<ReturnType<typeof loadAll>>) => {
     const err = a.error || vd.error || f.error
@@ -62,6 +71,9 @@ export default function CumplimientoPage() {
     setLoading(false)
   }, [])
   const refresh = useCallback(() => { setLoading(true); return loadAll().then(apply) }, [apply])
+  useOpenFromUrl('documento', data.vehicles.length > 0, plate => {
+    setPrefillPlate(plate); setTab('vehiculos'); setModal('vdoc')
+  })
   useEffect(() => {
     const hit = readCache<Awaited<ReturnType<typeof loadAll>>>(CACHE_KEY)
     if (hit) queueMicrotask(() => apply(hit)) // async so the effect does not set state synchronously
@@ -159,7 +171,7 @@ export default function CumplimientoPage() {
         </>
       )}
 
-      {modal === 'vdoc' && <VehicleDocModal vehicles={data.vehicles} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
+      {modal === 'vdoc' && <VehicleDocModal key={prefillVehicle || 'vdoc'} initialVehicleId={prefillVehicle} vehicles={data.vehicles} onClose={() => { setModal(null); setPrefillPlate('') }} onSaved={() => { setModal(null); setPrefillPlate(''); refresh() }} />}
       {modal === 'ddoc' && <DriverDocModal drivers={data.drivers} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
       {modal === 'fine' && <FineModal vehicles={data.vehicles} drivers={data.drivers} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh() }} />}
       {(modal === 'incident' || editIncident) && <IncidentModal incident={editIncident} vehicles={data.vehicles} drivers={data.drivers} onClose={() => { setModal(null); setEditIncident(null) }} onSaved={() => { setModal(null); setEditIncident(null); refresh() }} />}
@@ -203,8 +215,8 @@ function FileInput({ onFile, url }: { onFile: (f: File) => void; url: string | n
   )
 }
 
-function VehicleDocModal({ vehicles, onClose, onSaved }: { vehicles: Row[]; onClose: () => void; onSaved: () => void }) {
-  const [f, setF] = useState({ vehicle_id: '', document_type: 'SOAT', document_number: '', issuer: '', issue_date: '', expiration_date: '' })
+function VehicleDocModal({ vehicles, onClose, onSaved, initialVehicleId }: { vehicles: Row[]; onClose: () => void; onSaved: () => void; initialVehicleId?: string }) {
+  const [f, setF] = useState({ vehicle_id: initialVehicleId || '', document_type: 'SOAT', document_number: '', issuer: '', issue_date: '', expiration_date: '' })
   const [url, setUrl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const save = async (e: React.FormEvent) => {

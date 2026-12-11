@@ -5,7 +5,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { FALLAS_PATH, OT_PATH, fallaHref, otHref, useCanOpen } from '@/lib/mantenimiento-links'
+import { ACCION_PATHS, FALLAS_PATH, OT_PATH, accionHref, fallaHref, otHref, useCanOpen } from '@/lib/mantenimiento-links'
+import { usePermissions } from '@/hooks/usePermissions'
+import { assetClassOf } from '@/lib/fleet-class'
 import { format } from 'date-fns'
 import { EvidenceGallery } from '@/components/evidence/EvidenceGallery'
 import { FeActivoCard } from '@/components/fleet/FeActivoCard'
@@ -49,6 +51,7 @@ const txt = (v: unknown) => (v === null || v === undefined || v === '' ? '—' :
 
 export default function Flota360Page() {
   const canOpen = useCanOpen()
+  const { canWrite } = usePermissions()
   const params = useParams()
   const plate = decodeURIComponent(params.plate as string)
   const [data, setData] = useState<Fleet360 | null>(null)
@@ -103,6 +106,24 @@ export default function Flota360Page() {
         {el.motives?.length > 0 && <ul className="mt-2 text-sm list-disc ml-6">{el.motives.map(m => <li key={m}>{m}</li>)}</ul>}
         {el.observations?.length > 0 && <ul className="mt-1 text-sm list-disc ml-6 opacity-80">{el.observations.map(m => <li key={m}>{m}</li>)}</ul>}
       </div>
+
+      {/* Acciones sobre esta unidad: abren el formulario de su pantalla con la unidad ya elegida (solo si el usuario puede usarlo) */}
+      {(() => {
+        const clase = assetClassOf(String(v.type || ''))
+        const acciones = ([
+          // Permisos de escritura que aceptan la base y sus RPC (submit_inspection acepta flota, ot o fallas)
+          ['falla', 'Registrar falla', AlertTriangle, ['mantenimiento-fallas']],
+          ['ot', 'Crear OT', Wrench, ['mantenimiento-ot']],
+          ['inspeccion', 'Nueva inspección', ClipboardCheck, ['mantenimiento-flota', 'mantenimiento-ot', 'mantenimiento-fallas']],
+          ['documento', 'Registrar documento', FileText, ['mantenimiento-vencimientos']],
+          ['neumaticos', canWrite('mantenimiento-flota') ? 'Gestionar neumáticos' : 'Ver neumáticos', CircleDot, []],
+        ] as const).filter(([k, , , mods]) => canOpen(ACCION_PATHS[k]) && (!mods.length || mods.some(m => canWrite(m))))
+        return acciones.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Acciones sobre la unidad">
+          {acciones.map(([k, label, Icon]) => <Link key={k} href={accionHref(k, String(v.plate || plate), clase)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9C4BE] bg-white px-3 py-1.5 text-sm font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]">
+            <Icon className="h-4 w-4" />{label}</Link>)}
+        </div>
+      })()}
 
       <div className="flex flex-wrap gap-1 border-b">
         {TABS.map(([key, label, Icon]) => (

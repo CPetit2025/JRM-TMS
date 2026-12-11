@@ -426,3 +426,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   llevan a la ficha Flota 360°; la ficha, Soporte y Pre uso enlazan la falla o la OT; enlaces solo si el usuario puede
   abrir el destino (`mantenimiento-links.ts`). Parche local `enlaces-notificaciones.sql`: las notificaciones abren el
   registro. Validado: tsc, lint, guardas, build, revisor (4 + 2 menores corregidos) y navegador. Robots sin cambios.
+- 11-dic-2026 14:35 · Fase 3 · Flota y Mantenimiento, etapa 3 (ficha Flota 360° con acciones): barra «Registrar falla ·
+  Crear OT · Nueva inspección · Registrar documento · Gestionar neumáticos» que abre el formulario de cada pantalla con la
+  unidad ya elegida (?registrar=, ?nueva=, ?inspeccionar=, ?documento=, ?placa=) y el selector en su clase; cada botón
+  solo con el permiso de escritura que acepta la base. Sin plantillas de inspección manual cargadas (solo App y FR-DT 007).
+  Validado: tsc, lint, guardas, build, revisor (2 + 3 menores corregidos) y navegador. Robots sin cambios.

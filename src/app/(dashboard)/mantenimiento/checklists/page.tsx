@@ -3,7 +3,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import { protectedFileHref } from '@/lib/protected-files'
 import { DataTable } from '@/components/ui/data-table'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useOpenFromUrl } from '@/lib/mantenimiento-links'
 import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 import { toast } from 'sonner'
@@ -43,7 +44,12 @@ function loadAll() {
   ])
 }
 
+// Suspense: useOpenFromUrl lee ?inspeccionar= con useSearchParams (requisito de Next al prerenderizar)
 export default function ChecklistsPage() {
+  return <Suspense fallback={null}><Checklists /></Suspense>
+}
+
+function Checklists() {
   const [tab, setTab] = useState<'preuso' | 'inspecciones' | 'nueva' | 'plantillas'>('preuso')
   const [allInspections, setInspections] = useState<InspectionRow[]>([])
   const [allTemplates, setTemplates] = useState<Template[]>([])
@@ -57,6 +63,9 @@ export default function ChecklistsPage() {
   const [resultFilter, setResultFilter] = useState('TODOS')
   const [detail, setDetail] = useState<InspectionRow | null>(null)
   const [editing, setEditing] = useState<Template | 'new' | null>(null)
+  // ?inspeccionar=<placa> (ficha Flota 360°): pestaña «Nueva inspección» con la unidad elegida
+  const [prefillPlate, setPrefillPlate] = useState('')
+  useOpenFromUrl('inspeccionar', true, plate => { setPrefillPlate(plate); setTab('nueva') })
 
   const apply = useCallback(([ins, tpl, veh]: Awaited<ReturnType<typeof loadAll>>) => {
     if (ins.error || tpl.error) toast.error('Error al cargar: ' + (ins.error || tpl.error)?.message)
@@ -123,7 +132,7 @@ export default function ChecklistsPage() {
               </div>
             </div>
           )}
-          {tab === 'nueva' && <InspectionForm templates={templates.filter(t => t.active !== false && t.code !== 'FR_DT007')} vehicles={vehicles} onDone={() => { setTab('inspecciones'); refresh() }} />}
+          {tab === 'nueva' && <InspectionForm key={prefillPlate || 'nueva'} initialPlate={prefillPlate} templates={templates.filter(t => t.active !== false && t.code !== 'FR_DT007')} vehicles={vehicles} onDone={() => { setPrefillPlate(''); setTab('inspecciones'); refresh() }} />}
           {tab === 'plantillas' && (
             <div className="space-y-3">
               <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva plantilla</button>
@@ -185,8 +194,8 @@ function negativeOptions(type: string): [string, string] {
   return ['OK', 'MAL']
 }
 
-function InspectionForm({ templates, vehicles, onDone }: { templates: Template[]; vehicles: Vehicle[]; onDone: () => void }) {
-  const [pickedPlate, setPlate] = useState('')
+function InspectionForm({ templates, vehicles, onDone, initialPlate }: { templates: Template[]; vehicles: Vehicle[]; onDone: () => void; initialPlate?: string }) {
+  const [pickedPlate, setPlate] = useState(initialPlate || '')
   // Al cambiar de clase, la unidad elegida que ya no está en la lista se suelta
   const plate = vehicles.some(v => v.plate === pickedPlate) ? pickedPlate : ''
   const [templateId, setTemplateId] = useState('')

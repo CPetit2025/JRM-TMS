@@ -2,7 +2,8 @@
 import { PageHeader } from '@/components/ui/page-header'
 import { DataTable } from '@/components/ui/data-table'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useOpenFromUrl } from '@/lib/mantenimiento-links'
 import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 import { toast } from 'sonner'
@@ -46,7 +47,12 @@ function loadAll() {
   ])
 }
 
+// Suspense: useOpenFromUrl lee ?placa= con useSearchParams (requisito de Next al prerenderizar)
 export default function NeumaticosPage() {
+  return <Suspense fallback={null}><Neumaticos /></Suspense>
+}
+
+function Neumaticos() {
   const [tab, setTab] = useState<'neumaticos' | 'unidades' | 'historial'>('neumaticos')
   const [tires, setTires] = useState<TireRow[]>([])
   const [history, setHistory] = useState<HistoryRow[]>([])
@@ -59,6 +65,8 @@ export default function NeumaticosPage() {
   const [eventFor, setEventFor] = useState<{ tire: TireRow; event: string } | null>(null)
   const [historyTire, setHistoryTire] = useState<string>('')
   const fc = useFleetClassFilter()
+  // ?placa=<placa> (ficha Flota 360°): los neumáticos de esa unidad, para montar, rotar o desmontar desde la lista
+  useOpenFromUrl('placa', true, plate => { setSearch(plate); setTab('neumaticos') })
 
   const apply = useCallback(([t, h, v, p]: Awaited<ReturnType<typeof loadAll>>) => {
     if (t.error) toast.error('Error al cargar neumáticos: ' + t.error.message)

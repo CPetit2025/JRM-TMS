@@ -15,6 +15,13 @@ export const fallaHref = (id: string) => `${FALLAS_PATH}?falla=${encodeURICompon
 export const otHref = (id: string) => `${OT_PATH}?ot=${encodeURIComponent(id)}`
 export const fichaHref = (plate: string) => `${FICHA_PATH}/${encodeURIComponent(plate)}`
 
+// Acciones desde la ficha Flota 360°: abren el formulario de la pantalla con la unidad ya elegida. ?clase= pone el
+// selector del módulo en la clase de la unidad, para que aparezca en las listas de unidades de esos formularios.
+export const ACCION_PATHS = { falla: FALLAS_PATH, ot: OT_PATH, inspeccion: '/mantenimiento/checklists', documento: '/mantenimiento/documentos', neumaticos: '/mantenimiento/neumaticos' } as const
+const ACCION_PARAM = { falla: 'registrar', ot: 'nueva', inspeccion: 'inspeccionar', documento: 'documento', neumaticos: 'placa' } as const
+export const accionHref = (accion: keyof typeof ACCION_PATHS, plate: string, clase?: string) =>
+  `${ACCION_PATHS[accion]}?${ACCION_PARAM[accion]}=${encodeURIComponent(plate)}${clase ? `&clase=${clase.toLowerCase()}` : ''}`
+
 /** ¿El usuario puede abrir esta pantalla? Misma regla que el proxy y el menú; sin permiso se muestra texto, no enlace. */
 export function useCanOpen() {
   const { role, permissions, isLoaded } = usePermissions()
