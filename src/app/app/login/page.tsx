@@ -2,8 +2,9 @@
 import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2, Eye, EyeOff, UserCircle } from 'lucide-react'
+import { Loader2, Eye, EyeOff, UserCircle, Download } from 'lucide-react'
 import { toast } from 'sonner'
+import { Capacitor } from '@capacitor/core'
 import { createClient } from '@/lib/supabase/client'
 import { AppUpdateNotice } from '@/components/AppUpdateNotice'
 import { AppVersionInfo } from '@/components/AppVersionInfo'
@@ -22,6 +23,19 @@ export default function OperativeLogin() {
       if (savedId) { setIdentifier(savedId); setRememberMe(true) }
     }, 0)
     return () => window.clearTimeout(initial)
+  }, [])
+
+  // JRM local: el portal de conductores es lo único público por tms.<dominio>, así que la descarga del APK va aquí
+  // (en /login quedaba detrás de Access). Dentro de la app instalada no se muestra: ahí avisa AppUpdateNotice.
+  const [apk, setApk] = useState<{ url: string; version: string; build: number | null } | null>(null)
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return
+    fetch('/api/app-version', { cache: 'no-store' }).then(r => r.json()).then(data => {
+      const a = data.android
+      if (a && typeof a.installer_url === 'string' && new URL(a.installer_url).protocol === 'https:') {
+        setApk({ url: a.installer_url, version: a.version, build: a.build_number ?? null })
+      }
+    }).catch(() => {})
   }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -203,6 +217,18 @@ export default function OperativeLogin() {
             </button>
           </p>
         </div>
+
+        {apk && (
+          <div className="mt-4 pt-3 border-t border-slate-100">
+            <a href={apk.url} rel="noopener noreferrer"
+              className="w-full min-h-11 py-3 px-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl flex items-center justify-center gap-2">
+              <Download className="h-5 w-5 shrink-0" /><span>Descargar app para conductores (APK)</span>
+            </a>
+            <p className="mt-2 text-center text-xs text-slate-500">
+              Android · versión {apk.version}{apk.build ? ` (build ${apk.build})` : ''}. Instálala encima de la anterior.
+            </p>
+          </div>
+        )}
 
         <div className="mt-4 pt-3 border-t border-slate-100 text-center">
           <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
