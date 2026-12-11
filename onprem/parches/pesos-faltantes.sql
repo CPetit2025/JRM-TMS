@@ -31,16 +31,34 @@ CREATE TABLE IF NOT EXISTS onprem_datos.peso_completado (
   PRIMARY KEY (tabla, id)
 );
 ALTER TABLE onprem_datos.peso_completado ADD COLUMN IF NOT EXISTS glosa text;
+ALTER TABLE onprem_datos.peso_completado DROP CONSTRAINT IF EXISTS peso_completado_origen_check;
+ALTER TABLE onprem_datos.peso_completado ADD CONSTRAINT peso_completado_origen_check
+  CHECK (origen IN ('MANUAL', 'MAESTRO', 'HISTORIAL', 'SIMILAR', 'ESTIMADO'));
+-- Líneas del contrato vigente del ERP (erp_contract_lines, sin id propio) completadas
+CREATE TABLE IF NOT EXISTS onprem_datos.peso_completado_ctr (
+  import_id     uuid    NOT NULL,
+  nro_documento text    NOT NULL,
+  secuencia     integer NOT NULL,
+  producto      text    NOT NULL,
+  origen        text    NOT NULL CHECK (origen IN ('MANUAL', 'MAESTRO', 'HISTORIAL', 'SIMILAR', 'ESTIMADO')),
+  peso_unit     numeric(20,6) NOT NULL,
+  PRIMARY KEY (import_id, nro_documento, secuencia)
+);
+CREATE INDEX IF NOT EXISTS peso_completado_ctr_producto_idx ON onprem_datos.peso_completado_ctr (producto);
+-- kg por metro de cada descripción sin su largo («PERFIL C 100 X 50 X 2.0MM X # M»), de los productos con peso real
+CREATE TABLE IF NOT EXISTS onprem_datos.peso_kgm (clave text PRIMARY KEY, kgm numeric NOT NULL, n integer NOT NULL,
+  calculado_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS peso_completado_producto_idx ON onprem_datos.peso_completado (producto);
 -- Productos sin ninguna fuente: no se vuelven a evaluar en cada corrida (sí al registrar su peso o una vez al día).
 CREATE TABLE IF NOT EXISTS onprem_datos.peso_sin_fuente (producto text PRIMARY KEY, revisado_at timestamptz NOT NULL DEFAULT now());
+ALTER TABLE onprem_datos.peso_sin_fuente ADD COLUMN IF NOT EXISTS glosa text;
 
 -- Tras una copia de producción el esquema public es nuevo (la marca no existe): los ids registrados ya no son líneas
 -- que hayamos completado. Se olvidan y la próxima corrida completa de nuevo lo que siga sin peso.
 DO $marca$
 BEGIN
   IF to_regclass('public.onprem_pesos_marca') IS NULL THEN
-    TRUNCATE onprem_datos.peso_completado, onprem_datos.peso_sin_fuente;
+    TRUNCATE onprem_datos.peso_completado, onprem_datos.peso_completado_ctr, onprem_datos.peso_sin_fuente, onprem_datos.peso_kgm;
     CREATE TABLE public.onprem_pesos_marca (creada_at timestamptz NOT NULL DEFAULT now());
     INSERT INTO public.onprem_pesos_marca DEFAULT VALUES;
   END IF;
@@ -79,6 +97,10 @@ DECLARE g text; m text[]; d numeric; l numeric; t numeric; v numeric; cabeza num
 BEGIN
   g := upper(translate(COALESCE(p_glosa, ''), '”“″Ø', '""" '));
   g := regexp_replace(g, '\s+', ' ', 'g');
+  -- «Ø5.5 MM X 25 MM» → «5.5 X 25MM» (diámetro en mm); no en el conector «DE 1.2 MM X 85 MM», donde MM es la pared
+  IF g !~ 'DE\s+[\d.,]+\s*MM\s*X' THEN
+    g := regexp_replace(g, '(\d+(?:[.,]\d+)?)\s*MM\s*X\s*(\d+(?:[.,]\d+)?)\s*MM', '\1 X \2MM', 'g');
+  END IF;
   IF g ~ '^(TUERCA|ARANDELA)' AND g !~ '(PERNO|VARILLA)' THEN
     m := regexp_match(g, num || '\s*"');
     IF m IS NULL THEN m := regexp_match(g, '(?:ZINC|HEX|PLANA|PRESION|PRESIÓN)\.?\s+' || num); END IF;
@@ -130,13 +152,67 @@ END $$;
 CREATE OR REPLACE FUNCTION onprem_datos.factor_und(p_unidad text) RETURNS numeric LANGUAGE sql IMMUTABLE AS
   $$ SELECT CASE upper(btrim(COALESCE(p_unidad, 'UND'))) WHEN 'CIEN' THEN 100 ELSE 1 END $$;
 
+-- Descripción sin su largo en metros y ese largo: «PERFIL C 100 X 50 X 2.0MM X 2.216 M DE LARGO» →
+-- («PERFIL C 100 X 50 X 2.0MM X#», 2.216). NULL si no hay exactamente un largo en metros (0 < L ≤ 20).
+CREATE OR REPLACE FUNCTION onprem_datos.clave_largo(p_glosa text, OUT clave text, OUT largo numeric)
+LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE g text; patron constant text := 'X ?(\d+(?:[.,]\d+)?) ?(?:MTS|MT|M)\y(?: DE LARGO)?';
+BEGIN
+  g := btrim(regexp_replace(upper(COALESCE(p_glosa, '')), '\s+', ' ', 'g'));
+  IF (SELECT count(*) FROM regexp_matches(g, patron, 'g')) <> 1 THEN RETURN; END IF;
+  largo := replace((regexp_match(g, patron))[1], ',', '.')::numeric;
+  IF largo <= 0 OR largo > 20 THEN largo := NULL; RETURN; END IF;
+  clave := regexp_replace(g, patron, 'X#');
+EXCEPTION WHEN others THEN clave := NULL; largo := NULL;
+END $$;
+
+-- Recalcula el kg/m por descripción con los pesos reales (maestro, contrato del ERP y manuales; no los completados aquí).
+-- Solo descripciones cuyos productos conocidos no difieren más de 1,5 × entre sí.
+CREATE OR REPLACE FUNCTION onprem_datos.peso_kgm_recalcular() RETURNS integer LANGUAGE plpgsql AS $$
+DECLARE n integer;
+BEGIN
+  CREATE TEMP TABLE IF NOT EXISTS pk_prod (cod text PRIMARY KEY, glosa text, peso numeric) ON COMMIT DROP;
+  TRUNCATE pk_prod;
+  INSERT INTO pk_prod (cod, glosa)
+  SELECT cod_producto, max(producto) FROM public.erp_contract_lines WHERE NULLIF(btrim(producto), '') IS NOT NULL GROUP BY 1;
+  INSERT INTO pk_prod (cod, glosa)
+  SELECT s.cod_producto, s.producto FROM public.erp_sku_medidas s WHERE NULLIF(btrim(s.producto), '') IS NOT NULL
+  ON CONFLICT (cod) DO NOTHING;
+  UPDATE pk_prod p SET peso = x.peso
+  FROM (SELECT q.cod, COALESCE(pp.peso_unit, s.peso_unit, cl.pu) peso
+        FROM pk_prod q
+        LEFT JOIN onprem_datos.peso_producto pp ON pp.cod_producto = q.cod
+        LEFT JOIN public.erp_sku_medidas s ON s.cod_producto = q.cod AND s.peso_unit > 0
+        LEFT JOIN (SELECT l.cod_producto, max(l.peso_unit) pu FROM public.erp_contract_lines l
+                   WHERE l.peso_unit > 0 AND upper(btrim(COALESCE(l.unidad, 'UND'))) IN ('UND', 'UNID')
+                     AND NOT EXISTS (SELECT 1 FROM onprem_datos.peso_completado_ctr c WHERE c.import_id = l.import_id
+                                     AND c.nro_documento = l.nro_documento AND c.secuencia = l.secuencia)
+                   GROUP BY 1) cl ON cl.cod_producto = q.cod) x
+  WHERE x.cod = p.cod;
+  DELETE FROM onprem_datos.peso_kgm;
+  INSERT INTO onprem_datos.peso_kgm (clave, kgm, n)
+  SELECT k.clave, round(percentile_cont(0.5) WITHIN GROUP (ORDER BY p.peso / k.largo)::numeric, 6), count(*)
+  FROM pk_prod p CROSS JOIN LATERAL onprem_datos.clave_largo(p.glosa) k
+  WHERE p.peso > 0 AND k.clave IS NOT NULL
+  GROUP BY k.clave HAVING max(p.peso / k.largo) <= 1.5 * min(p.peso / k.largo);
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END $$;
+
 -- Mejor peso por unidad disponible para un producto (y su origen).
 CREATE OR REPLACE FUNCTION public.peso_und_respaldo(p_producto text, p_glosa text, OUT peso numeric, OUT origen text)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   SELECT peso_unit INTO peso FROM onprem_datos.peso_producto WHERE cod_producto = p_producto;
   IF peso > 0 THEN origen := 'MANUAL'; RETURN; END IF;
-  peso := public.erp_peso_und(p_producto);
+  -- Maestro: como erp_peso_und() (catálogo de SKU o contrato del ERP sin pernería), pero sin las líneas del contrato
+  -- que completamos aquí (si no, un peso estimado volvería como «del ERP»).
+  peso := COALESCE(
+    (SELECT s.peso_unit FROM public.erp_sku_medidas s WHERE s.cod_producto = p_producto AND s.peso_unit > 0),
+    (SELECT max(l.peso_unit) FROM public.erp_contract_lines l
+     WHERE l.cod_producto = p_producto AND l.peso_unit > 0 AND l.familia IS DISTINCT FROM 'PERNERIA'
+       AND NOT EXISTS (SELECT 1 FROM onprem_datos.peso_completado_ctr c WHERE c.import_id = l.import_id
+                       AND c.nro_documento = l.nro_documento AND c.secuencia = l.secuencia)));
   IF peso > 0 THEN origen := 'MAESTRO'; RETURN; END IF;
   SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY m.peso_kg / (abs(m.cantidad) * onprem_datos.factor_und(m.unidad)))
     INTO peso
@@ -145,6 +221,9 @@ BEGIN
     AND upper(btrim(COALESCE(m.unidad, 'UND'))) IN ('UND', 'UNID', 'CIEN')
     AND NOT EXISTS (SELECT 1 FROM onprem_datos.peso_completado c WHERE c.tabla = 'inv' AND c.id = m.id);
   IF peso > 0 THEN peso := round(peso::numeric, 6); origen := 'HISTORIAL'; RETURN; END IF;
+  SELECT round(k.kgm * c.largo, 6) INTO peso
+  FROM onprem_datos.clave_largo(p_glosa) c JOIN onprem_datos.peso_kgm k ON k.clave = c.clave;
+  IF peso > 0 THEN origen := 'SIMILAR'; RETURN; END IF;
   peso := onprem_datos.peso_estimado_perneria(p_glosa);
   IF peso > 0 THEN origen := 'ESTIMADO'; RETURN; END IF;
   peso := NULL; origen := NULL;
@@ -157,7 +236,8 @@ REVOKE ALL ON FUNCTION public.peso_und_respaldo(text, text) FROM PUBLIC, anon, a
 CREATE OR REPLACE FUNCTION public.pesos_completar(p_producto text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE n_inv int := 0; n_apt int := 0; n_fix int := 0; n_limpias int := 0; n_quitadas int := 0; k int;
-  con_apt boolean; origenes jsonb;
+  n_ctr int := 0; n_ctr_cambios int := 0; n_kgm int; con_apt boolean; origenes jsonb;
+  v_c uuid := public.erp_active_import('CONTRATOS');
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('inv_rebuild'));
   con_apt := pg_try_advisory_xact_lock(hashtext('apt_rebuild')) AND pg_try_advisory_xact_lock(hashtext('apt_flow_rebuild'));
@@ -174,9 +254,26 @@ BEGIN
          AND a.peso_kg = round(abs(a.cantidad) * c.peso_unit * onprem_datos.factor_und(a.unidad), 6))))
     RETURNING 1)
   SELECT count(*) INTO n_limpias FROM x;
+  -- Contrato: líneas de otra carga (ya no vigente) o que ya no tienen lo que escribimos
+  WITH x AS (
+    DELETE FROM onprem_datos.peso_completado_ctr c
+    WHERE (p_producto IS NULL OR c.producto = p_producto) AND (c.import_id IS DISTINCT FROM v_c
+      OR NOT EXISTS (SELECT 1 FROM public.erp_contract_lines l WHERE l.import_id = c.import_id
+         AND l.nro_documento = c.nro_documento AND l.secuencia = c.secuencia
+         AND l.peso_unit = round(c.peso_unit * onprem_datos.factor_und(l.unidad), 6)))
+    RETURNING 1)
+  SELECT count(*) INTO n_ctr_cambios FROM x;
 
   IF p_producto IS NOT NULL THEN DELETE FROM onprem_datos.peso_sin_fuente WHERE producto = p_producto; END IF;
   DELETE FROM onprem_datos.peso_sin_fuente WHERE revisado_at < now() - interval '1 day';
+
+  -- kg/m por descripción: una vez por hora en la corrida general; los productos sin fuente que ahora tienen un similar
+  -- se vuelven a evaluar.
+  IF p_producto IS NULL AND COALESCE((SELECT min(calculado_at) FROM onprem_datos.peso_kgm), '-infinity') < now() - interval '1 hour' THEN
+    n_kgm := onprem_datos.peso_kgm_recalcular();
+    DELETE FROM onprem_datos.peso_sin_fuente s
+    WHERE EXISTS (SELECT 1 FROM onprem_datos.peso_kgm k WHERE k.clave = (onprem_datos.clave_largo(s.glosa)).clave);
+  END IF;
 
   -- Productos a evaluar: con líneas sin peso, o ya completados (por si cambió la mejor fuente)
   CREATE TEMP TABLE IF NOT EXISTS pf_prod (producto text PRIMARY KEY, glosa text, peso numeric, origen text) ON COMMIT DROP;
@@ -192,6 +289,16 @@ BEGIN
     WHERE con_apt AND a.active AND COALESCE(NULLIF(a.peso_kg, 0), NULLIF(a.peso_unitario, 0)) IS NULL
       AND upper(btrim(COALESCE(a.unidad, 'UND'))) IN ('UND', 'UNID', 'CIEN') AND a.producto IS NOT NULL
       AND (p_producto IS NULL OR a.producto = p_producto)
+    UNION ALL
+    SELECT l.cod_producto, l.producto FROM public.erp_contract_lines l
+    WHERE l.import_id = v_c AND COALESCE(l.cant_contrato, 0) > 0 AND COALESCE(l.peso_unit, 0) = 0
+      AND COALESCE(l.tipo_producto, '') NOT ILIKE 'SERVICIO%' AND l.cod_producto IS NOT NULL
+      AND upper(btrim(COALESCE(l.unidad, 'UND'))) IN ('UND', 'UNID', 'CIEN')
+      AND (p_producto IS NULL OR l.cod_producto = p_producto)
+    UNION ALL
+    SELECT c.producto, l.producto FROM onprem_datos.peso_completado_ctr c
+    JOIN public.erp_contract_lines l ON l.import_id = c.import_id AND l.nro_documento = c.nro_documento AND l.secuencia = c.secuencia
+    WHERE p_producto IS NULL OR c.producto = p_producto
     UNION ALL
     SELECT c.producto, c.glosa FROM onprem_datos.peso_completado c WHERE p_producto IS NULL OR c.producto = p_producto) s
   WHERE producto NOT IN (SELECT producto FROM onprem_datos.peso_sin_fuente)
@@ -219,8 +326,16 @@ BEGIN
   ELSE
     DELETE FROM onprem_datos.peso_completado c USING pf_prod p WHERE p.peso IS NULL AND c.producto = p.producto AND c.tabla = 'inv';
   END IF;
-  INSERT INTO onprem_datos.peso_sin_fuente (producto) SELECT producto FROM pf_prod WHERE peso IS NULL
-  ON CONFLICT (producto) DO UPDATE SET revisado_at = now();
+  WITH u AS (
+    UPDATE public.erp_contract_lines l SET peso_unit = NULL
+    FROM onprem_datos.peso_completado_ctr c, pf_prod p
+    WHERE p.peso IS NULL AND c.producto = p.producto AND l.import_id = c.import_id AND l.nro_documento = c.nro_documento
+      AND l.secuencia = c.secuencia AND l.peso_unit = round(c.peso_unit * onprem_datos.factor_und(l.unidad), 6)
+    RETURNING 1)
+  SELECT n_ctr_cambios + count(*) INTO n_ctr_cambios FROM u;
+  DELETE FROM onprem_datos.peso_completado_ctr c USING pf_prod p WHERE p.peso IS NULL AND c.producto = p.producto;
+  INSERT INTO onprem_datos.peso_sin_fuente (producto, glosa) SELECT producto, glosa FROM pf_prod WHERE peso IS NULL
+  ON CONFLICT (producto) DO UPDATE SET revisado_at = now(), glosa = excluded.glosa;
   DELETE FROM pf_prod WHERE peso IS NULL;
 
   -- Corregir las ya completadas si cambió la mejor fuente (solo si la línea conserva lo que escribimos)
@@ -242,6 +357,16 @@ BEGIN
       RETURNING a.id)
     SELECT n_fix + count(*) INTO n_fix FROM u;
   END IF;
+  WITH u AS (
+    UPDATE public.erp_contract_lines l SET peso_unit = round(p.peso * onprem_datos.factor_und(l.unidad), 6)
+    FROM onprem_datos.peso_completado_ctr c, pf_prod p
+    WHERE p.producto = c.producto AND (c.peso_unit <> p.peso OR c.origen <> p.origen)
+      AND l.import_id = c.import_id AND l.nro_documento = c.nro_documento AND l.secuencia = c.secuencia
+      AND l.peso_unit = round(c.peso_unit * onprem_datos.factor_und(l.unidad), 6)
+    RETURNING 1)
+  SELECT n_ctr_cambios + count(*) INTO n_ctr_cambios FROM u;
+  UPDATE onprem_datos.peso_completado_ctr c SET peso_unit = p.peso, origen = p.origen
+  FROM pf_prod p WHERE p.producto = c.producto AND (c.peso_unit <> p.peso OR c.origen <> p.origen);
   UPDATE onprem_datos.peso_completado c SET peso_unit = p.peso, origen = p.origen, glosa = COALESCE(c.glosa, p.glosa)
   FROM pf_prod p WHERE p.producto = c.producto AND (c.peso_unit <> p.peso OR c.origen <> p.origen)
     AND (con_apt OR c.tabla = 'inv');
@@ -273,6 +398,30 @@ BEGIN
             RETURNING 1)
     SELECT count(*) INTO n_apt FROM ins;
   END IF;
+  -- Contrato vigente del ERP (sin servicios): peso por unidad de la línea
+  IF v_c IS NOT NULL THEN
+    WITH u AS (
+      UPDATE public.erp_contract_lines l SET peso_unit = round(p.peso * onprem_datos.factor_und(l.unidad), 6)
+      FROM pf_prod p
+      WHERE l.import_id = v_c AND l.cod_producto = p.producto AND COALESCE(l.cant_contrato, 0) > 0
+        AND COALESCE(l.peso_unit, 0) = 0 AND COALESCE(l.tipo_producto, '') NOT ILIKE 'SERVICIO%'
+        AND upper(btrim(COALESCE(l.unidad, 'UND'))) IN ('UND', 'UNID', 'CIEN')
+      RETURNING l.import_id, l.nro_documento, l.secuencia, l.cod_producto, p.peso, p.origen),
+    ins AS (INSERT INTO onprem_datos.peso_completado_ctr (import_id, nro_documento, secuencia, producto, origen, peso_unit)
+            SELECT import_id, nro_documento, secuencia, cod_producto, origen, peso FROM u
+            ON CONFLICT (import_id, nro_documento, secuencia) DO UPDATE SET producto = excluded.producto, origen = excluded.origen,
+              peso_unit = excluded.peso_unit
+            RETURNING 1)
+    SELECT count(*) INTO n_ctr FROM ins;
+  END IF;
+  -- Peso total de cada contrato del TMS desde las líneas (misma regla que la carga del ERP: no pisa un peso manual)
+  IF n_ctr + n_ctr_cambios > 0 THEN
+    BEGIN
+      PERFORM public.erp_contratos_pesos_core();
+    EXCEPTION WHEN others THEN
+      RAISE WARNING 'pesos_completar: no se actualizó el peso de los contratos: %', SQLERRM;
+    END;
+  END IF;
 
   IF n_inv + n_apt + n_fix + n_limpias + n_quitadas > 0 THEN
     UPDATE public.inv_state SET dirty = true WHERE id = 1;          -- recálculo del inventario (cron inventario-recalculo)
@@ -283,25 +432,38 @@ BEGIN
   END IF;
   SELECT COALESCE(jsonb_object_agg(origen, n), '{}'::jsonb) INTO origenes
   FROM (SELECT origen, count(*) n FROM onprem_datos.peso_completado WHERE p_producto IS NULL OR producto = p_producto GROUP BY origen) o;
-  RETURN jsonb_build_object('inv', n_inv, 'apt', n_apt, 'corregidas', n_fix, 'liberadas', n_limpias, 'quitadas', n_quitadas,
-    'apt_pendiente', NOT con_apt, 'completadas_por_origen', origenes);
+  RETURN jsonb_build_object('inv', n_inv, 'apt', n_apt, 'contrato', n_ctr, 'contrato_cambios', n_ctr_cambios, 'corregidas', n_fix,
+    'liberadas', n_limpias, 'quitadas', n_quitadas, 'kgm_recalculado', n_kgm, 'apt_pendiente', NOT con_apt,
+    'completadas_por_origen', origenes);
 END $$;
 REVOKE ALL ON FUNCTION public.pesos_completar(text) FROM PUBLIC, anon, authenticated;
 
--- Pantalla «Pesos de productos»: productos del inventario con líneas sin peso o con peso completado, por impacto.
-CREATE OR REPLACE FUNCTION public.pesos_productos(p_q text DEFAULT NULL, p_estado text DEFAULT NULL, p_solo_apt boolean DEFAULT true)
+-- Pantalla «Pesos de productos»: productos con líneas sin peso o con peso completado, por impacto.
+-- p_fuente: 'apt' (movimientos de 647 · 540 · ST), 'todas' (todas las bodegas) o 'contrato' (contrato vigente del ERP,
+-- sin servicios).
+DROP FUNCTION IF EXISTS public.pesos_productos(text, text, boolean);
+CREATE OR REPLACE FUNCTION public.pesos_productos(p_q text DEFAULT NULL, p_estado text DEFAULT NULL, p_fuente text DEFAULT 'apt')
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE r jsonb; q text := NULLIF(btrim(COALESCE(p_q, '')), '');
+DECLARE r jsonb; q text := NULLIF(btrim(COALESCE(p_q, '')), ''); v_c uuid := public.erp_active_import('CONTRATOS');
 BEGIN
   IF NOT public.apt_can_view() THEN RAISE EXCEPTION 'Sin acceso al inventario' USING ERRCODE = '42501'; END IF;
+  IF p_fuente NOT IN ('apt', 'todas', 'contrato') THEN RAISE EXCEPTION 'Fuente inválida: %', p_fuente USING ERRCODE = '22023'; END IF;
   WITH l AS (
-    SELECT m.id, m.producto, m.glosa, m.unidad, m.lote, m.fecha, c.origen
+    SELECT m.producto, m.glosa, m.unidad, m.lote, m.fecha, c.origen
     FROM public.inv_movements m
     LEFT JOIN onprem_datos.peso_completado c ON c.tabla = 'inv' AND c.id = m.id
-    WHERE m.active AND upper(btrim(COALESCE(m.unidad, 'UND'))) IN ('UND', 'UNID', 'CIEN')
-      AND (NOT p_solo_apt OR m.bodega IN ('647-04 ALM PT', '540-04 APT LB', 'ST-VENTAS-IMD'))
+    WHERE p_fuente <> 'contrato' AND m.active AND upper(btrim(COALESCE(m.unidad, 'UND'))) IN ('UND', 'UNID', 'CIEN')
+      AND (p_fuente = 'todas' OR m.bodega IN ('647-04 ALM PT', '540-04 APT LB', 'ST-VENTAS-IMD'))
       AND (c.id IS NOT NULL OR COALESCE(NULLIF(m.peso_kg, 0), NULLIF(m.peso_unit, 0)) IS NULL)
-      AND (q IS NULL OR m.producto ILIKE '%' || q || '%' OR m.glosa ILIKE '%' || q || '%')),
+      AND (q IS NULL OR m.producto ILIKE '%' || q || '%' OR m.glosa ILIKE '%' || q || '%')
+    UNION ALL
+    SELECT k.cod_producto, k.producto, k.unidad, k.nro_documento, k.fecha_contrato, c.origen
+    FROM public.erp_contract_lines k
+    LEFT JOIN onprem_datos.peso_completado_ctr c ON c.import_id = k.import_id AND c.nro_documento = k.nro_documento AND c.secuencia = k.secuencia
+    WHERE p_fuente = 'contrato' AND k.import_id = v_c AND COALESCE(k.cant_contrato, 0) > 0
+      AND COALESCE(k.tipo_producto, '') NOT ILIKE 'SERVICIO%' AND k.cod_producto IS NOT NULL
+      AND (c.import_id IS NOT NULL OR COALESCE(k.peso_unit, 0) = 0)
+      AND (q IS NULL OR k.cod_producto ILIKE '%' || q || '%' OR k.producto ILIKE '%' || q || '%')),
   p AS (
     SELECT l.producto, max(l.glosa) glosa, max(l.unidad) unidad, count(*) lineas,
       count(*) FILTER (WHERE l.origen IS NULL) sin_peso, count(DISTINCT public.apt_ot_raiz(l.lote)) ots, max(l.fecha) ultima,
@@ -315,7 +477,8 @@ BEGIN
   f AS (
     SELECT p.*, COALESCE(s.familia, fc.familia) familia,
       pp.peso_unit manual, pp.nota, pp.registrado_at,
-      (SELECT c.peso_unit FROM onprem_datos.peso_completado c WHERE c.producto = p.producto LIMIT 1) peso_usado,
+      COALESCE((SELECT c.peso_unit FROM onprem_datos.peso_completado c WHERE c.producto = p.producto LIMIT 1),
+               (SELECT c.peso_unit FROM onprem_datos.peso_completado_ctr c WHERE c.producto = p.producto LIMIT 1)) peso_usado,
       onprem_datos.peso_estimado_perneria(p.glosa) estimado
     FROM p LEFT JOIN onprem_datos.peso_producto pp ON pp.cod_producto = p.producto
     LEFT JOIN public.erp_sku_medidas s ON s.cod_producto = p.producto
@@ -333,8 +496,8 @@ BEGIN
   INTO r;
   RETURN r;
 END $$;
-REVOKE ALL ON FUNCTION public.pesos_productos(text, text, boolean) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.pesos_productos(text, text, boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public.pesos_productos(text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.pesos_productos(text, text, text) TO authenticated;
 
 -- Registrar (o quitar, con p_peso NULL) el peso manual de un producto y completar sus líneas al momento.
 -- lock_timeout propio: espera a que termine un recálculo del inventario en curso (el de la API es de 8 s).
@@ -361,6 +524,32 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.pesos_producto_guardar(text, numeric, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.pesos_producto_guardar(text, numeric, text) TO authenticated;
+
+-- Los servicios del contrato (SERVICIO A TERCEROS: pasajes, armado, transporte, exámenes…) no tienen peso: no cuentan
+-- como «líneas sin peso» en Contratos / OT ni en el peso de los contratos. Parche sobre la definición vigente.
+DO $servicios$
+DECLARE d text; cambios constant text[][] := ARRAY[
+  ARRAY['public.inv_contratos_contratado()',
+        'count(*) n,',
+        'count(*) FILTER (WHERE COALESCE(c.tipo_producto, '''') NOT ILIKE ''SERVICIO%'') n,'],
+  ARRAY['public.inv_contratos_contratado()',
+        'count(*) FILTER (WHERE COALESCE(c.cant_contrato, 0) > 0 AND COALESCE(c.peso_unit, 0) = 0) sp',
+        'count(*) FILTER (WHERE COALESCE(c.cant_contrato, 0) > 0 AND COALESCE(c.peso_unit, 0) = 0 AND COALESCE(c.tipo_producto, '''') NOT ILIKE ''SERVICIO%'') sp'],
+  ARRAY['public.erp_contratos_pesos_core()',
+        'count(*) FILTER (WHERE COALESCE(l.peso_unit, 0) <= 0 OR l.cantidades_ausentes)::integer AS sin',
+        'count(*) FILTER (WHERE (COALESCE(l.peso_unit, 0) <= 0 AND COALESCE(l.tipo_producto, '''') NOT ILIKE ''SERVICIO%'') OR l.cantidades_ausentes)::integer AS sin']];
+  i int;
+BEGIN
+  FOR i IN 1 .. array_length(cambios, 1) LOOP
+    d := pg_get_functiondef(cambios[i][1]::regprocedure);
+    IF position(cambios[i][3] IN d) > 0 THEN CONTINUE; END IF;          -- ya aplicado
+    IF position(cambios[i][2] IN d) = 0 THEN
+      RAISE WARNING 'pesos-faltantes: % cambió; no se excluyen los servicios del conteo sin peso', cambios[i][1];
+      CONTINUE;
+    END IF;
+    EXECUTE replace(d, cambios[i][2], cambios[i][3]);
+  END LOOP;
+END $servicios$;
 
 SELECT cron.schedule('pesos-completar', '*/10 * * * *', $c$SELECT public.pesos_completar(NULL)$c$);
 

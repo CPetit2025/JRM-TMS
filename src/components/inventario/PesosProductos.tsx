@@ -13,7 +13,9 @@ import { exportAptXlsx } from '@/lib/apt/export'
 // Pesos de productos: las líneas del ERP en unidades que llegan sin peso no suman toneladas. El sistema completa el
 // peso por unidad con la mejor fuente (manual › maestro › historial del ERP › estimado de pernería); aquí se ve qué
 // productos siguen sin peso, cuáles usan un peso completado y se registra el peso real una sola vez por producto.
-type Estado = 'SIN_PESO' | 'MANUAL' | 'MAESTRO' | 'HISTORIAL' | 'ESTIMADO'
+type Estado = 'SIN_PESO' | 'MANUAL' | 'MAESTRO' | 'HISTORIAL' | 'SIMILAR' | 'ESTIMADO'
+type Fuente = 'apt' | 'todas' | 'contrato'
+const FUENTE: Record<Fuente, string> = { apt: 'Inventario APT (647 · 540 · ST)', todas: 'Inventario, todas las bodegas', contrato: 'Contrato vigente del ERP' }
 type Fila = {
   producto: string; glosa: string | null; familia: string | null; unidad: string | null
   lineas: number; sin_peso: number; ots: number; ultima: string | null; estado: Estado
@@ -26,6 +28,7 @@ const ESTADO: Record<Estado, { label: string; cls: string; ayuda: string }> = {
   MANUAL: { label: 'Manual', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', ayuda: 'Peso registrado en esta pantalla' },
   MAESTRO: { label: 'Maestro', cls: 'bg-slate-50 text-slate-700 border-slate-200', ayuda: 'Catálogo de SKU o contrato del ERP' },
   HISTORIAL: { label: 'Historial', cls: 'bg-blue-50 text-blue-700 border-blue-200', ayuda: 'Mediana del peso que el ERP dio al producto en otras líneas' },
+  SIMILAR: { label: 'Similar', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', ayuda: 'kg/m del mismo perfil o panel con otro largo, por su largo' },
   ESTIMADO: { label: 'Estimado', cls: 'bg-amber-50 text-amber-800 border-amber-200', ayuda: 'Pernería: calculado desde diámetro × largo (±15 %)' },
 }
 const kg = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${Number(v).toLocaleString('es-PE', { maximumFractionDigits: 4 })} kg`)
@@ -37,7 +40,7 @@ export function PesosProductos() {
   const [q, setQ] = useState('')
   const [buscar, setBuscar] = useState('')
   const [estado, setEstado] = useState<Estado | ''>('SIN_PESO')
-  const [soloApt, setSoloApt] = useState(true)
+  const [fuente, setFuente] = useState<Fuente>('apt')
   const [data, setData] = useState<Respuesta | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -47,8 +50,8 @@ export function PesosProductos() {
   // Cada consulta lleva un número: solo se aplica la última (un filtro nuevo no lo pisa una respuesta vieja).
   const pedido = useRef(0)
   type Resultado = Awaited<ReturnType<typeof consultar>>
-  const consultar = useCallback(() => supabase.rpc('pesos_productos', { p_q: buscar || null, p_estado: estado || null, p_solo_apt: soloApt }),
-    [supabase, buscar, estado, soloApt])
+  const consultar = useCallback(() => supabase.rpc('pesos_productos', { p_q: buscar || null, p_estado: estado || null, p_fuente: fuente }),
+    [supabase, buscar, estado, fuente])
   const aplicar = useCallback((n: number, { data: d, error: e }: Resultado) => {
     if (n !== pedido.current) return
     setLoading(false)
@@ -106,7 +109,7 @@ export function PesosProductos() {
           hint={`${fmtN(r?.sin_peso ?? 0)} líneas no suman toneladas`} onClick={() => cambiarEstado('SIN_PESO')} active={estado === 'SIN_PESO'} />
         <KpiCard label="Estimado" value={fmtN(pe.ESTIMADO ?? 0)} unit="productos" tone="warn" hint={ESTADO.ESTIMADO.ayuda}
           onClick={() => cambiarEstado('ESTIMADO')} active={estado === 'ESTIMADO'} />
-        <KpiCard label="Historial" value={fmtN(pe.HISTORIAL ?? 0)} unit="productos" tone="navy" hint={ESTADO.HISTORIAL.ayuda}
+        <KpiCard label="Historial / similar" value={fmtN((pe.HISTORIAL ?? 0) + (pe.SIMILAR ?? 0))} unit="productos" tone="navy" hint={ESTADO.HISTORIAL.ayuda}
           onClick={() => cambiarEstado('HISTORIAL')} active={estado === 'HISTORIAL'} />
         <KpiCard label="Manual" value={fmtN(pe.MANUAL ?? 0)} unit="productos" tone="ok" hint={ESTADO.MANUAL.ayuda}
           onClick={() => cambiarEstado('MANUAL')} active={estado === 'MANUAL'} />
@@ -125,9 +128,10 @@ export function PesosProductos() {
               className="min-h-9 w-64 rounded-lg border border-slate-300 pl-7 pr-2 text-sm" />
           </label>
           <button type="submit" className="min-h-9 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white">Buscar</button>
-          <label className="ml-2 inline-flex items-center gap-1.5 text-xs text-slate-600">
-            <input type="checkbox" checked={soloApt} onChange={e => { setLoading(true); setSoloApt(e.target.checked) }} /> Solo APT (647 · 540 · ST)
-          </label>
+          <select value={fuente} onChange={e => { setLoading(true); setFuente(e.target.value as Fuente) }} aria-label="Líneas a revisar"
+            className="min-h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm">
+            {(Object.keys(FUENTE) as Fuente[]).map(k => <option key={k} value={k}>{FUENTE[k]}</option>)}
+          </select>
           {!puedeEditar && <span className="text-xs text-slate-500">Solo consulta: registrar pesos requiere el permiso de carga del ERP (apt-carga).</span>}
         </form>
 

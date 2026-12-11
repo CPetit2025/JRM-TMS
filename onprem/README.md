@@ -160,6 +160,12 @@ cargas de los robots y marca el inventario y los modelos APT para recalcular. Lo
 registro del peso real (permiso `apt-carga`, Administrador o Jefe de Distribución) y Excel para corregir el maestro
 del ERP.
 
+También completa las líneas del **contrato vigente** del ERP (`erp_contract_lines`, registradas en
+`onprem_datos.peso_completado_ctr`) y luego actualiza el peso de los contratos (`erp_contratos_pesos_core`). Fuente
+adicional **Similar** (entre Historial y Estimado): kg/m de la misma descripción con otro largo en metros
+(`onprem_datos.peso_kgm`, se recalcula cada hora). Los servicios del contrato (SERVICIO A TERCEROS) no cuentan como
+líneas sin peso. Tras una copia, la tabla `public.onprem_pesos_marca` no existe: el parche olvida los ids registrados.
+
 `parches/tipo-equipos.sql`: tipo de unidad `PLATAFORMA` (plataforma elevadora / tijera) como equipo de almacén: lo
 admite `vehicles.type`, lo exime de SOAT/RT y del pre uso de conductores (misma lista que `src/lib/fleet-class.ts`) y
 pasa a ese tipo las tijeras copiadas como `OTRO`. Para la nube haría falta una migración propia: no se aplica desde aquí.

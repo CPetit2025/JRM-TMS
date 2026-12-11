@@ -400,6 +400,16 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   productos solo del APT quedaban «sin fuente»; corrección que podía pisar un peso puesto por el ERP; cerrojos APT
   (ahora sin espera cruzada); guardar con lock_timeout propio; marca en `public` para olvidar los ids tras una copia;
   y en la pantalla, respuestas viejas, doble Enter, prellenado con el estimado y aviso para unidad CIEN.
+- 11-dic-2026 · Pesos faltantes en el **contrato** (el usuario seguía viendo «N de M líneas sin peso» en Contratos / OT:
+  ese conteo es de `erp_contract_lines`, no de los movimientos). (1) Los servicios (SERVICIO A TERCEROS: pasajes,
+  armado, transporte…; 7 159 líneas) ya no cuentan como sin peso en `inv_contratos_contratado` ni en
+  `erp_contratos_pesos_core`. (2) `pesos_completar` completa también las líneas del contrato vigente (registradas en
+  `onprem_datos.peso_completado_ctr`) y actualiza el peso de los contratos del TMS. (3) Nueva fuente «Similar»: kg/m de
+  la misma descripción con otro largo (2 512 descripciones; se descartan las que difieren más de 1,5 ×). (4) El
+  estimador lee «Ø5.5 MM X 25 MM». «Maestro» ya no toma como del ERP los pesos que completamos en el contrato (daba un
+  ciclo). Resultado: líneas de contrato sin peso de 18 622 a 9 647 (OT 16585, 16601, 16605, 16618, 16663 en 0; 16188
+  de 19 a 1). Quedan perfiles con medidas en el texto (tubos, vigas W, correas, paneles; ~3 800 líneas) y consumibles.
+  La pantalla `/apt/pesos` elige fuente: inventario APT, todas las bodegas o contrato vigente. Corrida estable 3 s.
 - 11-dic-2026 12:45 · Fase 3 · Flota y Mantenimiento: menú por ciclo del taller (Inicio · Detectar · Planificar · Ejecutar ·
   Activos · Alquiler), de 18 a 13 opciones; Preventivos, Resumen y Reporte mensual pasan a pestañas de su pantalla
   principal (misma dirección y mismo permiso; `subpages` en navConfig). Selector Transporte / Equipos de almacén / Todos
