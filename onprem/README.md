@@ -113,3 +113,15 @@ bloquea la salida («Sin respuesta del WMS»).
 
 La copia desde la nube trae el hash de la clave de la nube: después de cada `copiar-produccion.ps1` volver a
 ejecutar `integracion-local.ps1` (no cambia la clave, solo vuelve a poner su hash).
+
+## Parches on-prem de la base local (`onprem\parches`)
+
+Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parches.ps1` ejecuta en orden los
+`*.sql` de la carpeta, son idempotentes y `-Probar` los corre y deshace mostrando cuántas filas cambiarían.
+**Después de cada `copiar-produccion.ps1` volver a ejecutarlo** (la copia trae otra vez los datos y funciones de la nube).
+
+- `despachos-desde-st.sql`: todo DESPACHO VENTAS sale de ST-VENTAS-IMD. La derivación del ERP (desde 22-oct-2026)
+  dejaba en 647/540 los despachos de lotes que pasan a ST y salen el mismo día; producción lo corrigió el 04-12 (#714)
+  solo hacia adelante y solo si la guía viene en Salidas. El parche: (1) en `erp_derive_core`, guía sin Salidas → sale
+  de ST con su traspaso; (2) historial: cada despacho derivado en 647/540 pasa a ST con su traspaso del mismo día
+  (`ERP-T-STFIX-<id>`) en inventario y APT clásico. El stock final por bodega no cambia.
