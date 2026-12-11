@@ -438,3 +438,9 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   unidad ya elegida (?registrar=, ?nueva=, ?inspeccionar=, ?documento=, ?placa=) y el selector en su clase; cada botón
   solo con el permiso de escritura que acepta la base. Sin plantillas de inspección manual cargadas (solo App y FR-DT 007).
   Validado: tsc, lint, guardas, build, revisor (2 + 3 menores corregidos) y navegador. Robots sin cambios.
+- 11-dic-2026 14:50 · Fase 3 · Flota y Mantenimiento, etapa 4 (una cifra por indicador): MTTR único (get_cmms_kpis: tiempo
+  técnico sin esperas, OT correctivas/emergencia) en Centro de Control y Órdenes de trabajo; backlog único = fallas
+  abiertas de vw_maintenance_backlog en Centro, Fallas y Soporte (mismas sedes); Centro calcula sus KPI con las placas
+  de la clase elegida (p_plates). TCO ya era una sola fuente (libro de costos). Pendiente decidir la regla de
+  preventivos vencidos: Planificación 22 vs Preventivos 36 (equipos por horas con plazo en días vencido).
+  Validado: tsc, lint, guardas, build, revisor (6 corregidos) y navegador. Falta reiniciar las apps (UAC cancelado).

@@ -55,6 +55,7 @@ export function useFleetClass(): FleetClassFilter {
 const plateKey = (p: string) => p.toUpperCase().replace(/[\s-]/g, '')
 let typesPromise: Promise<void> | null = null
 let typesCache: Map<string, string> | null = null
+let platesCache: Array<[string, string]> = [] // placa tal cual (para RPC con p_plates) y su tipo
 const typeListeners = new Set<() => void>()
 function loadTypes() {
   if (typesPromise) return typesPromise
@@ -63,6 +64,7 @@ function loadTypes() {
     if (error) throw error
     const m = new Map<string, string>()
     for (const r of (data || []) as Array<{ plate: string | null; type: string | null }>) if (r.plate) m.set(plateKey(r.plate), r.type || '')
+    platesCache = ((data || []) as Array<{ plate: string | null; type: string | null }>).filter(r => r.plate).map(r => [r.plate as string, r.type || ''])
     typesCache = m; typeListeners.forEach(l => l())
   })().catch(() => { typesPromise = null })
   return typesPromise
@@ -89,6 +91,8 @@ export function useFleetClassFilter() {
     clase,
     ready: types !== null,
     byType: (t: string | null | undefined) => matchesClass(t, clase),
+    /** Placas de la clase, para indicadores calculados en la base (p_plates). null = toda la flota («Todos» o tipos aún sin leer). */
+    plates: clase === 'TODOS' || !types ? null : platesCache.filter(([, t]) => matchesClass(t, clase)).map(([p]) => p),
     byPlate: (plate: string | null | undefined) => {
       if (clase === 'TODOS' || !types || !plate?.trim()) return true
       const t = types.get(plateKey(plate))

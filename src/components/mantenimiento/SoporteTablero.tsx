@@ -72,6 +72,12 @@ export default function SoporteTablero() {
     })
     return () => { alive = false }
   }, [key, desde, hasta])
+  const [blRows, setBlRows] = useState<Row[] | null>(null)
+  useEffect(() => {
+    let alive = true
+    void supabase.from('vw_maintenance_backlog').select('vehicle_plate, age_days').then(({ data, error }) => { if (alive) setBlRows(error ? null : (data || []) as Row[]) })
+    return () => { alive = false }
+  }, [nonce])
   const tomar = useCallback(async (f: Row) => {
     const nota = prompt(`Tomar la falla de ${f.placa}. Nota (opcional):`)
     if (nota === null) return
@@ -91,7 +97,14 @@ export default function SoporteTablero() {
   const abiertas = useMemo(() => ((d?.abiertas || []) as Row[]).filter(f => fc.byPlate(f.placa)), [d, fc])
   const porUnidad = useMemo(() => ((d?.por_unidad || []) as Row[]).filter(u => fc.byPlate(u.placa)), [d, fc])
   const maxFallas = Math.max(...porUnidad.map(x => Number(x.fallas)), 1)
-  const notaFlota = fc.clase !== 'TODOS' && <p className="text-xs text-slate-400">Indicadores de toda la flota (transporte y equipos)</p>
+  // Backlog = fallas abiertas de vw_maintenance_backlog con la clase elegida: la misma cifra (y las mismas sedes por RLS)
+  // que «Fallas abiertas» en Fallas y averías y «Backlog» en el Centro de Control. Si no se pudo leer, el total del servidor.
+  const backlogClase = useMemo(() => {
+    if (!blRows) return { n: k.abiertas ?? 0, viejas: k.envejecidas ?? 0 }
+    const rows = blRows.filter(r => fc.byPlate(r.vehicle_plate))
+    return { n: rows.length, viejas: rows.filter(r => Number(r.age_days) > Math.round(Number(k.envejecida_dias ?? 7))).length }
+  }, [blRows, fc, k.abiertas, k.envejecidas, k.envejecida_dias])
+  const notaFlota = fc.clase !== 'TODOS' && <p className="text-xs text-slate-400">Respuesta, solución, evolución y técnicos: toda la flota (transporte y equipos). Backlog y listas: la clase elegida.</p>
   const serie = (d?.por_mes || []).map((m: Row) => ({ mes: `${MESES[Number(m.mes.slice(5, 7)) - 1]} ${m.mes.slice(2, 4)}`, Recibidas: m.recibidas, Cerradas: m.cerradas }))
 
   return (
@@ -135,7 +148,7 @@ export default function SoporteTablero() {
             <Tile icon={Hand} label="Sin atender" value={k.sin_atender ?? 0} tono={k.sin_atender_fuera_sla ? 'text-[#cf152d]' : 'text-slate-900'} sub={`${k.sin_atender_fuera_sla ?? 0} fuera del plazo de respuesta`} />
             <Tile icon={Clock} label="Respuesta (mediana)" value={horas(k.respuesta_mediana_h)} sub={<>{pctTxt(k.respuesta_en_sla_pct)} dentro del plazo{k.estimadas ? ` · ${k.estimadas} estimada(s)` : ''}</>} />
             <Tile icon={Wrench} label="Solución (mediana)" value={horas(k.solucion_mediana_h)} sub={`${pctTxt(k.solucion_en_sla_pct)} dentro del plazo · ${k.cerradas ?? 0} cerradas`} />
-            <Tile icon={ClipboardList} label="Backlog abierto" value={k.abiertas ?? 0} tono={k.envejecidas ? 'text-amber-700' : 'text-slate-900'} sub={`${k.envejecidas ?? 0} con más de ${k.envejecida_dias ?? 7} días`} />
+            <Tile icon={ClipboardList} label="Backlog abierto" value={backlogClase.n} tono={backlogClase.viejas ? 'text-amber-700' : 'text-slate-900'} sub={`${backlogClase.viejas} con más de ${k.envejecida_dias ?? 7} días`} />
             <Tile icon={Users} label="Técnicos con rol" value={d.tecnicos_con_rol ?? 0} tono={d.tecnicos_con_rol ? 'text-slate-900' : 'text-amber-700'} sub={`${k.sin_tecnico ?? 0} falla(s) abiertas sin técnico`} />
           </div>
 

@@ -257,7 +257,7 @@ function FallasBacklog() {
         ['Fallas abiertas', openCount, Wrench, 'text-slate-900'],
         ['Sin evaluar', kpis.unevaluated, Clock3, 'text-amber-700'],
         ['Críticas', kpis.critical, ShieldAlert, 'text-red-700'],
-        ['Vencidas · más de 7 días', kpis.overdue, AlertTriangle, 'text-orange-700'],
+        ['Sin OT · más de 7 días', kpis.overdue, AlertTriangle, 'text-orange-700'],
         ['Unidades inmovilizadas', kpis.immobilized, Wrench, 'text-red-700'],
       ] as [string, number, typeof Wrench, string][]).map(([title, value, Icon, color]) => <Card key={title}><CardContent className="flex items-center gap-3 p-4">
         <div className="rounded-lg bg-slate-100 p-2"><Icon className={`h-5 w-5 ${color}`} /></div>

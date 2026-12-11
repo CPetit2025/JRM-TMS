@@ -154,7 +154,7 @@ function GestorOTPage() {
         ({ id: p.id, label: `${p.first_name || ''} ${p.last_name || ''}`.trim() || p.id.slice(0, 8) }))))
   }, [applyOrders])
 
-  // Solo OT de la clase de activo elegida; tabla y KPI (incluido MTTR) derivan de aquí
+  // Solo OT de la clase de activo elegida; tabla y KPI derivan de aquí (el MTTR viene de get_cmms_kpis, más abajo)
   const scoped = useMemo(() => orders.filter(o => fc.byPlate(o.vehicle_plate)), [orders, fc])
   const classVehicles = useMemo(() => vehicles.filter(v => fc.byType(v.type)), [vehicles, fc])
 
@@ -167,15 +167,29 @@ function GestorOTPage() {
 
   const kpis = useMemo(() => {
     const monthStart = new Date(loadedAt); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
-    const closed30 = scoped.filter(o => o.status === 'CERRADA' && o.closed_at && loadedAt - new Date(o.closed_at).getTime() <= 30 * 86_400_000 && o.downtime_hours != null)
     return {
       open: scoped.filter(o => OPEN_STATUSES.includes(o.status)).length,
       inProgress: scoped.filter(o => o.status === 'EN_PROCESO' || o.status === 'EN_ESPERA').length,
       toValidate: scoped.filter(o => o.status === 'TERMINADA' || o.status === 'VALIDACION').length,
       costMonth: scoped.filter(o => new Date(o.created_at) >= monthStart && o.status !== 'CANCELADA').reduce((s, o) => s + Number(o.total_cost || 0), 0),
-      mttr: closed30.length ? closed30.reduce((s, o) => s + Number(o.downtime_hours), 0) / closed30.length : null,
     }
   }, [scoped, loadedAt])
+
+  // MTTR: la misma cifra del Centro de Control (get_cmms_kpis: tiempo técnico activo sin esperas, OT correctivas y de
+  // emergencia cerradas en los últimos 30 días), con las placas de la clase elegida
+  const [mttr, setMttr] = useState<{ h: number | null; n: number } | null>(null)
+  const platesKey = JSON.stringify(fc.plates)
+  useEffect(() => {
+    let alive = true
+    const end = new Date(loadedAt); const start = new Date(loadedAt - 29 * 86_400_000)
+    const ymd = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
+    void supabase.rpc('get_cmms_kpis', { p_start: ymd(start), p_end: ymd(end), p_plates: JSON.parse(platesKey) }).then(({ data, error }) => {
+      if (!alive) return
+      if (error) console.warn('MTTR: ' + error.message)
+      setMttr(data ? { h: (data as { mttr_hours: number | null }).mttr_hours, n: Number((data as { mttr_n?: number }).mttr_n || 0) } : null)
+    })
+    return () => { alive = false }
+  }, [platesKey, loadedAt])
 
   const selected = orders.find(o => o.id === selectedId) || (pinned?.id === selectedId ? pinned : null)
   // Cada recarga de la lista también refresca la OT fijada (sus cambios de estado se ven en el detalle)
@@ -217,7 +231,7 @@ function GestorOTPage() {
           ['En ejecución', kpis.inProgress],
           ['Por validar/cerrar', kpis.toValidate],
           ['Costo del mes', money(kpis.costMonth)],
-          ['MTTR 30 días', kpis.mttr == null ? '—' : `${kpis.mttr.toFixed(1)} h`],
+          ['MTTR 30 días', mttr?.h == null ? '—' : `${Number(mttr.h).toFixed(1)} h`],
         ].map(([label, value]) => (
           <div key={label as string} className="bg-white border rounded-xl p-4">
             <div className="text-xs text-slate-500">{label}</div>
