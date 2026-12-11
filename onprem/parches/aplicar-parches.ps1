@@ -5,6 +5,8 @@
 param([switch]$Probar)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\..\lib\docker.ps1"
+# Sin esto PowerShell 5.1 manda la tubería en ASCII y los acentos de los parches llegan como «?».
+$OutputEncoding = New-Object Text.UTF8Encoding $false
 foreach ($f in Get-ChildItem $PSScriptRoot -Filter *.sql | Sort-Object Name) {
   $sql = [IO.File]::ReadAllText($f.FullName).Replace([string][char]0xFEFF, '')
   if ($Probar) {

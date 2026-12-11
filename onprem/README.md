@@ -134,3 +134,15 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   reprocesados (documentos «ERROR DE CONTRATO», lote `-E`): por documento y material (contratado/pendiente del ERP,
   producido y despachado en el período) y por movimiento. En `/apt/recepcion-despacho` se abre con clic en el KPI de
   reprocesos o en las celdas Reproceso / Desp. reproc. de cada OT; enlaza a la trazabilidad y exporta a Excel.
+
+## Asistente de Flota (por reglas, sin IA)
+
+`parches/asistente-flota.sql` (se aplica con `parches\aplicar-parches.ps1`, también tras cada copia): bloque
+«Asistente de Flota» en el Centro de Control de Mantenimiento (`/mantenimiento`). Por cada unidad que no se puede
+programar muestra el motivo del motor de elegibilidad, las OT que la detienen y el paso siguiente (liberar, ejecutar o
+cerrar la OT, preventivo, documentos, bloqueo). Una unidad en ruta no cuenta como detenida. **No libera solo**:
+«Liberar para operar» (`release_unit_for_operation`) y «Devolver a DISPONIBLE» piden confirmación y la base solo los
+permite al Jefe de Distribución o a quien tenga `mantenimiento-liberacion` (regla de la fase 7). pg_cron
+`asistente-flota` (cada 15 min, `asistente_flota_revisar()`) avisa en la campana a quien puede liberar, una vez por
+día y unidad, más un resumen diario de unidades DISPONIBLE que no se pueden programar. Entre una copia y volver a
+aplicar los parches, ese cron falla (la copia borra la función): aplicar los parches enseguida.

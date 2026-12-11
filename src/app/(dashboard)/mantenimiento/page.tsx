@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { HistorialResumen } from '@/components/mantenimiento/HistorialResumen'
+import { AsistenteFlota } from '@/components/mantenimiento/AsistenteFlota'
 import { Activity, AlertTriangle, BarChart3, Gauge, Loader2, RefreshCw, ShieldAlert, Timer, Wrench, CircleDot, Sparkles } from 'lucide-react'
 
 // Centro de Control CMMS (Fase 12): todos los indicadores se calculan en la BD desde las fuentes
@@ -76,6 +77,7 @@ export default function CentroControlPage() {
         </div>
 </>} />
 
+      <AsistenteFlota />
       <HistorialResumen />
       {loading || !kpi ? <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div> : (
         <>

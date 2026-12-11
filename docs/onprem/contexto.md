@@ -378,3 +378,12 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   prod. / 19,58 t desp., cuadra con el KPI. Revisor: despacho sin exigir salida, código de producto con distinta
   mayúscula entre ERP e inventario, estado ERP mixto y OT nula en el conteo; corregidos. tsc, eslint, guardas, build y
   navegador OK. Robots sin cambios.
+- 11-dic-2026 · Asistente de Flota (por reglas, sin IA) a pedido del usuario: las OT en borrador por checklist dejaban
+  unidades detenidas sin que nadie lo notara. Bloque en `/mantenimiento` con motivo y acción por unidad, avisos cada
+  15 min (pg_cron `asistente-flota`) y liberación a un clic solo para quien tiene `mantenimiento-liberacion` (no libera
+  solo, regla F7). Prueba local: 22 unidades, 16 no programables (F3R838 y BDK791 por OT en borrador, 14 DISPONIBLE
+  con preventivo o documentos vencidos); admin ve «Liberar», despacho no; revisión completa 45 ms. Revisor: 13
+  hallazgos, corregidos los de fondo (unidades en ruta, usuario sin alcance mostraba «todo OK», póliza sin acción,
+  error por unidad frenaba la revisión). tsc/lint/guardas/build OK; apps reiniciadas (`admin-https.ps1`), robots sin
+  cambios. Corregido además `aplicar-parches.ps1`: mandaba el SQL en ASCII (acentos como «?»); reparados 6168
+  comentarios de inventario y APT que había dejado así el parche de despachos.
