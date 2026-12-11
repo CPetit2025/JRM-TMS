@@ -457,5 +457,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   `preventivos-un-servicio.sql`: en planes por horas el servicio mayor incluye a los menores cuya frecuencia lo divide
   (estado INCLUIDO, columna included_in; no cuentan, no generan OT ni bloquean la unidad) y un disparador reinicia los
   incluidos al registrar el mayor. Vencidos 28 → 21 (Planificación 22: la diferencia es BHW001 sin plan activo).
-  `preventivos-por-horas.sql` ya no reemplaza la vista si tiene included_in (reaplicable). Revisor: 4 corregidos.
+  `preventivos-por-horas.sql` ya no reemplaza la vista si tiene included_in (reaplicable). Revisor: 4 corregidos. Apps reiniciadas por el usuario a las 15:52 (ROBOTS SIN CAMBIOS).
   Pendiente decidir: 7 OT preventivas en BORRADOR de servicios ahora INCLUIDO (creadas antes del cambio).
