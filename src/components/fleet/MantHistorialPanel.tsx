@@ -23,7 +23,9 @@ type Hist = {
 const PREV = '#1d4ed8'
 const CORR = '#cf152d'
 const fecha = (v: string | null) => (v ? new Date(v.length <= 10 ? `${v}T12:00:00` : v).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
-const cada = (p: Hist['plan'][number]) => [p.km ? `${fmt(p.km)} km` : null, p.horas ? `${fmt(p.horas)} h` : null, p.dias ? `${p.dias} días` : null].filter(Boolean).join(' o ')
+// Un plan por horas vence solo por el horómetro; los demás por km o días, lo que ocurra primero
+const cada = (p: Hist['plan'][number]) => p.horas ? `${fmt(p.horas)} h (por horómetro)`
+  : [p.km ? `${fmt(p.km)} km` : null, p.dias ? `${p.dias} días` : null].filter(Boolean).join(' o ') + (p.km && p.dias ? ' (lo que ocurra primero)' : '')
 
 export function MantHistorialPanel({ plate }: { plate: string }) {
   const supabase = useMemo(() => createClient(), [])
@@ -92,7 +94,7 @@ export function MantHistorialPanel({ plate }: { plate: string }) {
           <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">{h.plan.map(p => (
             <div key={p.servicio} className="rounded-lg border border-slate-200 p-3">
               <p className="font-semibold text-[#1F1D1B]">{p.servicio}</p>
-              <p className="text-xs font-semibold text-slate-600">Cada {cada(p)} (lo que ocurra primero)</p>
+              <p className="text-xs font-semibold text-slate-600">Cada {cada(p)}</p>
               <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-slate-600">{p.tareas.map(t => <li key={t}>{t}</li>)}</ul>
               {p.fuente && <p className="mt-2 text-[11px] text-slate-400">{p.fuente}</p>}
             </div>))}</div>}

@@ -444,3 +444,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   de la clase elegida (p_plates). TCO ya era una sola fuente (libro de costos). Pendiente decidir la regla de
   preventivos vencidos: Planificación 22 vs Preventivos 36 (equipos por horas con plazo en días vencido).
   Validado: tsc, lint, guardas, build, revisor (6 corregidos) y navegador. Apps reiniciadas a las 14:50.
+- 11-dic-2026 15:00 · Fase 3 · Preventivos: en un plan por horas solo el horómetro lo vence (decisión del usuario). Parche
+  local `preventivos-por-horas.sql` sobre vw_maintenance_projections (lo leen también el programador de OT, la
+  elegibilidad y Flota 360°): vencidos 36 → 28. Planificación da 22: la diferencia que queda son los servicios anidados
+  (250/500/1.000 h de la misma unidad, Preventivos los cuenta por separado) y BHW001 «Servicio C» sin plan activo.
+  Textos de ficha, Plan anual y Preventivos ajustados. Compilado; falta reiniciar las apps (UAC cancelado).

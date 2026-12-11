@@ -185,7 +185,7 @@ function PreventivoTab({ d, onDone }: { d: Data; onDone: () => void }) {
       </DataTable>
       {items.length === 0 && <p className="p-6 text-center text-sm text-slate-400">Nada pendiente en este filtro.</p>}
     </section>
-    <p className="text-[11px] text-slate-500">La fecha sale de la última ejecución y del uso real de la unidad (km u horas por día): vence lo que ocurra primero. Con el plan activo, el programador diario genera la OT preventiva al vencer.</p>
+    <p className="text-[11px] text-slate-500">La fecha sale de la última ejecución y del uso real de la unidad (km u horas por día): los equipos por horas vencen solo por el horómetro; el resto, por km o fecha, lo que ocurra primero. Con el plan activo, el programador diario genera la OT preventiva al vencer.</p>
   </div>
 }
 

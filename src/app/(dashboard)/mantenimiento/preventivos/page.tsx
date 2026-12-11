@@ -186,7 +186,7 @@ export default function PreventivosPage() {
                           <td className="p-3"><span className={`px-2 py-1 rounded text-xs font-bold ${ALERT_STYLE[p.alert_status]}`}>{p.alert_status}</span><div className="text-[11px] text-slate-500 mt-1">por {p.due_driver.toLowerCase()}</div></td>
                           <td className="p-3 text-right">{n(p.km_remaining)}</td>
                           <td className="p-3 text-right">{n(p.hours_remaining)}</td>
-                          <td className="p-3 text-right">{n(p.days_remaining)}</td>
+                          <td className="p-3 text-right">{p.frequency_hours != null ? <span className="text-slate-400" title="Plan por horas: solo el horómetro lo vence">—</span> : n(p.days_remaining)}</td>
                           <td className="p-3">{p.projected_due_date ? format(new Date(`${p.projected_due_date}T12:00:00`), 'dd/MM/yyyy') : '—'}{p.avg_daily_km ? <div className="text-[11px] text-slate-500">{n(p.avg_daily_km)} km/día</div> : null}</td>
                           <td className="p-3 text-xs">{p.open_work_order_code ? `${p.open_work_order_code} (${p.open_work_order_status})` : '—'}</td>
                           <td className="p-3 text-right">
