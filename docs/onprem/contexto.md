@@ -459,3 +459,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   incluidos al registrar el mayor. Vencidos 28 → 21 (Planificación 22: la diferencia es BHW001 sin plan activo).
   `preventivos-por-horas.sql` ya no reemplaza la vista si tiene included_in (reaplicable). Revisor: 4 corregidos. Apps reiniciadas por el usuario a las 15:52 (ROBOTS SIN CAMBIOS).
   Las 7 OT preventivas en BORRADOR de servicios ahora INCLUIDO se cancelaron (decisión del usuario) con transition_work_order\n  y motivo; solo en la base local (una nueva copia de producción las traería de vuelta).
+- 11-dic-2026 16:40 · Fase 3 · Flota y Mantenimiento: informe de análisis completo previo a la limpieza
+  (docs/onprem/informe-flota-mantenimiento-2026-12-11.md): flujo, pantallas, transporte vs equipos, datos, indicadores,
+  código; plan en 7 etapas, menú de 9 entradas y 8 decisiones de negocio pendientes. Sin cambios de código ni de datos.
