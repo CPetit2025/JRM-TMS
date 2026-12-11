@@ -538,8 +538,12 @@ REVOKE ALL ON FUNCTION public.pesos_completar(text) FROM PUBLIC, anon, authentic
 -- Pantalla «Pesos de productos»: productos con líneas sin peso o con peso completado, por impacto.
 -- p_fuente: 'apt' (movimientos de 647 · 540 · ST), 'todas' (todas las bodegas) o 'contrato' (contrato vigente del ERP,
 -- sin servicios).
+-- p_familia: solo esa familia ('(Sin familia)' para las que no tienen). «familias» trae cada familia con sus productos y
+-- líneas sin peso según el estado elegido (sin el filtro de familia), para el selector.
 DROP FUNCTION IF EXISTS public.pesos_productos(text, text, boolean);
-CREATE OR REPLACE FUNCTION public.pesos_productos(p_q text DEFAULT NULL, p_estado text DEFAULT NULL, p_fuente text DEFAULT 'apt')
+DROP FUNCTION IF EXISTS public.pesos_productos(text, text, text);
+CREATE OR REPLACE FUNCTION public.pesos_productos(p_q text DEFAULT NULL, p_estado text DEFAULT NULL, p_fuente text DEFAULT 'apt',
+  p_familia text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE r jsonb; q text := NULLIF(btrim(COALESCE(p_q, '')), ''); v_c uuid := public.erp_active_import('CONTRATOS');
 BEGIN
@@ -580,9 +584,14 @@ BEGIN
     FROM p LEFT JOIN onprem_datos.peso_producto pp ON pp.cod_producto = p.producto
     LEFT JOIN public.erp_sku_medidas s ON s.cod_producto = p.producto
     LEFT JOIN fc ON fc.cod_producto = p.producto),
-  e AS (
-    SELECT f.*, CASE WHEN f.sin_peso > 0 THEN 'SIN_PESO' ELSE COALESCE(f.origen, 'SIN_PESO') END estado FROM f)
+  e0 AS (
+    SELECT f.*, CASE WHEN f.sin_peso > 0 THEN 'SIN_PESO' ELSE COALESCE(f.origen, 'SIN_PESO') END estado,
+      COALESCE(NULLIF(btrim(f.familia), ''), '(Sin familia)') fam FROM f),
+  e AS (SELECT * FROM e0 WHERE p_familia IS NULL OR fam = p_familia)
   SELECT jsonb_build_object(
+    'familias', COALESCE((SELECT jsonb_agg(jsonb_build_object('familia', fam, 'productos', n, 'sin_peso', sp, 'lineas', li)
+        ORDER BY sp DESC, n DESC, fam) FROM (
+        SELECT fam, count(*) n, sum(sin_peso) sp, sum(lineas) li FROM e0 WHERE p_estado IS NULL OR estado = p_estado GROUP BY fam) z), '[]'::jsonb),
     'resumen', (SELECT jsonb_build_object('productos', count(*), 'lineas', COALESCE(sum(lineas), 0),
         'sin_peso', COALESCE(sum(sin_peso), 0),
         'por_estado', (SELECT COALESCE(jsonb_object_agg(estado, n), '{}'::jsonb) FROM (SELECT estado, count(*) n FROM e GROUP BY estado) z)) FROM e),
@@ -593,8 +602,8 @@ BEGIN
   INTO r;
   RETURN r;
 END $$;
-REVOKE ALL ON FUNCTION public.pesos_productos(text, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.pesos_productos(text, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.pesos_productos(text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.pesos_productos(text, text, text, text) TO authenticated;
 
 -- Registrar (o quitar, con p_peso NULL) el peso manual de un producto y completar sus líneas al momento.
 -- lock_timeout propio: espera a que termine un recálculo del inventario en curso (el de la API es de 8 s).

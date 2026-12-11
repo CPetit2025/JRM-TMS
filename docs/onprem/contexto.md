@@ -417,6 +417,10 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   viga L de rack × 2,2). Excluye conjuntos (mallas, barandas, puertas, escaleras, ménsulas, soportes). Resultado:
   contrato sin peso de 9 647 a 6 981 líneas (OT 16325: 119 → 22; 16457: 39 → 6); APT desde nov. 840 → 747. La OT 16457
   pasa de 142 t a 272 t contratadas por 4 032 vigas runner «O» y rieles WAP sin peso en el ERP: pedir confirmación.
+- 11-dic-2026 · «Pesos de productos»: filtro por familia (pedido del usuario). `pesos_productos(..., p_familia)` y lista
+  `familias` con productos y líneas sin peso según el estado elegido; selector en la pantalla, clic en la familia de
+  una fila para filtrar, Excel con el nombre de la familia. APT sin peso: PERNERIA 1 194 líneas (38 productos),
+  COBERT Y CERRAMIENTO 1 048 (320), SUMI. - OTROS 708 (160). Consulta 0,3 s.
 - 11-dic-2026 12:45 · Fase 3 · Flota y Mantenimiento: menú por ciclo del taller (Inicio · Detectar · Planificar · Ejecutar ·
   Activos · Alquiler), de 18 a 13 opciones; Preventivos, Resumen y Reporte mensual pasan a pestañas de su pantalla
   principal (misma dirección y mismo permiso; `subpages` en navConfig). Selector Transporte / Equipos de almacén / Todos

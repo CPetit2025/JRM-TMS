@@ -21,7 +21,8 @@ type Fila = {
   lineas: number; sin_peso: number; ots: number; ultima: string | null; estado: Estado
   peso_usado: number | null; manual: number | null; nota: string | null; registrado_at: string | null; estimado: number | null
 }
-type Respuesta = { resumen: { productos: number; lineas: number; sin_peso: number; por_estado: Partial<Record<Estado, number>> }; filas: Fila[] }
+type Familia = { familia: string; productos: number; sin_peso: number; lineas: number }
+type Respuesta = { familias: Familia[]; resumen: { productos: number; lineas: number; sin_peso: number; por_estado: Partial<Record<Estado, number>> }; filas: Fila[] }
 
 const ESTADO: Record<Estado, { label: string; cls: string; ayuda: string }> = {
   SIN_PESO: { label: 'Sin peso', cls: 'bg-red-50 text-red-700 border-red-200', ayuda: 'Ninguna fuente: registre el peso por unidad' },
@@ -41,6 +42,7 @@ export function PesosProductos() {
   const [buscar, setBuscar] = useState('')
   const [estado, setEstado] = useState<Estado | ''>('SIN_PESO')
   const [fuente, setFuente] = useState<Fuente>('apt')
+  const [familia, setFamilia] = useState('')
   const [data, setData] = useState<Respuesta | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -50,8 +52,8 @@ export function PesosProductos() {
   // Cada consulta lleva un número: solo se aplica la última (un filtro nuevo no lo pisa una respuesta vieja).
   const pedido = useRef(0)
   type Resultado = Awaited<ReturnType<typeof consultar>>
-  const consultar = useCallback(() => supabase.rpc('pesos_productos', { p_q: buscar || null, p_estado: estado || null, p_fuente: fuente }),
-    [supabase, buscar, estado, fuente])
+  const consultar = useCallback(() => supabase.rpc('pesos_productos', { p_q: buscar || null, p_estado: estado || null, p_fuente: fuente, p_familia: familia || null }),
+    [supabase, buscar, estado, fuente, familia])
   const aplicar = useCallback((n: number, { data: d, error: e }: Resultado) => {
     if (n !== pedido.current) return
     setLoading(false)
@@ -72,6 +74,7 @@ export function PesosProductos() {
   }, [consultar, aplicar])
 
   const cambiarEstado = (e: Estado | '') => { setLoading(true); setEstado(e) }
+  const cambiarFamilia = (f: string) => { if (f !== familia) { setLoading(true); setFamilia(f) } }
 
   const guardar = async (quitar = false) => {
     if (!edit || busy) return
@@ -89,7 +92,8 @@ export function PesosProductos() {
 
   const exportar = () => {
     const filas = data?.filas || []
-    exportAptXlsx(`pesos-productos-${new Date().toISOString().slice(0, 10)}`, {
+    const sufijo = familia ? `-${familia.replace(/[^A-Za-z0-9]+/g, '_')}` : ''
+    exportAptXlsx(`pesos-productos${sufijo}-${new Date().toISOString().slice(0, 10)}`, {
       Productos: filas.map(f => ({
         'Código': f.producto, 'Descripción': f.glosa, 'Familia': f.familia, 'Unidad': f.unidad,
         'Líneas': f.lineas, 'Líneas sin peso': f.sin_peso, 'OT': f.ots, 'Último movimiento': f.ultima,
@@ -99,6 +103,8 @@ export function PesosProductos() {
     })
   }
 
+  // Mientras carga una consulta nueva, data conserva la anterior: el selector de familias no se vacía
+  const familias: Familia[] = data?.familias ?? []
   const r = data?.resumen
   const pe = r?.por_estado || {}
 
@@ -132,6 +138,14 @@ export function PesosProductos() {
             className="min-h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm">
             {(Object.keys(FUENTE) as Fuente[]).map(k => <option key={k} value={k}>{FUENTE[k]}</option>)}
           </select>
+          <select value={familia} onChange={e => cambiarFamilia(e.target.value)} aria-label="Familia"
+            className="min-h-9 max-w-80 rounded-lg border border-slate-300 bg-white px-2 text-sm">
+            <option value="">Todas las familias</option>
+            {familias.map(f => <option key={f.familia} value={f.familia}>
+              {f.familia} · {fmtN(f.productos)} prod.{f.sin_peso ? ` · ${fmtN(f.sin_peso)} líneas sin peso` : ''}</option>)}
+            {familia && !familias.some(f => f.familia === familia) && <option value={familia}>{familia}</option>}
+          </select>
+          {familia && <button type="button" onClick={() => cambiarFamilia('')} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:underline">Quitar familia</button>}
           {!puedeEditar && <span className="text-xs text-slate-500">Solo consulta: registrar pesos requiere el permiso de carga del ERP (apt-carga).</span>}
         </form>
 
@@ -143,7 +157,9 @@ export function PesosProductos() {
             {(data?.filas || []).map(f => (
               <tr key={f.producto} className="hover:bg-slate-50">
                 <td className={td}><p className="font-semibold text-slate-800">{f.glosa || '—'}</p><p className="font-mono text-[11px] text-slate-500">{f.producto} · {f.unidad}</p></td>
-                <td className={td}>{f.familia || '—'}</td>
+                <td className={td}>{f.familia
+                  ? <button type="button" onClick={() => cambiarFamilia(f.familia!)} title="Ver solo esta familia" className="text-left hover:underline">{f.familia}</button>
+                  : '—'}</td>
                 <td className={`${tdNum} ${f.sin_peso ? 'font-bold text-red-700' : ''}`}>{fmtN(f.sin_peso)}</td>
                 <td className={tdNum}>{fmtN(f.lineas)}</td>
                 <td className={tdNum}>{fmtN(f.ots)}</td>
