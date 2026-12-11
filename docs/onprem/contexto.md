@@ -410,6 +410,13 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   ciclo). Resultado: líneas de contrato sin peso de 18 622 a 9 647 (OT 16585, 16601, 16605, 16618, 16663 en 0; 16188
   de 19 a 1). Quedan perfiles con medidas en el texto (tubos, vigas W, correas, paneles; ~3 800 líneas) y consumibles.
   La pantalla `/apt/pesos` elige fuente: inventario APT, todas las bodegas o contrato vigente. Corrida estable 3 s.
+- 11-dic-2026 · Estimador de perfiles por geometría (pedido del usuario): `onprem_datos.peso_estimado_perfil` (vigas W
+  en lb/pie, tubos, perfiles plegados C/U/Z y vigas «O» dobles, ángulos, «VIGA L» de rack, platinas, paneles y
+  planchas). Calibrado con 3 487 piezas de peso conocido: 83 % dentro de ±35 %, 76 % dentro de ±20 %, suma estimada =
+  suma real (1,00); factores por tipo (perfiles y tubos × 1,10, panel ondulado 1,47 m de desarrollo, panel liso × 1,30,
+  viga L de rack × 2,2). Excluye conjuntos (mallas, barandas, puertas, escaleras, ménsulas, soportes). Resultado:
+  contrato sin peso de 9 647 a 6 981 líneas (OT 16325: 119 → 22; 16457: 39 → 6); APT desde nov. 840 → 747. La OT 16457
+  pasa de 142 t a 272 t contratadas por 4 032 vigas runner «O» y rieles WAP sin peso en el ERP: pedir confirmación.
 - 11-dic-2026 12:45 · Fase 3 · Flota y Mantenimiento: menú por ciclo del taller (Inicio · Detectar · Planificar · Ejecutar ·
   Activos · Alquiler), de 18 a 13 opciones; Preventivos, Resumen y Reporte mensual pasan a pestañas de su pantalla
   principal (misma dirección y mismo permiso; `subpages` en navConfig). Selector Transporte / Equipos de almacén / Todos

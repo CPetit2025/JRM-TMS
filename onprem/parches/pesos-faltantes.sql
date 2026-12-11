@@ -4,7 +4,10 @@
 --   1. MANUAL    : peso registrado en la pantalla «Pesos de productos» (onprem_datos.peso_producto; sobrevive a la copia).
 --   2. MAESTRO   : erp_peso_und() (catálogo de SKU o contrato; ya lo usa la derivación del ERP).
 --   3. HISTORIAL : mediana del peso por unidad que el ERP dio a ese producto en otras líneas.
---   4. ESTIMADO  : pernería de acero calculada desde la descripción (diámetro × largo; ±15 % frente a pesos conocidos).
+--   4. SIMILAR   : kg/m de la misma descripción con otro largo.
+--   5. ESTIMADO  : pernería de acero (diámetro × largo; ±15 % frente a pesos conocidos) o perfil de acero por geometría
+--                  (tubos, vigas W, perfiles plegados, ángulos, platinas, paneles; 83 % de 3 487 piezas de peso conocido
+--                  dentro de ±35 %, la suma estimada igual a la real).
 -- Cada línea completada queda en onprem_datos.peso_completado con su origen y lo que se escribió: si luego hay una fuente
 -- mejor (p. ej. se registra el peso manual) se recalcula; si el ERP cambia el peso o la cantidad de la línea, deja de
 -- estar «completada» y manda el ERP. Las líneas que la derivación del ERP ya llenó con el maestro no se registran aquí:
@@ -152,6 +155,100 @@ END $$;
 CREATE OR REPLACE FUNCTION onprem_datos.factor_und(p_unidad text) RETURNS numeric LANGUAGE sql IMMUTABLE AS
   $$ SELECT CASE upper(btrim(COALESCE(p_unidad, 'UND'))) WHEN 'CIEN' THEN 100 ELSE 1 END $$;
 
+-- Peso estimado (kg por unidad) de perfiles de acero desde la descripción, por geometría (7 850 kg/m³).
+-- NULL si no se reconoce la forma o las medidas no cuadran (nunca falla).
+--   Viga W «W12" X 22LB/PIE X 4.950M»: lb/pie × 1,48816 × L (exacto).
+--   Tubo rectangular (2(A+B) − 4e) · e;  cuadrado (4A − 4e) · e;  redondo π(d − e) · e.
+--   Perfil plegado C · U · Z · canal · correa · omega · riel · travesaño · diagonal: (A + 2B) · e, con A la mayor medida;
+--   con 3 o más medidas, la suma. Ángulo / «L» / zócalo: (A + B) · e. Platina: ancho · e. «DOBLE» o viga «O»: × 2.
+--   Plancha o panel con ancho en metros: e · ancho · L. Panel ondulado (PV-4, TP-4) sin ancho: e · 1,47 m · L
+--   (desarrollo calibrado con los paneles de peso conocido). Perfiles y tubos × 1,10 (pliegues y zincado, calibrado).
+-- Medidas: «MM» o pulgadas («"»); sin unidad, ≥ 10 es mm y < 10 es pulgada si el texto usa pulgadas.
+CREATE OR REPLACE FUNCTION onprem_datos.peso_estimado_perfil(p_glosa text) RETURNS numeric LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE g text; m text[]; l numeric; e numeric; ancho numeric; antes text; hay_pulg boolean;
+  dims numeric[] := '{}'; x text[]; v numeric; desarrollo numeric; a numeric; b numeric; n int; factor numeric := 1;
+  quitado boolean := false; i int;
+BEGIN
+  g := upper(translate(COALESCE(p_glosa, ''), '”“″Ø()', '"""   '));
+  g := regexp_replace(g, '(\d)\s*X', '\1 X', 'g');
+  g := regexp_replace(g, 'X\s*(\d)', 'X \1', 'g');
+  g := regexp_replace(g, '\s+', ' ', 'g');
+  IF g ~ '(PERNO|TORNILLO|TUERCA|ARANDELA|MALLA|GRATING|ENMALLADO|ESCALERA|BARANDA|PUERTA|MARCO|REJILLA|COLABORANTE|GAGE|CALIBRE|BOBINA|ROLLO|MENSULA|MÉNSULA|SOPORTE|CONJUNTO|KIT|JUEGO)' THEN
+    RETURN NULL;   -- conjuntos soldados o piezas que no son un solo perfil
+  END IF;
+  hay_pulg := g ~ '\d"';
+
+  -- Largo: el que dice «LARGO»; si no, el único «X n M»
+  m := regexp_match(g, '(\d+(?:[.,]\d+)?) ?(?:MTS|MT|M)\y\.? ?(?:DE )?LARGO');
+  IF m IS NULL THEN
+    IF (SELECT count(*) FROM regexp_matches(g, '\d+(?:[.,]\d+)? ?(?:MTS|MT|M)\y', 'g')) <> 1 THEN RETURN NULL; END IF;
+    m := regexp_match(g, 'X (\d+(?:[.,]\d+)?) ?(?:MTS|MT|M)\y');
+    IF m IS NULL THEN RETURN NULL; END IF;
+  END IF;
+  l := replace(m[1], ',', '.')::numeric;
+  IF l <= 0 OR l > 15 THEN RETURN NULL; END IF;
+
+  m := regexp_match(g, '(\d+(?:[.,]\d+)?) ?LBS? ?/ ?PIE');
+  IF m IS NOT NULL THEN RETURN round(replace(m[1], ',', '.')::numeric * 1.48816 * l, 3); END IF;
+
+  m := regexp_match(g, '(\d+(?:[.,]\d+)?) ?M\y\.? ?(?:DE )?ANCHO');
+  IF m IS NOT NULL THEN ancho := replace(m[1], ',', '.')::numeric; END IF;
+
+  m := regexp_match(g, '(?:ESP\.?|ESPESOR|E ?=) ?(\d+(?:[.,]\d+)?) ?MM');
+  IF m IS NULL THEN m := regexp_match(g, '(\d+(?:[.,]\d+)?) ?MM ?ESP'); END IF;
+  IF m IS NOT NULL THEN e := replace(m[1], ',', '.')::numeric; END IF;
+
+  -- Medidas antes del primer valor en metros
+  antes := (regexp_match(g, '^(.*?)\d+(?:[.,]\d+)? ?(?:MTS|MT|M)\y'))[1];
+  FOR x IN SELECT r FROM regexp_matches(COALESCE(antes, ''),
+      '(^|[^A-Z0-9.,/°º=-])(\d+ \d+/\d+|\d+/\d+|\d+(?:[.,]\d+)?) ?(MM|")?( X)?', 'g') r LOOP
+    v := onprem_datos.medida_mm(x[2]);                     -- sin unidad: pulgadas
+    IF v IS NULL THEN CONTINUE; END IF;
+    IF x[3] = 'MM' THEN v := replace(x[2], ',', '.')::numeric;
+    ELSIF x[3] IS NULL THEN
+      IF x[4] IS NULL AND NOT (antes ~ ('X ' || x[2] || '\y')) THEN CONTINUE; END IF;   -- número suelto (TP 01, N°10…)
+      IF x[2] ~ '^\d+(?:[.,]\d+)?$' AND (replace(x[2], ',', '.')::numeric >= 10 OR NOT hay_pulg) THEN
+        v := replace(x[2], ',', '.')::numeric;
+      END IF;
+    END IF;
+    dims := dims || v;
+  END LOOP;
+  IF e IS NULL THEN SELECT min(d) INTO e FROM unnest(dims) d WHERE d <= 6; END IF;
+  IF e IS NULL OR e < 0.3 OR e > 25 THEN RETURN NULL; END IF;
+  -- Quitar el espesor de las medidas (una vez) y lo que no es una medida de sección
+  FOR i IN 1 .. COALESCE(array_length(dims, 1), 0) LOOP
+    IF NOT quitado AND dims[i] = e THEN quitado := true; dims[i] := NULL; END IF;
+  END LOOP;
+  SELECT COALESCE(array_agg(d ORDER BY d DESC), '{}') INTO dims FROM unnest(dims) d WHERE d BETWEEN 8 AND 1000;
+  n := COALESCE(array_length(dims, 1), 0);
+  IF (g ~ 'DOBLE' OR g ~ 'VIGA (EN )?"?O"?\y') AND g !~ 'PERFIL PARA' THEN factor := 2; END IF;
+
+  IF g ~ '(PANEL|PLANCHA|LAMINA|LÁMINA|PLACA|CALAMINA)' AND g !~ 'PLACA BASE' THEN
+    -- El panel liso (para viga Z/S) lleva bordes plegados: × 1,30 (calibrado); la plancha plana, no
+    IF ancho IS NOT NULL AND ancho BETWEEN 0.02 AND 3 THEN
+      RETURN round(e / 1000 * ancho * l * 7850 * CASE WHEN g ~ 'PANEL' THEN 1.30 ELSE 1 END, 3);
+    END IF;
+    IF g ~ '(PV-? ?4|TP-? ?4|ONDULAD|TRAPEZ)' AND n = 0 THEN RETURN round(e / 1000 * 1.47 * l * 7850, 3); END IF;
+    RETURN NULL;
+  END IF;
+  IF n = 0 THEN RETURN NULL; END IF;
+  a := dims[1]; b := COALESCE(dims[2], dims[1]);
+  IF g ~ 'TUBO' THEN
+    IF g ~ 'REDOND' OR (n = 1 AND g !~ 'CUADRAD') THEN desarrollo := pi()::numeric * (a - e);
+    ELSE desarrollo := 2 * (a + b) - 4 * e; END IF;
+  ELSIF g ~ 'PLATINA' AND g !~ '"L"|EN L\y' THEN desarrollo := a;
+  ELSIF g ~ 'VIGA (EN )?"L"' THEN desarrollo := a + b; factor := factor * 2.2;   -- viga de rack «L»: cajón (calibrado)
+  ELSIF g ~ '(ANGULO|ÁNGULO|"L"|EN L\y|ZOCALO|ZÓCALO|ESQUINERO)' AND g !~ '(CORREA|VIGA)' THEN desarrollo := CASE WHEN n >= 3 THEN dims[1] + dims[2] + dims[3] ELSE a + b END;
+  ELSIF g ~ '(PERFIL|CORREA|CANAL|OMEGA|RIEL|TRAVESAÑO|TRAVESANO|DIAGONAL|PARANTE|POSTE|ARRIOSTRE|"C"|"U"|"Z"|\yC\y|\yU\y|\yZ\y|VIGA)' THEN
+    desarrollo := CASE WHEN n >= 3 THEN (SELECT sum(d) FROM unnest(dims) d) WHEN n = 2 THEN a + 2 * b ELSE NULL END;
+  END IF;
+  IF desarrollo IS NULL OR desarrollo < 10 OR desarrollo > 2000 THEN RETURN NULL; END IF;
+  -- Ajuste por tipo con los productos de peso conocido (pliegues, zincado, cordones): mediana estimado / real
+  IF g ~ 'TUBO' OR g ~ '(PERFIL|CORREA|CANAL|OMEGA|RIEL|TRAVESAÑO|TRAVESANO|DIAGONAL|PARANTE|POSTE|ARRIOSTRE|VIGA)' THEN factor := factor * 1.10; END IF;
+  RETURN round(desarrollo * e * l * 7.85e-3 * factor, 3);
+EXCEPTION WHEN others THEN RETURN NULL;
+END $$;
+
 -- Descripción sin su largo en metros y ese largo: «PERFIL C 100 X 50 X 2.0MM X 2.216 M DE LARGO» →
 -- («PERFIL C 100 X 50 X 2.0MM X#», 2.216). NULL si no hay exactamente un largo en metros (0 < L ≤ 20).
 CREATE OR REPLACE FUNCTION onprem_datos.clave_largo(p_glosa text, OUT clave text, OUT largo numeric)
@@ -224,7 +321,7 @@ BEGIN
   SELECT round(k.kgm * c.largo, 6) INTO peso
   FROM onprem_datos.clave_largo(p_glosa) c JOIN onprem_datos.peso_kgm k ON k.clave = c.clave;
   IF peso > 0 THEN origen := 'SIMILAR'; RETURN; END IF;
-  peso := onprem_datos.peso_estimado_perneria(p_glosa);
+  peso := COALESCE(onprem_datos.peso_estimado_perneria(p_glosa), onprem_datos.peso_estimado_perfil(p_glosa));
   IF peso > 0 THEN origen := 'ESTIMADO'; RETURN; END IF;
   peso := NULL; origen := NULL;
 END $$;
@@ -479,7 +576,7 @@ BEGIN
       pp.peso_unit manual, pp.nota, pp.registrado_at,
       COALESCE((SELECT c.peso_unit FROM onprem_datos.peso_completado c WHERE c.producto = p.producto LIMIT 1),
                (SELECT c.peso_unit FROM onprem_datos.peso_completado_ctr c WHERE c.producto = p.producto LIMIT 1)) peso_usado,
-      onprem_datos.peso_estimado_perneria(p.glosa) estimado
+      COALESCE(onprem_datos.peso_estimado_perneria(p.glosa), onprem_datos.peso_estimado_perfil(p.glosa)) estimado
     FROM p LEFT JOIN onprem_datos.peso_producto pp ON pp.cod_producto = p.producto
     LEFT JOIN public.erp_sku_medidas s ON s.cod_producto = p.producto
     LEFT JOIN fc ON fc.cod_producto = p.producto),

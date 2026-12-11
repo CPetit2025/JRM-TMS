@@ -164,7 +164,9 @@ También completa las líneas del **contrato vigente** del ERP (`erp_contract_li
 `onprem_datos.peso_completado_ctr`) y luego actualiza el peso de los contratos (`erp_contratos_pesos_core`). Fuente
 adicional **Similar** (entre Historial y Estimado): kg/m de la misma descripción con otro largo en metros
 (`onprem_datos.peso_kgm`, se recalcula cada hora). Los servicios del contrato (SERVICIO A TERCEROS) no cuentan como
-líneas sin peso. Tras una copia, la tabla `public.onprem_pesos_marca` no existe: el parche olvida los ids registrados.
+líneas sin peso. «Estimado» incluye perfiles de acero por geometría (`onprem_datos.peso_estimado_perfil`: vigas W en
+lb/pie, tubos, perfiles plegados C/U/Z, ángulos, platinas, paneles y planchas), calibrado con 3 487 piezas de peso
+conocido: 83 % dentro de ±35 % y la suma estimada igual a la real. Tras una copia, la tabla `public.onprem_pesos_marca` no existe: el parche olvida los ids registrados.
 
 `parches/tipo-equipos.sql`: tipo de unidad `PLATAFORMA` (plataforma elevadora / tijera) como equipo de almacén: lo
 admite `vehicles.type`, lo exime de SOAT/RT y del pre uso de conductores (misma lista que `src/lib/fleet-class.ts`) y

@@ -29,7 +29,7 @@ const ESTADO: Record<Estado, { label: string; cls: string; ayuda: string }> = {
   MAESTRO: { label: 'Maestro', cls: 'bg-slate-50 text-slate-700 border-slate-200', ayuda: 'Catálogo de SKU o contrato del ERP' },
   HISTORIAL: { label: 'Historial', cls: 'bg-blue-50 text-blue-700 border-blue-200', ayuda: 'Mediana del peso que el ERP dio al producto en otras líneas' },
   SIMILAR: { label: 'Similar', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', ayuda: 'kg/m del mismo perfil o panel con otro largo, por su largo' },
-  ESTIMADO: { label: 'Estimado', cls: 'bg-amber-50 text-amber-800 border-amber-200', ayuda: 'Pernería: calculado desde diámetro × largo (±15 %)' },
+  ESTIMADO: { label: 'Estimado', cls: 'bg-amber-50 text-amber-800 border-amber-200', ayuda: 'Calculado desde la descripción: pernería (diámetro × largo) o perfil de acero por geometría' },
 }
 const kg = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${Number(v).toLocaleString('es-PE', { maximumFractionDigits: 4 })} kg`)
 
@@ -94,7 +94,7 @@ export function PesosProductos() {
         'Código': f.producto, 'Descripción': f.glosa, 'Familia': f.familia, 'Unidad': f.unidad,
         'Líneas': f.lineas, 'Líneas sin peso': f.sin_peso, 'OT': f.ots, 'Último movimiento': f.ultima,
         'Estado': ESTADO[f.estado]?.label || f.estado, 'Peso usado (kg/und)': f.peso_usado, 'Peso manual (kg/und)': f.manual,
-        'Estimado pernería (kg/und)': f.estimado, 'Peso real ERP (kg/und)': null,
+        'Estimado (kg/und)': f.estimado, 'Peso real ERP (kg/und)': null,
       })),
     })
   }
