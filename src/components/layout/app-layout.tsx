@@ -2,7 +2,7 @@
 import { Sidebar } from '@/components/layout/sidebar'
 import Link from 'next/link'
 import { User, Menu, Warehouse } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { NotificationBanner } from './NotificationBanner'
 import { NotificationBell } from './NotificationBell'
 import { usePathname } from 'next/navigation'
@@ -13,6 +13,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { setSidebar, useSidebar } from '@/lib/nav/sidebarStore'
 import { TmsUpdateBanner } from '@/components/TmsUpdateBanner'
 import { usePageOwnsTitle } from '@/lib/nav/pageChromeStore'
+import { ModuleBar } from '@/components/layout/ModuleBar'
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { role, hasAccess } = usePermissions()
@@ -102,6 +103,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <NotificationBanner />
         <AccessDeniedNotice />
         <main className="relative z-0 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-auto p-3 sm:p-4 lg:p-5">
+          <Suspense fallback={null}><ModuleBar /></Suspense>
           {children}
         </main>
       </div>

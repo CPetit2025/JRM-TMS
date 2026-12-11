@@ -387,3 +387,9 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   error por unidad frenaba la revisión). tsc/lint/guardas/build OK; apps reiniciadas (`admin-https.ps1`), robots sin
   cambios. Corregido además `aplicar-parches.ps1`: mandaba el SQL en ASCII (acentos como «?»); reparados 6168
   comentarios de inventario y APT que había dejado así el parche de despachos.
+- 11-dic-2026 12:45 · Fase 3 · Flota y Mantenimiento: menú por ciclo del taller (Inicio · Detectar · Planificar · Ejecutar ·
+  Activos · Alquiler), de 18 a 13 opciones; Preventivos, Resumen y Reporte mensual pasan a pestañas de su pantalla
+  principal (misma dirección y mismo permiso; `subpages` en navConfig). Selector Transporte / Equipos de almacén / Todos
+  en 8 pantallas (`fleet-class.ts`, `ModuleBar`), recordado por usuario y en `?clase=`. Parche local `tipo-equipos.sql`:
+  tipo PLATAFORMA; las 4 tijeras dejan de exigir SOAT/RT. Validado: tsc, lint (sin errores nuevos), guardas, pruebas de
+  acceso y filtros, build, revisor (2 medios + 5 menores corregidos) y navegador. Robots sin cambios.

@@ -9,6 +9,7 @@ import { limaDay, PREUSE_FORMAT, type PreuseInspection } from '@/lib/preuse'
 import { filterPreuse, preuseItemRanking, preuseResult, sortPreuse, type PreuseFilters, type PreuseSort } from '@/lib/preuse-reports'
 import { exportPreusePdf } from '@/lib/preuse-pdf'
 import { toast } from 'sonner'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 
 const initial = (): PreuseFilters => ({ from: limaDay(), to: limaDay(), search: '', driver: '', plate: '', inspector: '', result: '' })
 const field = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm'
@@ -52,7 +53,9 @@ export function PreuseReports() {
   }, [supabase])
   useEffect(() => { const timer = window.setTimeout(() => void load(initial()), 0); return () => { window.clearTimeout(timer); invalidateRequest() } }, [load, invalidateRequest])
   const current = query !== null && JSON.stringify(query) === JSON.stringify(filters)
-  const filtered = useMemo(() => query ? sortPreuse(filterPreuse(rows, query), sort) : [], [rows, query, sort])
+  // Solo las unidades de la clase de activo elegida.
+  const fc = useFleetClassFilter()
+  const filtered = useMemo(() => query ? sortPreuse(filterPreuse(rows, query).filter(row => fc.byPlate(row.vehicle_plate)), sort) : [], [rows, query, sort, fc])
   const visible = filtered.slice(page * 50, (page + 1) * 50)
   const change = (key: keyof PreuseFilters, value: string) => setFilters(previous => ({ ...previous, [key]: value }))
   const download = async (row?: PreuseInspection) => {

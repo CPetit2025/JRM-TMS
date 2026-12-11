@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, ClipboardCheck, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { releaseUnitForOperation } from '@/lib/eligibility'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 
 // Asistente de Flota (on-prem, por reglas): por cada unidad que no se puede programar, el motivo según el motor de
 // elegibilidad y el paso siguiente. No libera solo: «Liberar» y «Devolver a DISPONIBLE» piden confirmación y los
@@ -30,6 +31,7 @@ export function AsistenteFlota() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState('')
   const [todas, setTodas] = useState(false)
+  const fc = useFleetClassFilter()
 
   // Consulta y aplicación separadas: el efecto solo aplica el resultado si el componente sigue montado.
   type Resultado = Awaited<ReturnType<typeof consultar>>
@@ -68,7 +70,7 @@ export function AsistenteFlota() {
 
   // Sin permisos de flota, mantenimiento o despacho el bloque no se muestra.
   if (!loading && !data && !error) return null
-  const filas = (data?.filas || []).slice().sort((a, b) => prioridad(a) - prioridad(b) || a.placa.localeCompare(b.placa))
+  const filas = (data?.filas || []).filter(f => fc.byType(f.tipo)).sort((a, b) => prioridad(a) - prioridad(b) || a.placa.localeCompare(b.placa))
   const decidir = filas.filter(f => prioridad(f) === 0).length
   const visibles = todas ? filas : filas.slice(0, 6)
 
@@ -78,7 +80,7 @@ export function AsistenteFlota() {
         <div>
           <h3 className="flex items-center gap-2 font-semibold text-slate-800"><ClipboardCheck className="h-4 w-4 text-[#1F1D1B]" />Asistente de Flota</h3>
           <p className="text-xs text-slate-500">
-            {data ? `${data.detenidas} de ${data.unidades} unidades no se pueden programar${decidir ? ` · ${decidir} se resuelven con una decisión` : ''}.` : 'Revisando unidades…'}
+            {data ? `${fc.clase === 'TODOS' ? `${data.detenidas} de ${data.unidades}` : filas.length} unidades no se pueden programar${decidir ? ` · ${decidir} se resuelven con una decisión` : ''}.` : 'Revisando unidades…'}
             {' '}Revisa la flota cada 15 minutos y avisa en la campana.
           </p>
         </div>

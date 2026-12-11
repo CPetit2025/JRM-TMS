@@ -7,7 +7,8 @@ const normalized = (value?: string | null) => (value || '').normalize('NFD').rep
 export const TRANSPORT_VEHICLE_TYPES = ['CAMION', 'CAMIONETA', 'FURGON', 'TRAILER', 'TRACTO', 'SEMIRREMOLQUE'] as const
 export const isTransportUnit = (type?: string | null) => TRANSPORT_VEHICLE_TYPES.some(value => value === normalized(type))
 const matches = (query: string, fields: (string | null | undefined)[]) => query.trim().split(/\s+/).every(word => fields.some(field => normalized(field).includes(normalized(word))))
-export const isIndustrialUnit = (type?: string) => ['MONTACARGAS','APILADOR','TRANSPALETA','ELEVADOR'].includes(normalized(type))
+// Misma lista que EQUIPMENT_TYPES de fleet-class.ts (este archivo se prueba aislado, sin importar)
+export const isIndustrialUnit = (type?: string) => ['MONTACARGAS','APILADOR','TRANSPALETA','PLATAFORMA','ELEVADOR'].includes(normalized(type))
 export function filterFleetVehicles<T extends Vehicle>(vehicles: T[], drivers: Driver[], carriers: Carrier[], filters: FleetFilters, today: string) {
   return vehicles.filter(vehicle => {
     const driver = drivers.find(d => d.id === vehicle.assigned_driver_id), carrier = carriers.find(c => c.id === vehicle.carrier_id)

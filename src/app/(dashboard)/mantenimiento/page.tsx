@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { HistorialResumen } from '@/components/mantenimiento/HistorialResumen'
 import { AsistenteFlota } from '@/components/mantenimiento/AsistenteFlota'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 import { Activity, AlertTriangle, BarChart3, Gauge, Loader2, RefreshCw, ShieldAlert, Timer, Wrench, CircleDot, Sparkles } from 'lucide-react'
 
 // Centro de Control CMMS (Fase 12): todos los indicadores se calculan en la BD desde las fuentes
@@ -45,11 +46,19 @@ export default function CentroControlPage() {
   const refresh = useCallback((d: number) => { setLoading(true); return load(d).then(apply) }, [apply])
   useEffect(() => { load(30).then(apply) }, [apply])
 
+  // Listas por unidad según la clase de activo; los KPI agregados vienen de la BD (toda la flota).
+  const fc = useFleetClassFilter()
+  const perVehicle = useMemo(() => ((kpi?.per_vehicle || []) as Row[]).filter(v => fc.byType(v.type)), [kpi, fc])
+  const recurrent = useMemo(() => ((kpi?.recurrent_failures || []) as Row[]).filter(r => fc.byPlate(r.vehicle_plate)), [kpi, fc])
+  const blocked = useMemo(() => ((brief?.blocked_or_unavailable || []) as Row[]).filter(b => fc.byPlate(b.plate)), [brief, fc])
+  const anomalies = useMemo(() => ((brief?.anomalies || []) as Row[]).filter(a => fc.byPlate(a.plate)), [brief, fc])
   const snapshot = useMemo(() => {
-    const s = (kpi?.snapshot || {}) as Record<string, number>
+    // Con clase elegida, el estado se cuenta desde per_vehicle (trae todas las unidades activas).
+    const s: Record<string, number> = fc.clase === 'TODOS' ? (kpi?.snapshot || {})
+      : perVehicle.reduce<Record<string, number>>((m, v) => { m[v.status] = (m[v.status] || 0) + 1; return m }, {})
     const total = Object.values(s).reduce((a, b) => a + Number(b), 0)
     return { s, total }
-  }, [kpi])
+  }, [kpi, perVehicle, fc])
   const categories = useMemo(() => Object.entries((kpi?.costs?.by_category || {}) as Record<string, number>).sort(([, a], [, b]) => Number(b) - Number(a)), [kpi])
   const maxCat = Math.max(1, ...categories.map(([, v]) => Number(v)))
 
@@ -81,6 +90,7 @@ export default function CentroControlPage() {
       <HistorialResumen />
       {loading || !kpi ? <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div> : (
         <>
+          {fc.clase !== 'TODOS' && <p className="text-xs text-slate-400">Indicadores de toda la flota (transporte y equipos)</p>}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             {cards.map(([label, value, icon, hint]) => (
               <div key={label} className="bg-white border rounded-xl p-3">
@@ -98,7 +108,7 @@ export default function CentroControlPage() {
                 {STATUS_ORDER.filter(s => snapshot.s[s]).map(s => <div key={s} className={STATUS_COLOR[s]} style={{ width: `${(snapshot.s[s] / Math.max(1, snapshot.total)) * 100}%` }} title={`${s}: ${snapshot.s[s]}`} />)}
               </div>
               <ul className="text-sm space-y-1">{STATUS_ORDER.map(s => <li key={s} className="flex justify-between"><span className="flex items-center gap-2"><span className={`w-2.5 h-2.5 rounded-full ${STATUS_COLOR[s]}`} />{s.replace('_', ' ')}</span><b>{snapshot.s[s] || 0}</b></li>)}</ul>
-              <p className="text-xs text-slate-500 mt-2">{kpi.open_work_orders} OT abiertas</p>
+              <p className="text-xs text-slate-500 mt-2">{kpi.open_work_orders} OT abiertas{fc.clase !== 'TODOS' && ' (toda la flota)'}</p>
             </div>
             <div className="bg-white border rounded-xl p-4">
               <h3 className="font-semibold mb-3">Costos del periodo por categoría</h3>
@@ -110,20 +120,20 @@ export default function CentroControlPage() {
             </div>
             <div className="bg-white border rounded-xl p-4">
               <h3 className="font-semibold mb-3 flex items-center gap-2"><Sparkles className="w-4 h-4 text-amber-500" />Alertas y anomalías</h3>
-              {(brief?.anomalies || []).length === 0 && (brief?.blocked_or_unavailable || []).length === 0 ? <p className="text-sm text-slate-500">Sin alertas.</p> : (
+              {anomalies.length === 0 && blocked.length === 0 ? <p className="text-sm text-slate-500">Sin alertas.</p> : (
                 <ul className="text-sm space-y-1.5 max-h-56 overflow-y-auto">
-                  {(brief?.blocked_or_unavailable || []).slice(0, 6).map((b: Row) => <li key={`b-${b.plate}`}><ShieldAlert className="w-3.5 h-3.5 inline text-red-600 mr-1" /><b>{b.plate}</b> {b.status} · {(b.motives || [])[0] || b.eligibility}</li>)}
-                  {(brief?.anomalies || []).slice(0, 8).map((a: Row, i: number) => <li key={`a-${i}`}><AlertTriangle className="w-3.5 h-3.5 inline text-amber-500 mr-1" /><b>{a.plate}</b> {a.type.replace('_', ' ').toLowerCase()}: {a.detail}</li>)}
+                  {blocked.slice(0, 6).map((b: Row) => <li key={`b-${b.plate}`}><ShieldAlert className="w-3.5 h-3.5 inline text-red-600 mr-1" /><b>{b.plate}</b> {b.status} · {(b.motives || [])[0] || b.eligibility}</li>)}
+                  {anomalies.slice(0, 8).map((a: Row, i: number) => <li key={`a-${i}`}><AlertTriangle className="w-3.5 h-3.5 inline text-amber-500 mr-1" /><b>{a.plate}</b> {a.type.replace('_', ' ').toLowerCase()}: {a.detail}</li>)}
                 </ul>
               )}
               <Link href="/mantenimiento/copiloto" className="text-xs text-blue-600 mt-2 inline-block">Ver resumen →</Link>
             </div>
           </div>
 
-          {kpi.recurrent_failures?.length > 0 && (
+          {recurrent.length > 0 && (
             <div className="bg-white border rounded-xl p-4">
               <h3 className="font-semibold mb-2">Fallas recurrentes (≥3 reportes en 90 días)</h3>
-              <ul className="text-sm space-y-1">{kpi.recurrent_failures.map((r: Row) => <li key={r.vehicle_plate}><Link href={`/mantenimiento/flota/${r.vehicle_plate}`} className="font-semibold text-[#1F1D1B]">{r.vehicle_plate}</Link> · {r.reports_90d} reportes · <span className="text-slate-500">{r.descriptions}</span></li>)}</ul>
+              <ul className="text-sm space-y-1">{recurrent.map((r: Row) => <li key={r.vehicle_plate}><Link href={`/mantenimiento/flota/${r.vehicle_plate}`} className="font-semibold text-[#1F1D1B]">{r.vehicle_plate}</Link> · {r.reports_90d} reportes · <span className="text-slate-500">{r.descriptions}</span></li>)}</ul>
             </div>
           )}
 
@@ -134,7 +144,7 @@ export default function CentroControlPage() {
                 <th className="text-right p-3">MTBF</th><th className="text-right p-3">Km</th><th className="text-right p-3">Costo</th><th className="text-right p-3">Costo/km</th>
               </tr></thead>
               <tbody className="divide-y">
-                {(kpi.per_vehicle || []).map((v: Row) => (
+                {perVehicle.map((v: Row) => (
                   <tr key={v.plate}>
                     <td className="p-3"><Link href={`/mantenimiento/flota/${v.plate}`} className="font-semibold text-[#1F1D1B]">{v.plate}</Link><div className="text-xs text-slate-500">{v.type} · {v.status}</div></td>
                     <td className={`p-3 text-right font-semibold ${Number(v.availability_pct) < 90 ? 'text-red-600' : Number(v.availability_pct) < 97 ? 'text-amber-600' : 'text-emerald-700'}`}>{num(v.availability_pct, 2)}%</td>

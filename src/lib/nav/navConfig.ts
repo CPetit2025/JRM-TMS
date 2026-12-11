@@ -3,8 +3,8 @@ import {
   ArchiveRestore, BadgeCheck, BadgeDollarSign, Banknote, BarChart3, Briefcase, Building2, Calculator, CalendarClock, CalendarRange,
   ChartColumn, CircleCheckBig, CircleDot, ClipboardCheck, ClipboardList, Database, Factory, FileSignature,
   FileText, FileUp, Fuel, Gauge, HardHat, Home, KeyRound, Map as MapIcon, MapPin, PackageCheck,
-  PackageSearch, Radar, Receipt, ReceiptText, Route, Scale, Settings, Settings2, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert,
-  Timer, Truck, UserRound, Users, Wallet, Warehouse, Wrench, Forklift, History, LayoutDashboard, type LucideIcon,
+  PackageSearch, Radar, Receipt, ReceiptText, Route, Scale, Settings, Settings2, ShieldAlert, ShieldCheck, TriangleAlert,
+  Timer, Truck, UserRound, Users, Wallet, Warehouse, Wrench, Forklift, History, LayoutDashboard, Headset, Handshake, Hammer, CalendarCog, type LucideIcon,
 } from 'lucide-react'
 
 // Menú lateral: una sola lista para el sidebar, el buscador y el título de cada página.
@@ -12,12 +12,22 @@ import {
 // el acceso real lo controlan proxy.ts y las políticas de la base de datos.
 
 export type Has = (permission: string) => boolean
+// Clase de activo de la pantalla (Flota y Mantenimiento): «filtro» muestra el selector Transporte / Equipos de almacén;
+// «transporte» la pantalla solo trata unidades de transporte (rutas, jornadas).
+export type NavClase = 'filtro' | 'transporte'
+// Pantalla unida a otra: no aparece en el menú lateral; se llega por las pestañas de la pantalla principal y conserva
+// su dirección, su permiso (canOpenPath) y su lugar en el buscador, favoritos y recientes.
+export interface NavSubpage { href: string; label: string; show: (has: Has) => boolean; keywords?: string; clase?: NavClase }
 export interface NavItem {
   href: string
   label: string
   icon: LucideIcon
   show: (has: Has) => boolean
   keywords?: string
+  /** Pestaña de la propia pantalla principal (si tiene subpáginas). */
+  tab?: string
+  subpages?: NavSubpage[]
+  clase?: NavClase
 }
 export interface NavGroup { title?: string; items: NavItem[] }
 export interface NavSection { id: string; title: string; icon: LucideIcon; groups: NavGroup[] }
@@ -84,31 +94,37 @@ export const NAV_SECTIONS: NavSection[] = [
     { href: '/apt', label: 'Inventario multi‑almacén', icon: Boxes, show: any('apt', 'apt-carga'), keywords: 'apt inventario stock disponible estadia trazabilidad flujo bodegas almacenes 647 540 st contrato glosa lote ot guia traspaso materia prima perneria mro kardex' },
     { href: '/apt/analitica', label: 'Analítica APT y Distribución', icon: BarChart3, show: any('apt', 'apt-carga'), keywords: 'analitica kpi permanencia fifo despachos distribucion trazabilidad calidad flujos variacion pareto pedidos avance cumplimiento' },
   ] }] },
+  // Ordenado por el ciclo del taller: ver → detectar → planificar → ejecutar; luego activos y alquiler.
+  // Las pantallas unidas (subpages) conservan su dirección y su permiso; los permisos son los mismos de antes.
   { id: 'flota', title: 'Flota y Mantenimiento', icon: Wrench, groups: [
-    { title: 'Taller', items: [
-      { href: '/mantenimiento/plan-anual', label: 'Planificación', icon: CalendarRange, show: any('mantenimiento-planes', 'mantenimiento-dashboard', 'mantenimiento-finanzas'), keywords: 'planificacion plan anual presupuesto calendario preventivo correctivo riesgo' },
-      { href: '/mantenimiento/preventivos', label: 'Preventivos', icon: CalendarClock, show: any('mantenimiento-planes'), keywords: 'preventivo plan' },
-      { href: '/mantenimiento/checklists', label: 'Inspecciones', icon: ClipboardCheck, show: any('mantenimiento-flota'), keywords: 'checklist inspeccion' },
-      { href: '/mantenimiento/fallas', label: 'Fallas y Backlog', icon: TriangleAlert, show: any('mantenimiento-fallas'), keywords: 'falla averia backlog' },
-      { href: '/mantenimiento/gestor-ot', label: 'Órdenes de Trabajo', icon: Wrench, show: any('mantenimiento-ot'), keywords: 'ot taller orden trabajo' },
-      { href: '/mantenimiento/soporte', label: 'Soporte Mecánico', icon: Timer, show: any('mantenimiento-soporte', 'mantenimiento-dashboard'), keywords: 'soporte mecanico tecnico respuesta productividad informe mensual kpi' },
-      { href: '/mantenimiento', label: 'Centro de Control', icon: Gauge, show: any('mantenimiento-dashboard'), keywords: 'mantenimiento cmms' },
+    { title: 'Inicio', items: [
+      { href: '/mantenimiento', label: 'Centro de Control', tab: 'Indicadores', icon: LayoutDashboard, clase: 'filtro', show: any('mantenimiento-dashboard'), keywords: 'mantenimiento cmms indicadores kpi disponibilidad mtbf mttr',
+        subpages: [{ href: '/mantenimiento/copiloto', label: 'Resumen y alertas', show: any('mantenimiento-dashboard'), keywords: 'resumen copiloto alertas bloqueadas recurrentes' }] },
+    ] },
+    { title: 'Detectar', items: [
+      { href: '/mantenimiento/checklists', label: 'Inspecciones', icon: ClipboardCheck, clase: 'filtro', show: any('mantenimiento-flota'), keywords: 'checklist inspeccion pre uso fr-dt 007' },
+      { href: '/mantenimiento/fallas', label: 'Fallas y averías', icon: TriangleAlert, clase: 'filtro', show: any('mantenimiento-fallas'), keywords: 'falla averia backlog' },
+      { href: '/mantenimiento/soporte', label: 'Soporte mecánico', icon: Headset, clase: 'filtro', show: any('mantenimiento-soporte', 'mantenimiento-dashboard'), keywords: 'soporte mecanico tecnico respuesta productividad informe mensual kpi' },
+    ] },
+    { title: 'Planificar', items: [
+      { href: '/mantenimiento/plan-anual', label: 'Plan de mantenimiento', tab: 'Plan anual', icon: CalendarCog, show: any('mantenimiento-planes', 'mantenimiento-dashboard', 'mantenimiento-finanzas'), keywords: 'planificacion plan anual presupuesto calendario preventivo correctivo riesgo',
+        subpages: [{ href: '/mantenimiento/preventivos', label: 'Planes preventivos', clase: 'filtro', show: any('mantenimiento-planes'), keywords: 'preventivo plan proyeccion calendario lecturas programador' }] },
+    ] },
+    { title: 'Ejecutar', items: [
+      { href: '/mantenimiento/gestor-ot', label: 'Órdenes de trabajo', icon: Hammer, clase: 'filtro', show: any('mantenimiento-ot'), keywords: 'ot taller orden trabajo' },
+      { href: '/mantenimiento/inventario', label: 'Repuestos', icon: PackageSearch, show: any('mantenimiento-ot'), keywords: 'repuesto inventario almacen kardex' },
+      { href: '/mantenimiento/proveedores', label: 'Talleres y proveedores', icon: Handshake, show: any('mantenimiento-flota'), keywords: 'proveedor taller tarifario cotizacion garantia' },
     ] },
     { title: 'Activos', items: [
-      { href: '/mantenimiento/flota', label: 'Flota 360°', icon: Truck, show: any('mantenimiento-flota'), keywords: 'flota unidad placa vehiculo' },
-      { href: '/mantenimiento/documentos', label: 'Cumplimiento', icon: ShieldAlert, show: any('mantenimiento-vencimientos'), keywords: 'soat revision vencimiento documento' },
-      { href: '/flota/reporte-unidad', label: 'Control de jornada', icon: Gauge, show: any('mantenimiento-flota', 'despacho', 'flota-eficiencia'), keywords: 'control jornada reporte unidad placa km kilometraje odometro diario ot peso rutas ahorro' },
-      { href: '/flota/reporte-mensual', label: 'Reporte mensual de flota', icon: Gauge, show: any('mantenimiento-flota', 'despacho', 'flota-eficiencia'), keywords: 'reporte mensual flota unidades rutas km toneladas ahorro incidencias pdf excel' },
-      { href: '/mantenimiento/neumaticos', label: 'Neumáticos', icon: CircleDot, show: any('mantenimiento-flota'), keywords: 'neumatico llanta' },
-      { href: '/mantenimiento/inventario', label: 'Repuestos', icon: PackageSearch, show: any('mantenimiento-ot'), keywords: 'repuesto inventario almacen' },
+      { href: '/mantenimiento/flota', label: 'Flota 360°', icon: Truck, clase: 'filtro', show: any('mantenimiento-flota'), keywords: 'flota unidad placa vehiculo maestro conductores montacargas equipos' },
+      { href: '/mantenimiento/documentos', label: 'Documentos y cumplimiento', icon: ShieldAlert, show: any('mantenimiento-vencimientos'), keywords: 'soat revision vencimiento documento multa siniestro' },
+      { href: '/mantenimiento/neumaticos', label: 'Neumáticos', icon: CircleDot, clase: 'filtro', show: any('mantenimiento-flota'), keywords: 'neumatico llanta' },
+      { href: '/flota/reporte-unidad', label: 'Operación de flota', tab: 'Jornadas', icon: Route, clase: 'transporte', show: any('mantenimiento-flota', 'despacho', 'flota-eficiencia'), keywords: 'control jornada reporte unidad placa km kilometraje odometro diario ot peso rutas ahorro',
+        subpages: [{ href: '/flota/reporte-mensual', label: 'Reporte mensual', clase: 'transporte', show: any('mantenimiento-flota', 'despacho', 'flota-eficiencia'), keywords: 'reporte mensual flota unidades rutas km toneladas ahorro incidencias pdf excel' }] },
     ] },
     { title: 'Alquiler', items: [
-      { href: '/flota/contratos-alquiler', label: 'Contratos Alquiler', icon: KeyRound, show: any('mantenimiento-flota'), keywords: 'alquiler contrato' },
-      { href: '/flota/liquidaciones-alquiler', label: 'Liq. Alquiler Seco', icon: Calculator, show: any('mantenimiento-flota'), keywords: 'alquiler liquidacion seco' },
-    ] },
-    { title: 'Gestión', items: [
-      { href: '/mantenimiento/proveedores', label: 'Proveedores de Taller', icon: Factory, show: any('mantenimiento-flota'), keywords: 'proveedor taller' },
-      { href: '/mantenimiento/copiloto', label: 'Resumen de mantenimiento', icon: Sparkles, show: any('mantenimiento-dashboard'), keywords: 'resumen copiloto alertas' },
+      { href: '/flota/contratos-alquiler', label: 'Contratos de alquiler', icon: KeyRound, show: any('mantenimiento-flota'), keywords: 'alquiler contrato' },
+      { href: '/flota/liquidaciones-alquiler', label: 'Liquidaciones de alquiler', icon: Calculator, show: any('mantenimiento-flota'), keywords: 'alquiler liquidacion seco' },
     ] },
   ] },
   { id: 'caja', title: 'Caja de Transporte', icon: Wallet, groups: [{ items: [
@@ -137,15 +153,28 @@ export const NAV_SECTIONS: NavSection[] = [
 
 // Sección e ítem visibles para el usuario (sin grupos ni secciones vacías)
 export function visibleSections(has: Has, denied: (href: string) => boolean = () => false): NavSection[] {
-  return NAV_SECTIONS.map(s => ({ ...s, groups: s.groups.map(g => ({ ...g, items: g.items.filter(i => i.show(has) && !denied(i.href)) })).filter(g => g.items.length) }))
+  const ok = (x: { show: (has: Has) => boolean; href: string }) => x.show(has) && !denied(x.href)
+  return NAV_SECTIONS.map(s => ({ ...s, groups: s.groups.map(g => ({ ...g, items: g.items.filter(ok).map(i => i.subpages ? { ...i, subpages: i.subpages.filter(ok) } : i) }))
+    .filter(g => g.items.length) }))
     .filter(s => s.groups.length)
 }
 
-export interface NavEntry { item: NavItem; section: NavSection | null; group?: string }
+// `parent`: la pantalla principal de una subpágina (la que se marca en el menú lateral y lleva las pestañas).
+export interface NavEntry { item: NavItem; section: NavSection | null; group?: string; parent?: NavItem }
 export function flatEntries(sections: NavSection[], home?: NavItem, fixed: NavItem[] = []): NavEntry[] {
   const out: NavEntry[] = [...(home ? [home] : []), ...fixed].map(item => ({ item, section: null }))
-  sections.forEach(s => s.groups.forEach(g => g.items.forEach(item => out.push({ item, section: s, group: g.title }))))
+  sections.forEach(s => s.groups.forEach(g => g.items.forEach(item => {
+    out.push({ item, section: s, group: g.title })
+    for (const sp of item.subpages || []) out.push({ item: { ...sp, icon: item.icon }, section: s, group: g.title, parent: item })
+  })))
   return out
+}
+
+/** Pestañas de una pantalla con subpáginas (la principal primero); vacío si la pantalla no las tiene. */
+export function entryTabs(entry: NavEntry | null): Array<{ href: string; label: string; clase?: NavClase }> {
+  const main = entry?.parent ?? entry?.item
+  if (!main?.subpages?.length) return []
+  return [{ href: main.href, label: main.tab || main.label, clase: main.clase }, ...main.subpages.map(s => ({ href: s.href, label: s.label, clase: s.clase }))]
 }
 
 // Ítem activo: el de dirección más larga que coincide (así /apt/flujo/kardex marca Kardex y /contratos/123 marca Contratos)

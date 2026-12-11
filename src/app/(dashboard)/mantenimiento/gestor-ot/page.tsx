@@ -12,6 +12,7 @@ import { buildMaintenanceWorkOrderReport, type MaintenanceReportKind } from '@/l
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 import {
   Loader2, Plus, RefreshCw, Wrench, CheckCircle2, PlayCircle, PauseCircle, Flag, ShieldCheck, XCircle,
   Lock, Trash2, Upload, ClipboardList, Package, FileText,
@@ -114,10 +115,11 @@ export default function GestorOT() {
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
-  const [vehicles, setVehicles] = useState<Option[]>([])
+  const [vehicles, setVehicles] = useState<(Option & { type: string })[]>([])
   const [providers, setProviders] = useState<Option[]>([])
   const [people, setPeople] = useState<Option[]>([])
   const [loadedAt, setLoadedAt] = useState(() => Date.now())
+  const fc = useFleetClassFilter()
 
   const applyOrders = useCallback(({ data, error }: { data: unknown[] | null; error: { message: string } | null }) => {
     if (error) toast.error('No se pudieron cargar las OT: ' + error.message)
@@ -134,7 +136,7 @@ export default function GestorOT() {
   useEffect(() => {
     queryWorkOrders().then(applyOrders)
     supabase.from('vehicles').select('id, plate, type').order('plate').then(({ data }) =>
-      setVehicles((data || []).map((v: { id: string; plate: string; type: string }) => ({ id: v.id, label: `${v.plate} · ${v.type}` }))))
+      setVehicles((data || []).map((v: { id: string; plate: string; type: string }) => ({ id: v.id, label: `${v.plate} · ${v.type}`, type: v.type }))))
     supabase.from('maintenance_providers').select('id, business_name').order('business_name').then(({ data }) =>
       setProviders((data || []).map((p: { id: string; business_name: string }) => ({ id: p.id, label: p.business_name }))))
     supabase.from('profiles').select('id, first_name, last_name').eq('is_active', true).order('first_name').then(({ data }) =>
@@ -142,30 +144,34 @@ export default function GestorOT() {
         ({ id: p.id, label: `${p.first_name || ''} ${p.last_name || ''}`.trim() || p.id.slice(0, 8) }))))
   }, [applyOrders])
 
-  const filtered = useMemo(() => orders.filter(o =>
+  // Solo OT de la clase de activo elegida; tabla y KPI (incluido MTTR) derivan de aquí
+  const scoped = useMemo(() => orders.filter(o => fc.byPlate(o.vehicle_plate)), [orders, fc])
+  const classVehicles = useMemo(() => vehicles.filter(v => fc.byType(v.type)), [vehicles, fc])
+
+  const filtered = useMemo(() => scoped.filter(o =>
     (statusFilter === 'TODOS' || (statusFilter === 'ABIERTAS' ? OPEN_STATUSES.includes(o.status) : o.status === statusFilter)) &&
     (typeFilter === 'TODOS' || o.order_type === typeFilter) &&
     (!search || `${o.ot_code} ${o.vehicle_plate} ${o.description}`.toLowerCase().includes(search.toLowerCase()))
-  ), [orders, statusFilter, typeFilter, search])
+  ), [scoped, statusFilter, typeFilter, search])
   const pg = usePagination(filtered, 'mantenimiento-gestor-ot', (o, c) => [o.ot_code, o.vehicle_plate, o.order_type, o.status, o.responsible_name, o.downtime_hours, Number(o.total_cost ?? 0)][c])
 
   const kpis = useMemo(() => {
     const monthStart = new Date(loadedAt); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
-    const closed30 = orders.filter(o => o.status === 'CERRADA' && o.closed_at && loadedAt - new Date(o.closed_at).getTime() <= 30 * 86_400_000 && o.downtime_hours != null)
+    const closed30 = scoped.filter(o => o.status === 'CERRADA' && o.closed_at && loadedAt - new Date(o.closed_at).getTime() <= 30 * 86_400_000 && o.downtime_hours != null)
     return {
-      open: orders.filter(o => OPEN_STATUSES.includes(o.status)).length,
-      inProgress: orders.filter(o => o.status === 'EN_PROCESO' || o.status === 'EN_ESPERA').length,
-      toValidate: orders.filter(o => o.status === 'TERMINADA' || o.status === 'VALIDACION').length,
-      costMonth: orders.filter(o => new Date(o.created_at) >= monthStart && o.status !== 'CANCELADA').reduce((s, o) => s + Number(o.total_cost || 0), 0),
+      open: scoped.filter(o => OPEN_STATUSES.includes(o.status)).length,
+      inProgress: scoped.filter(o => o.status === 'EN_PROCESO' || o.status === 'EN_ESPERA').length,
+      toValidate: scoped.filter(o => o.status === 'TERMINADA' || o.status === 'VALIDACION').length,
+      costMonth: scoped.filter(o => new Date(o.created_at) >= monthStart && o.status !== 'CANCELADA').reduce((s, o) => s + Number(o.total_cost || 0), 0),
       mttr: closed30.length ? closed30.reduce((s, o) => s + Number(o.downtime_hours), 0) / closed30.length : null,
     }
-  }, [orders, loadedAt])
+  }, [scoped, loadedAt])
 
   const selected = orders.find(o => o.id === selectedId) || null
 
   return (
     <div className="space-y-3">
-      <PageHeader showTitle title="Gestor de Órdenes de Trabajo" description="Correctivas, preventivas, emergencias e inspecciones con costos, tiempos y liberación por motor de elegibilidad." actions={<>
+      <PageHeader showTitle title="Órdenes de trabajo" description="Correctivas, preventivas, emergencias e inspecciones con costos, tiempos y liberación por motor de elegibilidad." actions={<>
 <div className="flex gap-2">
           <button onClick={() => setCreateOpen(true)} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg flex items-center gap-2 text-sm font-medium">
             <Plus className="w-4 h-4" /> Nueva OT
@@ -237,7 +243,7 @@ export default function GestorOT() {
         )}
       </div>
 
-      <CreateWorkOrderModal open={createOpen} onClose={() => setCreateOpen(false)} vehicles={vehicles} providers={providers}
+      <CreateWorkOrderModal open={createOpen} onClose={() => setCreateOpen(false)} vehicles={classVehicles} providers={providers}
         people={people} onCreated={() => { setCreateOpen(false); refresh() }} />
       {selected && (
         <WorkOrderDetail order={selected} providers={providers} people={people}

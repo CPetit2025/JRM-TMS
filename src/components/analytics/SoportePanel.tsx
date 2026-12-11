@@ -155,7 +155,7 @@ function Desempeno({ mes, usuario, onVolver }: { mes: string; usuario: { id: str
         <div className="rounded-xl border bg-white p-3 text-sm">
           <div className="mb-1 font-semibold text-slate-800">Equipo en el mes</div>
           <div className="text-slate-600">{fmt(k.equipo?.recibidas)} fallas recibidas · <span className={(k.equipo?.sin_atender ?? 0) > 0 ? 'font-semibold text-[#cf152d]' : ''}>{fmt(k.equipo?.sin_atender)} sin atender</span> ({fmt(k.equipo?.sin_atender_fuera_sla)} fuera de plazo)</div>
-          <Link href="/mantenimiento/fallas" className="text-xs font-semibold text-[#1F1D1B] hover:underline">Ir a Fallas y Backlog →</Link>
+          <Link href="/mantenimiento/fallas" className="text-xs font-semibold text-[#1F1D1B] hover:underline">Ir a Fallas y averías →</Link>
         </div>
       </div>
       <div className="overflow-x-auto rounded-xl border bg-white">

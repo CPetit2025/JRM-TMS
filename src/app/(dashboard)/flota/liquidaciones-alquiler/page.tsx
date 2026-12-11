@@ -113,7 +113,7 @@ export default function LiquidacionesAlquilerPage() {
 
   return (
     <div className="space-y-3">
-      <PageHeader showTitle title="Liquidación de alquiler seco" description="Km y horas reales del periodo, excesos, descuento por indisponibilidad, penalidades, consumos y costos adicionales. La aprueba un usuario distinto." actions={<>
+      <PageHeader showTitle title="Liquidaciones de alquiler" description="Km y horas reales del periodo, excesos, descuento por indisponibilidad, penalidades, consumos y costos adicionales. La aprueba un usuario distinto." actions={<>
 <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
 </>} />
 

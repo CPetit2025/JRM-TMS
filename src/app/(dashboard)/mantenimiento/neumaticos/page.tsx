@@ -10,6 +10,7 @@ import { format } from 'date-fns'
 import { Plus, RefreshCw, Loader2, Activity, History } from 'lucide-react'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 
 // Neumáticos (Fase 8): cada evento del ciclo de vida pasa por register_tire_event
 // (instalación, rotación, desmontaje, medición, reencauche, baja); migración 20260927220000.
@@ -57,6 +58,7 @@ export default function NeumaticosPage() {
   const [creating, setCreating] = useState(false)
   const [eventFor, setEventFor] = useState<{ tire: TireRow; event: string } | null>(null)
   const [historyTire, setHistoryTire] = useState<string>('')
+  const fc = useFleetClassFilter()
 
   const apply = useCallback(([t, h, v, p]: Awaited<ReturnType<typeof loadAll>>) => {
     if (t.error) toast.error('Error al cargar neumáticos: ' + t.error.message)
@@ -66,30 +68,35 @@ export default function NeumaticosPage() {
   const refresh = useCallback(() => { setLoading(true); return loadAll().then(apply) }, [apply])
   useEffect(() => { loadAll().then(apply) }, [apply])
 
-  const filtered = useMemo(() => tires.filter(t => (estado === 'TODOS' || t.estado === estado || t.tread_status === estado) &&
-    (!search || `${t.codigo_interno} ${t.marca || ''} ${t.medida || ''} ${t.vehicle_plate || ''}`.toLowerCase().includes(search.toLowerCase()))), [tires, search, estado])
+  // Clase de activo de la barra del módulo; los neumáticos sin unidad (almacén, reencauche, baja) se ven en todas las clases
+  const scoped = useMemo(() => tires.filter(t => !t.vehicle_plate || fc.byPlate(t.vehicle_plate)), [tires, fc])
+  const scopedHistory = useMemo(() => history.filter(h => !h.vehicle_plate || fc.byPlate(h.vehicle_plate)), [history, fc])
+  const scopedVehicles = useMemo(() => vehicles.filter(v => fc.byPlate(v.plate)), [vehicles, fc])
+
+  const filtered = useMemo(() => scoped.filter(t => (estado === 'TODOS' || t.estado === estado || t.tread_status === estado) &&
+    (!search || `${t.codigo_interno} ${t.marca || ''} ${t.medida || ''} ${t.vehicle_plate || ''}`.toLowerCase().includes(search.toLowerCase()))), [scoped, search, estado])
   const pg = usePagination(filtered, 'mantenimiento-neumaticos', (t, c) => [t.codigo_interno, t.estado, t.vehicle_plate ? `${t.vehicle_plate} · ${t.position}` : null,
     t.cocada_actual, Number(t.km_total || 0), Number(t.retread_count), Number(t.cost_total ?? 0), t.cost_per_km, null][c])
-  const historyPg = usePagination(history.filter(h => !historyTire || h.tire_id === historyTire), 'mantenimiento-neumaticos:historial', (h, c) => [new Date(h.created_at).getTime(),
+  const historyPg = usePagination(scopedHistory.filter(h => !historyTire || h.tire_id === historyTire), 'mantenimiento-neumaticos:historial', (h, c) => [new Date(h.created_at).getTime(),
     h.codigo_interno, h.tipo_movimiento, h.vehicle_plate, h.current_odometer, h.cocada, h.km_accumulated, h.cost, [h.reason, h.created_by_name].filter(Boolean).join(' · ')][c])
 
 
   const kpis = useMemo(() => {
-    const withKm = tires.filter(t => t.cost_per_km != null)
+    const withKm = scoped.filter(t => t.cost_per_km != null)
     return {
-      installed: tires.filter(t => t.estado === 'INSTALADO').length,
-      stock: tires.filter(t => t.estado === 'ALMACEN').length,
-      retread: tires.filter(t => t.estado === 'REENCAUCHE').length,
-      toChange: tires.filter(t => t.tread_status === 'CAMBIAR' || t.tread_status === 'POR_CAMBIAR').length,
+      installed: scoped.filter(t => t.estado === 'INSTALADO').length,
+      stock: scoped.filter(t => t.estado === 'ALMACEN').length,
+      retread: scoped.filter(t => t.estado === 'REENCAUCHE').length,
+      toChange: scoped.filter(t => t.tread_status === 'CAMBIAR' || t.tread_status === 'POR_CAMBIAR').length,
       cpk: withKm.length ? withKm.reduce((s, t) => s + Number(t.cost_per_km), 0) / withKm.length : null,
     }
-  }, [tires])
+  }, [scoped])
 
   const byVehicle = useMemo(() => {
     const m = new Map<string, TireRow[]>()
-    tires.filter(t => t.estado === 'INSTALADO' && t.vehicle_plate).forEach(t => m.set(t.vehicle_plate!, [...(m.get(t.vehicle_plate!) || []), t]))
+    scoped.filter(t => t.estado === 'INSTALADO' && t.vehicle_plate).forEach(t => m.set(t.vehicle_plate!, [...(m.get(t.vehicle_plate!) || []), t]))
     return [...m.entries()].sort(([a], [b]) => a.localeCompare(b))
-  }, [tires])
+  }, [scoped])
 
   return (
     <div className="space-y-3">
@@ -184,7 +191,7 @@ export default function NeumaticosPage() {
           {tab === 'historial' && (
             <div className="space-y-3">
               <select value={historyTire} onChange={e => setHistoryTire(e.target.value)} className="border rounded-lg px-3 py-2 text-sm">
-                <option value="">Todos los neumáticos</option>{tires.map(t => <option key={t.id} value={t.id}>{t.codigo_interno}</option>)}
+                <option value="">Todos los neumáticos</option>{scoped.map(t => <option key={t.id} value={t.id}>{t.codigo_interno}</option>)}
               </select>
               <div className="bg-white border rounded-xl overflow-x-auto">
                 <DataTable className="w-full text-sm" onSortChange={historyPg.onSortChange}>
@@ -216,7 +223,7 @@ export default function NeumaticosPage() {
       )}
 
       {creating && <CreateTireModal providers={providers} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); refresh() }} />}
-      {eventFor && <EventModal {...eventFor} vehicles={vehicles} providers={providers} onClose={() => setEventFor(null)} onSaved={() => { setEventFor(null); refresh() }} />}
+      {eventFor && <EventModal {...eventFor} vehicles={scopedVehicles} providers={providers} onClose={() => setEventFor(null)} onSaved={() => { setEventFor(null); refresh() }} />}
     </div>
   )
 }

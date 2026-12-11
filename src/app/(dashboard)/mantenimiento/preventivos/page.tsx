@@ -11,6 +11,7 @@ import { format } from 'date-fns'
 import { AlertTriangle, CalendarClock, Gauge, Loader2, Play, Plus, RefreshCw, Trash2, Edit2, Wrench } from 'lucide-react'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 
 // Planificación preventiva (Fase 5). Vencimientos, alertas y proyección se calculan en la BD
 // (vw_maintenance_projections); el programador corre por pg_cron (migración 20260927160000).
@@ -65,6 +66,7 @@ export default function PreventivosPage() {
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<Plan | 'new' | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const fc = useFleetClassFilter()
 
   const apply = useCallback((res: Awaited<ReturnType<typeof loadAll>>) => {
     const [pr, pl, ve, sp, ru] = res
@@ -80,21 +82,26 @@ export default function PreventivosPage() {
   const refresh = useCallback(() => { setLoading(true); return loadAll().then(apply) }, [apply])
   useEffect(() => { loadAll().then(apply) }, [apply])
 
-  const filtered = useMemo(() => projections.filter(p =>
+  // Solo la clase de activo elegida en la barra del módulo; KPI, calendario y tablas derivan de aquí
+  const scoped = useMemo(() => projections.filter(p => fc.byType(p.vehicle_type)), [projections, fc])
+  const scopedPlans = useMemo(() => plans.filter(pl => fc.byPlate(pl.vehicle_plate)), [plans, fc])
+  const scopedVehicles = useMemo(() => vehicles.filter(v => fc.byType(v.type)), [vehicles, fc])
+
+  const filtered = useMemo(() => scoped.filter(p =>
     (alertFilter === 'TODAS' || p.alert_status === alertFilter || p.projection_bucket === alertFilter) &&
-    (!search || `${p.vehicle_plate} ${p.plan_name}`.toLowerCase().includes(search.toLowerCase()))), [projections, alertFilter, search])
+    (!search || `${p.vehicle_plate} ${p.plan_name}`.toLowerCase().includes(search.toLowerCase()))), [scoped, alertFilter, search])
   const pg = usePagination(filtered, 'mantenimiento-preventivos', (p, c) => [p.vehicle_plate, p.alert_status, p.km_remaining, p.hours_remaining, p.days_remaining,
     p.projected_due_date, p.open_work_order_code, null][c])
 
   const counts = useMemo(() => ({
-    VENCIDO: projections.filter(p => p.alert_status === 'VENCIDO').length,
-    URGENTE: projections.filter(p => p.alert_status === 'URGENTE').length,
-    'PRÓXIMO': projections.filter(p => p.alert_status === 'PRÓXIMO').length,
-    NORMAL: projections.filter(p => p.alert_status === 'NORMAL').length,
-    d30: projections.filter(p => p.projection_bucket === '30').length,
-    d60: projections.filter(p => p.projection_bucket === '60').length,
-    d90: projections.filter(p => p.projection_bucket === '90').length,
-  }), [projections])
+    VENCIDO: scoped.filter(p => p.alert_status === 'VENCIDO').length,
+    URGENTE: scoped.filter(p => p.alert_status === 'URGENTE').length,
+    'PRÓXIMO': scoped.filter(p => p.alert_status === 'PRÓXIMO').length,
+    NORMAL: scoped.filter(p => p.alert_status === 'NORMAL').length,
+    d30: scoped.filter(p => p.projection_bucket === '30').length,
+    d60: scoped.filter(p => p.projection_bucket === '60').length,
+    d90: scoped.filter(p => p.projection_bucket === '90').length,
+  }), [scoped])
 
   const generate = async (p: Projection) => {
     setBusy(p.plan_id)
@@ -116,17 +123,17 @@ export default function PreventivosPage() {
 
   const calendar = useMemo(() => {
     const groups = new Map<string, Projection[]>()
-    projections.filter(p => p.projected_due_date && (p.projected_days ?? 999) <= 90).forEach(p => {
+    scoped.filter(p => p.projected_due_date && (p.projected_days ?? 999) <= 90).forEach(p => {
       const key = format(new Date(`${p.projected_due_date}T12:00:00`), 'yyyy-MM')
       groups.set(key, [...(groups.get(key) || []), p])
     })
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))
-  }, [projections])
+  }, [scoped])
 
   return (
     <div className="space-y-3">
       <PlanesPorActivarAviso />
-      <PageHeader showTitle title="Planificación preventiva" description="Planes por kilometraje, horómetro, fecha o combinación; vence lo primero que ocurra. Proyección según uso real." actions={<>
+      <PageHeader showTitle title="Planes preventivos" description="Planes por kilometraje, horómetro, fecha o combinación; vence lo primero que ocurra. Proyección según uso real." actions={<>
 <div className="flex gap-2">
           <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo plan</button>
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
@@ -221,14 +228,14 @@ export default function PreventivosPage() {
 
           {tab === 'planes' && (
             <div className="bg-white border rounded-xl overflow-x-auto">
-              {plans.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">Aún no hay planes. Cree el primero con “Nuevo plan”.</p> : (
+              {scopedPlans.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">{plans.length ? 'No hay planes de esta clase de unidades. Cambie a «Todos» o a la otra clase.' : 'Aún no hay planes. Cree el primero con “Nuevo plan”.'}</p> : (
                 <DataTable className="w-full text-sm">
                   <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
                     <th className="text-left p-3">Plan</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Frecuencia</th>
                     <th className="text-left p-3">Última ejecución</th><th className="text-left p-3">Estado</th><th className="p-3"></th>
                   </tr></thead>
                   <tbody className="divide-y">
-                    {plans.map(pl => (
+                    {scopedPlans.map(pl => (
                       <tr key={pl.id}>
                         <td className="p-3"><div className="font-semibold">{pl.name}</div><div className="text-xs text-slate-500">{(pl.standard_tasks || []).length} tareas · {(pl.expected_parts || []).length} repuestos previstos</div></td>
                         <td className="p-3">{pl.vehicle_plate || '—'}</td>
@@ -244,12 +251,12 @@ export default function PreventivosPage() {
             </div>
           )}
 
-          {tab === 'lecturas' && <ReadingForm vehicles={vehicles} onSaved={refresh} />}
+          {tab === 'lecturas' && <ReadingForm vehicles={scopedVehicles} onSaved={refresh} />}
 
           {tab === 'programador' && (
             <div className="space-y-3">
               <div className="bg-white border rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-sm text-slate-600">El programador corre automáticamente todos los días a las 06:00 (Lima) en la base de datos y genera OT en BORRADOR para los planes VENCIDOS o URGENTES sin OT abierta.</div>
+                <div className="text-sm text-slate-600">El programador corre automáticamente todos los días a las 06:00 (Lima) en la base de datos y genera OT en BORRADOR para los planes VENCIDOS o URGENTES sin OT abierta.{fc.clase !== 'TODOS' && <div className="text-xs text-slate-400 mt-1">Indicadores de toda la flota (transporte y equipos)</div>}</div>
                 <button disabled={busy === 'scheduler'} onClick={runScheduler} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Play className="w-4 h-4" />Ejecutar ahora</button>
               </div>
               <div className="bg-white border rounded-xl overflow-x-auto">
@@ -267,7 +274,7 @@ export default function PreventivosPage() {
       )}
 
       {editing && (
-        <PlanModal plan={editing === 'new' ? null : editing} vehicles={vehicles} parts={parts}
+        <PlanModal plan={editing === 'new' ? null : editing} vehicles={scopedVehicles} parts={parts}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />
       )}
     </div>

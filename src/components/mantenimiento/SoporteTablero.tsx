@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
 import { fmt } from '@/lib/fleet/api'
 import { MiAvanceWidget } from '@/components/kpi/MiAvance'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 
 // Soporte Mecánico › tablero del equipo (soporte_tablero, migración 20261006150000): atención de fallas con o sin técnico
 // asignado, tiempos contra el SLA por criticidad, backlog, evolución, resultado por técnico y fallas abiertas para tomar.
@@ -83,13 +84,19 @@ export default function SoporteTablero() {
   const d = res?.data
   const k = d?.kpis || {}
   const cargando = res?.key !== key
+  // Listas por falla y por unidad según la clase de activo; KPI, criticidad, evolución y técnicos son de toda la flota.
+  const fc = useFleetClassFilter()
+  const abiertas = useMemo(() => ((d?.abiertas || []) as Row[]).filter(f => fc.byPlate(f.placa)), [d, fc])
+  const porUnidad = useMemo(() => ((d?.por_unidad || []) as Row[]).filter(u => fc.byPlate(u.placa)), [d, fc])
+  const maxFallas = Math.max(...porUnidad.map(x => Number(x.fallas)), 1)
+  const notaFlota = fc.clase !== 'TODOS' && <p className="text-xs text-slate-400">Indicadores de toda la flota (transporte y equipos)</p>
   const serie = (d?.por_mes || []).map((m: Row) => ({ mes: `${MESES[Number(m.mes.slice(5, 7)) - 1]} ${m.mes.slice(2, 4)}`, Recibidas: m.recibidas, Cerradas: m.cerradas }))
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-[#1F1D1B]"><Timer className="h-6 w-6" />Soporte Mecánico</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-[#1F1D1B]"><Timer className="h-6 w-6" />Soporte mecánico</h1>
           <p className="text-sm text-slate-500">Atención de fallas e incidencias del equipo: capacidad de respuesta frente a los plazos, backlog y fallas por atender.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -120,6 +127,7 @@ export default function SoporteTablero() {
             </div>
           )}
 
+          {notaFlota}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
             <Tile icon={Truck} label="Fallas recibidas" value={k.recibidas ?? 0} sub={`${k.criticas ?? 0} críticas · ${k.descartadas ?? 0} descartadas`} />
             <Tile icon={Hand} label="Sin atender" value={k.sin_atender ?? 0} tono={k.sin_atender_fuera_sla ? 'text-[#cf152d]' : 'text-slate-900'} sub={`${k.sin_atender_fuera_sla ?? 0} fuera del plazo de respuesta`} />
@@ -170,10 +178,10 @@ export default function SoporteTablero() {
 
           <section className="rounded-xl border bg-white">
             <div className="flex items-center justify-between border-b px-4 py-2.5">
-              <h2 className="text-sm font-bold text-slate-800">Fallas abiertas ({(d.abiertas || []).length})</h2>
+              <h2 className="text-sm font-bold text-slate-800">Fallas abiertas ({abiertas.length})</h2>
               <span className="text-xs text-slate-500">Primero las críticas y las más antiguas</span>
             </div>
-            {(d.abiertas || []).length === 0 ? <p className="p-6 text-center text-sm text-emerald-700">No hay fallas abiertas.</p> : (
+            {abiertas.length === 0 ? <p className="p-6 text-center text-sm text-emerald-700">No hay fallas abiertas.</p> : (
               <div className="overflow-x-auto">
                 <DataTable className="w-full min-w-[900px] text-sm">
                   <thead className="bg-slate-50 text-[11px] uppercase text-slate-500"><tr>
@@ -181,7 +189,7 @@ export default function SoporteTablero() {
                     <th className="p-2 text-right">Abierta hace</th><th className="p-2 text-left">Estado</th><th className="p-2 text-left">Técnico</th><th className="p-2" />
                   </tr></thead>
                   <tbody className="divide-y">
-                    {d.abiertas.map((f: Row) => (
+                    {abiertas.map((f: Row) => (
                       <tr key={f.id} className={f.fuera_sla ? 'bg-red-50/50' : ''}>
                         <td className="p-2 font-bold text-[#1F1D1B]">{f.placa}</td>
                         <td className="p-2"><span className={`rounded px-2 py-0.5 text-xs font-bold ${SEV[f.criticidad] || ''}`}>{SEV_TXT[f.criticidad] || f.criticidad}</span></td>
@@ -225,10 +233,10 @@ export default function SoporteTablero() {
             </section>
             <section className="rounded-xl border bg-white p-4">
               <h2 className="mb-2 text-sm font-bold text-slate-800">Unidades con más fallas</h2>
-              {(d.por_unidad || []).length === 0 ? <p className="text-sm text-slate-500">Sin fallas en el periodo.</p> : (
+              {porUnidad.length === 0 ? <p className="text-sm text-slate-500">Sin fallas en el periodo.</p> : (
                 <ul className="space-y-1.5">
-                  {d.por_unidad.map((u: Row) => {
-                    const max = Math.max(...d.por_unidad.map((x: Row) => x.fallas), 1)
+                  {porUnidad.map((u: Row) => {
+                    const max = maxFallas // calculado sobre las unidades visibles
                     return (
                       <li key={u.placa} className="grid grid-cols-[140px_1fr_auto] items-center gap-2 text-sm">
                         <span className="truncate font-semibold text-slate-800">{u.placa}</span>

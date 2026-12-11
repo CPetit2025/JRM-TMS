@@ -6,7 +6,7 @@ import { TablePagination } from '@/components/ui/table-pagination'
 import { readCache, writeCache } from '@/lib/use-cached'
 import { TableActions } from '@/components/ui/table-actions'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Truck, Users, Plus, Edit2, Trash2, Search, AlertCircle, Loader2, Filter, Upload, Ban, Download, KeyRound, Eye, EyeOff, ShieldCheck, Wrench, Lock } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
@@ -17,14 +17,11 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { emptyFleetFilters, filterFleetVehicles, filterFleetDrivers, type FleetFilters } from '@/lib/fleet-filters'
 import { limaDay } from '@/lib/preuse'
 import { releaseUnitForOperation } from '@/lib/eligibility'
+import { VEHICLE_TYPE_LABELS, invalidateVehicleTypes, matchesClass, useFleetClassFilter } from '@/lib/fleet-class'
 
 // Estados y tipos canónicos de activos (migraciones 20260924133100 y 20260926200000).
 // El estado solo cambia vía transition_vehicle_status: la BD rechaza updates directos.
 const VEHICLE_STATUSES = ['DISPONIBLE', 'ASIGNADA', 'EN_OPERACION', 'OBSERVADA', 'MANTENIMIENTO', 'BLOQUEADA', 'FUERA_DE_SERVICIO']
-const VEHICLE_TYPES: Record<string, string> = {
-  CAMION: 'Camión', CAMIONETA: 'Camioneta', FURGON: 'Furgón', TRAILER: 'Tráiler', TRACTO: 'Tracto',
-  SEMIRREMOLQUE: 'Semirremolque', MONTACARGAS: 'Montacargas', APILADOR: 'Apilador', TRANSPALETA: 'Transpaleta', OTRO: 'Otro equipo',
-}
 const STATUS_BADGE: Record<string, string> = {
   DISPONIBLE: 'bg-emerald-100 text-emerald-700',
   ASIGNADA: 'bg-sky-100 text-sky-700',
@@ -37,7 +34,7 @@ const STATUS_BADGE: Record<string, string> = {
 
 function normalizeVehicleType(raw: unknown): string {
   const value = String(raw ?? '').trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-  return value in VEHICLE_TYPES ? value : 'OTRO'
+  return value in VEHICLE_TYPE_LABELS ? value : 'OTRO'
 }
 
 export default function FlotaPage() {
@@ -78,7 +75,12 @@ export default function FlotaPage() {
   const [showAccessPassword, setShowAccessPassword] = useState(false)
   const [isSavingAccess, setIsSavingAccess] = useState(false)
   
-  const filteredVehicles = filterFleetVehicles(vehicles, drivers, carriers, vehicleFilters, limaDay())
+  // Unidades de la clase elegida en la barra del módulo (reemplaza el filtro «Clase de activo»); conductores sin filtrar
+  const fc = useFleetClassFilter()
+  const classVehicles = useMemo(() => vehicles.filter(v => fc.byType(v.type)), [vehicles, fc])
+  // Un filtro de tipo de la otra clase dejaría la lista vacía sin opción visible para quitarlo: se ignora
+  const typeOk = !vehicleFilters.type || matchesClass(vehicleFilters.type, fc.clase)
+  const filteredVehicles = filterFleetVehicles(classVehicles, drivers, carriers, typeOk ? vehicleFilters : { ...vehicleFilters, type: '' }, limaDay())
   const filteredDrivers = filterFleetDrivers(drivers, vehicles, carriers, driverFilters)
   const vehiclePg = usePagination(filteredVehicles, 'mantenimiento-flota:vehicles', (v, c) => [v.plate, v.type, Number(v.weight_capacity), v.carriers?.business_name, v.status, null][c])
   const driverPg = usePagination(filteredDrivers, 'mantenimiento-flota:drivers', (d, c) => [`${d.first_name} ${d.last_name}`, d.document_number, d.license_number, d.license_expiration,
@@ -131,6 +133,7 @@ export default function FlotaPage() {
   }, [])
 
   const fetchData = async () => {
+    invalidateVehicleTypes()  // un tipo editado aquí se refleja en las demás pantallas del módulo
     const hit = readCache<{ carriers: typeof carriers; vehicles: typeof vehicles; drivers: typeof drivers }>('mantenimiento-flota')
     if (hit) { setCarriers(hit.carriers); setVehicles(hit.vehicles); setDrivers(hit.drivers) }
     setIsLoading(!hit)
@@ -483,7 +486,7 @@ export default function FlotaPage() {
 
   return (
     <div className="flex flex-col gap-3 min-h-[calc(100vh-theme(spacing.16))] md:h-[calc(100vh-theme(spacing.16))] bg-slate-50">
-      <PageHeader showTitle title="Maestro de Unidades y Conductores" description="Gestión de unidades de transporte y conductores registrados." actions={<>
+      <PageHeader showTitle title="Flota 360°" description="Maestro de unidades, equipos de almacén y conductores. Abra una unidad para ver su ficha completa." actions={<>
 <div className="flex flex-wrap items-center gap-2">
           {activeTab === 'vehicles' ? (
             <>
@@ -584,7 +587,7 @@ export default function FlotaPage() {
               }`}
             >
               <Truck className="w-4 h-4" />
-              Vehículos ({vehicles.length})
+              Vehículos ({classVehicles.length})
             </button>
             <button
               onClick={() => setActiveTab('drivers')}
@@ -631,8 +634,7 @@ export default function FlotaPage() {
               ['carrier','Transportista',carriers.map(c => [c.id,c.business_name])],
               ['assignment',activeTab === 'vehicles' ? 'Conductor asignado' : 'Unidad asignada',[['ASIGNADO','Con asignación'],['SIN_ASIGNAR','Sin asignación']]],
               ...(activeTab === 'vehicles' ? [
-                ['group','Clase de activo',[['TRANSPORTE','Unidades de transporte'],['EQUIPOS','Equipos de almacén']]],
-                ['type','Tipo de unidad',Object.entries(VEHICLE_TYPES)],
+                ['type','Tipo de unidad',Object.entries(VEHICLE_TYPE_LABELS).filter(([t]) => fc.byType(t))],
                 ['ownership','Propiedad',[['PROPIO','Propio'],['ALQUILADO','Alquilado'],['LEASING','Leasing']]],
                 ['documents','SOAT y revisión técnica',[['VIGENTES','Ambos vigentes'],['VENCIDOS','Con vencimientos'],['INCOMPLETOS','Sin datos completos']]],
               ] : [['app','Acceso al app',[['VINCULADO','Cuenta vinculada'],['SIN_VINCULAR','Sin cuenta vinculada']]]]),
@@ -643,7 +645,7 @@ export default function FlotaPage() {
             </label>)}
           </div>}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <p role="status">Mostrando {activeTab === 'vehicles' ? filteredVehicles.length : filteredDrivers.length} de {activeTab === 'vehicles' ? vehicles.length : drivers.length} {activeTab === 'vehicles' ? 'unidades · orden por tipo y placa' : 'conductores · orden por apellido'}</p>
+            <p role="status">Mostrando {activeTab === 'vehicles' ? filteredVehicles.length : filteredDrivers.length} de {activeTab === 'vehicles' ? classVehicles.length : drivers.length} {activeTab === 'vehicles' ? 'unidades · orden por tipo y placa' : 'conductores · orden por apellido'}</p>
             {activeFilterCount > 0 && <button type="button" onClick={() => setFilters({ ...emptyFleetFilters })} className="min-h-11 font-semibold text-[#1F1D1B]">Limpiar filtros</button>}
           </div>
         </div>
@@ -877,7 +879,7 @@ export default function FlotaPage() {
                 value={newVehicle.type}
                 onChange={(e) => setNewVehicle({...newVehicle, type: e.target.value})}
               >
-                {Object.entries(VEHICLE_TYPES).map(([value, label]) => (
+                {Object.entries(VEHICLE_TYPE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
               </select>

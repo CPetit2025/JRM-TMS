@@ -77,7 +77,7 @@ export default function ProveedoresPage() {
 
   return (
     <div className="space-y-3">
-      <PageHeader showTitle title="Proveedores, talleres y garantías" description="Desempeño calculado desde las OT: tiempo de atención, cumplimiento de SLA, costo, retrabajos, reclamos de garantía y calificación." actions={<>
+      <PageHeader showTitle title="Talleres y proveedores" description="Desempeño calculado desde las OT: tiempo de atención, cumplimiento de SLA, costo, retrabajos, reclamos de garantía y calificación." actions={<>
 <div className="flex gap-2">
           <button onClick={() => setEditing('new')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo proveedor</button>
           <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>

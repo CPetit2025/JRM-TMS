@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { usePermissions } from '@/hooks/usePermissions'
 import { releaseUnitForOperation } from '@/lib/eligibility'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 
 const supabase = createClient()
 type Severity = 'CRITICA' | 'ALTA' | 'MEDIA' | 'BAJA'
@@ -57,8 +58,12 @@ async function loadEvidence(requestId: string): Promise<EvidenceItem[]> {
 }
 
 export default function FallasBacklogPage() {
-  const [items, setItems] = useState<BacklogItem[]>([])
-  const [plates, setPlates] = useState<string[]>([])
+  const [allItems, setItems] = useState<BacklogItem[]>([])
+  const [allPlates, setPlates] = useState<string[]>([])
+  // Solo las unidades de la clase de activo elegida (fallas, KPI y selector de unidad).
+  const fc = useFleetClassFilter()
+  const items = useMemo(() => allItems.filter(item => fc.byPlate(item.vehicle_plate)), [allItems, fc])
+  const plates = useMemo(() => allPlates.filter(p => fc.byPlate(p)), [allPlates, fc])
   const [people, setPeople] = useState<Person[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
@@ -105,7 +110,8 @@ export default function FallasBacklogPage() {
   const pg = usePagination(filtered, 'mantenimiento-fallas', (item, c) => [null, item.incident_code || item.id, item.vehicle_plate, sources[item.source] || item.source, item.affected_system,
     item.description, item.severity, item.status, item.responsible_name, Number(item.age_days), null][c])
   const visible = pg.pageRows
-  const openItem = items.find(item => item.id === selectedId) || null
+  // Del total: un caso abierto no se cierra solo al cambiar de clase
+  const openItem = allItems.find(item => item.id === selectedId) || null
   const openCount = items.length
   const kpis = useMemo(() => ({
     unevaluated: items.filter(item => item.status === 'REPORTADA').length,
@@ -222,7 +228,7 @@ export default function FallasBacklogPage() {
   }
 
   return <div className="container mx-auto space-y-4">
-    <PageHeader showTitle title="Fallas y Backlog" description="Gestión trazable desde el reporte hasta la OT y su cierre." actions={<div className="flex gap-2">
+    <PageHeader showTitle title="Fallas y averías" description="Gestión trazable desde el reporte hasta la OT y su cierre." actions={<div className="flex gap-2">
       <Button variant="outline" onClick={() => void refresh()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</Button>
       <Button onClick={() => setNewOpen(true)}><Plus className="mr-2 h-4 w-4" />Registrar falla</Button>
     </div>} />

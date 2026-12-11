@@ -161,7 +161,7 @@ function ControlJornada() {
   const sel = 'h-9 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-[#1F1D1B] focus:ring-1 focus:ring-[#1F1D1B]'
 
   return <div className="min-w-0 space-y-3">
-    <PageHeader showTitle title="Control de Jornada de Transporte" description="Seguimiento de unidades, recorridos, carga y costos"
+    <PageHeader showTitle title="Operación de flota · Jornadas" description="Seguimiento de unidades, recorridos, carga y costos"
       actions={<>
         <div className="relative">
           <button type="button" onClick={() => setRangeOpen(o => !o)} aria-expanded={rangeOpen} className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50">

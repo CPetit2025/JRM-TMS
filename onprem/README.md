@@ -146,3 +146,7 @@ permite al Jefe de Distribución o a quien tenga `mantenimiento-liberacion` (reg
 `asistente-flota` (cada 15 min, `asistente_flota_revisar()`) avisa en la campana a quien puede liberar, una vez por
 día y unidad, más un resumen diario de unidades DISPONIBLE que no se pueden programar. Entre una copia y volver a
 aplicar los parches, ese cron falla (la copia borra la función): aplicar los parches enseguida.
+
+`parches/tipo-equipos.sql`: tipo de unidad `PLATAFORMA` (plataforma elevadora / tijera) como equipo de almacén: lo
+admite `vehicles.type`, lo exime de SOAT/RT y del pre uso de conductores (misma lista que `src/lib/fleet-class.ts`) y
+pasa a ese tipo las tijeras copiadas como `OTRO`. Para la nube haría falta una migración propia: no se aplica desde aquí.

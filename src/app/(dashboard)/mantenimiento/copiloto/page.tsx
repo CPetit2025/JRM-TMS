@@ -41,7 +41,7 @@ export default function CopilotoPage() {
 
   return (
     <div className="space-y-3">
-      <PageHeader showTitle title="Resumen de mantenimiento" description={<>{brief?.disclaimer || 'Respuestas calculadas con datos reales del CMMS.'}</>} actions={<>
+      <PageHeader showTitle title="Resumen y alertas" description={<>{brief?.disclaimer || 'Respuestas calculadas con datos reales del CMMS.'}</>} actions={<>
 <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
 </>} />
 

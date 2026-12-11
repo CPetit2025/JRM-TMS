@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, History } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fmt, soles } from '@/lib/fleet/api'
+import { useFleetClass } from '@/lib/fleet-class'
 
 // Centro de Control › bloque con el historial único (Excel + OT + Caja) de los últimos 12 meses. Los indicadores de
 // abajo solo cuentan lo registrado en el sistema; este bloque da la foto completa y lleva a la Planificación.
@@ -52,6 +53,7 @@ export function HistorialResumen() {
 export function PlanesPorActivarAviso() {
   const supabase = useMemo(() => createClient(), [])
   const [n, setN] = useState(0)
+  const clase = useFleetClass()
   useEffect(() => {
     let alive = true
     supabase.from('maintenance_plans').select('id', { count: 'exact', head: true }).eq('is_active', false).not('mant_template_id', 'is', null)
@@ -61,7 +63,7 @@ export function PlanesPorActivarAviso() {
   if (!n) return null
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-      <span><b>{n} planes preventivos creados desde el historial están sin activar</b>, por eso no aparecen en la proyección ni generan OT.</span>
+      <span><b>{n} planes preventivos creados desde el historial están sin activar</b>, por eso no aparecen en la proyección ni generan OT.{clase !== 'TODOS' && <span className="ml-1 text-xs text-slate-500">Indicadores de toda la flota (transporte y equipos)</span>}</span>
       <Link href="/mantenimiento/plan-anual?tab=preventivo" className="font-semibold text-[#1F1D1B] hover:underline">Revisar y activar →</Link>
     </div>
   )

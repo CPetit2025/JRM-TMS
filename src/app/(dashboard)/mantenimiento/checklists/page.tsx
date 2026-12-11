@@ -12,6 +12,7 @@ import { Plus, RefreshCw, Loader2, Trash2, Edit2, Camera, Eraser } from 'lucide-
 import { PreuseReports } from '@/components/driver/PreuseReports'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { useFleetClassFilter } from '@/lib/fleet-class'
 
 // Inspecciones y checklist (Fase 6). Toda inspección entra por submit_inspection (web y App);
 // una respuesta crítica genera la falla y bloquea la unidad (migración 20260927180000).
@@ -20,7 +21,7 @@ const supabase = createClient()
 const fileStamp = () => `${Date.now()}`
 
 const INSPECTION_TYPES = ['PREOPERACIONAL', 'POSTOPERACIONAL', 'PERIODICA', 'SEGURIDAD', 'INSPECCION_TECNICA']
-const ASSET_TYPES = ['CAMION', 'CAMIONETA', 'FURGON', 'TRAILER', 'TRACTO', 'SEMIRREMOLQUE', 'MONTACARGAS', 'APILADOR', 'TRANSPALETA', 'OTRO']
+const ASSET_TYPES = ['CAMION', 'CAMIONETA', 'FURGON', 'TRAILER', 'TRACTO', 'SEMIRREMOLQUE', 'MONTACARGAS', 'APILADOR', 'TRANSPALETA', 'PLATAFORMA', 'OTRO']
 const RESPONSE_TYPES: Record<string, string> = { OK_MAL: 'OK / Malo', YES_NO: 'Sí / No', PASS_FAIL: 'Pasa / Falla', NUMERIC: 'Número', TEXT: 'Texto' }
 const RESULT_STYLE: Record<string, string> = { PASSED: 'bg-emerald-100 text-emerald-700', WARNING: 'bg-amber-100 text-amber-700', FAILED: 'bg-red-100 text-red-700' }
 const RESULT_LABEL: Record<string, string> = { PASSED: 'Aprobada', WARNING: 'Con observaciones', FAILED: 'Falla crítica' }
@@ -44,9 +45,14 @@ function loadAll() {
 
 export default function ChecklistsPage() {
   const [tab, setTab] = useState<'preuso' | 'inspecciones' | 'nueva' | 'plantillas'>('preuso')
-  const [inspections, setInspections] = useState<InspectionRow[]>([])
-  const [templates, setTemplates] = useState<Template[]>([])
-  const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  const [allInspections, setInspections] = useState<InspectionRow[]>([])
+  const [allTemplates, setTemplates] = useState<Template[]>([])
+  const [allVehicles, setVehicles] = useState<Vehicle[]>([])
+  // Solo la clase de activo elegida: inspecciones por placa, unidades por tipo y plantillas por sus tipos (sin tipos = todas).
+  const fc = useFleetClassFilter()
+  const inspections = useMemo(() => allInspections.filter(i => fc.byPlate(i.vehicle_plate)), [allInspections, fc])
+  const vehicles = useMemo(() => allVehicles.filter(v => fc.byType(v.type)), [allVehicles, fc])
+  const templates = useMemo(() => allTemplates.filter(t => !t.asset_types?.length || t.asset_types.some(a => fc.byType(a))), [allTemplates, fc])
   const [loading, setLoading] = useState(true)
   const [resultFilter, setResultFilter] = useState('TODOS')
   const [detail, setDetail] = useState<InspectionRow | null>(null)
@@ -68,7 +74,7 @@ export default function ChecklistsPage() {
 
   return (
     <div className="space-y-3">
-      <PageHeader showTitle title="Inspecciones y checklist" description="Plantillas por tipo de activo. Una respuesta crítica genera la falla y bloquea la unidad automáticamente." actions={<>
+      <PageHeader showTitle title="Inspecciones" description="Plantillas por tipo de activo. Una respuesta crítica genera la falla y bloquea la unidad automáticamente." actions={<>
 <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
 </>} />
 
@@ -180,7 +186,9 @@ function negativeOptions(type: string): [string, string] {
 }
 
 function InspectionForm({ templates, vehicles, onDone }: { templates: Template[]; vehicles: Vehicle[]; onDone: () => void }) {
-  const [plate, setPlate] = useState('')
+  const [pickedPlate, setPlate] = useState('')
+  // Al cambiar de clase, la unidad elegida que ya no está en la lista se suelta
+  const plate = vehicles.some(v => v.plate === pickedPlate) ? pickedPlate : ''
   const [templateId, setTemplateId] = useState('')
   const [answers, setAnswers] = useState<Record<string, { response: string; observation: string; photo_url: string }>>({})
   const [odometer, setOdometer] = useState('')

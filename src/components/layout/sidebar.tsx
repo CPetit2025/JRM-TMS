@@ -127,7 +127,8 @@ export function Sidebar() {
   const favEntries = sb.favs.map(byHref).filter((e): e is NavEntry => !!e)
   const recentEntries = sb.recents.filter(h => !sb.favs.includes(h) && h !== current?.item.href).map(byHref)
     .filter((e): e is NavEntry => !!e).slice(0, 3)
-  const isActive = (it: NavItem) => current?.item.href === it.href
+  // Una subpágina marca su pantalla principal (Planes preventivos → Plan de mantenimiento)
+  const isActive = (it: NavItem) => current?.item.href === it.href || current?.parent?.href === it.href
   const row = (e: NavEntry, showSection = false) => (
     <Row key={`${e.item.href}-${showSection ? 's' : ''}`} entry={e} active={isActive(e.item)} fav={sb.favs.includes(e.item.href)} onFav={toggleFav}
       showSection={showSection} count={counts[e.item.href]} />

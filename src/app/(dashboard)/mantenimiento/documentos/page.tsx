@@ -94,7 +94,7 @@ export default function CumplimientoPage() {
 
   return (
     <div className="space-y-3">
-      <PageHeader showTitle title="Cumplimiento vehicular" description="Documentos (alimentan la elegibilidad), multas y papeletas, siniestros e incidentes con su costo por activo." actions={<>
+      <PageHeader showTitle title="Documentos y cumplimiento" description="Documentos (alimentan la elegibilidad), multas y papeletas, siniestros e incidentes con su costo por activo." actions={<>
 <button onClick={refresh} className="px-3 py-2 border rounded-lg text-sm flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
 </>} />
 
