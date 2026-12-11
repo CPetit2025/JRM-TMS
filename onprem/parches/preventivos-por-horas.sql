@@ -5,6 +5,12 @@
 -- Idempotente; se vuelve a aplicar tras cada copia. En la nube hay que llevar este cambio con su propio procedimiento.
 BEGIN;
 
+-- Si la vista ya tiene la versión de preventivos-un-servicio.sql (columna included_in, que ya incluye esta regla),
+-- no se toca: reemplazarla por esta quitaría la columna y el parche fallaría.
+DO $do$
+BEGIN
+  IF position('included_in' IN pg_get_viewdef('public.vw_maintenance_projections'::regclass)) = 0 THEN
+    EXECUTE $v$
 CREATE OR REPLACE VIEW public.vw_maintenance_projections WITH (security_invoker = true) AS
 WITH base AS (
          SELECT p.id AS plan_id,
@@ -176,7 +182,10 @@ WITH base AS (
            FROM maintenance_work_orders
           WHERE maintenance_work_orders.plan_id = pr.plan_id AND (maintenance_work_orders.status::text <> ALL (ARRAY['CERRADA'::character varying::text, 'CANCELADA'::character varying::text]))
           ORDER BY maintenance_work_orders.created_at DESC
-         LIMIT 1) wo ON true;
+         LIMIT 1) wo ON true
+    $v$;
+  END IF;
+END $do$;
 
 DO $$
 BEGIN

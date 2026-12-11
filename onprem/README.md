@@ -178,3 +178,8 @@ pasa a ese tipo las tijeras copiadas como `OTRO`. Para la nube haría falta una 
 `parches/preventivos-por-horas.sql`: en un plan por horas solo el horómetro vence el preventivo; su plazo en días ya
 no lo marca VENCIDO ni adelanta la fecha proyectada (decisión del 11-dic-2026). Cambia `vw_maintenance_projections`,
 y con ella Preventivos, el programador diario de OT, la elegibilidad de la unidad y Flota 360°. Solo local.
+
+`parches/preventivos-un-servicio.sql` (después de `preventivos-por-horas.sql`): un solo servicio por unidad. En los
+planes por horas, el servicio mayor incluye a los menores cuya frecuencia lo divide: estos quedan `INCLUIDO` (columna
+`included_in`), no cuentan como vencidos ni generan OT. Al registrar el mayor, un disparador reinicia los incluidos.
+Solo local.

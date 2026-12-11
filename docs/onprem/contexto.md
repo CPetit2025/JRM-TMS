@@ -449,3 +449,9 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   elegibilidad y Flota 360°): vencidos 36 → 28. Planificación da 22: la diferencia que queda son los servicios anidados
   (250/500/1.000 h de la misma unidad, Preventivos los cuenta por separado) y BHW001 «Servicio C» sin plan activo.
   Textos de ficha, Plan anual y Preventivos ajustados. Compilado; apps reiniciadas por el usuario a las 15:32 (ROBOTS SIN CAMBIOS).
+- 11-dic-2026 16:00 · Fase 3 · Preventivos: un servicio por unidad (decisión del usuario). Parche local
+  `preventivos-un-servicio.sql`: en planes por horas el servicio mayor incluye a los menores cuya frecuencia lo divide
+  (estado INCLUIDO, columna included_in; no cuentan, no generan OT ni bloquean la unidad) y un disparador reinicia los
+  incluidos al registrar el mayor. Vencidos 28 → 21 (Planificación 22: la diferencia es BHW001 sin plan activo).
+  `preventivos-por-horas.sql` ya no reemplaza la vista si tiene included_in (reaplicable). Revisor: 4 corregidos.
+  Pendiente decidir: 7 OT preventivas en BORRADOR de servicios ahora INCLUIDO (creadas antes del cambio).

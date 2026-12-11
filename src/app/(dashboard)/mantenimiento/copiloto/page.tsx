@@ -50,7 +50,8 @@ export default function CopilotoPage() {
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {sections.map(s => {
-            const items = (brief[s.key] || []) as Row[]
+            // Los servicios incluidos en uno mayor de la misma unidad no se listan como mantenimiento que vence
+            const items = ((brief[s.key] || []) as Row[]).filter(r => s.key !== 'maintenance_due' || r.alert !== 'INCLUIDO')
             return (
               <div key={s.key} className="bg-white border rounded-xl p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">

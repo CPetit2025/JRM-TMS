@@ -18,14 +18,15 @@ import { useFleetClassFilter } from '@/lib/fleet-class'
 
 const supabase = createClient()
 
-type Alert = 'VENCIDO' | 'URGENTE' | 'PRÓXIMO' | 'NORMAL'
+// INCLUIDO: servicio menor cubierto por uno mayor de la misma unidad (1.000 h incluye 500 h y 250 h); no cuenta ni genera OT
+type Alert = 'VENCIDO' | 'URGENTE' | 'PRÓXIMO' | 'NORMAL' | 'INCLUIDO'
 interface Projection {
   plan_id: string; vehicle_plate: string; vehicle_type: string; plan_name: string
   frequency_km: number | null; frequency_days: number | null; frequency_hours: number | null
   next_due_km: number | null; next_due_date: string | null; next_due_hours: number | null
   km_remaining: number | null; days_remaining: number | null; hours_remaining: number | null
   avg_daily_km: number | null; projected_due_date: string | null; projected_days: number | null
-  projection_bucket: string; alert_status: Alert; due_driver: string
+  projection_bucket: string; alert_status: Alert; due_driver: string; included_in?: string | null
   open_work_order_id: string | null; open_work_order_code: string | null; open_work_order_status: string | null
 }
 interface Plan {
@@ -39,7 +40,7 @@ interface Run { id: string; run_at: string; triggered_by: string; evaluated: num
 
 const ALERT_STYLE: Record<Alert, string> = {
   VENCIDO: 'bg-red-100 text-red-700', URGENTE: 'bg-orange-100 text-orange-700',
-  'PRÓXIMO': 'bg-amber-100 text-amber-700', NORMAL: 'bg-emerald-100 text-emerald-700',
+  'PRÓXIMO': 'bg-amber-100 text-amber-700', NORMAL: 'bg-emerald-100 text-emerald-700', INCLUIDO: 'bg-slate-100 text-slate-600',
 }
 const TABS = [['proyeccion', 'Proyección'], ['calendario', 'Calendario 90 días'], ['planes', 'Planes'], ['lecturas', 'Lecturas'], ['programador', 'Programador']] as const
 const n = (v: number | null | undefined, unit = '') => v == null ? '—' : `${Number(v).toLocaleString('es-PE')}${unit}`
@@ -88,7 +89,7 @@ export default function PreventivosPage() {
   const scopedVehicles = useMemo(() => vehicles.filter(v => fc.byType(v.type)), [vehicles, fc])
 
   const filtered = useMemo(() => scoped.filter(p =>
-    (alertFilter === 'TODAS' || p.alert_status === alertFilter || p.projection_bucket === alertFilter) &&
+    (alertFilter === 'TODAS' || p.alert_status === alertFilter || (p.projection_bucket === alertFilter && p.alert_status !== 'INCLUIDO')) &&
     (!search || `${p.vehicle_plate} ${p.plan_name}`.toLowerCase().includes(search.toLowerCase()))), [scoped, alertFilter, search])
   const pg = usePagination(filtered, 'mantenimiento-preventivos', (p, c) => [p.vehicle_plate, p.alert_status, p.km_remaining, p.hours_remaining, p.days_remaining,
     p.projected_due_date, p.open_work_order_code, null][c])
@@ -98,9 +99,10 @@ export default function PreventivosPage() {
     URGENTE: scoped.filter(p => p.alert_status === 'URGENTE').length,
     'PRÓXIMO': scoped.filter(p => p.alert_status === 'PRÓXIMO').length,
     NORMAL: scoped.filter(p => p.alert_status === 'NORMAL').length,
-    d30: scoped.filter(p => p.projection_bucket === '30').length,
-    d60: scoped.filter(p => p.projection_bucket === '60').length,
-    d90: scoped.filter(p => p.projection_bucket === '90').length,
+    INCLUIDO: scoped.filter(p => p.alert_status === 'INCLUIDO').length,
+    d30: scoped.filter(p => p.projection_bucket === '30' && p.alert_status !== 'INCLUIDO').length,
+    d60: scoped.filter(p => p.projection_bucket === '60' && p.alert_status !== 'INCLUIDO').length,
+    d90: scoped.filter(p => p.projection_bucket === '90' && p.alert_status !== 'INCLUIDO').length,
   }), [scoped])
 
   const generate = async (p: Projection) => {
@@ -123,7 +125,7 @@ export default function PreventivosPage() {
 
   const calendar = useMemo(() => {
     const groups = new Map<string, Projection[]>()
-    scoped.filter(p => p.projected_due_date && (p.projected_days ?? 999) <= 90).forEach(p => {
+    scoped.filter(p => p.projected_due_date && p.alert_status !== 'INCLUIDO' && (p.projected_days ?? 999) <= 90).forEach(p => {
       const key = format(new Date(`${p.projected_due_date}T12:00:00`), 'yyyy-MM')
       groups.set(key, [...(groups.get(key) || []), p])
     })
@@ -140,8 +142,8 @@ export default function PreventivosPage() {
         </div>
 </>} />
 
-      <div className="grid grid-cols-2 md:grid-cols-7 gap-3">
-        {(['VENCIDO', 'URGENTE', 'PRÓXIMO', 'NORMAL'] as Alert[]).map(a => (
+      <div className="grid grid-cols-2 md:grid-cols-8 gap-3">
+        {(['VENCIDO', 'URGENTE', 'PRÓXIMO', 'NORMAL', 'INCLUIDO'] as Alert[]).map(a => (
           <button key={a} onClick={() => { setTab('proyeccion'); setAlertFilter(a) }} className={`rounded-xl p-3 text-left ${ALERT_STYLE[a]}`}>
             <div className="text-xs font-semibold">{a}</div><div className="text-2xl font-bold">{counts[a]}</div>
           </button>
@@ -167,7 +169,7 @@ export default function PreventivosPage() {
                 <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar unidad o plan…" className="border rounded-lg px-3 py-2 text-sm w-64" />
                 <select value={alertFilter} onChange={e => setAlertFilter(e.target.value)} className="border rounded-lg px-3 py-2 text-sm">
                   <option value="TODAS">Todas</option>
-                  {['VENCIDO', 'URGENTE', 'PRÓXIMO', 'NORMAL'].map(a => <option key={a}>{a}</option>)}
+                  {['VENCIDO', 'URGENTE', 'PRÓXIMO', 'NORMAL', 'INCLUIDO'].map(a => <option key={a}>{a}</option>)}
                   <option value="30">≤ 30 días</option><option value="60">31–60 días</option><option value="90">61–90 días</option>
                 </select>
               </div>
@@ -183,14 +185,14 @@ export default function PreventivosPage() {
                       {pg.pageRows.map(p => (
                         <tr key={p.plan_id}>
                           <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{p.vehicle_plate}</div><div className="text-xs text-slate-500">{p.plan_name}</div></td>
-                          <td className="p-3"><span className={`px-2 py-1 rounded text-xs font-bold ${ALERT_STYLE[p.alert_status]}`}>{p.alert_status}</span><div className="text-[11px] text-slate-500 mt-1">por {p.due_driver.toLowerCase()}</div></td>
+                          <td className="p-3"><span className={`px-2 py-1 rounded text-xs font-bold ${ALERT_STYLE[p.alert_status]}`}>{p.alert_status}</span><div className="text-[11px] text-slate-500 mt-1">{p.alert_status === 'INCLUIDO' && p.included_in ? `en ${p.included_in}` : `por ${p.due_driver.toLowerCase()}`}</div></td>
                           <td className="p-3 text-right">{n(p.km_remaining)}</td>
                           <td className="p-3 text-right">{n(p.hours_remaining)}</td>
                           <td className="p-3 text-right">{p.frequency_hours != null ? <span className="text-slate-400" title="Plan por horas: solo el horómetro lo vence">—</span> : n(p.days_remaining)}</td>
                           <td className="p-3">{p.projected_due_date ? format(new Date(`${p.projected_due_date}T12:00:00`), 'dd/MM/yyyy') : '—'}{p.avg_daily_km ? <div className="text-[11px] text-slate-500">{n(p.avg_daily_km)} km/día</div> : null}</td>
                           <td className="p-3 text-xs">{p.open_work_order_code ? `${p.open_work_order_code} (${p.open_work_order_status})` : '—'}</td>
                           <td className="p-3 text-right">
-                            {!p.open_work_order_id && (
+                            {!p.open_work_order_id && p.alert_status !== 'INCLUIDO' && (
                               <button disabled={busy === p.plan_id} onClick={() => generate(p)} className="px-3 py-1.5 bg-[#1F1D1B] text-white rounded-lg text-xs flex items-center gap-1 ml-auto">
                                 <Wrench className="w-3.5 h-3.5" />Generar OT
                               </button>
