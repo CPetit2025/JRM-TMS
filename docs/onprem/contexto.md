@@ -458,4 +458,4 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   (estado INCLUIDO, columna included_in; no cuentan, no generan OT ni bloquean la unidad) y un disparador reinicia los
   incluidos al registrar el mayor. Vencidos 28 → 21 (Planificación 22: la diferencia es BHW001 sin plan activo).
   `preventivos-por-horas.sql` ya no reemplaza la vista si tiene included_in (reaplicable). Revisor: 4 corregidos. Apps reiniciadas por el usuario a las 15:52 (ROBOTS SIN CAMBIOS).
-  Pendiente decidir: 7 OT preventivas en BORRADOR de servicios ahora INCLUIDO (creadas antes del cambio).
+  Las 7 OT preventivas en BORRADOR de servicios ahora INCLUIDO se cancelaron (decisión del usuario) con transition_work_order\n  y motivo; solo en la base local (una nueva copia de producción las traería de vuelta).
