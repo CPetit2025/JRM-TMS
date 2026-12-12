@@ -14,6 +14,7 @@ import { setSidebar, useSidebar } from '@/lib/nav/sidebarStore'
 import { TmsUpdateBanner } from '@/components/TmsUpdateBanner'
 import { usePageOwnsTitle } from '@/lib/nav/pageChromeStore'
 import { ModuleBar } from '@/components/layout/ModuleBar'
+import { ChatFlotante } from '@/components/chat/ChatFlotante'
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { role, hasAccess } = usePermissions()
@@ -106,6 +107,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <Suspense fallback={null}><ModuleBar /></Suspense>
           {children}
         </main>
+        <ChatFlotante />
       </div>
     </div>
   )

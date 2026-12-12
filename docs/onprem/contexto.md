@@ -486,3 +486,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   taller propio, la lista de Soporte Mecánico. Parche supervisor-flota.sql con mant_ot_personal() porque la RLS de profiles
   solo deja ver el propio perfil. Ojo: aplicar parches a mano siempre con UTF-8 (ReadAllText + $OutputEncoding), como
   aplicar-parches.ps1; con Get-Content -Raw los acentos se corrompen.
+- 12-dic-2026 · Chat interno (pedido del usuario): burbuja flotante en todo el panel con los usuarios en línea y mensajes
+  directos. Parche `onprem/parches/chat-interno.sql` (tablas en onprem_datos, sobreviven a la copia; RPC chat_latido,
+  chat_conversacion, chat_enviar con SECURITY DEFINER; conductores y robots excluidos; 2 000 caracteres; 30 msj/min).
+  Componente `src/components/chat/ChatFlotante.tsx` en app-layout: latido 30 s (10 s abierto), conversación cada 4 s,
+  marcas de enviado/leído, aviso (toast) de mensaje nuevo. Probado en transacción con ROLLBACK; latido 3 ms.
