@@ -494,3 +494,13 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 12-dic-2026 · Chat: avisos al recibir (el usuario no se enteraba). Sonido de dos notas (Web Audio, se habilita con el
   primer clic), aviso de 20 s con «Abrir», «(n)» en el título de la pestaña, burbuja que late, aviso de pendientes al
   entrar, latido también con la pestaña oculta y notificación de Windows con la pestaña oculta (solo bajo HTTPS).
+- 12-dic-2026 · Chat interno v2 (pedido: capturas, trabajo en equipo, compartir pantalla). Conversaciones directas y
+  grupos (onprem_datos.chat_conversaciones/chat_miembros; v1 migrada), adjuntos en Storage bucket privado «chat» (25 MB;
+  Ctrl+V, arrastrar, botón captura), avisos instantáneos por Realtime privado (chat-u:<usuario>; RLS en
+  realtime.messages), «escribiendo…» y señalización WebRTC por chat-c:<conversación>, pantalla compartida P2P en LAN
+  (capturar/compartir exige HTTPS: https://10.30.100.13). Probado con clientes reales: miembro sube/lee/recibe; ajeno
+  y anónimo rechazados; un canal público con el mismo tema no recibe lo privado. Revisión independiente: 12 hallazgos
+  corregidos (no marcar leído con la pestaña oculta, aviso de la conversación correcta, latidos en orden, canal
+  compartido robusto, sesiones WebRTC con sid y validación de miembro, URL firmadas renovadas, «fin» con keepalive,
+  mensajes nuevos sin huecos, índice de envío). Storage no deja borrar filas por SQL: política onprem_chat_borrar.
+  Pendiente: probar compartir pantalla entre 2 PC reales; si la red separa subredes, agregar TURN (NEXT_PUBLIC_CHAT_ICE).

@@ -195,3 +195,19 @@ Solo local.
 `parches/supervisor-flota.sql`: columna `mant_settings.supervisor_flota_id` (responsable fijo de las OT; valor inicial
 Alejandro Camargo, no se pisa si ya tiene valor) y función `mant_ot_personal()`, que lista nombre y rol de supervisores
 de transporte y Soporte Mecánico a quien ve OT (la RLS de `profiles` solo muestra el propio perfil). Solo local.
+
+## Chat interno (burbuja flotante)
+
+Parche `onprem\parches\chat-interno.sql` + `src\components\chat\`. Burbuja abajo a la derecha en todo el panel.
+
+- **Quiénes:** usuarios activos del TMS (no conductores ni robot). «En línea» = panel abierto (latido en los últimos 90 s).
+- **Conversaciones directas y grupos** (crear, renombrar, agregar; quitar solo el administrador; salir).
+- **Adjuntos:** pegar capturas con Ctrl+V, arrastrar archivos, clip o botón de cámara (captura una ventana). Máx. 25 MB;
+  bucket privado `chat` de Storage, carpeta = id de conversación; solo los miembros suben y leen.
+- **Compartir pantalla:** botón de monitor en la conversación; los demás pulsan «Ver pantalla». WebRTC directo entre
+  las PC de la red (sin servidor de medios). Capturar y compartir requieren entrar por **https://10.30.100.13**
+  (el navegador lo exige); ver una pantalla funciona también por http. Si alguna PC está en otra subred y no conecta,
+  instalar un TURN interno y ponerlo en `NEXT_PUBLIC_CHAT_ICE` (JSON de `RTCIceServer[]`), luego rebuild.
+- **Avisos:** instantáneos por Realtime privado (`chat-u:<usuario>`), sonido, aviso con «Abrir», «(n)» en el título,
+  notificación de Windows con la pestaña oculta (solo bajo HTTPS y con permiso).
+- Datos en el esquema `onprem_datos` (la copia de producción no los borra).

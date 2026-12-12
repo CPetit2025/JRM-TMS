@@ -74,30 +74,52 @@ export const puedeNotificar = () => seguro() && 'Notification' in window
 export const puedeCapturar = () => seguro() && !!navigator.mediaDevices?.getDisplayMedia
 
 // Canal privado por conversación («chat-c:<id>»), compartido entre «escribiendo…» y la pantalla compartida.
+// - Se crea recién cuando terminó de cerrarse el anterior del mismo tema (supabase-js reutiliza por tema).
+// - «enviar» espera a que el canal esté unido (Phoenix reintenta solo si la primera unión falló).
+// - Si todos salen antes de que termine de unirse, no queda un canal fantasma.
 type Oyente = (evento: string, datos: Record<string, unknown>) => void
-type Entrada = { ch: RealtimeChannel; listo: Promise<boolean>; oyentes: Set<Oyente> }
+type Entrada = { ch: RealtimeChannel | null; oyentes: Set<Oyente>; cerrado: boolean }
 const canales = new Map<string, Entrada>()
+const saliendo = new Map<string, Promise<unknown>>()
+const unido = async (e: Entrada, ms = 8000) => {
+  const hasta = Date.now() + ms
+  while (Date.now() < hasta && !e.cerrado) {
+    if (e.ch?.state === 'joined') return true
+    await new Promise(r => setTimeout(r, 150))
+  }
+  return false
+}
 export function unirseConversacion(supabase: SupabaseClient, conv: string, oyente: Oyente) {
   let e = canales.get(conv)
   if (!e) {
-    const oyentes = new Set<Oyente>()
-    const ch = supabase.channel(`chat-c:${conv}`, { config: { private: true, broadcast: { self: false } } })
-    ch.on('broadcast', { event: '*' }, m => oyentes.forEach(o => o(m.event, (m.payload || {}) as Record<string, unknown>)))
-    const listo = supabase.realtime.setAuth().then(() => new Promise<boolean>(res => {
-      ch.subscribe(s => { if (s === 'SUBSCRIBED') res(true); else if (s !== 'CLOSED') res(false) })
-    }))
-    e = { ch, listo, oyentes }
-    canales.set(conv, e)
+    const entrada: Entrada = { ch: null, oyentes: new Set(), cerrado: false }
+    canales.set(conv, entrada)
+    void (async () => {
+      await saliendo.get(conv)?.catch(() => undefined)
+      await supabase.realtime.setAuth().catch(() => undefined)
+      if (entrada.cerrado) return
+      const ch = supabase.channel(`chat-c:${conv}`, { config: { private: true, broadcast: { self: false } } })
+      ch.on('broadcast', { event: '*' }, m => entrada.oyentes.forEach(o => o(m.event, (m.payload || {}) as Record<string, unknown>)))
+      entrada.ch = ch
+      ch.subscribe()
+    })()
+    e = entrada
   }
   const entrada = e
   entrada.oyentes.add(oyente)
   return {
     enviar: async (evento: string, datos: Record<string, unknown>) => {
-      if (await entrada.listo) await entrada.ch.send({ type: 'broadcast', event: evento, payload: datos })
+      if (await unido(entrada)) await entrada.ch!.send({ type: 'broadcast', event: evento, payload: datos })
     },
     salir: () => {
       entrada.oyentes.delete(oyente)
-      if (!entrada.oyentes.size && canales.get(conv) === entrada) { canales.delete(conv); void supabase.removeChannel(entrada.ch) }
+      if (entrada.oyentes.size || entrada.cerrado) return
+      entrada.cerrado = true
+      if (canales.get(conv) === entrada) canales.delete(conv)
+      if (entrada.ch) {
+        const p = supabase.removeChannel(entrada.ch).finally(() => { if (saliendo.get(conv) === p) saliendo.delete(conv) })
+        saliendo.set(conv, p)
+      }
     },
   }
 }

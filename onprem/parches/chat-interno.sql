@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS onprem_datos.chat_mensajes (
   CHECK (eliminado_at IS NOT NULL OR tipo IN ('sistema', 'pantalla') OR adjunto IS NOT NULL OR length(btrim(COALESCE(texto, ''))) > 0)
 );
 CREATE INDEX IF NOT EXISTS chat_mensajes_conv_idx ON onprem_datos.chat_mensajes (conv_id, id DESC);
+CREATE INDEX IF NOT EXISTS chat_mensajes_de_idx ON onprem_datos.chat_mensajes (de, creado_at);
 
 DO $migrar$
 DECLARE r record; v_conv uuid;
@@ -159,13 +160,14 @@ BEGIN
       (SELECT o.user_id FROM onprem_datos.chat_miembros o WHERE o.conv_id = c.id AND o.user_id <> yo AND c.tipo = 'directo' LIMIT 1) otro,
       (SELECT count(*) FROM onprem_datos.chat_miembros o WHERE o.conv_id = c.id) n_miembros,
       (SELECT count(*) FROM onprem_datos.chat_mensajes x WHERE x.conv_id = c.id AND x.id > mis.leido_hasta AND x.de <> yo AND x.eliminado_at IS NULL) no_leidos,
-      (SELECT x FROM onprem_datos.chat_mensajes x WHERE x.conv_id = c.id ORDER BY x.id DESC LIMIT 1) ult
+      (SELECT x FROM onprem_datos.chat_mensajes x WHERE x.conv_id = c.id ORDER BY x.id DESC LIMIT 1) ult,
+      (SELECT x.id FROM onprem_datos.chat_mensajes x WHERE x.conv_id = c.id AND x.de <> yo ORDER BY x.id DESC LIMIT 1) ult_recibido
     FROM mis JOIN onprem_datos.chat_conversaciones c ON c.id = mis.conv_id)
   SELECT jsonb_build_object(
     'yo', yo, 'mi_nombre', onprem_datos.chat_nombre(yo),
     'en_linea', (SELECT count(*) FROM u WHERE en_linea),
     'no_leidos', COALESCE((SELECT sum(no_leidos) FROM cv), 0),
-    'ultimo_recibido', (SELECT max(x.id) FROM onprem_datos.chat_mensajes x JOIN mis ON mis.conv_id = x.conv_id WHERE x.de <> yo),
+    'ultimo_recibido', (SELECT max(ult_recibido) FROM cv),
     'contactos', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'nombre', nombre, 'rol', rol, 'area', area, 'en_linea', en_linea,
         'visto_at', visto_at, 'desde_at', CASE WHEN en_linea THEN desde_at END) ORDER BY en_linea DESC, nombre) FROM u), '[]'::jsonb),
     'conversaciones', COALESCE((SELECT jsonb_agg(jsonb_build_object(
@@ -274,13 +276,14 @@ BEGIN
 END $$;
 
 -- Mensajes: los últimos 80, los posteriores a p_desde_id (nuevos) o los anteriores a p_antes_id (historial).
-CREATE OR REPLACE FUNCTION public.chat_conversacion(p_conv uuid, p_desde_id bigint DEFAULT NULL, p_antes_id bigint DEFAULT NULL)
+DROP FUNCTION IF EXISTS public.chat_conversacion(uuid, bigint, bigint);
+CREATE OR REPLACE FUNCTION public.chat_conversacion(p_conv uuid, p_desde_id bigint DEFAULT NULL, p_antes_id bigint DEFAULT NULL, p_marcar boolean DEFAULT true)
 RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE yo uuid := onprem_datos.chat_exigir_miembro(p_conv); c record; msgs jsonb; ult bigint;
 BEGIN
   SELECT * INTO c FROM onprem_datos.chat_conversaciones WHERE id = p_conv;
   SELECT max(id) INTO ult FROM onprem_datos.chat_mensajes WHERE conv_id = p_conv;
-  IF p_antes_id IS NULL THEN
+  IF p_antes_id IS NULL AND p_marcar THEN
     UPDATE onprem_datos.chat_miembros SET leido_hasta = ult
     WHERE conv_id = p_conv AND user_id = yo AND leido_hasta < COALESCE(ult, 0);
     IF FOUND THEN PERFORM onprem_datos.chat_avisar(p_conv, 'leido', jsonb_build_object('de', yo, 'hasta', ult)); END IF;
@@ -291,11 +294,13 @@ BEGIN
       'adjunto', CASE WHEN x.eliminado_at IS NULL THEN x.adjunto END) ORDER BY x.id), '[]'::jsonb) INTO msgs
   FROM (SELECT * FROM onprem_datos.chat_mensajes m WHERE m.conv_id = p_conv
           AND (p_desde_id IS NULL OR m.id > p_desde_id) AND (p_antes_id IS NULL OR m.id < p_antes_id)
-        ORDER BY m.id DESC LIMIT 80) x;
+        ORDER BY CASE WHEN p_desde_id IS NULL THEN -m.id ELSE m.id END
+        LIMIT CASE WHEN p_desde_id IS NULL THEN 80 ELSE 200 END) x;
   RETURN jsonb_build_object(
     'conv', jsonb_build_object('id', c.id, 'tipo', c.tipo, 'nombre', c.nombre),
     'mensajes', msgs,
     'hay_mas', p_desde_id IS NULL AND jsonb_array_length(msgs) = 80,
+    'hay_mas_nuevos', p_desde_id IS NOT NULL AND jsonb_array_length(msgs) = 200,
     'miembros', (SELECT jsonb_agg(jsonb_build_object('id', m.user_id, 'nombre', onprem_datos.chat_nombre(m.user_id), 'admin', m.admin,
         'leido_hasta', m.leido_hasta, 'en_linea', COALESCE(p.visto_at > now() - interval '90 seconds', false))
         ORDER BY m.user_id = yo, onprem_datos.chat_nombre(m.user_id))
@@ -343,15 +348,25 @@ BEGIN
   RETURN jsonb_build_object('success', true, 'archivo', m.adjunto->>'path');
 END $$;
 
+-- ¿p_user es miembro de p_conv? (solo lo pregunta un miembro; lo usa quien comparte pantalla antes de enviar la oferta)
+CREATE OR REPLACE FUNCTION public.chat_es_miembro_de(p_conv uuid, p_user uuid)
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  PERFORM onprem_datos.chat_exigir_miembro(p_conv);
+  RETURN EXISTS (SELECT 1 FROM onprem_datos.chat_miembros WHERE conv_id = p_conv AND user_id = p_user);
+END $$;
+REVOKE ALL ON FUNCTION public.chat_es_miembro_de(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.chat_es_miembro_de(uuid, uuid) TO authenticated;
+
 -- Versiones anteriores (v1)
 DROP FUNCTION IF EXISTS public.chat_conversacion(uuid, bigint);
 DROP FUNCTION IF EXISTS public.chat_enviar(uuid, text);
 
 REVOKE ALL ON FUNCTION public.chat_latido(text), public.chat_abrir_directo(uuid), public.chat_grupo_crear(text, uuid[]),
-  public.chat_grupo_editar(uuid, text, uuid[], uuid[]), public.chat_grupo_salir(uuid), public.chat_conversacion(uuid, bigint, bigint),
+  public.chat_grupo_editar(uuid, text, uuid[], uuid[]), public.chat_grupo_salir(uuid), public.chat_conversacion(uuid, bigint, bigint, boolean),
   public.chat_enviar(uuid, text, jsonb, text), public.chat_eliminar(bigint) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.chat_latido(text), public.chat_abrir_directo(uuid), public.chat_grupo_crear(text, uuid[]),
-  public.chat_grupo_editar(uuid, text, uuid[], uuid[]), public.chat_grupo_salir(uuid), public.chat_conversacion(uuid, bigint, bigint),
+  public.chat_grupo_editar(uuid, text, uuid[], uuid[]), public.chat_grupo_salir(uuid), public.chat_conversacion(uuid, bigint, bigint, boolean),
   public.chat_enviar(uuid, text, jsonb, text), public.chat_eliminar(bigint) TO authenticated;
 
 -- Storage: bucket privado «chat» (25 MB por archivo); carpeta = id de conversación; solo sus miembros suben y leen.

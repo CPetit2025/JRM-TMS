@@ -54,12 +54,18 @@ export function ChatFlotante() {
 
   const abrirConv = useCallback((id: string) => { setAbierto(true); setVista('lista'); setConvId(id) }, [])
 
+  // Cada latido lleva un número: si las respuestas llegan en desorden, solo se aplica la más reciente
+  const pedido = useRef(0)
+  const aplicado = useRef(0)
   const latir = useCallback(async () => {
+    const n = ++pedido.current
     const { data, error } = await supabase.rpc('chat_latido', { p_ruta: rutaRef.current })
+    if (n < aplicado.current) return
+    aplicado.current = n
     if (error) { if (error.code === '42501') setSinAcceso(true); return }
     const d = data as Latido
     const previo = ultimoRecibido.current
-    ultimoRecibido.current = d.ultimo_recibido ?? null
+    ultimoRecibido.current = Math.max(previo ?? 0, d.ultimo_recibido ?? 0) || null
     setDatos(d)
     if (previo === undefined) {
       if (d.no_leidos > 0) {
@@ -70,9 +76,10 @@ export function ChatFlotante() {
         })
       }
     } else if ((d.ultimo_recibido ?? 0) > (previo ?? 0)) {
-      const c = d.conversaciones.filter(x => x.no_leidos > 0 && x.ultimo && !x.ultimo.mio).sort((a, b) => b.ultimo!.id - a.ultimo!.id)[0]
+      // La conversación del mensaje que llegó (no otra con no leídos viejos); si ya está leída o a la vista, no avisar
+      const c = d.conversaciones.filter(x => x.ultimo && !x.ultimo.mio && x.ultimo.id > (previo ?? 0)).sort((a, b) => b.ultimo!.id - a.ultimo!.id)[0]
       const viendo = c && abiertoRef.current && document.visibilityState === 'visible' && convIdRef.current === c.id
-      if (c && !viendo) {
+      if (c && c.no_leidos > 0 && !viendo) {
         sonar()
         const titulo = c.tipo === 'grupo' ? `${c.ultimo!.autor} en ${c.nombre}` : c.nombre
         toast(`Mensaje de ${titulo}`, {
@@ -105,17 +112,24 @@ export function ChatFlotante() {
   useEffect(() => { latirRef.current = latir }, [latir])
   useEffect(() => {
     if (!yo) return
-    let n = 0
-    const ch = supabase.channel(`chat-u:${yo}`, { config: { private: true } })
-    ch.on('broadcast', { event: '*' }, m => {
-      const d = (m.payload || {}) as { conv?: string; id?: number; de?: string }
-      if (!d.conv) return
-      const ev: EventoChat = { evento: m.event as EventoChat['evento'], conv: d.conv, id: d.id, de: d.de, n: ++n }
-      oyentes.current.forEach(fn => fn(ev))
-      if (m.event === 'nuevo' && d.de !== yo) void latirRef.current()
+    let n = 0, vivo = true, espera = 0
+    let ch: ReturnType<typeof supabase.channel> | null = null
+    void supabase.realtime.setAuth().catch(() => undefined).then(() => {
+      if (!vivo) return                                                       // ya se desmontó: no dejar un canal fantasma
+      ch = supabase.channel(`chat-u:${yo}`, { config: { private: true } })
+      ch.on('broadcast', { event: '*' }, m => {
+        const d = (m.payload || {}) as { conv?: string; id?: number; de?: string }
+        if (!d.conv) return
+        const ev: EventoChat = { evento: m.event as EventoChat['evento'], conv: d.conv, id: d.id, de: d.de, n: ++n }
+        oyentes.current.forEach(fn => fn(ev))
+        if (m.event === 'nuevo' && d.de !== yo) {                             // varios seguidos (adjuntos) = un solo latido
+          window.clearTimeout(espera)
+          espera = window.setTimeout(() => void latirRef.current(), 300)
+        }
+      })
+      ch.subscribe()
     })
-    void supabase.realtime.setAuth().then(() => ch.subscribe())
-    return () => { void supabase.removeChannel(ch) }
+    return () => { vivo = false; window.clearTimeout(espera); if (ch) void supabase.removeChannel(ch) }
   }, [supabase, yo])
 
   // El navegador exige un clic o tecla antes de permitir sonido

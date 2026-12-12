@@ -27,6 +27,7 @@ function Texto({ t }: { t: string }) {
     ? <a key={i} href={p} target="_blank" rel="noreferrer noopener" className="break-all underline">{p}</a>
     : <Fragment key={i}>{p}</Fragment>)}</>
 }
+const adjuntosDe = (ms: Mensaje[]) => ms.map(m => m.adjunto?.path).filter((x): x is string => !!x)
 const nombreSeguro = (n: string) => (n.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(-80)) || 'archivo'
 
 export function Conversacion(p: Props) {
@@ -42,6 +43,7 @@ export function Conversacion(p: Props) {
   const [escribiendo, setEscribiendo] = useState<Record<string, { nombre: string; hasta: number }>>({})
   const [panelMiembros, setPanelMiembros] = useState(false)
   const [urls, setUrls] = useState<Record<string, string>>({})
+  const vence = useRef(new Map<string, number>())   // path → cuándo vence su URL firmada
   const [visor, setVisor] = useState<Adjunto | null>(null)
   const lista = useRef<HTMLDivElement>(null)
   const archivo = useRef<HTMLInputElement>(null)
@@ -58,29 +60,42 @@ export function Conversacion(p: Props) {
 
   useEffect(() => { ultimoId.current = mensajes.length ? mensajes[mensajes.length - 1].id : null }, [mensajes])
 
-  // URLs firmadas (1 h) de los adjuntos que aún no tienen
-  const firmar = useCallback(async (ms: Mensaje[]) => {
-    const paths = ms.map(m => m.adjunto?.path).filter((x): x is string => !!x)
+  // URLs firmadas (1 h); se renuevan antes de vencer (conversaciones abiertas toda la jornada)
+  const firmar = useCallback(async (paths: string[]) => {
     if (!paths.length) return
     const { data } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600)
-    if (data) setUrls(u => { const n = { ...u }; data.forEach(d => { if (d.path && d.signedUrl) n[d.path] = d.signedUrl }); return n })
+    if (!data) return
+    const hasta = Date.now() + 3500_000
+    setUrls(u => { const n = { ...u }; data.forEach(d => { if (d.path && d.signedUrl) { n[d.path] = d.signedUrl; vence.current.set(d.path, hasta) } }); return n })
   }, [supabase])
 
+  const primerId = useRef<number | null>(null)
+  useEffect(() => { primerId.current = mensajes[0]?.id ?? null }, [mensajes])
+  // Con la pestaña oculta se traen los mensajes sin marcarlos leídos (así suena el aviso y el otro no ve «leído»)
   const traer = useCallback(async (modo: 'inicial' | 'nuevos' | 'anteriores') => {
-    const args = { p_conv: convId, p_desde_id: modo === 'nuevos' ? ultimoId.current : null, p_antes_id: modo === 'anteriores' ? (mensajes[0]?.id ?? null) : null }
-    const { data, error } = await supabase.rpc('chat_conversacion', args)
-    setCargando(false)
-    if (error) { if (modo === 'inicial') toast.error(error.code === '42501' ? 'Ya no participa en esta conversación' : 'No se pudo abrir la conversación'); return }
-    const nuevos = (data?.mensajes || []) as Mensaje[]
-    setMiembros((data?.miembros || []) as Miembro[])
-    if (modo === 'inicial') { setMensajes(nuevos); setHayMas(!!data?.hay_mas); pegadoAbajo.current = true }
-    else if (modo === 'anteriores') {
-      const caja = lista.current, alto = caja?.scrollHeight ?? 0
-      setMensajes(prev => [...nuevos, ...prev]); setHayMas(!!data?.hay_mas)
-      requestAnimationFrame(() => { if (caja) caja.scrollTop = caja.scrollHeight - alto })
-    } else if (nuevos.length) setMensajes(prev => [...prev, ...nuevos.filter(n => !prev.some(x => x.id === n.id))])
-    void firmar(nuevos)
-  }, [supabase, convId, mensajes, firmar])
+    const marcar = document.visibilityState === 'visible'
+    let desde = modo === 'nuevos' ? ultimoId.current : null
+    for (let vuelta = 0; vuelta < 10; vuelta++) {
+      const { data, error } = await supabase.rpc('chat_conversacion', {
+        p_conv: convId, p_desde_id: desde, p_antes_id: modo === 'anteriores' ? primerId.current : null, p_marcar: marcar,
+      })
+      setCargando(false)
+      if (error) { if (modo === 'inicial') toast.error(error.code === '42501' ? 'Ya no participa en esta conversación' : 'No se pudo abrir la conversación'); return }
+      const nuevos = (data?.mensajes || []) as Mensaje[]
+      setMiembros((data?.miembros || []) as Miembro[])
+      void firmar(adjuntosDe(nuevos))
+      if (modo === 'inicial') { setMensajes(nuevos); setHayMas(!!data?.hay_mas); pegadoAbajo.current = true; return }
+      if (modo === 'anteriores') {
+        const caja = lista.current, alto = caja?.scrollHeight ?? 0
+        setMensajes(prev => [...nuevos, ...prev]); setHayMas(!!data?.hay_mas)
+        requestAnimationFrame(() => { if (caja) caja.scrollTop = caja.scrollHeight - alto })
+        return
+      }
+      if (nuevos.length) setMensajes(prev => [...prev, ...nuevos.filter(n => !prev.some(x => x.id === n.id))])
+      if (!data?.hay_mas_nuevos || !nuevos.length) return                       // de a 200, sin huecos
+      desde = nuevos[nuevos.length - 1].id
+    }
+  }, [supabase, convId, firmar])
   const traerRef = useRef(traer)
   useEffect(() => { traerRef.current = traer }, [traer])
 
@@ -94,11 +109,13 @@ export function Conversacion(p: Props) {
     })
     canal.current = c
     const t = window.setInterval(() => { if (document.visibilityState === 'visible') void traerRef.current('nuevos') }, 15_000)
+    const alVolver = () => { if (document.visibilityState === 'visible') void traerRef.current('nuevos') }   // marca leído al volver
+    document.addEventListener('visibilitychange', alVolver)
     const limpiar = window.setInterval(() => setEscribiendo(e => {
       const ahora = Date.now(), n = Object.fromEntries(Object.entries(e).filter(([, v]) => v.hasta > ahora))
       return Object.keys(n).length === Object.keys(e).length ? e : n
     }), 1000)
-    return () => { window.clearInterval(t); window.clearInterval(limpiar); c.salir(); canal.current = null }
+    return () => { window.clearInterval(t); window.clearInterval(limpiar); document.removeEventListener('visibilitychange', alVolver); c.salir(); canal.current = null }
   }, [supabase, convId, yo])
 
   // Avisos instantáneos del canal personal (los trae ChatFlotante)
@@ -114,7 +131,26 @@ export function Conversacion(p: Props) {
     if (pegadoAbajo.current) lista.current?.scrollTo({ top: lista.current.scrollHeight })
   }, [mensajes.length, escribiendo])
 
-  useEffect(() => () => { pendientes.forEach(x => x.vista && URL.revokeObjectURL(x.vista)) }, [pendientes])
+  // Renovar las URL firmadas que vencen en menos de 10 min
+  const mensajesRef = useRef(mensajes)
+  useEffect(() => { mensajesRef.current = mensajes }, [mensajes])
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      const pronto = Date.now() + 600_000
+      void firmar(adjuntosDe(mensajesRef.current).filter(x => (vence.current.get(x) ?? 0) < pronto))
+    }, 300_000)
+    return () => window.clearInterval(t)
+  }, [firmar])
+
+  // Vistas previas: se liberan al quitar o enviar cada archivo, y todas al cerrar la conversación
+  const pendientesRef = useRef(pendientes)
+  useEffect(() => { pendientesRef.current = pendientes }, [pendientes])
+  useEffect(() => () => { pendientesRef.current.forEach(x => x.vista && URL.revokeObjectURL(x.vista)) }, [])
+  const quitarPendiente = (id: string) => setPendientes(ps => {
+    const x = ps.find(y => y.id === id)
+    if (x?.vista) URL.revokeObjectURL(x.vista)
+    return ps.filter(y => y.id !== id)
+  })
 
   const agregarArchivos = (files: File[]) => {
     const ok = files.filter(f => {
@@ -161,11 +197,16 @@ export function Conversacion(p: Props) {
     setEnviando(true)
     try {
       if (pendientes.length) {
-        for (const [i, x] of pendientes.entries()) {
+        let comentario = t || null
+        for (const x of pendientes) {
           const adj = await subir(x.file)
-          const { data, error } = await supabase.rpc('chat_enviar', { p_conv: convId, p_texto: i === 0 ? t || null : null, p_adjunto: adj })
-          if (error || !data?.success) throw new Error(error?.message || data?.error || 'No se pudo enviar')
-          setPendientes(ps => ps.filter(y => y.id !== x.id))
+          const { data, error } = await supabase.rpc('chat_enviar', { p_conv: convId, p_texto: comentario, p_adjunto: adj })
+          if (error || !data?.success) {
+            void supabase.storage.from(BUCKET).remove([adj.path])                    // no dejar el archivo huérfano
+            throw new Error(error?.message || data?.error || 'No se pudo enviar')
+          }
+          if (comentario) { comentario = null; setTexto('') }                         // el comentario va una sola vez
+          quitarPendiente(x.id)
         }
       } else {
         const { data, error } = await supabase.rpc('chat_enviar', { p_conv: convId, p_texto: t })
@@ -202,6 +243,11 @@ export function Conversacion(p: Props) {
     const n = otros.filter(m => m.leido_hasta >= id).length
     return { todos: otros.length > 0 && n === otros.length, n, total: otros.length }
   }
+  const pantallaVigente = useMemo(() => {
+    const v = new Map<string, number>()
+    for (const m of mensajes) if (m.tipo === 'pantalla') { if (m.texto === 'fin') v.delete(m.de); else v.set(m.de, m.id) }
+    return new Set(v.values())
+  }, [mensajes])
   const quienes = Object.values(escribiendo).map(e => e.nombre.split(' ')[0]).filter(Boolean)
 
   const encabezado = (
@@ -256,7 +302,7 @@ export function Conversacion(p: Props) {
                 <div className="mx-auto my-1 flex max-w-[90%] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-sm">
                   <MonitorUp size={16} className={m.texto === 'fin' ? 'text-slate-400' : 'text-red-600'} />
                   <span className="flex-1">{m.mio ? 'Usted' : m.autor} {m.texto === 'fin' ? 'dejó de compartir su pantalla' : 'compartió su pantalla'} · {hora(m.creado_at)}</span>
-                  {m.texto !== 'fin' && !m.mio && <button type="button" onClick={() => p.onVer(convId, m.de, m.autor)} className="rounded-lg bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-700">Ver pantalla</button>}
+                  {pantallaVigente.has(m.id) && !m.mio && <button type="button" onClick={() => p.onVer(convId, m.de, m.autor)} className="rounded-lg bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-700">Ver pantalla</button>}
                 </div>
               ) : (
                 <div className={`group flex items-end gap-1 ${m.mio ? 'justify-end' : 'justify-start'}`}>
@@ -296,7 +342,7 @@ export function Conversacion(p: Props) {
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={x.vista} alt={x.file.name} className="h-16 w-16 rounded-lg border border-slate-200 object-cover" />
                 : <div className="flex h-16 w-28 flex-col justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-[10px] text-slate-600"><FileText size={16} /><span className="truncate">{x.file.name}</span><span>{tamano(x.file.size)}</span></div>}
-              <button type="button" onClick={() => setPendientes(ps => ps.filter(y => y.id !== x.id))} aria-label={`Quitar ${x.file.name}`}
+              <button type="button" onClick={() => quitarPendiente(x.id)} aria-label={`Quitar ${x.file.name}`}
                 className="absolute -right-1.5 -top-1.5 rounded-full bg-slate-800 p-0.5 text-white"><X size={12} /></button>
             </div>
           ))}
