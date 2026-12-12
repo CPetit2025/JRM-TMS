@@ -481,3 +481,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 12-dic-2026 · Fase 3 · Talleres y proveedores: en el alta/edición de proveedor, RUC + Enter (o botón SUNAT) consulta
   /api/sunat y completa razón social y dirección; avisa si el RUC ya existe o si SUNAT no figura ACTIVO/HABIDO. /api/sunat
   acepta ahora mantenimiento-flota y mantenimiento-ot y responde 429 con mensaje claro (el servicio gratuito limita consultas).
+- 12-dic-2026 · Fase 3 · Órdenes de trabajo: Responsable fijo = supervisor de flota (mant_settings.supervisor_flota_id,
+  Alejandro Camargo) y Mecánico según el taller: con proveedor externo se muestra su contacto (sin mechanic_id); con
+  taller propio, la lista de Soporte Mecánico. Parche supervisor-flota.sql con mant_ot_personal() porque la RLS de profiles
+  solo deja ver el propio perfil. Ojo: aplicar parches a mano siempre con UTF-8 (ReadAllText + $OutputEncoding), como
+  aplicar-parches.ps1; con Get-Content -Raw los acentos se corrompen.

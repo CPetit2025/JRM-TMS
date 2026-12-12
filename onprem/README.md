@@ -191,3 +191,7 @@ REEMPLAZADO los documentos inactivos que seguían VIGENTE. Solo local.
 `parches/plantillas-pre-uso-equipos.sql`: plantillas de inspección de pre uso para equipos de almacén
 (`PRE_USO_MONTACARGAS` para montacargas, apilador y transpaleta; `PRE_USO_PLATAFORMA` para tijeras), sin odómetro.
 Solo local.
+
+`parches/supervisor-flota.sql`: columna `mant_settings.supervisor_flota_id` (responsable fijo de las OT; valor inicial
+Alejandro Camargo, no se pisa si ya tiene valor) y función `mant_ot_personal()`, que lista nombre y rol de supervisores
+de transporte y Soporte Mecánico a quien ve OT (la RLS de `profiles` solo muestra el propio perfil). Solo local.

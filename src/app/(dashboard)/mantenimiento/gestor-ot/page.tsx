@@ -85,7 +85,12 @@ const COST_STAGES: CostStage[] = ['ESTIMADO', 'COTIZADO', 'AUTORIZADO', 'FACTURA
 const STAGE_COLUMN = { ESTIMADO: 'estimated_amount', COTIZADO: 'quoted_amount', AUTORIZADO: 'authorized_amount', FACTURADO: 'invoiced_amount', PAGADO: 'paid_amount' } as const
 const WAIT_REASONS = [['REPUESTO', 'Repuesto'], ['AUTORIZACION', 'Autorización'], ['TALLER', 'Taller / proveedor']] as const
 interface SparePart { id: string; internal_code: string; name: string; current_stock: number | null; available: number | null }
-interface Option { id: string; label: string }
+interface Option { id: string; label: string; hint?: string | null }
+// Responsable: el supervisor de flota (mant_settings.supervisor_flota_id, parche supervisor-flota.sql); sin él, los del
+// rol Supervisor de Transporte. Mecánico: personal de Soporte Mecánico en taller propio; con taller externo, su contacto.
+interface Staff { supervisorId: string | null; supervisors: Option[]; mechanics: Option[] }
+const ROL_SUPERVISOR = 'Supervisor de Transporte'
+const ROL_MECANICO = 'Soporte Mecánico'
 interface WorkOrderReport { id: string; report_type: MaintenanceReportKind; version: number; storage_bucket: string; storage_path: string; created_at: string; sha256: string | null }
 interface WorkOrderEvent { id: number; evento: string; estado_anterior: string | null; estado_nuevo: string | null; detalle: string | null; metadata: Record<string, unknown>; created_at: string; created_by: string | null }
 interface BudgetStatus { approved_budget: number | null; approved_version: number | null; actual_cost: number; remaining_budget: number | null; pending_request_id: string | null; pending_budget: number | null; pending_reason: string | null; over_budget: boolean }
@@ -124,7 +129,13 @@ function GestorOTPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [vehicles, setVehicles] = useState<(Option & { type: string })[]>([])
   const [providers, setProviders] = useState<Option[]>([])
-  const [people, setPeople] = useState<Option[]>([])
+  const [people, setPeople] = useState<(Option & { role: string | null })[]>([])
+  const [supervisorId, setSupervisorId] = useState<string | null>(null)
+  const staff = useMemo<Staff>(() => {
+    const supervisors = people.filter(p => p.role === ROL_SUPERVISOR || p.id === supervisorId)
+    const mechanics = people.filter(p => p.role === ROL_MECANICO)
+    return { supervisorId, supervisors, mechanics }
+  }, [people, supervisorId])
   const [loadedAt, setLoadedAt] = useState(() => Date.now())
   const fc = useFleetClassFilter()
   const canOpen = useCanOpen()
@@ -150,11 +161,16 @@ function GestorOTPage() {
     supabase.from('vehicles').select('id, plate, type').order('plate').then(({ data }) =>
       setVehicles((data || []).map((v: { id: string; plate: string; type: string }) => ({ id: v.id, label: `${v.plate} · ${v.type}`, type: v.type }))))
     // Solo proveedores activos: los inactivos o bloqueados no se asignan a una OT nueva
-    supabase.from('maintenance_providers').select('id, business_name').eq('status', 'ACTIVO').order('business_name').then(({ data }) =>
-      setProviders((data || []).map((p: { id: string; business_name: string }) => ({ id: p.id, label: p.business_name }))))
-    supabase.from('profiles').select('id, first_name, last_name').eq('is_active', true).order('first_name').then(({ data }) =>
-      setPeople((data || []).map((p: { id: string; first_name: string | null; last_name: string | null }) =>
-        ({ id: p.id, label: `${p.first_name || ''} ${p.last_name || ''}`.trim() || p.id.slice(0, 8) }))))
+    supabase.from('maintenance_providers').select('id, business_name, contact_name, contact_phone').eq('status', 'ACTIVO').order('business_name').then(({ data }) =>
+      setProviders((data || []).map((p: { id: string; business_name: string; contact_name: string | null; contact_phone: string | null }) =>
+        ({ id: p.id, label: p.business_name, hint: [p.contact_name, p.contact_phone].filter(Boolean).join(' · ') || null }))))
+    // La RLS de profiles solo muestra el propio perfil; mant_ot_personal (parche supervisor-flota.sql) da nombre y rol
+    supabase.rpc('mant_ot_personal').then(({ data, error }) => {
+      if (error) return toast.error('No se pudo leer el personal de mantenimiento: ' + error.message)
+      const d = data as { supervisor_flota_id: string | null; personal: { id: string; nombre: string | null; rol: string | null }[] } | null
+      setSupervisorId(d?.supervisor_flota_id ?? null)
+      setPeople((d?.personal || []).map(p => ({ id: p.id, label: p.nombre || p.id.slice(0, 8), role: p.rol })))
+    })
   }, [applyOrders])
 
   // Solo OT de la clase de activo elegida; tabla y KPI derivan de aquí (el MTTR viene de get_cmms_kpis, más abajo)
@@ -290,17 +306,17 @@ function GestorOTPage() {
       </div>
 
       <CreateWorkOrderModal key={prefillVehicle || 'nueva'} initialVehicleId={prefillVehicle} open={puedeEditar && createOpen} onClose={() => { setCreateOpen(false); setPrefillVehicle('') }} vehicles={classVehicles} providers={providers}
-        people={people} onCreated={() => { setCreateOpen(false); refresh() }} />
+        staff={staff} onCreated={() => { setCreateOpen(false); refresh() }} />
       {selected && (
-        <WorkOrderDetail key={selected.id} order={selected} providers={providers} people={people}
+        <WorkOrderDetail key={selected.id} order={selected} providers={providers} staff={staff}
           onClose={() => setSelectedId(null)} onChanged={refresh} />
       )}
     </div>
   )
 }
 
-function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCreated, initialVehicleId }: {
-  initialVehicleId?: string; open: boolean; onClose: () => void; vehicles: Option[]; providers: Option[]; people: Option[]; onCreated: () => void
+function CreateWorkOrderModal({ open, onClose, vehicles, providers, staff, onCreated, initialVehicleId }: {
+  initialVehicleId?: string; open: boolean; onClose: () => void; vehicles: Option[]; providers: Option[]; staff: Staff; onCreated: () => void
 }) {
   const empty = { vehicle_id: '', order_type: 'CORRECTIVA', priority: 'NORMAL', description: '', start_date: '', estimated_end_date: '', responsible_id: '', mechanic_id: '', provider_id: '', workshop_name: '' }
   const [form, setForm] = useState(() => ({ ...empty, vehicle_id: initialVehicleId || '' }))
@@ -320,8 +336,9 @@ function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCr
       description: form.description.trim(),
       start_date: form.start_date || null,
       estimated_end_date: form.estimated_end_date || null,
-      responsible_id: form.responsible_id || null,
-      mechanic_id: form.mechanic_id || null,
+      responsible_id: staff.supervisorId || form.responsible_id || null,
+      // Con taller externo el mecánico es su contacto (no es usuario del sistema)
+      mechanic_id: form.provider_id ? null : form.mechanic_id || null,
       provider_id: form.provider_id || null,
       workshop_name: form.workshop_name.trim() || null,
     })
@@ -365,16 +382,22 @@ function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCr
         </label>
         <label className="text-sm">Inicio programado<input type="date" className={field} value={form.start_date} onChange={e => setForm({ ...form, start_date: e.target.value })} /></label>
         <label className="text-sm">Fin estimado<input type="date" className={field} value={form.estimated_end_date} onChange={e => setForm({ ...form, estimated_end_date: e.target.value })} /></label>
-        <label className="text-sm">Responsable
+        {staff.supervisorId ? <div className="text-sm">Responsable
+          <div className={`${field} bg-slate-50 text-slate-700`}>{staff.supervisors.find(p => p.id === staff.supervisorId)?.label || 'Supervisor de flota'}</div>
+          <span className="mt-1 block text-xs text-slate-500">Supervisor de flota: responsable de todas las OT.</span>
+        </div> : <label className="text-sm">Responsable (supervisor de flota)
           <select className={field} value={form.responsible_id} onChange={e => setForm({ ...form, responsible_id: e.target.value })}>
-            <option value="">—</option>{people.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+            <option value="">—</option>{staff.supervisors.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
-        </label>
-        <label className="text-sm">Mecánico
+        </label>}
+        {form.provider_id ? <div className="text-sm">Mecánico (contacto del taller)
+          <div className={`${field} bg-slate-50 text-slate-700`}>{providers.find(p => p.id === form.provider_id)?.hint || 'Sin contacto registrado'}</div>
+          <span className="mt-1 block text-xs text-slate-500">Se toma del proveedor elegido{providers.find(p => p.id === form.provider_id)?.hint ? '' : '; regístrelo en Talleres y proveedores'}.</span>
+        </div> : <label className="text-sm">Mecánico (taller propio)
           <select className={field} value={form.mechanic_id} onChange={e => setForm({ ...form, mechanic_id: e.target.value })}>
-            <option value="">—</option>{people.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+            <option value="">—</option>{staff.mechanics.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
-        </label>
+        </label>}
         <div className="md:col-span-2 flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
           <button type="submit" disabled={saving} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm">{saving ? 'Guardando…' : 'Crear OT'}</button>
@@ -384,8 +407,8 @@ function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCr
   )
 }
 
-function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
-  order: WorkOrder; providers: Option[]; people: Option[]; onClose: () => void; onChanged: () => void
+function WorkOrderDetail({ order, providers, staff, onClose, onChanged }: {
+  order: WorkOrder; providers: Option[]; staff: Staff; onClose: () => void; onChanged: () => void
 }) {
   const [costs, setCosts] = useState<CostLine[]>([])
   const [parts, setParts] = useState<SparePart[]>([])
@@ -792,13 +815,17 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
         {activeTab === 'alcance' && <section className="space-y-4">
         <h3 className="font-semibold">Responsables, proveedor y programación</h3>
         <div className="grid md:grid-cols-3 gap-3">
-          {([['responsible_id', 'Responsable', people, life?.responsible_id, order.responsible_name], ['mechanic_id', 'Mecánico', people, life?.mechanic_id, order.mechanic_name], ['provider_id', 'Proveedor', providers, order.provider_id, order.provider_name]] as const).map(([key, label, opts, currentId, currentName]) => (
+          {([['responsible_id', 'Responsable', staff.supervisors, life?.responsible_id, order.responsible_name], ['mechanic_id', 'Mecánico', staff.mechanics, life?.mechanic_id, order.mechanic_name], ['provider_id', 'Proveedor', providers, order.provider_id, order.provider_name]] as const).map(([key, label, opts, currentId, currentName]) => key === 'mechanic_id' && order.provider_id ? (
+            <div key={key} className="text-xs text-slate-500">Mecánico (contacto del taller)
+              <div className={`${field} mt-1 w-full bg-slate-50 text-slate-700`}>{providers.find(p => p.id === order.provider_id)?.hint || currentName || 'Sin contacto registrado'}</div>
+            </div>
+          ) : (
             <label key={key} className="text-xs text-slate-500">{label}
               {/* Controlado por el id guardado: elegir la misma persona no la borra y «Sin asignar» la quita a propósito */}
               <select disabled={locked || !canConsume || assigning || (key !== 'provider_id' && !life)} className={`${field} w-full mt-1`} value={currentId || ''}
                 onChange={e => { setAssigning(true); void setAssignment(key, e.target.value).then(loadLifecycle).finally(() => setAssigning(false)) }}>
                 <option value="">Sin asignar</option>
-                {currentId && !opts.some(o => o.id === currentId) && <option value={currentId}>{currentName || 'Asignado'} (inactivo)</option>}
+                {currentId && !opts.some(o => o.id === currentId) && <option value={currentId}>{currentName || 'Asignado'} (actual)</option>}
                 {opts.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             </label>
