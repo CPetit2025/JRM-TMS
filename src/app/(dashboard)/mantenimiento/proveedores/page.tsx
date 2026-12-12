@@ -10,7 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
-import { Plus, RefreshCw, Loader2, Edit2, Check, X } from 'lucide-react'
+import { Plus, RefreshCw, Loader2, Edit2, Check, X, Search, CheckCircle2 } from 'lucide-react'
 import { usePermissions } from '@/hooks/usePermissions'
 import { money } from '@/lib/format-soles'
 
@@ -181,6 +181,30 @@ function ProviderModal({ provider, onClose, onSaved }: { provider: Row | null; o
     payment_terms: provider?.payment_terms || '', status: provider?.status || 'ACTIVO', notes: provider?.notes || '',
   })
   const [saving, setSaving] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [sunat, setSunat] = useState<{ ruc: string; status: string } | null>(null)
+  // RUC + Enter (o el botón SUNAT): trae razón social y dirección de SUNAT por /api/sunat
+  const lookup = async () => {
+    const ruc = f.ruc.trim()
+    if (!/^\d{11}$/.test(ruc)) return toast.error('El RUC debe tener 11 dígitos')
+    if (searching) return
+    setSearching(true)
+    try {
+      const { data: dup } = await supabase.from('maintenance_providers').select('id, business_name').eq('ruc', ruc).maybeSingle()
+      if (dup && dup.id !== provider?.id) { toast.error(`Ya existe un proveedor con ese RUC: ${dup.business_name}`); return }
+      const res = await fetch(`/api/sunat?ruc=${ruc}`)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || (res.status >= 500 ? 'SUNAT no responde: complete los datos a mano' : 'RUC no encontrado en SUNAT'))
+      if (!data.nombre) throw new Error('No se encontraron datos para este RUC')
+      const address = [data.direccion, [data.distrito, data.provincia, data.departamento].filter(Boolean).join(', ')].filter((x: string) => x && x !== '-').join(' - ')
+      setF(prev => ({ ...prev, ruc, business_name: data.nombre, address: address || prev.address }))
+      const status = [data.estado, data.condicion].filter(Boolean).join(' / ')
+      setSunat({ ruc, status })
+      if ((data.estado && data.estado !== 'ACTIVO') || (data.condicion && data.condicion !== 'HABIDO')) toast.warning(`En SUNAT figura: ${status}`)
+      else toast.success('Datos traídos de SUNAT')
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Error al consultar SUNAT') }
+    finally { setSearching(false) }
+  }
   const num = (v: unknown) => (v === '' || v == null ? null : Number(v))
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true)
@@ -193,7 +217,19 @@ function ProviderModal({ provider, onClose, onSaved }: { provider: Row | null; o
   return (
     <Modal isOpen onClose={onClose} title={provider ? `Editar ${provider.business_name}` : 'Nuevo proveedor'} maxWidth="max-w-2xl">
       <form onSubmit={save} className="grid md:grid-cols-2 gap-3 text-sm max-h-[75vh] overflow-y-auto pr-1">
-        <label>RUC<input required className={field} value={f.ruc} onChange={e => setF({ ...f, ruc: e.target.value })} /></label>
+        <div>
+          <label htmlFor="prov-ruc">RUC</label>
+          <div className="flex gap-2">
+            <input id="prov-ruc" required inputMode="numeric" maxLength={11} pattern="\d{11}" title="11 dígitos" className={field} value={f.ruc} placeholder="11 dígitos y Enter"
+              onChange={e => setF({ ...f, ruc: e.target.value.replace(/\D/g, '').slice(0, 11) })}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void lookup() } }} />
+            <button type="button" onClick={() => void lookup()} disabled={searching || f.ruc.length !== 11} className="flex shrink-0 items-center gap-1 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white disabled:opacity-50">
+              {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}SUNAT
+            </button>
+          </div>
+          {sunat && sunat.ruc === f.ruc ? <p className="mt-1 flex items-center gap-1 text-xs text-emerald-700"><CheckCircle2 className="h-3 w-3" />Verificado en SUNAT{sunat.status ? ` · ${sunat.status}` : ''}</p>
+            : <p className="mt-1 text-xs text-slate-500">Presione Enter para traer la razón social y la dirección.</p>}
+        </div>
         <label>Razón social<input required className={field} value={f.business_name} onChange={e => setF({ ...f, business_name: e.target.value })} /></label>
         <label>Tipo<select className={field} value={f.provider_type} onChange={e => setF({ ...f, provider_type: e.target.value })}>{TYPES.map(t => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}</select></label>
         <label>Especialidad<input className={field} value={f.specialty} onChange={e => setF({ ...f, specialty: e.target.value })} /></label>

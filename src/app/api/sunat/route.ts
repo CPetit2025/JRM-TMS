@@ -4,7 +4,8 @@ import { NextResponse } from 'next/server'
 export async function GET(request: Request) {
   const session = await getActiveSession()
   if (!session) return NextResponse.json({ error: 'Sesión no autorizada' }, { status: 401 })
-  if (!["clientes", "ot", "solicitudes"].some(module => session.canRead(module))) return NextResponse.json({ error: 'Sin permiso para esta consulta' }, { status: 403 })
+  // mantenimiento-flota / mantenimiento-ot: alta de talleres y proveedores de mantenimiento
+  if (!["clientes", "ot", "solicitudes", "mantenimiento-flota", "mantenimiento-ot"].some(module => session.canRead(module))) return NextResponse.json({ error: 'Sin permiso para esta consulta' }, { status: 403 })
 
   const { searchParams } = new URL(request.url)
   const ruc = searchParams.get('ruc')
@@ -23,6 +24,9 @@ export async function GET(request: Request) {
       },
     })
 
+    if (response.status === 429) {
+      return NextResponse.json({ error: 'SUNAT limitó las consultas: espere un minuto e intente de nuevo' }, { status: 429 })
+    }
     if (!response.ok) {
       return NextResponse.json(
         { error: 'RUC no encontrado o error en el servicio de SUNAT' },

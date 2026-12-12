@@ -478,3 +478,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   (docs/onprem/talleres-propuestos-2026-12-12.csv, separador «;»): 384 nombres del histórico Excel (fe_maint) agrupados en
   261 proveedores; propuesta 31 CARGAR, 26 REVISAR, 204 NO CARGAR. maintenance_providers exige RUC único, que el Excel no
   trae: hay que completarlo antes de cargar. Sin cambios en la base.
+- 12-dic-2026 · Fase 3 · Talleres y proveedores: en el alta/edición de proveedor, RUC + Enter (o botón SUNAT) consulta
+  /api/sunat y completa razón social y dirección; avisa si el RUC ya existe o si SUNAT no figura ACTIVO/HABIDO. /api/sunat
+  acepta ahora mantenimiento-flota y mantenimiento-ot y responde 429 con mensaje claro (el servicio gratuito limita consultas).
