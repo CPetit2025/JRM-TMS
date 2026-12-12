@@ -12,7 +12,7 @@ import { buildMaintenanceWorkOrderReport, type MaintenanceReportKind } from '@/l
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { usePermissions } from '@/hooks/usePermissions'
-import { FALLAS_PATH, FICHA_PATH, MaybeLink, fallaHref, fichaHref, useCanOpen, useOpenFromUrl } from '@/lib/mantenimiento-links'
+import { FALLAS_PATH, FICHA_PATH, PROVEEDORES_PATH, MaybeLink, fallaHref, fichaHref, useCanOpen, useOpenFromUrl } from '@/lib/mantenimiento-links'
 import Link from 'next/link'
 import { useFleetClassFilter } from '@/lib/fleet-class'
 import {
@@ -80,7 +80,7 @@ interface CostLine { id: string; cost_type: string; amount: number; quantity: nu
   stage: CostStage; estimated_amount: number | null; quoted_amount: number | null; authorized_amount: number | null; invoiced_amount: number | null; paid_amount: number | null
   igv_amount: number; currency: string; original_amount: number | null; exchange_rate: number | null }
 interface WaitLine { id: string; reason: string; started_at: string; ended_at: string | null; notes: string | null }
-interface Lifecycle { mechanic_id: string | null; responsible_id: string | null; finished_at: string | null; validated_at: string | null; due_date: string | null; due_km: number | null; due_hours: number | null; preventive_compliance: string | null }
+interface Lifecycle { mechanic_id: string | null; responsible_id: string | null; finished_at: string | null; validated_at: string | null; due_date: string | null; due_km: number | null; due_hours: number | null; preventive_compliance: string | null; workshop_name: string | null }
 const COST_STAGES: CostStage[] = ['ESTIMADO', 'COTIZADO', 'AUTORIZADO', 'FACTURADO', 'PAGADO']
 const STAGE_COLUMN = { ESTIMADO: 'estimated_amount', COTIZADO: 'quoted_amount', AUTORIZADO: 'authorized_amount', FACTURADO: 'invoiced_amount', PAGADO: 'paid_amount' } as const
 const WAIT_REASONS = [['REPUESTO', 'Repuesto'], ['AUTORIZACION', 'Autorización'], ['TALLER', 'Taller / proveedor']] as const
@@ -149,7 +149,8 @@ function GestorOTPage() {
     queryWorkOrders().then(applyOrders)
     supabase.from('vehicles').select('id, plate, type').order('plate').then(({ data }) =>
       setVehicles((data || []).map((v: { id: string; plate: string; type: string }) => ({ id: v.id, label: `${v.plate} · ${v.type}`, type: v.type }))))
-    supabase.from('maintenance_providers').select('id, business_name').order('business_name').then(({ data }) =>
+    // Solo proveedores activos: los inactivos o bloqueados no se asignan a una OT nueva
+    supabase.from('maintenance_providers').select('id, business_name').eq('status', 'ACTIVO').order('business_name').then(({ data }) =>
       setProviders((data || []).map((p: { id: string; business_name: string }) => ({ id: p.id, label: p.business_name }))))
     supabase.from('profiles').select('id, first_name, last_name').eq('is_active', true).order('first_name').then(({ data }) =>
       setPeople((data || []).map((p: { id: string; first_name: string | null; last_name: string | null }) =>
@@ -304,6 +305,7 @@ function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCr
   const empty = { vehicle_id: '', order_type: 'CORRECTIVA', priority: 'NORMAL', description: '', start_date: '', estimated_end_date: '', responsible_id: '', mechanic_id: '', provider_id: '', workshop_name: '' }
   const [form, setForm] = useState(() => ({ ...empty, vehicle_id: initialVehicleId || '' }))
   const [saving, setSaving] = useState(false)
+  const canOpen = useCanOpen()
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -321,7 +323,7 @@ function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCr
       responsible_id: form.responsible_id || null,
       mechanic_id: form.mechanic_id || null,
       provider_id: form.provider_id || null,
-      workshop_name: form.workshop_name || null,
+      workshop_name: form.workshop_name.trim() || null,
     })
     setSaving(false)
     if (error) return toast.error('No se pudo crear la OT: ' + error.message)
@@ -354,8 +356,12 @@ function CreateWorkOrderModal({ open, onClose, vehicles, providers, people, onCr
         </label>
         <label className="text-sm">Proveedor / taller externo
           <select className={field} value={form.provider_id} onChange={e => setForm({ ...form, provider_id: e.target.value })}>
-            <option value="">Taller propio</option>{providers.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+            <option value="">Sin proveedor (taller propio)</option>{providers.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
+          {!providers.length && <span className="mt-1 block text-xs text-slate-500">No hay proveedores activos registrados.{canOpen(PROVEEDORES_PATH) && <> <Link href={PROVEEDORES_PATH} className="text-blue-700 underline">Registrar taller</Link></>}</span>}
+        </label>
+        <label className="text-sm md:col-span-2">Taller donde se atiende
+          <input className={field} maxLength={120} value={form.workshop_name} onChange={e => setForm({ ...form, workshop_name: e.target.value })} placeholder="Ej.: Taller propio Lurín, o el nombre del taller si aún no está registrado como proveedor" />
         </label>
         <label className="text-sm">Inicio programado<input type="date" className={field} value={form.start_date} onChange={e => setForm({ ...form, start_date: e.target.value })} /></label>
         <label className="text-sm">Fin estimado<input type="date" className={field} value={form.estimated_end_date} onChange={e => setForm({ ...form, estimated_end_date: e.target.value })} /></label>
@@ -409,7 +415,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
   const loadLifecycle = useCallback(() => {
     void supabase.from('maintenance_work_order_waits').select('id, reason, started_at, ended_at, notes').eq('work_order_id', order.id).order('started_at')
       .then(({ data }) => setWaits((data || []) as WaitLine[]))
-    return supabase.from('maintenance_work_orders').select('mechanic_id, responsible_id, finished_at, validated_at, due_date, due_km, due_hours, preventive_compliance').eq('id', order.id).maybeSingle()
+    return supabase.from('maintenance_work_orders').select('mechanic_id, responsible_id, finished_at, validated_at, due_date, due_km, due_hours, preventive_compliance, workshop_name').eq('id', order.id).maybeSingle()
       .then(({ data }) => setLife(data as Lifecycle | null))
   }, [order.id])
   useEffect(() => { loadLifecycle() }, [loadLifecycle, order.status])
@@ -573,6 +579,13 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
     const { error } = await supabase.from('maintenance_work_orders').update({ [field]: value || null }).eq('id', order.id)
     if (error) return toast.error(error.message)
     onChanged()
+  }
+
+  const saveWorkshop = async (value: string) => {
+    const { error } = await supabase.from('maintenance_work_orders').update({ workshop_name: value || null }).eq('id', order.id)
+    if (error) return toast.error('No se pudo guardar el taller: ' + error.message)
+    toast.success(value ? `Taller: ${value}` : 'Taller quitado')
+    loadLifecycle()
   }
 
   const addCost = async (e: React.FormEvent) => {
@@ -782,7 +795,7 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
           {([['responsible_id', 'Responsable', people, life?.responsible_id, order.responsible_name], ['mechanic_id', 'Mecánico', people, life?.mechanic_id, order.mechanic_name], ['provider_id', 'Proveedor', providers, order.provider_id, order.provider_name]] as const).map(([key, label, opts, currentId, currentName]) => (
             <label key={key} className="text-xs text-slate-500">{label}
               {/* Controlado por el id guardado: elegir la misma persona no la borra y «Sin asignar» la quita a propósito */}
-              <select disabled={locked || assigning || (key !== 'provider_id' && !life)} className={`${field} w-full mt-1`} value={currentId || ''}
+              <select disabled={locked || !canConsume || assigning || (key !== 'provider_id' && !life)} className={`${field} w-full mt-1`} value={currentId || ''}
                 onChange={e => { setAssigning(true); void setAssignment(key, e.target.value).then(loadLifecycle).finally(() => setAssigning(false)) }}>
                 <option value="">Sin asignar</option>
                 {currentId && !opts.some(o => o.id === currentId) && <option value={currentId}>{currentName || 'Asignado'} (inactivo)</option>}
@@ -791,7 +804,11 @@ function WorkOrderDetail({ order, providers, people, onClose, onChanged }: {
             </label>
           ))}
         </div>
-        <div className="grid gap-3 md:grid-cols-3"><Info label="Fecha de inicio" value={order.start_date || '—'} /><Info label="Fin estimado" value={order.estimated_end_date || '—'} /><Info label="Proveedor asignado" value={order.provider_name || 'Taller propio / no asignado'} /></div>
+        <label className="block text-xs text-slate-500">Taller donde se atiende
+          <input key={life?.workshop_name ?? ''} disabled={locked || !canConsume || !life} maxLength={120} className={`${field} mt-1 w-full`} defaultValue={life?.workshop_name ?? ''} placeholder="Taller propio o nombre del taller no registrado como proveedor"
+            onBlur={e => { const v = e.target.value.trim(); if (v !== (life?.workshop_name ?? '')) void saveWorkshop(v) }} />
+        </label>
+        <div className="grid gap-3 md:grid-cols-3"><Info label="Fecha de inicio" value={order.start_date || '—'} /><Info label="Fin estimado" value={order.estimated_end_date || '—'} /><Info label="Proveedor / taller" value={order.provider_name || life?.workshop_name || 'Taller propio / no asignado'} /></div>
         </section>}
 
         {activeTab === 'trabajos' && <section className="space-y-2">

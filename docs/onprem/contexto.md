@@ -470,3 +470,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   rótulos de disponibilidad/TCO. (5) Equipos: parche plantillas-pre-uso-equipos.sql (montacargas y plataforma), formulario
   y ficha por horas. (6) Menú de 8 entradas (Soporte en Centro; Repuestos y Talleres en Órdenes). (7) src/lib/format-soles.ts.
   Revisor independiente: 8 hallazgos corregidos. Pendientes de decisión de negocio: ver el informe.
+- 12-dic-2026 · Fase 3 · Órdenes de trabajo: el usuario no podía indicar el taller al crear una OT (la tabla
+  maintenance_providers está vacía en la copia de producción, así que solo salía «Taller propio»). Se agregó el campo
+  «Taller donde se atiende» (maintenance_work_orders.workshop_name) al crear y en «Taller y programación», enlace
+  «Registrar taller» cuando no hay proveedores activos, y la lista muestra solo proveedores ACTIVO.

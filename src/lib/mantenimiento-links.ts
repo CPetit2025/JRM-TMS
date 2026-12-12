@@ -11,6 +11,7 @@ import { canOpenPath } from '@/lib/nav/web-access'
 export const FALLAS_PATH = '/mantenimiento/fallas'
 export const OT_PATH = '/mantenimiento/gestor-ot'
 export const FICHA_PATH = '/mantenimiento/flota'
+export const PROVEEDORES_PATH = '/mantenimiento/proveedores'
 export const fallaHref = (id: string) => `${FALLAS_PATH}?falla=${encodeURIComponent(id)}`
 export const otHref = (id: string) => `${OT_PATH}?ot=${encodeURIComponent(id)}`
 export const fichaHref = (plate: string) => `${FICHA_PATH}/${encodeURIComponent(plate)}`
