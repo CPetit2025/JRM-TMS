@@ -474,3 +474,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   maintenance_providers está vacía en la copia de producción, así que solo salía «Taller propio»). Se agregó el campo
   «Taller donde se atiende» (maintenance_work_orders.workshop_name) al crear y en «Taller y programación», enlace
   «Registrar taller» cuando no hay proveedores activos, y la lista muestra solo proveedores ACTIVO.
+- 12-dic-2026 · Fase 3 · Órdenes de trabajo: lista depurada de talleres para revisión del usuario
+  (docs/onprem/talleres-propuestos-2026-12-12.csv, separador «;»): 384 nombres del histórico Excel (fe_maint) agrupados en
+  261 proveedores; propuesta 31 CARGAR, 26 REVISAR, 204 NO CARGAR. maintenance_providers exige RUC único, que el Excel no
+  trae: hay que completarlo antes de cargar. Sin cambios en la base.
