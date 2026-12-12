@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { toast } from 'sonner'
-import { ArrowLeft, Check, CheckCheck, Loader2, MessageCircle, Search, Send, X } from 'lucide-react'
+import { ArrowLeft, Bell, Check, CheckCheck, Loader2, MessageCircle, Search, Send, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
 // Chat interno: burbuja flotante con los usuarios del TMS en línea y mensajes directos. Datos y reglas en la base
@@ -37,6 +37,34 @@ function visto(c: Contacto) {
   return `Visto el ${diaHora(c.visto_at)}`
 }
 
+// Sonido corto de dos notas (Web Audio, sin archivos). El navegador solo deja sonar tras un clic o tecla en la página:
+// el contexto se crea/reanuda en la primera interacción.
+let audio: AudioContext | null = null
+function prepararAudio() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    if (!Ctx) return
+    audio ??= new Ctx()
+    if (audio.state === 'suspended') void audio.resume()
+  } catch { /* sin audio */ }
+}
+function sonar() {
+  try {
+    prepararAudio()
+    if (!audio || audio.state !== 'running') return
+    const t0 = audio.currentTime
+    for (const [i, f] of [880, 1320].entries()) {
+      const o = audio.createOscillator(), g = audio.createGain()
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(audio.destination)
+      const s = t0 + i * 0.16
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.35, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + 0.35)
+      o.start(s); o.stop(s + 0.36)
+    }
+  } catch { /* sin audio */ }
+}
+// Notificación del sistema: solo en contexto seguro (HTTPS) y con permiso concedido.
+const puedeNotificar = () => typeof window !== 'undefined' && window.isSecureContext && 'Notification' in window
+
 function Avatar({ c, size = 'h-9 w-9' }: { c: Contacto; size?: string }) {
   return (
     <span className={`relative flex ${size} shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${color(c.id)}`}>
@@ -61,6 +89,7 @@ export function ChatFlotante() {
   const [enviando, setEnviando] = useState(false)
   const [buscar, setBuscar] = useState('')
   const [todos, setTodos] = useState(false)
+  const [permiso, setPermiso] = useState<NotificationPermission | 'no'>(() => (puedeNotificar() ? Notification.permission : 'no'))
   const ultimoRecibido = useRef<number | null | undefined>(undefined)   // undefined = aún no hubo latido
   const conIdRef = useRef<string | null>(null)
   const abiertoRef = useRef(false)
@@ -83,13 +112,31 @@ export function ChatFlotante() {
     const previo = ultimoRecibido.current
     ultimoRecibido.current = d.ultimo_recibido ?? null
     setDatos(d)
-    if (previo !== undefined && (d.ultimo_recibido ?? 0) > (previo ?? 0)) {
+    if (previo === undefined) {
+      // Al entrar: avisar de lo que llegó mientras no estaba
+      if (d.no_leidos > 0) {
+        const de = d.contactos.find(c => c.no_leidos > 0)
+        toast(`Tiene ${d.no_leidos} mensaje${d.no_leidos === 1 ? '' : 's'} sin leer en el chat`, {
+          id: 'chat-pendientes', duration: 20_000, closeButton: true,
+          action: de ? { label: 'Abrir', onClick: () => abrirCon(de.id) } : undefined,
+        })
+      }
+    } else if ((d.ultimo_recibido ?? 0) > (previo ?? 0)) {
       const de = d.contactos.filter(c => c.no_leidos > 0 && c.ultimo && !c.ultimo.mio)
         .sort((a, b) => Date.parse(b.ultimo!.creado_at) - Date.parse(a.ultimo!.creado_at))[0]
-      if (de && !(abiertoRef.current && conIdRef.current === de.id)) {
+      const viendo = abiertoRef.current && document.visibilityState === 'visible' && conIdRef.current === de?.id
+      if (de && !viendo) {
+        sonar()
         toast(`Mensaje de ${de.nombre}`, {
-          description: de.ultimo!.texto, action: { label: 'Abrir', onClick: () => abrirCon(de.id) },
+          id: `chat-${de.id}`, description: de.ultimo!.texto, duration: 20_000, closeButton: true,
+          action: { label: 'Abrir', onClick: () => abrirCon(de.id) },
         })
+        if (document.visibilityState !== 'visible' && puedeNotificar() && Notification.permission === 'granted') {
+          try {
+            const n = new Notification(`Mensaje de ${de.nombre}`, { body: de.ultimo!.texto, tag: `chat-${de.id}` })
+            n.onclick = () => { window.focus(); abrirCon(de.id); n.close() }
+          } catch { /* sin notificación */ }
+        }
       }
     }
   }, [supabase, abrirCon])
@@ -97,11 +144,12 @@ export function ChatFlotante() {
   useEffect(() => {
     if (sinAcceso) return
     let vivo = true
-    const tick = () => { if (vivo && document.visibilityState === 'visible') void latir() }
+    const tick = () => { if (vivo) void latir() }
+    const alVolver = () => { if (vivo && document.visibilityState === 'visible') void latir() }
     void latir()
     const t = window.setInterval(tick, abierto ? LATIDO_ABIERTO_MS : LATIDO_MS)
-    document.addEventListener('visibilitychange', tick)
-    return () => { vivo = false; window.clearInterval(t); document.removeEventListener('visibilitychange', tick) }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { vivo = false; window.clearInterval(t); document.removeEventListener('visibilitychange', alVolver) }
   }, [latir, abierto, sinAcceso])
 
   // Conversación abierta: primero los últimos 100 mensajes, luego solo los nuevos.
@@ -125,6 +173,25 @@ export function ChatFlotante() {
     const t = window.setInterval(() => { if (vivo && document.visibilityState === 'visible') void traer(conId, false) }, CONVERSACION_MS)
     return () => { vivo = false; window.clearInterval(t) }
   }, [abierto, conId, traer, latir])
+
+  // El navegador exige un clic o tecla antes de permitir sonido
+  useEffect(() => {
+    const listo = () => prepararAudio()
+    window.addEventListener('pointerdown', listo, { once: true }); window.addEventListener('keydown', listo, { once: true })
+    return () => { window.removeEventListener('pointerdown', listo); window.removeEventListener('keydown', listo) }
+  }, [])
+
+  // Mensajes sin leer en el título de la pestaña: «(2) JRM TMS»
+  const noLeidos = datos?.no_leidos ?? 0
+  useEffect(() => {
+    const base = document.title.replace(/^\(\d+\+?\) /, '')
+    document.title = noLeidos > 0 ? `(${noLeidos > 99 ? '99+' : noLeidos}) ${base}` : base
+  }, [noLeidos, ruta])
+
+  const pedirPermiso = async () => {
+    if (!puedeNotificar()) return
+    try { setPermiso(await Notification.requestPermission()) } catch { /* ignorado */ }
+  }
 
   useEffect(() => { lista.current?.scrollTo({ top: lista.current.scrollHeight }) }, [mensajes.length, conId])
 
@@ -218,6 +285,11 @@ export function ChatFlotante() {
                 </span>
                 <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar chat" className="rounded p-1 hover:bg-white/10"><X size={18} /></button>
               </header>
+              {permiso === 'default' && (
+                <button type="button" onClick={() => void pedirPermiso()}
+                  className="mx-3 mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left text-xs text-amber-900 hover:bg-amber-100">
+                  <Bell size={14} className="shrink-0" />Activar avisos de Windows para mensajes nuevos con el TMS en segundo plano</button>
+              )}
               <label className="relative mx-3 mt-3 block">
                 <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar por nombre, rol o área" aria-label="Buscar usuario"
@@ -241,6 +313,7 @@ export function ChatFlotante() {
         aria-label={`Chat interno: ${datos.en_linea} en línea${datos.no_leidos ? `, ${datos.no_leidos} mensajes sin leer` : ''}`}
         className="fixed bottom-4 right-3 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#1F1D1B] text-white shadow-xl transition-transform hover:scale-105 sm:right-5">
         {abierto ? <X size={24} /> : <MessageCircle size={24} />}
+        {datos.no_leidos > 0 && !abierto && <span className="absolute inset-0 animate-ping rounded-full bg-red-500/40" aria-hidden="true" />}
         {datos.no_leidos > 0 && (
           <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold ring-2 ring-white">
             {datos.no_leidos > 99 ? '99+' : datos.no_leidos}</span>

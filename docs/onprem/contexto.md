@@ -491,3 +491,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   chat_conversacion, chat_enviar con SECURITY DEFINER; conductores y robots excluidos; 2 000 caracteres; 30 msj/min).
   Componente `src/components/chat/ChatFlotante.tsx` en app-layout: latido 30 s (10 s abierto), conversación cada 4 s,
   marcas de enviado/leído, aviso (toast) de mensaje nuevo. Probado en transacción con ROLLBACK; latido 3 ms.
+- 12-dic-2026 · Chat: avisos al recibir (el usuario no se enteraba). Sonido de dos notas (Web Audio, se habilita con el
+  primer clic), aviso de 20 s con «Abrir», «(n)» en el título de la pestaña, burbuja que late, aviso de pendientes al
+  entrar, latido también con la pestaña oculta y notificación de Windows con la pestaña oculta (solo bajo HTTPS).
