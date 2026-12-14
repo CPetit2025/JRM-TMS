@@ -6,6 +6,9 @@
 tunnel: __TUNEL_ID__
 credentials-file: /etc/cloudflared/__TUNEL_ID__.json
 no-autoupdate: true
+# QUIC (UDP) se corta decenas de veces al día en esta red (WSL en modo mirrored: «network is unreachable»)
+# y las consultas en curso fallan en el navegador con ERR_HTTP2_PROTOCOL_ERROR. HTTP/2 por TCP es estable.
+protocol: http2
 
 ingress:
   # --- App del TMS (Next.js en Windows, puerto 3000) ---

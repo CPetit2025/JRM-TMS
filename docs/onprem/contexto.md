@@ -528,3 +528,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 14-dic-2026 13:04 · Incidencia: https://10.30.100.13 mostraba «This page couldn't load». Causa: se compiló .next a las 12:50
   (trabajo del chat) sin reiniciar; el proceso viejo servía HTML con chunks que ya no existían (500 text/plain). Se reinició
   con admin-https.ps1 (ROBOTS SIN CAMBIOS); 11/11 chunks del login responden 200. Regla: reiniciar justo después de compilar.
+- 14-dic-2026 15:30 · Torre de Control: ERR_HTTP2_PROTOCOL_ERROR en get_tower_dispatches. Causa: el túnel (QUIC/UDP) se cortaba ~63 veces/día
+  («network is unreachable», WSL mirrored) y cortaba las consultas en curso. Túnel pasado a protocol: http2 (plantilla y /srv/onprem-tunel).
