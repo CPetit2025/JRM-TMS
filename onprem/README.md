@@ -219,3 +219,9 @@ Parche `onprem\parches\chat-interno.sql` + `src\components\chat\`. Burbuja abajo
 - **Avisos:** instantáneos por Realtime privado (`chat-u:<usuario>`), sonido, aviso con «Abrir», «(n)» en el título,
   notificación de Windows con la pestaña oculta (solo bajo HTTPS y con permiso).
 - Datos en el esquema `onprem_datos` (la copia de producción no los borra).
+
+Si `sync-wms-tms.log` muestra `duplicate key ... transport_requests_request_number_key`, el WMS local tiene una
+solicitud copiada de la nube que no existe en el TMS local, y el TMS local creó otra con el mismo número. Pasa
+cuando TMS y WMS se copian en momentos distintos. Solución: respaldar y borrar en el WMS local esa solicitud
+(`transport_requests`, sus `transport_request_components` y `wh_tasks`) si no tiene picking ni Packing List, y
+sincronizar. En el corte final, copiar TMS y WMS juntos, con los robots en pausa.

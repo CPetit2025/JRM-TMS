@@ -514,3 +514,10 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   token de 1 h del TMS tras verificar la sesión del WMS y buscar por correo (RPC chat_pase_usuario solo service_role).
   Probado: pase, rechazo con anon, latido por la URL pública, canal propio sí y ajeno no, CORS desde :3443. 7 de 8
   usuarios del WMS tienen chat (el robot no). Guardas del WMS: 7 fallas previas en migraciones ajenas (sin cambio).
+- 14-dic-2026 10:25 · Sincronización WMS⇄TMS caída desde el 11-dic 10:40 (502 en cada corrida): RT-006171 existía dos
+  veces. La copia del WMS (10-dic 15:27) traía la de la nube; el TMS local, copiado antes, numeró otra RT-006171 el
+  11-dic. Era la única solicitud del WMS sin par en el TMS local (1 componente y 1 tarea PENDING, sin picking).
+  Respaldada en `respaldos\rt-006171-huerfana-20261214-1023` y borrada solo en el WMS local. Sincronización OK
+  (10:23: 89, 10:25: 90 solicitudes); TMS local recibe el latido. Robot local de ingresos WMS: 6 de 401 corridas
+  desde el 13-dic no pudieron iniciar sesión; la siguiente siempre entra (no bloquea). Para el corte final: copiar
+  TMS y WMS juntos.
