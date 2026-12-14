@@ -42,7 +42,15 @@ export function visto(c: Pick<Contacto, 'en_linea' | 'visto_at'>) {
 }
 export const tamano = (b: number | null | undefined) => b == null ? '' : b < 1024 ? `${b} B` : b < 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`
 export const esImagen = (tipo: string | null | undefined) => !!tipo && /^image\/(png|jpe?g|gif|webp|bmp)$/i.test(tipo)
-export const URL_HTTPS = 'https://10.30.100.13'
+// Entorno del chat: el mismo chat (base del TMS) se usa desde el TMS y desde el WMS.
+export type ChatEntorno = {
+  supabase: SupabaseClient
+  token: () => string | null          // token vigente, para avisos con fetch keepalive al cerrar la pestaña
+  apiUrl: string; anonKey: string     // API del TMS para esos avisos
+  urlHttps: string                    // dirección segura de esta app (micrófono, pantalla y notificaciones lo exigen)
+  app: string                         // 'TMS' | 'WMS'
+  subir?: boolean                     // la burbuja va más arriba (en el WMS abajo está el asistente IA)
+}
 
 // Sonido corto de dos notas (Web Audio, sin archivos). El navegador solo deja sonar tras un clic o tecla.
 let audio: AudioContext | null = null

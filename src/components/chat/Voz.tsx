@@ -1,10 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { toast } from 'sonner'
 import { Mic, MicOff, PhoneOff, Users } from 'lucide-react'
-import { seguro, unirseConversacion, URL_HTTPS } from './chatUtil'
+import { seguro, unirseConversacion, type ChatEntorno } from './chatUtil'
 
 // Llamada de voz por conversación: malla WebRTC (cada sesión conectada con cada otra; pensado para 2–8 personas).
 // - Cada sesión anuncia «hola» al entrar y cada 8 s: quien todavía no tiene conexión con ella le envía la oferta.
@@ -27,21 +26,13 @@ type Actual = {
 const ANUNCIO_MS = 8000
 const PLAZO_MS = 20_000
 
-export function useLlamada(supabase: SupabaseClient, yo: string | null, miNombre: string) {
+export function useLlamada(entorno: ChatEntorno, yo: string | null, miNombre: string) {
+  const supabase = entorno.supabase
   const [llamada, setLlamada] = useState<Llamada | null>(null)
   const actual = useRef<Actual | null>(null)
   const entrando = useRef(false)
   const montado = useRef(true)
-  const token = useRef<string | null>(null)
-  useEffect(() => {
-    montado.current = true
-    const leer = () => { void supabase.auth.getSession().then(({ data }) => { token.current = data.session?.access_token ?? null }) }
-    leer()
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => { token.current = s?.access_token ?? null })
-    const alVolver = () => { if (document.visibilityState === 'visible') leer() }   // renueva el token si venció en segundo plano
-    document.addEventListener('visibilitychange', alVolver)
-    return () => { montado.current = false; data.subscription.unsubscribe(); document.removeEventListener('visibilitychange', alVolver) }
-  }, [supabase])
+  useEffect(() => { montado.current = true; return () => { montado.current = false } }, [])
 
   const refrescar = useCallback(() => {
     const a = actual.current
@@ -53,17 +44,18 @@ export function useLlamada(supabase: SupabaseClient, yo: string | null, miNombre
   }, [])
 
   const avisarFin = useCallback((conv: string, alCerrar: boolean) => {
-    if (alCerrar && token.current) {
-      void fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/chat_enviar`, {
+    const tk = entorno.token()
+    if (alCerrar && tk) {
+      void fetch(`${entorno.apiUrl}/rest/v1/rpc/chat_enviar`, {
         method: 'POST', keepalive: true,
-        headers: { 'Content-Type': 'application/json', apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: `Bearer ${token.current}` },
+        headers: { 'Content-Type': 'application/json', apikey: entorno.anonKey, Authorization: `Bearer ${tk}` },
         body: JSON.stringify({ p_conv: conv, p_texto: 'fin', p_tipo: 'llamada' }),
       }).catch(() => undefined)
     } else {
       // supabase.rpc solo envía la petición cuando alguien espera su resultado
       void supabase.rpc('chat_enviar', { p_conv: conv, p_texto: 'fin', p_tipo: 'llamada' }).then(() => undefined, () => undefined)
     }
-  }, [supabase])
+  }, [supabase, entorno])
 
   const colgar = useCallback((alCerrar = false) => {
     const a = actual.current
@@ -83,7 +75,7 @@ export function useLlamada(supabase: SupabaseClient, yo: string | null, miNombre
   const unirse = useCallback(async (conv: string, titulo: string, iniciar: boolean) => {
     if (!yo || entrando.current || actual.current?.conv === conv) return
     if (!seguro() || !navigator.mediaDevices?.getUserMedia) {
-      toast.error(`Para usar el micrófono entre al TMS por ${URL_HTTPS} (el navegador lo exige con conexión segura).`, { duration: 12_000 })
+      toast.error(`Para usar el micrófono entre al ${entorno.app} por ${entorno.urlHttps} (el navegador lo exige con conexión segura).`, { duration: 12_000 })
       return
     }
     entrando.current = true
@@ -186,7 +178,7 @@ export function useLlamada(supabase: SupabaseClient, yo: string | null, miNombre
       if (error || !data?.success) toast.error('No se pudo avisar de la llamada en el chat.')
     }
     if (!(await hola()) && actual.current?.sid === sid) toast.error('No se pudo conectar con la llamada todavía; se seguirá intentando.')
-  }, [supabase, yo, miNombre, colgar, refrescar])
+  }, [supabase, entorno, yo, miNombre, colgar, refrescar])
 
   const silenciar = useCallback(() => {
     const a = actual.current

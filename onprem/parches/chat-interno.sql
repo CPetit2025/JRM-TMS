@@ -411,3 +411,15 @@ CREATE POLICY onprem_chat_emitir ON realtime.messages FOR INSERT TO authenticate
 
 COMMIT;
 NOTIFY pgrst, 'reload schema';
+
+-- Pase de sesión para el chat desde el WMS: el servidor del WMS (con la sesión del WMS ya verificada) busca por correo
+-- al usuario activo del TMS y firma un token de 1 h para él. Solo el rol de servicio puede consultar.
+CREATE OR REPLACE FUNCTION public.chat_pase_usuario(p_correo text) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT jsonb_build_object('id', u.id, 'email', u.email)
+  FROM auth.users u
+  WHERE lower(u.email) = lower(btrim(p_correo)) AND u.deleted_at IS NULL AND onprem_datos.chat_usuario_valido(u.id)
+  LIMIT 1
+$$;
+REVOKE ALL ON FUNCTION public.chat_pase_usuario(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.chat_pase_usuario(text) TO service_role;

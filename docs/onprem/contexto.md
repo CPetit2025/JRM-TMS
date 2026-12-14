@@ -509,3 +509,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   al salir el último con keepalive), mensaje tipo «llamada» (restricciones ampliadas de forma idempotente) y audio de la
   pestaña/sistema en la pantalla compartida con botón de silencio. Uso real previo: 9 mensajes y 1 pantalla compartida
   el 14-dic entre 2 usuarios. Pendiente: prueba de voz entre 2 PC por HTTPS.
+- 14-dic-2026 · Chat también en el WMS (pedido del usuario: los usuarios del WMS no aparecían porque el chat solo
+  existía en el TMS). Chat común con «entorno» (Burbuja.tsx) + envoltorio por app; en el WMS, /api/chat/pase firma un
+  token de 1 h del TMS tras verificar la sesión del WMS y buscar por correo (RPC chat_pase_usuario solo service_role).
+  Probado: pase, rechazo con anon, latido por la URL pública, canal propio sí y ajeno no, CORS desde :3443. 7 de 8
+  usuarios del WMS tienen chat (el robot no). Guardas del WMS: 7 fallas previas en migraciones ajenas (sin cambio).

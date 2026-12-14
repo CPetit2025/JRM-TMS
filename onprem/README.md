@@ -208,6 +208,11 @@ Parche `onprem\parches\chat-interno.sql` + `src\components\chat\`. Burbuja abajo
   las PC de la red (sin servidor de medios). Capturar y compartir requieren entrar por **https://10.30.100.13**
   (el navegador lo exige); ver una pantalla funciona también por http. Si alguna PC está en otra subred y no conecta,
   instalar un TURN interno y ponerlo en `NEXT_PUBLIC_CHAT_ICE` (JSON de `RTCIceServer[]`), luego rebuild.
+- **También en el WMS:** la misma burbuja aparece en el WMS (rama onprem/wms, src/components/chat). La ruta
+  /api/chat/pase del WMS verifica su sesión, busca por correo al usuario activo del TMS (RPC chat_pase_usuario, solo
+  rol de servicio) y firma un token de 1 h del TMS que se renueva solo. Configuración: onprem/chat-wms.ps1 (escribe
+  CHAT_TMS_JWT_SECRET y CHAT_TMS_URL_PUBLICA en wms-app/.env.local, fuera de git), luego build del WMS y reinicio.
+  Los componentes del chat son copia de los del TMS: al cambiarlos, copiarlos al WMS (menos ChatFlotante.tsx).
 - **Llamadas de voz:** botón de teléfono en la conversación (directa o grupo); los demás ven «Unirse». Malla P2P
   (cada participante con cada otro; pensado para 2–8 personas), silenciar y colgar en la barra verde de arriba. El
   micrófono exige HTTPS. Al compartir pantalla, Chrome ofrece «Compartir también el audio» y el espectador lo escucha.

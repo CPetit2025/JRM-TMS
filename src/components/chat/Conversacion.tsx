@@ -9,13 +9,14 @@ import {
 } from 'lucide-react'
 import {
   BUCKET, MAX_ARCHIVO, color, esImagen, etiquetaDia, dia, hora, iniciales, puedeCapturar, tamano, unirseConversacion, visto,
-  URL_HTTPS, type Adjunto, type Contacto, type ConvResumen, type EventoChat, type Mensaje, type Miembro,
+  type Adjunto, type Contacto, type ConvResumen, type EventoChat, type Mensaje, type Miembro,
 } from './chatUtil'
 
 type Props = {
   supabase: SupabaseClient; yo: string; miNombre: string; convId: string; resumen?: ConvResumen; contactos: Contacto[]
   suscribir: (fn: (e: EventoChat) => void) => () => void; expandido: boolean; dosColumnas: boolean
   onVolver: () => void; onCerrar: () => void; onExpandir: () => void; onCambio: () => void
+  app: string; urlHttps: string
   enLlamadaAqui: boolean; onLlamar: (conv: string, titulo: string, iniciar: boolean) => void
   compartiendoAqui: boolean; onCompartir: (conv: string, titulo: string) => void; onVer: (conv: string, de: string, nombre: string) => void
 }
@@ -164,7 +165,7 @@ export function Conversacion(p: Props) {
   }
 
   const capturar = async () => {
-    if (!puedeCapturar()) return void toast.error(`Para capturar la pantalla entre por ${URL_HTTPS}. También puede usar Win + Shift + S y pegar aquí con Ctrl + V.`, { duration: 10_000 })
+    if (!puedeCapturar()) return void toast.error(`Para capturar la pantalla entre al ${p.app} por ${p.urlHttps}. También puede usar Win + Shift + S y pegar aquí con Ctrl + V.`, { duration: 10_000 })
     let stream: MediaStream
     try { stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }) } catch { return }
     try {

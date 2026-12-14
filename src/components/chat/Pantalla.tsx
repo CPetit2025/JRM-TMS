@@ -1,10 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { toast } from 'sonner'
 import { Loader2, Maximize2, Minimize2, MonitorUp, Volume2, VolumeX, X } from 'lucide-react'
-import { puedeCapturar, unirseConversacion, URL_HTTPS } from './chatUtil'
+import { puedeCapturar, unirseConversacion, type ChatEntorno } from './chatUtil'
 
 // Pantalla compartida: WebRTC punto a punto dentro de la red (sin servidor de medios). Quien comparte crea una conexión
 // por espectador; la señalización (oferta, respuesta, candidatos ICE) va por el canal privado «chat-c:<conversación>»,
@@ -20,18 +19,12 @@ type Viendo = { conv: string; de: string; nombre: string; estado: 'conectando' |
 type Par = { pc: RTCPeerConnection; sid: string; cola: RTCIceCandidateInit[]; plazo: number }
 const PLAZO_MS = 20_000
 
-export function usePantalla(supabase: SupabaseClient, yo: string | null, miNombre: string) {
+export function usePantalla(entorno: ChatEntorno, yo: string | null, miNombre: string) {
+  const supabase = entorno.supabase
   const [compartiendo, setCompartiendo] = useState<Compartiendo | null>(null)
   const [viendo, setViendo] = useState<Viendo | null>(null)
   const emisor = useRef<{ conv: string; stream: MediaStream; peers: Map<string, Par>; canal: ReturnType<typeof unirseConversacion> } | null>(null)
   const receptor = useRef<{ conv: string; de: string; sid: string; pc: RTCPeerConnection | null; canal: ReturnType<typeof unirseConversacion>; cola: RTCIceCandidateInit[]; espera: number; corte: number } | null>(null)
-  // Token para avisar «fin» con keepalive al cerrar la pestaña (no se puede esperar a getSession en pagehide)
-  const token = useRef<string | null>(null)
-  useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => { token.current = data.session?.access_token ?? null })
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => { token.current = s?.access_token ?? null })
-    return () => data.subscription.unsubscribe()
-  }, [supabase])
 
   const contar = (peers: Map<string, Par>) => setCompartiendo(c => c && { ...c, espectadores: [...peers.values()].filter(p => p.pc.connectionState === 'connected').length })
 
@@ -44,11 +37,12 @@ export function usePantalla(supabase: SupabaseClient, yo: string | null, miNombr
     setCompartiendo(null)
     if (avisar && yo) {
       void e.canal.enviar('pantalla', { t: 'fin', r: 'e', de: yo } satisfies Senal).catch(() => undefined)
-      if (alCerrar && token.current) {
+      const tk = entorno.token()
+      if (alCerrar && tk) {
         // La pestaña se cierra: fetch con keepalive sobrevive a la descarga de la página
-        void fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/chat_enviar`, {
+        void fetch(`${entorno.apiUrl}/rest/v1/rpc/chat_enviar`, {
           method: 'POST', keepalive: true,
-          headers: { 'Content-Type': 'application/json', apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: `Bearer ${token.current}` },
+          headers: { 'Content-Type': 'application/json', apikey: entorno.anonKey, Authorization: `Bearer ${tk}` },
           body: JSON.stringify({ p_conv: e.conv, p_texto: 'fin', p_tipo: 'pantalla' }),
         }).catch(() => undefined)
       } else {
@@ -56,7 +50,7 @@ export function usePantalla(supabase: SupabaseClient, yo: string | null, miNombr
       }
     }
     if (!alCerrar) window.setTimeout(() => e.canal.salir(), 1500)        // dar tiempo a que salga el «fin»
-  }, [supabase, yo])
+  }, [supabase, entorno, yo])
 
   const dejarDeVer = useCallback(() => {
     const r = receptor.current
@@ -73,7 +67,7 @@ export function usePantalla(supabase: SupabaseClient, yo: string | null, miNombr
   const compartir = useCallback(async (conv: string, titulo: string) => {
     if (!yo) return
     if (!puedeCapturar()) {
-      toast.error(`Para compartir pantalla entre al TMS por ${URL_HTTPS} (el navegador lo exige con conexión segura).`, { duration: 12_000 })
+      toast.error(`Para compartir pantalla entre al ${entorno.app} por ${entorno.urlHttps} (el navegador lo exige con conexión segura).`, { duration: 12_000 })
       return
     }
     if (emisor.current) await detener()
@@ -131,7 +125,7 @@ export function usePantalla(supabase: SupabaseClient, yo: string | null, miNombr
     setCompartiendo({ conv, titulo, espectadores: 0 })
     const { data, error } = await supabase.rpc('chat_enviar', { p_conv: conv, p_texto: 'inicio', p_tipo: 'pantalla' })
     if (error || !data?.success) toast.error('No se pudo avisar en el chat; los demás no verán el botón «Ver pantalla».')
-  }, [supabase, yo, miNombre, detener])
+  }, [supabase, entorno, yo, miNombre, detener])
 
   const ver = useCallback((conv: string, de: string, nombre: string) => {
     if (!yo || de === yo) return
