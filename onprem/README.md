@@ -208,6 +208,9 @@ Parche `onprem\parches\chat-interno.sql` + `src\components\chat\`. Burbuja abajo
   las PC de la red (sin servidor de medios). Capturar y compartir requieren entrar por **https://10.30.100.13**
   (el navegador lo exige); ver una pantalla funciona también por http. Si alguna PC está en otra subred y no conecta,
   instalar un TURN interno y ponerlo en `NEXT_PUBLIC_CHAT_ICE` (JSON de `RTCIceServer[]`), luego rebuild.
+- **Llamadas de voz:** botón de teléfono en la conversación (directa o grupo); los demás ven «Unirse». Malla P2P
+  (cada participante con cada otro; pensado para 2–8 personas), silenciar y colgar en la barra verde de arriba. El
+  micrófono exige HTTPS. Al compartir pantalla, Chrome ofrece «Compartir también el audio» y el espectador lo escucha.
 - **Avisos:** instantáneos por Realtime privado (`chat-u:<usuario>`), sonido, aviso con «Abrir», «(n)» en el título,
   notificación de Windows con la pestaña oculta (solo bajo HTTPS y con permiso).
 - Datos en el esquema `onprem_datos` (la copia de producción no los borra).

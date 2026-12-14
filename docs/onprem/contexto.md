@@ -504,3 +504,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   compartido robusto, sesiones WebRTC con sid y validación de miembro, URL firmadas renovadas, «fin» con keepalive,
   mensajes nuevos sin huecos, índice de envío). Storage no deja borrar filas por SQL: política onprem_chat_borrar.
   Pendiente: probar compartir pantalla entre 2 PC reales; si la red separa subredes, agregar TURN (NEXT_PUBLIC_CHAT_ICE).
+- 14-dic-2026 · Chat: audio y micrófono (pedido del usuario). Llamadas de voz por conversación (Voz.tsx, malla WebRTC,
+  «hola» → ofertas de quienes ya están, par cortés en ofertas cruzadas, validación de miembro, silenciar/colgar, «fin»
+  al salir el último con keepalive), mensaje tipo «llamada» (restricciones ampliadas de forma idempotente) y audio de la
+  pestaña/sistema en la pantalla compartida con botón de silencio. Uso real previo: 9 mensajes y 1 pantalla compartida
+  el 14-dic entre 2 usuarios. Pendiente: prueba de voz entre 2 PC por HTTPS.

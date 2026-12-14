@@ -9,7 +9,7 @@ export type ConvResumen = { id: string; tipo: 'directo' | 'grupo'; otro: string 
 export type Latido = { yo: string; mi_nombre: string; en_linea: number; no_leidos: number; ultimo_recibido: number | null; contactos: Contacto[]; conversaciones: ConvResumen[] }
 export type Adjunto = { path: string; nombre: string; tipo: string; tamano: number | null; ancho?: number | null; alto?: number | null }
 export type Mensaje = {
-  id: number; de: string; autor: string; mio: boolean; tipo: 'texto' | 'adjunto' | 'sistema' | 'pantalla'
+  id: number; de: string; autor: string; mio: boolean; tipo: 'texto' | 'adjunto' | 'sistema' | 'pantalla' | 'llamada'
   creado_at: string; eliminado: boolean; texto: string | null; adjunto: Adjunto | null
 }
 export type Miembro = { id: string; nombre: string; admin: boolean; leido_hasta: number; en_linea: boolean }
@@ -108,8 +108,9 @@ export function unirseConversacion(supabase: SupabaseClient, conv: string, oyent
   const entrada = e
   entrada.oyentes.add(oyente)
   return {
-    enviar: async (evento: string, datos: Record<string, unknown>) => {
-      if (await unido(entrada)) await entrada.ch!.send({ type: 'broadcast', event: evento, payload: datos })
+    enviar: async (evento: string, datos: Record<string, unknown>): Promise<boolean> => {
+      if (!(await unido(entrada))) return false
+      return (await entrada.ch!.send({ type: 'broadcast', event: evento, payload: datos })) === 'ok'
     },
     salir: () => {
       entrada.oyentes.delete(oyente)

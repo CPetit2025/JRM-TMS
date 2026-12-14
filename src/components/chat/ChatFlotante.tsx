@@ -7,6 +7,7 @@ import { Bell, Check, Loader2, Maximize2, MessageCircle, Minimize2, Search, User
 import { createClient } from '@/lib/supabase/client'
 import { Conversacion } from './Conversacion'
 import { BarraCompartiendo, VisorPantalla, usePantalla } from './Pantalla'
+import { BarraLlamada, useLlamada } from './Voz'
 import {
   color, diaHora, iniciales, prepararAudio, puedeNotificar, sonar, visto,
   type Contacto, type ConvResumen, type EventoChat, type Latido,
@@ -51,6 +52,7 @@ export function ChatFlotante() {
   const yo = datos?.yo ?? null
   const miNombre = datos?.mi_nombre || 'Usuario'
   const pantalla = usePantalla(supabase, yo, miNombre)
+  const voz = useLlamada(supabase, yo, miNombre)
 
   const abrirConv = useCallback((id: string) => { setAbierto(true); setVista('lista'); setConvId(id) }, [])
 
@@ -84,7 +86,7 @@ export function ChatFlotante() {
         const titulo = c.tipo === 'grupo' ? `${c.ultimo!.autor} en ${c.nombre}` : c.nombre
         toast(`Mensaje de ${titulo}`, {
           id: `chat-${c.id}`, description: c.ultimo!.texto, duration: 20_000, closeButton: true,
-          action: { label: 'Abrir', onClick: () => abrirConv(c.id) },
+          action: { label: c.ultimo!.texto.startsWith('📞 Llamada de voz') ? 'Ver llamada' : 'Abrir', onClick: () => abrirConv(c.id) },
         })
         if (document.visibilityState !== 'visible' && puedeNotificar() && Notification.permission === 'granted') {
           try {
@@ -251,6 +253,7 @@ export function ChatFlotante() {
   return (
     <div className="print:hidden">
       {pantalla.compartiendo && <BarraCompartiendo c={pantalla.compartiendo} onDetener={() => void pantalla.detener()} />}
+      {voz.llamada && <BarraLlamada l={voz.llamada} onSilenciar={voz.silenciar} onColgar={() => voz.colgar()} arriba={pantalla.compartiendo ? 'top-14' : 'top-3'} />}
       {pantalla.viendo && <VisorPantalla v={pantalla.viendo} onCerrar={pantalla.dejarDeVer} />}
       {abierto && (
         <section role="dialog" aria-label="Chat interno"
@@ -270,6 +273,7 @@ export function ChatFlotante() {
               <Conversacion key={convId} supabase={supabase} yo={yo} miNombre={miNombre} convId={convId} resumen={resumen} contactos={contactos}
                 suscribir={suscribir} expandido={expandido} dosColumnas={dosColumnas}
                 onVolver={() => setConvId(null)} onCerrar={() => setAbierto(false)} onExpandir={() => setExpandido(e => !e)} onCambio={() => void latir()}
+                enLlamadaAqui={voz.llamada?.conv === convId} onLlamar={(c, t, i) => void voz.unirse(c, t, i)}
                 compartiendoAqui={pantalla.compartiendo?.conv === convId}
                 onCompartir={(c, t) => void pantalla.compartir(c, t)} onVer={pantalla.ver} />
             ) : dosColumnas && (

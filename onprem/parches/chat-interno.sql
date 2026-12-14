@@ -57,13 +57,28 @@ CREATE TABLE IF NOT EXISTS onprem_datos.chat_mensajes (
   id           bigserial PRIMARY KEY,
   conv_id      uuid NOT NULL REFERENCES onprem_datos.chat_conversaciones (id) ON DELETE CASCADE,
   de           uuid NOT NULL,
-  tipo         text NOT NULL DEFAULT 'texto' CHECK (tipo IN ('texto', 'adjunto', 'sistema', 'pantalla')),
+  tipo         text NOT NULL DEFAULT 'texto' CHECK (tipo IN ('texto', 'adjunto', 'sistema', 'pantalla', 'llamada')),
   texto        text CHECK (texto IS NULL OR length(texto) <= 4000),
   adjunto      jsonb,                              -- {path, nombre, tipo, tamano, ancho, alto}
   creado_at    timestamptz NOT NULL DEFAULT now(),
   eliminado_at timestamptz,
-  CHECK (eliminado_at IS NOT NULL OR tipo IN ('sistema', 'pantalla') OR adjunto IS NOT NULL OR length(btrim(COALESCE(texto, ''))) > 0)
+  CHECK (eliminado_at IS NOT NULL OR tipo IN ('sistema', 'pantalla', 'llamada') OR adjunto IS NOT NULL OR length(btrim(COALESCE(texto, ''))) > 0)
 );
+-- Tablas creadas antes de las llamadas de voz: ampliar las restricciones de tipo
+DO $tipos$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT conname FROM pg_constraint WHERE conrelid = 'onprem_datos.chat_mensajes'::regclass AND contype = 'c'
+             AND pg_get_constraintdef(oid) LIKE '%pantalla%' AND pg_get_constraintdef(oid) NOT LIKE '%llamada%' LOOP
+    EXECUTE format('ALTER TABLE onprem_datos.chat_mensajes DROP CONSTRAINT %I', r.conname);
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'onprem_datos.chat_mensajes'::regclass AND conname = 'chat_mensajes_tipo_v2') THEN
+    ALTER TABLE onprem_datos.chat_mensajes ADD CONSTRAINT chat_mensajes_tipo_v2
+      CHECK (tipo IN ('texto', 'adjunto', 'sistema', 'pantalla', 'llamada'));
+    ALTER TABLE onprem_datos.chat_mensajes ADD CONSTRAINT chat_mensajes_contenido_v2
+      CHECK (eliminado_at IS NOT NULL OR tipo IN ('sistema', 'pantalla', 'llamada') OR adjunto IS NOT NULL OR length(btrim(COALESCE(texto, ''))) > 0);
+  END IF;
+END $tipos$;
 CREATE INDEX IF NOT EXISTS chat_mensajes_conv_idx ON onprem_datos.chat_mensajes (conv_id, id DESC);
 CREATE INDEX IF NOT EXISTS chat_mensajes_de_idx ON onprem_datos.chat_mensajes (de, creado_at);
 
@@ -179,6 +194,7 @@ BEGIN
           'texto', CASE WHEN (cv.ult).eliminado_at IS NOT NULL THEN 'Mensaje eliminado'
                         WHEN (cv.ult).tipo = 'adjunto' THEN COALESCE(NULLIF(left((cv.ult).texto, 120), ''), '📎 ' || ((cv.ult).adjunto->>'nombre'))
                         WHEN (cv.ult).tipo = 'pantalla' THEN CASE WHEN (cv.ult).texto = 'fin' THEN '🖥 Dejó de compartir su pantalla' ELSE '🖥 Compartió su pantalla' END
+                        WHEN (cv.ult).tipo = 'llamada' THEN CASE WHEN (cv.ult).texto = 'fin' THEN '📞 Llamada terminada' ELSE '📞 Llamada de voz: toque para unirse' END
                         ELSE left((cv.ult).texto, 120) END) END)
       ORDER BY (cv.ult).id DESC NULLS LAST) FROM cv), '[]'::jsonb))
   INTO r;
@@ -312,8 +328,9 @@ RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = publi
 DECLARE yo uuid := onprem_datos.chat_exigir_miembro(p_conv); t text := NULLIF(btrim(COALESCE(p_texto, '')), ''); v bigint;
   v_tipo text := COALESCE(p_tipo, CASE WHEN p_adjunto IS NULL THEN 'texto' ELSE 'adjunto' END); adj jsonb;
 BEGIN
-  IF v_tipo NOT IN ('texto', 'adjunto', 'pantalla') THEN RETURN jsonb_build_object('success', false, 'error', 'Tipo de mensaje no válido'); END IF;
+  IF v_tipo NOT IN ('texto', 'adjunto', 'pantalla', 'llamada') THEN RETURN jsonb_build_object('success', false, 'error', 'Tipo de mensaje no válido'); END IF;
   IF length(t) > 4000 THEN RETURN jsonb_build_object('success', false, 'error', 'Máximo 4 000 caracteres'); END IF;
+  IF v_tipo IN ('pantalla', 'llamada') AND t NOT IN ('inicio', 'fin') THEN RETURN jsonb_build_object('success', false, 'error', 'Aviso no válido'); END IF;
   IF v_tipo = 'texto' AND t IS NULL THEN RETURN jsonb_build_object('success', false, 'error', 'Escriba un mensaje'); END IF;
   IF v_tipo = 'adjunto' THEN
     -- El archivo debe estar ya subido a la carpeta de esta conversación (las políticas de Storage lo exigen)

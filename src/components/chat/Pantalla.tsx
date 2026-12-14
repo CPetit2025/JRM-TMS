@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { toast } from 'sonner'
-import { Loader2, Maximize2, Minimize2, MonitorUp, X } from 'lucide-react'
+import { Loader2, Maximize2, Minimize2, MonitorUp, Volume2, VolumeX, X } from 'lucide-react'
 import { puedeCapturar, unirseConversacion, URL_HTTPS } from './chatUtil'
 
 // Pantalla compartida: WebRTC punto a punto dentro de la red (sin servidor de medios). Quien comparte crea una conexión
@@ -79,7 +79,7 @@ export function usePantalla(supabase: SupabaseClient, yo: string | null, miNombr
     if (emisor.current) await detener()
     let stream: MediaStream
     try {
-      stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false })
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: true })   // Chrome ofrece «Compartir también el audio»
     } catch { return }                                                       // canceló la selección
     const peers = new Map<string, Par>()
     const cerrarPar = (quien: string, p?: Par) => {
@@ -208,6 +208,8 @@ export function VisorPantalla({ v, onCerrar }: { v: Viendo; onCerrar: () => void
   const video = useRef<HTMLVideoElement>(null)
   const caja = useRef<HTMLDivElement>(null)
   const [mini, setMini] = useState(false)
+  const [mudo, setMudo] = useState(false)
+  const conAudio = !!v.stream?.getAudioTracks().length
   useEffect(() => { if (video.current && video.current.srcObject !== v.stream) video.current.srcObject = v.stream }, [v.stream])
   const completa = () => { void caja.current?.requestFullscreen?.() }
   return (
@@ -216,13 +218,15 @@ export function VisorPantalla({ v, onCerrar }: { v: Viendo; onCerrar: () => void
       <div className="flex items-center gap-2 bg-[#1F1D1B] px-3 py-2 text-white">
         <MonitorUp size={16} />
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">Pantalla de {v.nombre}</span>
+        {conAudio && <button type="button" onClick={() => setMudo(m => !m)} aria-pressed={mudo} aria-label={mudo ? 'Activar sonido' : 'Silenciar sonido'} title={mudo ? 'Activar sonido' : 'Silenciar sonido'} className="rounded p-1 hover:bg-white/10">
+          {mudo ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>}
         {!mini && <button type="button" onClick={completa} className="rounded px-2 py-1 text-xs hover:bg-white/10">Pantalla completa</button>}
         <button type="button" onClick={() => setMini(m => !m)} aria-label={mini ? 'Agrandar' : 'Achicar'} className="rounded p-1 hover:bg-white/10">
           {mini ? <Maximize2 size={16} /> : <Minimize2 size={16} />}</button>
         <button type="button" onClick={onCerrar} aria-label="Dejar de ver" className="rounded p-1 hover:bg-white/10"><X size={18} /></button>
       </div>
       <div className="relative flex flex-1 items-center justify-center">
-        <video ref={video} autoPlay playsInline muted className={`h-full w-full object-contain ${v.estado === 'en_vivo' ? '' : 'hidden'}`} />
+        <video ref={video} autoPlay playsInline muted={mudo} className={`h-full w-full object-contain ${v.estado === 'en_vivo' ? '' : 'hidden'}`} />
         {v.estado === 'conectando' && <p className="flex items-center gap-2 text-sm text-slate-300"><Loader2 size={16} className="animate-spin" />Conectando con la pantalla de {v.nombre}…</p>}
         {v.estado === 'terminado' && <p className="text-sm text-slate-300">{v.nombre} ya no está compartiendo su pantalla.</p>}
         {v.estado === 'error' && <p className="max-w-md px-4 text-center text-sm text-slate-300">No se pudo conectar con la PC de {v.nombre}. Ambas PC deben estar en la red de la oficina; si el problema sigue, avise a sistemas.</p>}

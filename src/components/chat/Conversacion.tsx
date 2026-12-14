@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { toast } from 'sonner'
 import {
-  ArrowLeft, Camera, Check, CheckCheck, Download, FileText, Loader2, Maximize2, Minimize2, MonitorUp, Paperclip,
+  ArrowLeft, Camera, Phone, Check, CheckCheck, Download, FileText, Loader2, Maximize2, Minimize2, MonitorUp, Paperclip,
   Send, Trash2, UserMinus, UserPlus, Users, X,
 } from 'lucide-react'
 import {
@@ -16,6 +16,7 @@ type Props = {
   supabase: SupabaseClient; yo: string; miNombre: string; convId: string; resumen?: ConvResumen; contactos: Contacto[]
   suscribir: (fn: (e: EventoChat) => void) => () => void; expandido: boolean; dosColumnas: boolean
   onVolver: () => void; onCerrar: () => void; onExpandir: () => void; onCambio: () => void
+  enLlamadaAqui: boolean; onLlamar: (conv: string, titulo: string, iniciar: boolean) => void
   compartiendoAqui: boolean; onCompartir: (conv: string, titulo: string) => void; onVer: (conv: string, de: string, nombre: string) => void
 }
 type Pendiente = { id: string; file: File; vista: string | null }
@@ -248,6 +249,12 @@ export function Conversacion(p: Props) {
     for (const m of mensajes) if (m.tipo === 'pantalla') { if (m.texto === 'fin') v.delete(m.de); else v.set(m.de, m.id) }
     return new Set(v.values())
   }, [mensajes])
+  // Llamada vigente: el último «inicio» sin un «fin» posterior
+  const llamadaVigente = useMemo(() => {
+    let id: number | null = null
+    for (const m of mensajes) if (m.tipo === 'llamada') id = m.texto === 'fin' ? null : m.id
+    return id
+  }, [mensajes])
   const quienes = Object.values(escribiendo).map(e => e.nombre.split(' ')[0]).filter(Boolean)
 
   const encabezado = (
@@ -265,6 +272,9 @@ export function Conversacion(p: Props) {
             : otro ? `${visto(otro)}${otro.rol ? ` · ${otro.rol}` : ''}` : ''}
         </span>
       </button>
+      <button type="button" onClick={() => p.onLlamar(convId, titulo, llamadaVigente === null)} disabled={p.enLlamadaAqui}
+        title={p.enLlamadaAqui ? 'Ya está en la llamada' : llamadaVigente !== null ? 'Unirse a la llamada de voz' : 'Iniciar llamada de voz'}
+        aria-label="Llamada de voz" className={`rounded p-1.5 hover:bg-white/10 disabled:opacity-40 ${llamadaVigente !== null && !p.enLlamadaAqui ? 'animate-pulse text-emerald-300' : ''}`}><Phone size={17} /></button>
       <button type="button" onClick={() => p.onCompartir(convId, titulo)} disabled={p.compartiendoAqui}
         title={p.compartiendoAqui ? 'Ya está compartiendo su pantalla aquí' : 'Compartir mi pantalla en esta conversación'}
         aria-label="Compartir pantalla" className="rounded p-1.5 hover:bg-white/10 disabled:opacity-40"><MonitorUp size={18} /></button>
@@ -298,6 +308,14 @@ export function Conversacion(p: Props) {
               {nuevoDia && <p className="py-2 text-center text-[11px] font-semibold text-slate-400 first-letter:uppercase">{etiquetaDia(m.creado_at)}</p>}
               {m.tipo === 'sistema' ? (
                 <p className="mx-auto my-1 max-w-[90%] rounded-full bg-slate-200/70 px-3 py-1 text-center text-[11px] text-slate-600">{m.texto} · {hora(m.creado_at)}</p>
+              ) : m.tipo === 'llamada' ? (
+                <div className="mx-auto my-1 flex max-w-[90%] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-sm">
+                  <Phone size={16} className={m.texto === 'fin' ? 'text-slate-400' : 'text-emerald-600'} />
+                  <span className="flex-1">{m.texto === 'fin' ? 'La llamada de voz terminó' : `${m.mio ? 'Usted' : m.autor} inició una llamada de voz`} · {hora(m.creado_at)}</span>
+                  {llamadaVigente === m.id && (p.enLlamadaAqui
+                    ? <span className="font-semibold text-emerald-700">En la llamada</span>
+                    : <button type="button" onClick={() => p.onLlamar(convId, titulo, false)} className="rounded-lg bg-emerald-600 px-2.5 py-1 font-semibold text-white hover:bg-emerald-700">Unirse</button>)}
+                </div>
               ) : m.tipo === 'pantalla' ? (
                 <div className="mx-auto my-1 flex max-w-[90%] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-sm">
                   <MonitorUp size={16} className={m.texto === 'fin' ? 'text-slate-400' : 'text-red-600'} />
