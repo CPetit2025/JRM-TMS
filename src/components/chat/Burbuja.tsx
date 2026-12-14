@@ -8,7 +8,7 @@ import { Conversacion } from './Conversacion'
 import { BarraCompartiendo, VisorPantalla, usePantalla } from './Pantalla'
 import { BarraLlamada, useLlamada } from './Voz'
 import {
-  color, diaHora, iniciales, prepararAudio, puedeNotificar, sonar, visto,
+  color, diaHora, iniciales, prepararAudio, puedeNotificar, sonar, timbre, visto,
   type ChatEntorno, type Contacto, type ConvResumen, type EventoChat, type Latido,
 } from './chatUtil'
 
@@ -55,6 +55,42 @@ export function ChatBurbuja({ entorno }: { entorno: ChatEntorno }) {
 
   const abrirConv = useCallback((id: string) => { setAbierto(true); setVista('lista'); setConvId(id) }, [])
 
+  // Llamada entrante: timbre que se repite (máx. 45 s) con «Contestar» y «Rechazar»
+  const vozRef = useRef(voz)
+  useEffect(() => { vozRef.current = voz }, [voz])
+  const sonando = useRef<{ conv: string; parar: () => void; plazo: number; noti: Notification | null } | null>(null)
+  const pararTimbre = useCallback(() => {
+    const s = sonando.current
+    if (!s) return
+    sonando.current = null
+    s.parar(); window.clearTimeout(s.plazo); s.noti?.close(); toast.dismiss(`llamada-${s.conv}`)
+  }, [])
+  const timbrar = useCallback((c: ConvResumen) => {
+    pararTimbre()
+    const conv = c.id
+    const quien = c.tipo === 'grupo' ? `${c.ultimo!.autor} en ${c.nombre}` : c.nombre
+    let noti: Notification | null = null
+    if (document.visibilityState !== 'visible' && puedeNotificar() && Notification.permission === 'granted') {
+      try {
+        noti = new Notification(`📞 Llamada de ${quien}`, { body: 'Toque para abrir el chat y contestar', tag: `llamada-${conv}`, requireInteraction: true })
+        noti.onclick = () => { window.focus(); abrirConv(conv); noti?.close() }
+      } catch { /* sin notificación */ }
+    }
+    const plazo = window.setTimeout(() => {
+      pararTimbre()
+      toast(`Llamada perdida de ${quien}`, { id: `perdida-${conv}`, duration: 30_000, closeButton: true, action: { label: 'Abrir', onClick: () => abrirConv(conv) } })
+    }, 45_000)
+    sonando.current = { conv, parar: timbre('entrante'), plazo, noti }
+    toast(`📞 Llamada de ${quien}`, {
+      id: `llamada-${conv}`, description: 'Llamada de voz entrante', duration: Infinity,
+      action: { label: 'Contestar', onClick: () => { pararTimbre(); abrirConv(conv); void vozRef.current.unirse(conv, c.nombre, false, c.tipo === 'directo') } },
+      cancel: { label: 'Rechazar', onClick: () => { pararTimbre(); vozRef.current.rechazar(conv) } },
+    })
+  }, [abrirConv, pararTimbre])
+  // Si entró a la llamada por otro lado (botón «Unirse»), deja de sonar; al desmontar, también
+  useEffect(() => { if (voz.llamada && sonando.current?.conv === voz.llamada.conv) pararTimbre() }, [voz.llamada, pararTimbre])
+  useEffect(() => () => pararTimbre(), [pararTimbre])
+
   // Cada latido lleva un número: si las respuestas llegan en desorden, solo se aplica la más reciente
   const pedido = useRef(0)
   const aplicado = useRef(0)
@@ -80,7 +116,16 @@ export function ChatBurbuja({ entorno }: { entorno: ChatEntorno }) {
       // La conversación del mensaje que llegó (no otra con no leídos viejos); si ya está leída o a la vista, no avisar
       const c = d.conversaciones.filter(x => x.ultimo && !x.ultimo.mio && x.ultimo.id > (previo ?? 0)).sort((a, b) => b.ultimo!.id - a.ultimo!.id)[0]
       const viendo = c && abiertoRef.current && document.visibilityState === 'visible' && convIdRef.current === c.id
-      if (c && c.no_leidos > 0 && !viendo) {
+      const texto = c?.ultimo?.texto ?? ''
+      if (c && texto.startsWith('📞 Llamada de voz')) {
+        if (vozRef.current.llamada?.conv !== c.id) timbrar(c)                // suena aunque tenga el chat abierto
+      } else if (c && texto === '📞 Llamada terminada') {
+        if (sonando.current?.conv === c.id) {                                 // colgó antes de que contestara
+          const quien = c.tipo === 'grupo' ? `${c.ultimo!.autor} en ${c.nombre}` : c.nombre
+          pararTimbre()
+          toast(`Llamada perdida de ${quien}`, { id: `perdida-${c.id}`, duration: 30_000, closeButton: true, action: { label: 'Abrir', onClick: () => abrirConv(c.id) } })
+        }
+      } else if (c && c.no_leidos > 0 && !viendo) {
         sonar()
         const titulo = c.tipo === 'grupo' ? `${c.ultimo!.autor} en ${c.nombre}` : c.nombre
         toast(`Mensaje de ${titulo}`, {
@@ -95,7 +140,7 @@ export function ChatBurbuja({ entorno }: { entorno: ChatEntorno }) {
         }
       }
     }
-  }, [supabase, entorno.app, abrirConv])
+  }, [supabase, entorno.app, abrirConv, timbrar, pararTimbre])
 
   useEffect(() => {
     if (sinAcceso) return
@@ -136,7 +181,7 @@ export function ChatBurbuja({ entorno }: { entorno: ChatEntorno }) {
   // El navegador exige un clic o tecla antes de permitir sonido
   useEffect(() => {
     const listo = () => prepararAudio()
-    window.addEventListener('pointerdown', listo, { once: true }); window.addEventListener('keydown', listo, { once: true })
+    window.addEventListener('pointerdown', listo); window.addEventListener('keydown', listo)
     return () => { window.removeEventListener('pointerdown', listo); window.removeEventListener('keydown', listo) }
   }, [])
 
@@ -272,7 +317,7 @@ export function ChatBurbuja({ entorno }: { entorno: ChatEntorno }) {
               <Conversacion key={convId} supabase={supabase} app={entorno.app} urlHttps={entorno.urlHttps} yo={yo} miNombre={miNombre} convId={convId} resumen={resumen} contactos={contactos}
                 suscribir={suscribir} expandido={expandido} dosColumnas={dosColumnas}
                 onVolver={() => setConvId(null)} onCerrar={() => setAbierto(false)} onExpandir={() => setExpandido(e => !e)} onCambio={() => void latir()}
-                enLlamadaAqui={voz.llamada?.conv === convId} onLlamar={(c, t, i) => void voz.unirse(c, t, i)}
+                enLlamadaAqui={voz.llamada?.conv === convId} onLlamar={(c, t, i) => void voz.unirse(c, t, i, resumen?.tipo === 'directo')}
                 compartiendoAqui={pantalla.compartiendo?.conv === convId}
                 onCompartir={(c, t) => void pantalla.compartir(c, t)} onVer={pantalla.ver} />
             ) : dosColumnas && (

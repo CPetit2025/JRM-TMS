@@ -520,4 +520,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   Respaldada en `respaldos\rt-006171-huerfana-20261214-1023` y borrada solo en el WMS local. Sincronización OK
   (10:23: 89, 10:25: 90 solicitudes); TMS local recibe el latido. Robot local de ingresos WMS: 6 de 401 corridas
   desde el 13-dic no pudieron iniciar sesión; la siguiente siempre entra (no bloquea). Para el corte final: copiar
-  TMS y WMS juntos.
+  TMS y WMS juntos.- 14-dic-2026 · Chat: timbre de llamadas (pedido del usuario: no sonaba ni al llamar ni al recibir). Entrante: trino
+  repetido hasta 45 s aunque el chat esté abierto, aviso con «Contestar»/«Rechazar», notificación del sistema si la
+  pestaña está oculta y «Llamada perdida» si cuelgan antes. Saliente: tono de espera hasta que alguien conecta (45 s);
+  «Rechazar» avisa a quien llama y en llamadas directas cuelga. El timbre se programa en el reloj de audio (no lo frena
+  la pestaña oculta) y el sonido se habilita en cualquier clic. Copiado al WMS.
