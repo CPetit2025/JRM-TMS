@@ -525,3 +525,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   pestaña está oculta y «Llamada perdida» si cuelgan antes. Saliente: tono de espera hasta que alguien conecta (45 s);
   «Rechazar» avisa a quien llama y en llamadas directas cuelga. El timbre se programa en el reloj de audio (no lo frena
   la pestaña oculta) y el sonido se habilita en cualquier clic. Copiado al WMS.
+- 14-dic-2026 13:04 · Incidencia: https://10.30.100.13 mostraba «This page couldn't load». Causa: se compiló .next a las 12:50
+  (trabajo del chat) sin reiniciar; el proceso viejo servía HTML con chunks que ya no existían (500 text/plain). Se reinició
+  con admin-https.ps1 (ROBOTS SIN CAMBIOS); 11/11 chunks del login responden 200. Regla: reiniciar justo después de compilar.
