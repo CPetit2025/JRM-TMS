@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Mic, MicOff, PhoneOff, Users } from 'lucide-react'
-import { seguro, unirseConversacion, type ChatEntorno } from './chatUtil'
+import { seguro, timbre, unirseConversacion, type ChatEntorno } from './chatUtil'
 
 // Llamada de voz por conversación: malla WebRTC (cada sesión conectada con cada otra; pensado para 2–8 personas).
 // - Cada sesión anuncia «hola» al entrar y cada 8 s: quien todavía no tiene conexión con ella le envía la oferta.
@@ -15,13 +15,14 @@ import { seguro, unirseConversacion, type ChatEntorno } from './chatUtil'
 function iceServers(): RTCIceServer[] {
   try { return JSON.parse(process.env.NEXT_PUBLIC_CHAT_ICE || '[]') as RTCIceServer[] } catch { return [] }
 }
-type Senal = { t: 'hola' | 'oferta' | 'respuesta' | 'ice' | 'adios'; de: string; sid: string; para?: string; psid?: string; nombre?: string; sdp?: RTCSessionDescriptionInit; cand?: RTCIceCandidateInit }
+type Senal = { t: 'hola' | 'oferta' | 'respuesta' | 'ice' | 'adios' | 'rechazo'; de: string; sid: string; para?: string; psid?: string; nombre?: string; sdp?: RTCSessionDescriptionInit; cand?: RTCIceCandidateInit }
 type Par = { pc: RTCPeerConnection; nombre: string; usuario: string; cola: RTCIceCandidateInit[]; stream: MediaStream | null; plazo: number; ofrezco: boolean }
 export type Participante = { clave: string; nombre: string; conectado: boolean; stream: MediaStream | null }
 export type Llamada = { conv: string; titulo: string; silencio: boolean; participantes: Participante[] }
 type Actual = {
   conv: string; titulo: string; sid: string; mic: MediaStream; pares: Map<string, Par>; presentes: Map<string, number>
   iceEnEspera: Map<string, RTCIceCandidateInit[]>; canal: ReturnType<typeof unirseConversacion>; anuncio: number
+  directo: boolean; tono: (() => void) | null; plazoTono: number
 }
 const ANUNCIO_MS = 8000
 const PLAZO_MS = 20_000
@@ -62,6 +63,7 @@ export function useLlamada(entorno: ChatEntorno, yo: string | null, miNombre: st
     if (!a) return
     actual.current = null
     window.clearInterval(a.anuncio)
+    a.tono?.(); window.clearTimeout(a.plazoTono)
     if (yo) void a.canal.enviar('voz', { t: 'adios', de: yo, sid: a.sid } satisfies Senal).catch(() => undefined)
     a.pares.forEach(p => { window.clearTimeout(p.plazo); p.pc.close() })
     a.mic.getTracks().forEach(t => t.stop())
@@ -72,7 +74,7 @@ export function useLlamada(entorno: ChatEntorno, yo: string | null, miNombre: st
     if (!alCerrar) window.setTimeout(() => a.canal.salir(), 1500)
   }, [yo, avisarFin])
 
-  const unirse = useCallback(async (conv: string, titulo: string, iniciar: boolean) => {
+  const unirse = useCallback(async (conv: string, titulo: string, iniciar: boolean, directo = false) => {
     if (!yo || entrando.current || actual.current?.conv === conv) return
     if (!seguro() || !navigator.mediaDevices?.getUserMedia) {
       toast.error(`Para usar el micrófono entre al ${entorno.app} por ${entorno.urlHttps} (el navegador lo exige con conexión segura).`, { duration: 12_000 })
@@ -98,6 +100,7 @@ export function useLlamada(entorno: ChatEntorno, yo: string | null, miNombre: st
     const pares = new Map<string, Par>()
     const presentes = new Map<string, number>()   // clave → última señal
     const iceEnEspera = new Map<string, RTCIceCandidateInit[]>()
+    const callarTono = () => { const a = actual.current; if (a?.sid === sid && a.tono) { a.tono(); a.tono = null; window.clearTimeout(a.plazoTono) } }
     const cerrar = (clave: string, p?: Par) => {
       const x = pares.get(clave)
       if (!x || (p && x !== p)) return
@@ -114,7 +117,11 @@ export function useLlamada(entorno: ChatEntorno, yo: string | null, miNombre: st
       mic.getTracks().forEach(t => pc.addTrack(t, mic))
       pc.ontrack = ev => { par.stream = ev.streams[0] || new MediaStream([ev.track]); refrescar() }
       pc.onicecandidate = ev => { if (ev.candidate) void canal.enviar('voz', { t: 'ice', de: yo, sid, para: usuario, psid, cand: ev.candidate.toJSON() } satisfies Senal) }
-      pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) cerrar(clave, par); else refrescar() }
+      pc.onconnectionstatechange = () => {
+        if (['failed', 'closed'].includes(pc.connectionState)) return cerrar(clave, par)
+        if (pc.connectionState === 'connected') callarTono()                  // alguien contestó
+        refrescar()
+      }
       refrescar()
       return par
     }
@@ -124,6 +131,12 @@ export function useLlamada(entorno: ChatEntorno, yo: string | null, miNombre: st
       const a = actual.current
       if (!a || a.sid !== sid || !s.de || !s.sid || s.sid === sid) return
       const clave = `${s.de}:${s.sid}`
+      if (s.t === 'rechazo') {
+        if (!a.tono) return                                                   // solo importa mientras suena el tono de espera
+        toast(`${s.nombre || 'El otro usuario'} no puede contestar ahora.`)
+        if (a.directo && ![...pares.values()].some(p => p.pc.connectionState === 'connected')) colgar()
+        return
+      }
       if (s.t === 'adios') { presentes.delete(clave); cerrar(clave); return }
       presentes.set(clave, Date.now())
       if (s.t === 'hola') {
@@ -171,7 +184,17 @@ export function useLlamada(entorno: ChatEntorno, yo: string | null, miNombre: st
     })
     const hola = () => canal.enviar('voz', { t: 'hola', de: yo, sid, nombre: miNombre } satisfies Senal).catch(() => false)
     const anuncio = window.setInterval(() => { if (actual.current?.sid === sid) void hola() }, ANUNCIO_MS)
-    actual.current = { conv, titulo, sid, mic, pares, presentes, iceEnEspera, canal, anuncio }
+    actual.current = { conv, titulo, sid, mic, pares, presentes, iceEnEspera, canal, anuncio, directo, tono: null, plazoTono: 0 }
+    if (iniciar) {
+      // Tono de espera hasta que alguien conteste (máx. 45 s; la llamada sigue abierta)
+      const a = actual.current
+      a.tono = timbre('saliente')
+      a.plazoTono = window.setTimeout(() => {
+        if (actual.current !== a || !a.tono) return
+        callarTono()
+        if (![...pares.values()].some(p => p.pc.connectionState === 'connected')) toast('Nadie contestó todavía. Puede seguir esperando o colgar.')
+      }, 45_000)
+    }
     setLlamada({ conv, titulo, silencio: false, participantes: [] })
     if (iniciar) {
       const { data, error } = await supabase.rpc('chat_enviar', { p_conv: conv, p_texto: 'inicio', p_tipo: 'llamada' })
@@ -179,6 +202,14 @@ export function useLlamada(entorno: ChatEntorno, yo: string | null, miNombre: st
     }
     if (!(await hola()) && actual.current?.sid === sid) toast.error('No se pudo conectar con la llamada todavía; se seguirá intentando.')
   }, [supabase, entorno, yo, miNombre, colgar, refrescar])
+
+  // Rechazar una llamada entrante: avisa a quien llama (deja de sonarle el tono)
+  const rechazar = useCallback((conv: string) => {
+    if (!yo) return
+    const canal = unirseConversacion(supabase, conv, () => undefined)
+    void canal.enviar('voz', { t: 'rechazo', de: yo, sid: crypto.randomUUID(), nombre: miNombre } satisfies Senal)
+      .catch(() => false).finally(() => window.setTimeout(() => canal.salir(), 1500))
+  }, [supabase, yo, miNombre])
 
   const silenciar = useCallback(() => {
     const a = actual.current
@@ -196,7 +227,7 @@ export function useLlamada(entorno: ChatEntorno, yo: string | null, miNombre: st
     return () => { window.removeEventListener('pagehide', f); salida.current(false) }
   }, [])
 
-  return { llamada, unirse, colgar, silenciar }
+  return { llamada, unirse, colgar, silenciar, rechazar }
 }
 
 function Audio({ stream }: { stream: MediaStream | null }) {

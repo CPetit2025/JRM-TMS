@@ -62,6 +62,42 @@ export function prepararAudio() {
     if (audio.state === 'suspended') void audio.resume()
   } catch { /* sin audio */ }
 }
+// Timbre de llamada (máx. 48 s) hasta que se detiene: «entrante» (trino) o «saliente» (tono de espera).
+// Se programa entero en el reloj de audio: Chrome frena los temporizadores de las pestañas en segundo plano, el audio no.
+export function timbre(tipo: 'entrante' | 'saliente'): () => void {
+  const nodos: OscillatorNode[] = []
+  let reintento = 0
+  const tono = (ctx: AudioContext, frecs: number[], inicio: number, dur: number, vol: number) => {
+    for (const f of frecs) {
+      const o = ctx.createOscillator(), g = ctx.createGain()
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ctx.destination)
+      g.gain.setValueAtTime(0, inicio); g.gain.linearRampToValueAtTime(vol, inicio + 0.02)
+      g.gain.setValueAtTime(vol, inicio + dur - 0.04); g.gain.linearRampToValueAtTime(0, inicio + dur)
+      o.start(inicio); o.stop(inicio + dur + 0.01); nodos.push(o)
+    }
+  }
+  const programar = () => {
+    try {
+      prepararAudio()
+      if (!audio || audio.state !== 'running') return false
+      const t0 = audio.currentTime + 0.03
+      const periodo = tipo === 'entrante' ? 3.2 : 4
+      for (let k = 0; k * periodo < 48; k++) {
+        const t = t0 + k * periodo
+        if (tipo === 'entrante') { for (let r = 0; r < 2; r++) for (let i = 0; i < 10; i++) tono(audio, [i % 2 ? 988 : 784], t + r * 1.2 + i * 0.08, 0.075, 0.22) }
+        else tono(audio, [440, 480], t, 1.4, 0.09)
+      }
+      return true
+    } catch { return true }
+  }
+  // Si el navegador aún no deja sonar (falta un clic en la página), reintenta cada segundo
+  if (!programar()) reintento = window.setInterval(() => { if (programar()) window.clearInterval(reintento) }, 1000)
+  return () => {
+    window.clearInterval(reintento)
+    for (const o of nodos) { try { o.stop() } catch { /* ya terminó */ } }
+    nodos.length = 0
+  }
+}
 export function sonar() {
   try {
     prepararAudio()
