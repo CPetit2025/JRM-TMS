@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation'
 import { AppUpdateNotice } from '@/components/AppUpdateNotice'
 import { AccessDeniedNotice } from '@/components/layout/AccessDeniedNotice'
 import { JrmAiAssistant } from '@/components/JrmAiAssistant'
+import { ChatFlotante } from '@/components/chat/ChatFlotante'
 import { NAV_SECTIONS, SEGUIMIENTO_ITEM, activeEntry, flatEntries } from '@/lib/nav/navConfig'
 import { usePermissions } from '@/hooks/usePermissions'
 import { isDispatchAuditorRole } from '@/lib/roles'
@@ -105,6 +106,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <main className="relative z-0 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-auto p-3 sm:p-4 lg:p-5">
           {children}
         </main>
+        <ChatFlotante subir />
       </div>
     </div>
   )

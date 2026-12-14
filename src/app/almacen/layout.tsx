@@ -12,6 +12,7 @@ import { WmsUpdateBanner } from '@/components/WmsUpdateBanner'
 import { canViewStage, DISPATCH_STAGES, type DispatchStage } from '@/lib/warehouse/dispatch'
 import { NotificationBell } from '@/components/layout/NotificationBell'
 import { createClient } from '@/lib/supabase/client'
+import { ChatFlotante } from '@/components/chat/ChatFlotante'
 
 const links = [
   { href: '/almacen', label: 'Centro WMS', icon: Boxes, permission: 'almacen-lectura', group: 'Inicio' },
@@ -177,6 +178,7 @@ export default function WarehouseLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <main className="wms-main relative z-0 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-auto p-2.5 sm:p-4 lg:p-5">{children}</main>
+      <ChatFlotante />
       <footer className="hidden shrink-0 border-t sm:block border-slate-200 bg-white px-4 py-2.5 text-center text-[11px] text-slate-500">JRM TMS · Portal de Almacén · Trazabilidad de operaciones</footer>
     </div>
   </div>
