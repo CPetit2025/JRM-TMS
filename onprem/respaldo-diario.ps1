@@ -65,6 +65,17 @@ function Invoke-Native([scriptblock]$b, [string]$que) {
   if ($code) { throw "$que falló: $($out | Out-String)" }
 }
 
+# El montaje de C: en la distro (9p) puede quedar roto tras días encendida («Input/output error» en /mnt/c, 14-dic):
+# sin él, docker cp y tar no escriben el respaldo. Se vuelve a montar si no responde.
+$prevM = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+$okC = & $script:OnPremWsl -d OnPremDocker -u root --cd / -- sh -c 'ls /mnt/c/JRM-OnPrem >/dev/null 2>&1 && echo OK' 2>$null
+if ("$okC" -notmatch 'OK') {
+  & $script:OnPremWsl -d OnPremDocker -u root --cd / -- sh -c 'umount -l /mnt/c; mount -t drvfs C: /mnt/c -o metadata,uid=0,gid=0' 2>&1 | Out-Null
+  $okC = & $script:OnPremWsl -d OnPremDocker -u root --cd / -- sh -c 'ls /mnt/c/JRM-OnPrem >/dev/null 2>&1 && echo OK' 2>$null
+  Write-Paso "C: no respondía en la distro; montaje rehecho: $(if ("$okC" -match 'OK') { 'OK' } else { 'SIGUE FALLANDO' })"
+}
+$ErrorActionPreference = $prevM
+
 $carpeta = Join-Path $Destino (Get-Date -Format 'yyyyMMdd-HHmm')
 New-Item -ItemType Directory -Force $carpeta | Out-Null
 $wslCarpeta = '/mnt/' + $carpeta.Substring(0, 1).ToLower() + ($carpeta.Substring(2) -replace '\\', '/')
