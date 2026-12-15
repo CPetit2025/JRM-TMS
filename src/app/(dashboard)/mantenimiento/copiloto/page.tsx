@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { moneyRedondo as money } from '@/lib/format-soles'
+import { fichaHref } from '@/lib/mantenimiento-links'
 
 // Resumen de mantenimiento: respuestas con datos reales (get_cmms_copilot_brief, SECURITY INVOKER).
 
@@ -38,7 +39,7 @@ export default function CopilotoPage() {
 
   const sections: { q: string; key: string; render: (items: Row[]) => React.ReactNode }[] = [
     { q: '¿Qué unidades están bloqueadas y por qué no están disponibles?', key: 'blocked_or_unavailable', render: items => items.map(b => (
-      <li key={b.plate}><Link href={`/mantenimiento/flota/${b.plate}`} className="font-semibold text-[#1F1D1B]">{b.plate}</Link> · {b.status} · {b.eligibility}
+      <li key={b.plate}><Link href={fichaHref(b.plate)} className="font-semibold text-[#1F1D1B]">{b.plate}</Link> · {b.status} · {b.eligibility}
         {(b.motives || []).length > 0 && <ul className="ml-4 list-disc text-slate-600">{b.motives.map((m: string) => <li key={m}>{m}</li>)}</ul>}</li>)) },
     { q: '¿Qué mantenimiento vence?', key: 'maintenance_due', render: items => items.map((m, i) => (
       <li key={i}><b>{m.plate}</b> · {m.plan} · <span className={m.alert === 'VENCIDO' ? 'text-red-600 font-semibold' : 'text-amber-600'}>{m.alert}</span> por {String(m.driver).toLowerCase()}{m.projected_date ? ` · ${m.projected_date}` : ''}{m.open_work_order ? ` · OT ${m.open_work_order}` : ''}</li>)) },

@@ -11,6 +11,7 @@ import { AsistenteFlota } from '@/components/mantenimiento/AsistenteFlota'
 import { useFleetClassFilter } from '@/lib/fleet-class'
 import { Activity, AlertTriangle, BarChart3, Gauge, Loader2, RefreshCw, ShieldAlert, Timer, Wrench, CircleDot, Sparkles } from 'lucide-react'
 import { moneyRedondo as money } from '@/lib/format-soles'
+import { fichaHref } from '@/lib/mantenimiento-links'
 
 // Centro de Control CMMS (Fase 12): todos los indicadores se calculan en la BD desde las fuentes
 // reales (get_cmms_kpis / get_cmms_copilot_brief); no hay tablas de dashboard (migración 20260928150000).
@@ -161,7 +162,7 @@ export default function CentroControlPage() {
           {recurrent.length > 0 && (
             <div className="bg-white border rounded-xl p-4">
               <h3 className="font-semibold mb-2">Fallas recurrentes (≥3 reportes en 90 días)</h3>
-              <ul className="text-sm space-y-1">{recurrent.map((r: Row) => <li key={r.vehicle_plate}><Link href={`/mantenimiento/flota/${r.vehicle_plate}`} className="font-semibold text-[#1F1D1B]">{r.vehicle_plate}</Link> · {r.reports_90d} reportes · <span className="text-slate-500">{r.descriptions}</span></li>)}</ul>
+              <ul className="text-sm space-y-1">{recurrent.map((r: Row) => <li key={r.vehicle_plate}><Link href={fichaHref(r.vehicle_plate)} className="font-semibold text-[#1F1D1B]">{r.vehicle_plate}</Link> · {r.reports_90d} reportes · <span className="text-slate-500">{r.descriptions}</span></li>)}</ul>
             </div>
           )}
 
@@ -174,7 +175,7 @@ export default function CentroControlPage() {
               <tbody className="divide-y">
                 {perVehicle.map((v: Row) => (
                   <tr key={v.plate}>
-                    <td className="p-3"><Link href={`/mantenimiento/flota/${v.plate}`} className="font-semibold text-[#1F1D1B]">{v.plate}</Link><div className="text-xs text-slate-500">{v.type} · {v.status}</div></td>
+                    <td className="p-3"><Link href={fichaHref(v.plate)} className="font-semibold text-[#1F1D1B]">{v.plate}</Link><div className="text-xs text-slate-500">{v.type} · {v.status}</div></td>
                     <td className={`p-3 text-right font-semibold ${Number(v.availability_pct) < 90 ? 'text-red-600' : Number(v.availability_pct) < 97 ? 'text-amber-600' : 'text-emerald-700'}`}>{num(v.availability_pct, 2)}%</td>
                     <td className="p-3 text-right">{num(v.downtime_hours)} h</td><td className="p-3 text-right">{v.failures}</td>
                     <td className="p-3 text-right">{v.mtbf_hours != null ? `${num(v.mtbf_hours)} h` : '—'}</td><td className="p-3 text-right">{num(v.km, 0)}</td>

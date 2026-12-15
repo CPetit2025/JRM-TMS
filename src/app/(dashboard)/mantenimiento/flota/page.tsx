@@ -18,6 +18,7 @@ import { emptyFleetFilters, filterFleetVehicles, filterFleetDrivers, type FleetF
 import { limaDay } from '@/lib/preuse'
 import { releaseUnitForOperation } from '@/lib/eligibility'
 import { VEHICLE_TYPE_LABELS, invalidateVehicleTypes, matchesClass, useFleetClassFilter } from '@/lib/fleet-class'
+import { fichaHref } from '@/lib/mantenimiento-links'
 
 // Estados y tipos canónicos de activos (migraciones 20260924133100 y 20260926200000).
 // El estado solo cambia vía transition_vehicle_status: la BD rechaza updates directos.
@@ -692,7 +693,7 @@ export default function FlotaPage() {
                           onClick={(e) => {
                             // Prevenir navegación si hace clic en el botón de editar
                             if ((e.target as HTMLElement).closest('button')) return;
-                            router.push(`/mantenimiento/flota/${v.plate}`);
+                            router.push(fichaHref(v.plate));
                           }}
                         >
                           <td className="p-4 font-bold text-[#1F1D1B] group-hover:text-blue-600 transition-colors">
@@ -719,7 +720,7 @@ export default function FlotaPage() {
                           </td>
                           <td className="p-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button type="button" onClick={e => { e.stopPropagation(); router.push(`/mantenimiento/flota/${v.plate}`) }} className="min-h-11 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#1F1D1B] hover:bg-slate-50">Ver ficha</button>
+                              <button type="button" onClick={e => { e.stopPropagation(); router.push(fichaHref(v.plate)) }} className="min-h-11 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#1F1D1B] hover:bg-slate-50">Ver ficha</button>
                               {(puedeEditar || canRelease) && <TableActions label={`Más acciones de ${v.plate}`} actions={[
                                 { id: 'edit', label: 'Editar vehículo', icon: <Edit2 className="h-4 w-4" />, onSelect: () => handleEditVehicle(v) },
                                 ...(canRelease ? [{ id: 'release-op', label: 'Liberar para operar', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => void releaseUnitForOperation(v.plate).then(ok => { if (ok) fetchData() }) }] : []),

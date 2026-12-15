@@ -530,3 +530,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   con admin-https.ps1 (ROBOTS SIN CAMBIOS); 11/11 chunks del login responden 200. Regla: reiniciar justo después de compilar.
 - 14-dic-2026 15:30 · Torre de Control: ERR_HTTP2_PROTOCOL_ERROR en get_tower_dispatches. Causa: el túnel (QUIC/UDP) se cortaba ~63 veces/día
   («network is unreachable», WSL mirrored) y cortaba las consultas en curso. Túnel pasado a protocol: http2 (plantilla y /srv/onprem-tunel).
+- 15-dic-2026 · Enlaces rotos: la ficha de una placa con «/» (BCW838/ARB976) daba 404 porque 5 enlaces armaban
+  /mantenimiento/flota/${placa} sin codificar. La ruta pasa a [...plate] (acepta la placa codificada o partida) y los
+  enlaces usan fichaHref. Auditoría de enlaces internos (código, menú y notifications.link de la BD): además solo
+  Tarifas → «Ir a Flota» apuntaba a /flota (no existe) → /mantenimiento/flota. Ojo: una compilación fallida borra .next y
+  tumba el sitio; .next/dev (caché del servidor de desarrollo) con rutas viejas hizo fallar el build hasta borrarlo.

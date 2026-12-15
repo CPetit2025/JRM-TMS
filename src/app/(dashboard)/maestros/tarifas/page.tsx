@@ -9,6 +9,7 @@ import { TransportTariffManager } from "@/components/tarifas/TransportTariffMana
 import { toast } from "sonner"
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import Link from 'next/link'
 
 interface Vehicle {
   id: string
@@ -266,7 +267,7 @@ export default function TarifasPage() {
                     </td></tr>
                   ) : filteredVehiclesWithRates.length === 0 ? (
                     <tr><td colSpan={10} className="p-8 text-center text-slate-500">
-                      No hay vehículos registrados en Flota. <a href="/flota" className="text-[#1F1D1B] underline font-semibold">Ir a Flota →</a>
+                      No hay vehículos registrados en Flota. <Link href="/mantenimiento/flota" className="text-[#1F1D1B] underline font-semibold">Ir a Flota →</Link>
                     </td></tr>
                   ) : (
                     pg.pageRows.map(({ vehicle: v, rate: r }) => (

@@ -53,7 +53,8 @@ export default function Flota360Page() {
   const canOpen = useCanOpen()
   const { canWrite } = usePermissions()
   const params = useParams()
-  const plate = decodeURIComponent(params.plate as string)
+  // Ruta comodín: una placa con «/» (BCW838/ARB976) llega como uno o varios segmentos según se haya codificado el enlace
+  const plate = decodeURIComponent((Array.isArray(params.plate) ? params.plate : [params.plate || '']).join('/'))
   const [data, setData] = useState<Fleet360 | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('resumen')
