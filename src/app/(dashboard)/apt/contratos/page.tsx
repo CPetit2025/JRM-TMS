@@ -8,6 +8,7 @@ import { ChartCard, EmptyState, ErrorBlock, InlineBar, KpiCard, LoadingBlock } f
 import { DiasPill, Table, td, tdNum, th } from '@/components/inventario/parts'
 import { ALMACENES, ALMACEN_LABEL, AlmacenTag } from '@/components/inventario/ambito'
 import { StockLotesModal } from '@/components/inventario/StockLotesModal'
+import { PesosOtModal } from '@/components/inventario/PesosOtModal'
 import { SincProponer, type SincOt } from '@/components/inventario/SincProponer'
 import { useInvQuery } from '@/components/inventario/useInvQuery'
 import { Kardex } from '@/components/inventario/Kardex'
@@ -67,6 +68,8 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
   // Bodegas elegidas: el stock, el estado, el orden, los KPIs y el Excel cuentan solo esas
   const [alms, setAlms] = useState<string[]>([])
   const [lotesDe, setLotesDe] = useState<{ ot: string; producto?: string } | null>(null)
+  // Ítems del contrato sin peso de una OT: se registran sus pesos sin salir de la lista
+  const [pesosDe, setPesosDe] = useState<{ ot: string; cliente: string | null } | null>(null)
   // Sinceramiento en bloque (vista Por OT): OT elegidas con todo su stock del APT
   const sinc = useInvQuery('sinc', () => invApi.sinc())
   const [selSinc, setSelSinc] = useState<Set<string>>(new Set())
@@ -243,7 +246,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
           <td className={td}><p className="max-w-56 truncate" title={c.cliente ?? ''}>{c.cliente ?? '—'}</p></td>
           {esProducto(c) && <><td className={`${td} whitespace-nowrap font-semibold`}>{c.producto}</td>
             <td className={td}><p className="max-w-64 truncate" title={c.glosa ?? ''}>{c.glosa ?? '—'}</p></td></>}
-          {!esProducto(c) && <td className={`${tdNum} font-semibold`}>{ctKg(c) === null ? '—' : fmtPeso(ctKg(c)!)}{(ctDe(c)?.sin_peso ?? 0) > 0 && <p className="text-[10px] font-normal text-amber-700" title="Líneas del contrato en el ERP sin peso unitario: no suman al contratado en kg">{fmtN(ctDe(c)!.sin_peso)} de {fmtN(ctDe(c)!.lineas)} líneas sin peso</p>}{(ctDe(c)?.sin_cantidad ?? 0) > 0 && <p className="text-[10px] font-normal text-amber-700" title="Líneas del contrato con Cant_Contrato vacío en el ERP: el contratado puede estar incompleto">{fmtN(ctDe(c)!.sin_cantidad!)} líneas sin cantidad</p>}</td>}
+          {!esProducto(c) && <td className={`${tdNum} font-semibold`}>{ctKg(c) === null ? '—' : fmtPeso(ctKg(c)!)}{(ctDe(c)?.sin_peso ?? 0) > 0 && <button type="button" onClick={() => setPesosDe({ ot: c.ot, cliente: c.cliente })} className="block w-full text-right text-[10px] font-normal text-amber-700 underline decoration-dotted hover:text-amber-900" title="Ver los ítems del contrato sin peso y registrar su peso por unidad">{fmtN(ctDe(c)!.sin_peso)} de {fmtN(ctDe(c)!.lineas)} líneas sin peso</button>}{(ctDe(c)?.sin_cantidad ?? 0) > 0 && <p className="text-[10px] font-normal text-amber-700" title="Líneas del contrato con Cant_Contrato vacío en el ERP: el contratado puede estar incompleto">{fmtN(ctDe(c)!.sin_cantidad!)} líneas sin cantidad</p>}</td>}
           <td className={tdNum}>{fmtPeso(c.ingresado_kg)}{pct(c.ingresado_kg, c)}</td>
           {!esProducto(c) && <td className={`${tdNum} font-semibold`}>{pf(c) === null ? '—' : pf(c)! > 0 ? fmtPeso(pf(c)!) : <span className="text-teal-700">Completo</span>}</td>}
           <td className={tdNum}>{fmtPeso(c.despachado_kg)}{pct(c.despachado_kg, c)}</td>
@@ -260,6 +263,7 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
     </ChartCard>
     {bloque && <SincProponer puedeAutorizar={autoriza} onClose={() => setBloque(false)} onDone={() => { setSelSinc(new Set()); sinc.reload() }}
       ots={ver === 'producto' ? porOt([...selSinc], pq.data?.filas ?? []) : [...selSinc].map(ot => { const c = all.find(x => x.ot === ot); return { ot, cliente: c?.cliente, kg: c?.stock_kg ?? 0 } })} />}
+    {pesosDe && <PesosOtModal ot={pesosDe.ot} cliente={pesosDe.cliente} onClose={() => setPesosDe(null)} onGuardado={() => ct.reload()} />}
     {lotesDe && <StockLotesModal {...lotesDe} cliente={opts.cliente.get(lotesDe.ot)} alms={alms} onClose={() => setLotesDe(null)} onFicha={() => { setLotesDe(null); onOpen(lotesDe.ot) }} />}
   </>
 }

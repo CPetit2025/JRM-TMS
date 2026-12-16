@@ -545,3 +545,10 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   abre en Excel sin reparar y cuadra con la pantalla (252 OT, 651.81 TN). Para publicar sin tumbar el sitio: next.config acepta
   ONPREM_DIST_DIR y onprem/admin-publicar-app.ps1 cambia .next-nuevo por .next, reinicia «OnPrem App», verifica login y archivos y
   revierte solo si fallan (-Revertir para volver a la anterior).
+- 16-dic-2026 · Contratos / OT: el aviso «N de M líneas sin peso» abre «Ítems sin peso · OT» (PesosOtModal) para registrar el peso
+  por unidad de cada producto sin salir de la lista (pedido del usuario). Parche parches/pesos-ot-contrato.sql: RPC pesos_ot_sin_peso
+  (mismo conteo que inv_contratos_contratado, agrupado por producto) y guarda con pesos_producto_guardar. Bug encontrado y corregido:
+  pesos_completar tenía un UPDATE sin WHERE y pg-safeupdate (sesión de la API) lo rechazaba: registrar pesos desde la web (también en
+  «Pesos de productos») fallaba con «UPDATE requires a WHERE clause»; pg_cron no carga safeupdate y seguía andando. Prueba en 3099:
+  OT 16325 22 → 21 al guardar, 68 líneas actualizadas; peso de prueba quitado (vuelve a 22). Unidades que no son UND/UNID/CIEN
+  (ROLL, GL, MT…, ~180 líneas) se muestran pero no se completan con peso por unidad.

@@ -400,7 +400,8 @@ BEGIN
     SELECT c.producto, c.glosa FROM onprem_datos.peso_completado c WHERE p_producto IS NULL OR c.producto = p_producto) s
   WHERE producto NOT IN (SELECT producto FROM onprem_datos.peso_sin_fuente)
   GROUP BY producto;
-  UPDATE pf_prod p SET (peso, origen) = (SELECT r.peso, r.origen FROM public.peso_und_respaldo(p.producto, p.glosa) r);
+  -- WHERE true: pg-safeupdate (en la sesión de la API) rechaza un UPDATE sin WHERE; sin esto «Guardar peso» fallaba desde la web
+  UPDATE pf_prod p SET (peso, origen) = (SELECT r.peso, r.origen FROM public.peso_und_respaldo(p.producto, p.glosa) r) WHERE true;
 
   -- Productos completados que se quedaron sin ninguna fuente (p. ej. se quitó su único peso, el manual):
   -- sus líneas vuelven a quedar sin peso.
