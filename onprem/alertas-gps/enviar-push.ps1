@@ -2,7 +2,7 @@
 # marcó sin señal (pg_cron «gps-rutas-sin-senal», parche onprem\parches\alertas-gps.sql). Corre cada 5 min.
 #   Instalar (como administrador, una vez):  enviar-push.ps1 -Instalar -Cuenta "C:\ruta\descargada\cuenta.json"
 #     Copia la cuenta de servicio de Firebase a C:\JRM-OnPrem\secretos (solo el usuario, SYSTEM y Administradores)
-#     y registra la tarea «OnPrem Alertas GPS push» (SYSTEM, cada 5 min). Después borre el archivo descargado.
+#     y registra la tarea «OnPrem Alertas GPS push» (usuario actual S4U, cada 5 min). Después borre el archivo descargado.
 #   Probar a mano:  enviar-push.ps1        (envía lo pendiente y muestra el resultado)
 #   Quitar:         enviar-push.ps1 -Quitar
 param([switch]$Instalar, [string]$Cuenta, [switch]$Quitar)
@@ -20,6 +20,8 @@ if ($Quitar) {
 }
 
 if ($Instalar) {
+  # Sin -Cuenta: reutiliza la cuenta ya guardada (solo vuelve a registrar la tarea)
+  if (-not $Cuenta -and (Test-Path $secreto)) { $Cuenta = $secreto }
   if (-not $Cuenta -or -not (Test-Path $Cuenta)) { throw 'Indique -Cuenta con la ruta del JSON de la cuenta de servicio descargado de Firebase.' }
   $j = Get-Content $Cuenta -Raw | ConvertFrom-Json
   if ($j.type -ne 'service_account' -or -not $j.project_id -or -not $j.private_key) { throw 'El archivo no es una cuenta de servicio de Google (type=service_account).' }
@@ -28,13 +30,17 @@ if ($Instalar) {
     $yo = [Security.Principal.WindowsIdentity]::GetCurrent().Name
     icacls 'C:\JRM-OnPrem\secretos' /inheritance:r /grant:r "${yo}:(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
   }
-  Copy-Item $Cuenta $secreto -Force
+  if ((Resolve-Path $Cuenta).Path -ne $secreto) { Copy-Item $Cuenta $secreto -Force }
   Write-Host "1. Cuenta de servicio del proyecto $($j.project_id) guardada en $secreto."
   $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
   $disparo = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 5)
   $ajustes = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 3) -MultipleInstances IgnoreNew -StartWhenAvailable
-  Register-ScheduledTask -TaskName $tarea -Action $accion -Trigger $disparo -Settings $ajustes -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
-  Write-Host "2. Tarea «$tarea» registrada (SYSTEM, cada 5 min)."
+  # Con el usuario actual (S4U, sin sesión abierta), como el respaldo diario: la distro WSL de Docker es de este usuario
+  # y SYSTEM no la ve (con SYSTEM la tarea terminaba con código 1).
+  $yo = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+  $ppal = New-ScheduledTaskPrincipal -UserId $yo -LogonType S4U -RunLevel Highest
+  Register-ScheduledTask -TaskName $tarea -Action $accion -Trigger $disparo -Settings $ajustes -Principal $ppal -Force | Out-Null
+  Write-Host "2. Tarea «$tarea» registrada (usuario $yo, S4U, cada 5 min)."
   Write-Host "3. Ya puede borrar el archivo descargado: $Cuenta"
   return
 }
@@ -52,6 +58,8 @@ function Write-Log([string]$m) {
   Write-Host $linea
 }
 
+# Cualquier error queda en el log (la tarea corre sin ventana)
+trap { Write-Log "Error: $_"; exit 1 }
 if (-not (Test-Path $secreto)) { Write-Log 'Sin cuenta de servicio de Firebase: nada que enviar (instale con -Instalar).'; return }
 $pendientes = Invoke-Psql 'select public.gps_alerts_pending_push();'
 if (-not $pendientes -or $pendientes -eq '[]') { return }

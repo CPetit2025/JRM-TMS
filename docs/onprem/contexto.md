@@ -562,3 +562,9 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   RPC native_push_register (credencial del dispositivo, columna push_token). Enviador alertas-gps/enviar-push.ps1 + .mjs (FCM
   HTTP v1); FALTA: proyecto Firebase del usuario (google-services.json → secreto JRM_GOOGLE_SERVICES_JSON_BASE64 de GitHub;
   cuenta de servicio → enviar-push.ps1 -Instalar) y APK 2.1.0-101.
+- 16-dic-2026 · Alertas GPS, capa 2 activa. Proyecto Firebase «JRM TMS Alertas» (jrm-tms-alertas, cuenta del usuario, sin Analytics
+  ni Gemini), app Android com.jrm.tms; google-services.json en el secreto de GitHub JRM_GOOGLE_SERVICES_JSON_BASE64. APK 2.1.1-102
+  (con Firebase) compilado, subido a jrm-android-installers/2.1.1/102/06fbff9b6f6cd94c/ y publicado en app_versions (sha256 06fbff9b…).
+  Cuenta de servicio en C:\JRM-OnPrem\secretos\firebase-cuenta-servicio.json; tarea «OnPrem Alertas GPS push» cada 5 min con el
+  usuario tms (S4U): con SYSTEM terminaba en código 1 (no ve la distro WSL). Prueba de credenciales: FCM respondió INVALID_ARGUMENT a
+  un token falso (OAuth OK). Falta ver un push real cuando un conductor instale la 2.1.1 y su ruta quede 30 min sin señal.
