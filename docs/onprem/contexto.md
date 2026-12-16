@@ -535,3 +535,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   enlaces usan fichaHref. Auditoría de enlaces internos (código, menú y notifications.link de la BD): además solo
   Tarifas → «Ir a Flota» apuntaba a /flota (no existe) → /mantenimiento/flota. Ojo: una compilación fallida borra .next y
   tumba el sitio; .next/dev (caché del servidor de desarrollo) con rutas viejas hizo fallar el build hasta borrarlo.
+- 16-dic-2026 · Reinicio del 15-dic 23:24: lo hizo Windows Update (KB5143579 + drivers Intel); todo volvió solo. Se aplicó
+  onprem/windows-update-sin-reinicio.ps1: instala parches pero no reinicia con sesión abierta (AUOptions 4, NoAutoRebootWithLoggedOnUsers 1,
+  horario activo 06-24). Reiniciar a mano por la regla de reinicio (min :10-:50, sin JRM* Running). Deshacer con -Deshacer. ROBOTS SIN CAMBIOS.
