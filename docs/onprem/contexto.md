@@ -538,3 +538,10 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 16-dic-2026 · Reinicio del 15-dic 23:24: lo hizo Windows Update (KB5143579 + drivers Intel); todo volvió solo. Se aplicó
   onprem/windows-update-sin-reinicio.ps1: instala parches pero no reinicia con sesión abierta (AUOptions 4, NoAutoRebootWithLoggedOnUsers 1,
   horario activo 06-24). Reiniciar a mano por la regla de reinicio (min :10-:50, sin JRM* Running). Deshacer con -Deshacer. ROBOTS SIN CAMBIOS.
+- 16-dic-2026 · Reporte Excel corporativo en Almacén APT → Contratos / OT (pedido del usuario). Nuevo src/lib/excel/reporte-corporativo.ts
+  (plantilla JRM: logo, título, corte/generado/filtros, franjas azul y roja, indicadores, tabla con autofiltro, TOTAL con SUBTOTAL que
+  respeta el filtro, notas, A3 horizontal) y el botón «Excel» la usa con las mismas filas, orden, columnas y bodegas de la pantalla
+  (TN, fechas reales, % con barra, días > 60 en rojo). Prueba: build aparte en .next-nuevo servido en 127.0.0.1:3099; el archivo real
+  abre en Excel sin reparar y cuadra con la pantalla (252 OT, 651.81 TN). Para publicar sin tumbar el sitio: next.config acepta
+  ONPREM_DIST_DIR y onprem/admin-publicar-app.ps1 cambia .next-nuevo por .next, reinicia «OnPrem App», verifica login y archivos y
+  revierte solo si fallan (-Revertir para volver a la anterior).

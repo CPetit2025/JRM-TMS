@@ -17,6 +17,7 @@ import { fmtN, fmtN1, fmtPeso, fmtQty } from '@/lib/inventario/format'
 import type { AptAlmacen, InvContrato, InvContratoFila, InvContratoProductoFila } from '@/lib/inventario/types'
 import { fmtDate } from '@/lib/apt/format'
 import { exportAptXlsx } from '@/lib/apt/export'
+import { descargarReporteCorporativo, type ColumnaReporte, type ValorCelda } from '@/lib/excel/reporte-corporativo'
 import { motivosSincerar } from '@/lib/inventario/avance-contrato'
 import { MultiSelect } from '@/components/apt/AptFilterBar'
 import { SortTh } from '@/components/apt/PphShared'
@@ -52,6 +53,8 @@ const esProducto = (c: Fila): c is InvContratoProductoFila => 'producto' in c
 const TEXTO = ['ot', 'cliente', 'producto', 'glosa']
 const cmpTxt = (a: string, b: string) => a.localeCompare(b, 'es', { numeric: true })
 const KG = { '647': 'stock_647_kg', '540': 'stock_540_kg', ST: 'stock_st_kg' } as const
+const ESTADO_LABEL: Record<Estado, string> = { stock: 'Con stock en el APT', curso: 'En curso', cerradas: 'Sin stock', sincerar: 'Candidatos a sincerar', '': 'Todas' }
+const NOTA_CONTRATOS = 'Contratado = Cant_Contrato × peso unitario del Actualizable Despacho (última carga de contratos del ERP). Por fabricar = contratado − ingresado al APT. Avance = kg despachados / kg ingresados al APT (sin contar dos veces el traspaso 647 → ST de la misma OT). Días en stock: desde el ingreso más antiguo que aún tiene saldo.'
 const QTY = { '647': 'stock_647_qty', '540': 'stock_540_qty', ST: 'stock_st_qty' } as const
 
 function Lista({ onOpen }: { onOpen: (q: string) => void }) {
@@ -129,24 +132,76 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
   const stockKg = conStock.reduce((t, c) => t + sk(c), 0)
   const viejas = conStock.filter(c => (c.dias_stock ?? 0) > 60)
   const conFecha = all.filter(c => c.a_tiempo_pct !== null)
-  const exportar = () => exportAptXlsx(`contratos-${ver === 'producto' ? 'producto-' : ''}apt-${q.data?.corte ?? ''}`, { [ver === 'producto' ? 'Por producto' : 'Contratos']: rows.map(c => ({
-    OT: c.ot, Cliente: c.cliente ?? '',
-    ...(esProducto(c) ? { 'Código producto': c.producto, Glosa: c.glosa ?? '', Unidad: c.unidad ?? '' } : { Productos: c.productos }), Lotes: c.lotes, Guías: c.guias,
-    ...(esProducto(c) ? {} : { 'Contratado kg': ctKg(c) ?? '', 'Líneas contratadas sin peso': ctDe(c)?.sin_peso ?? '', 'Líneas sin Cant_Contrato': ctDe(c)?.sin_cantidad ?? '' }), 'Ingresado kg': c.ingresado_kg, ...(esProducto(c) ? {} : { 'Por fabricar kg': pf(c) ?? '' }), 'Despachado kg': c.despachado_kg,
-    'Avance %': c.avance_pct ?? '', 'Stock kg': sk(c), ...(esProducto(c) ? { 'Stock cantidad': su(c) } : {}), ...(ver1('647') ? { 'Stock 647 kg': c.stock_647_kg } : {}), ...(ver1('540') ? { 'Stock 540 kg': c.stock_540_kg } : {}), ...(ver1('ST') ? { 'Stock ST kg': c.stock_st_kg } : {}),
-    'Días en stock': c.dias_stock ?? '', 'Entrega comprometida': c.fecha_entrega ?? '', 'A tiempo %': c.a_tiempo_pct ?? '',
-    'Primer ingreso': c.primer_ingreso ?? '', 'Último ingreso': c.ultimo_ingreso ?? '', 'Última salida': c.ultima_salida ?? '', 'Candidato a sincerar': motivosSincerar(c, sk(c), q.data?.corte).join(' · '),
-  })) })
+  const aTiempo = conFecha.length ? conFecha.reduce((t, c) => t + (c.a_tiempo_pct ?? 0), 0) / conFecha.length : null
+  // Excel con la plantilla corporativa: las mismas filas, orden, columnas y bodegas que la tabla en pantalla
+  const exportar = () => {
+    const tn = (kg: number | null | undefined) => (kg === null || kg === undefined ? null : kg / 1000)
+    const frac = (p: number | null) => (p === null ? null : p / 100)
+    const prod = ver === 'producto'
+    const cols: Array<[ColumnaReporte, (c: Fila) => ValorCelda]> = [
+      [{ titulo: 'OT', ancho: 10, formato: 'codigo' }, c => c.ot],
+      [{ titulo: 'Cliente', ancho: 34, formato: 'texto' }, c => c.cliente],
+      ...(prod ? [
+        [{ titulo: 'Código producto', ancho: 20, formato: 'texto' }, c => (esProducto(c) ? c.producto : null)],
+        [{ titulo: 'Glosa', ancho: 40, formato: 'texto' }, c => (esProducto(c) ? c.glosa : null)],
+        [{ titulo: 'Unidad', ancho: 8, formato: 'texto' }, c => (esProducto(c) ? c.unidad : null)],
+      ] as Array<[ColumnaReporte, (c: Fila) => ValorCelda]> : [
+        [{ titulo: 'Productos (ID)', ancho: 10, formato: 'entero' }, c => (esProducto(c) ? null : c.productos)],
+      ] as Array<[ColumnaReporte, (c: Fila) => ValorCelda]>),
+      [{ titulo: 'Lotes', ancho: 8, formato: 'entero' }, c => c.lotes],
+      ...(prod ? [] : [
+        [{ titulo: 'Contratado TN', ancho: 12, formato: 'tn', total: true }, c => tn(ctKg(c))],
+        [{ titulo: 'Líneas sin peso', ancho: 10, formato: 'entero', alerta: v => typeof v === 'number' && v > 0 }, c => ctDe(c)?.sin_peso || null],
+      ] as Array<[ColumnaReporte, (c: Fila) => ValorCelda]>),
+      [{ titulo: 'Ingresado TN', ancho: 12, formato: 'tn', total: true }, c => tn(c.ingresado_kg)],
+      ...(prod ? [] : [[{ titulo: 'Por fabricar TN', ancho: 12, formato: 'tn', total: true }, c => tn(pf(c))]] as Array<[ColumnaReporte, (c: Fila) => ValorCelda]>),
+      [{ titulo: 'Despachado TN', ancho: 12, formato: 'tn', total: true }, c => tn(c.despachado_kg)],
+      [{ titulo: 'Avance', ancho: 9, formato: 'pct' }, c => frac(c.avance_pct)],
+      [{ titulo: alms.length ? `Stock TN (${alms.join(' · ')})` : 'Stock TN', ancho: 12, formato: 'tn', total: true }, c => tn(sk(c))],
+      ...(prod ? [[{ titulo: 'Stock cantidad', ancho: 11, formato: 'cantidad' }, c => su(c) || null]] as Array<[ColumnaReporte, (c: Fila) => ValorCelda]> : []),
+      ...ALMACENES.filter(ver1).map(a => [{ titulo: `${a} TN`, ancho: 10, formato: 'tn', total: true }, (c: Fila) => tn(c[KG[a]]) || null] as [ColumnaReporte, (c: Fila) => ValorCelda]),
+      [{ titulo: 'Días en stock', ancho: 9, formato: 'dias', alerta: v => typeof v === 'number' && v > 60 }, c => (hay(c) ? c.dias_stock : null)],
+      [{ titulo: 'Entrega comprometida', ancho: 15, formato: 'fecha' }, c => c.fecha_entrega],
+      [{ titulo: 'A tiempo', ancho: 9, formato: 'pct' }, c => frac(c.a_tiempo_pct)],
+      [{ titulo: 'Primer ingreso', ancho: 12, formato: 'fecha' }, c => c.primer_ingreso],
+      [{ titulo: 'Último ingreso', ancho: 12, formato: 'fecha' }, c => c.ultimo_ingreso],
+      [{ titulo: 'Última salida', ancho: 12, formato: 'fecha' }, c => c.ultima_salida],
+      ...(estado === 'sincerar' ? [[{ titulo: 'Por qué sincerar', ancho: 36, formato: 'texto' }, c => motivosSincerar(c, sk(c), q.data?.corte).join(' · ')]] as Array<[ColumnaReporte, (c: Fila) => ValorCelda]> : []),
+    ]
+    const filtros = [`Vista: ${prod ? 'por OT y producto' : 'por OT'}`, `Estado: ${ESTADO_LABEL[estado]}`,
+      ...(filtro.trim() ? [`Texto: «${filtro.trim()}»`] : []),
+      ...(selOt.length ? [`OT: ${selOt.length > 5 ? `${selOt.slice(0, 5).join(', ')} y ${selOt.length - 5} más` : selOt.join(', ')}`] : []),
+      ...(selCli.length ? [`Cliente: ${selCli.length > 3 ? `${selCli.slice(0, 3).join(', ')} y ${selCli.length - 3} más` : selCli.join(', ')}`] : []),
+      `Bodegas: ${alms.length ? alms.join(' · ') : '647 · 540 · ST'}`]
+    void descargarReporteCorporativo({
+      titulo: prod ? 'CONTRATOS / OT POR PRODUCTO EN EL APT' : 'CONTRATOS / OT EN EL APT',
+      subtitulo: `Inventario multi-almacén · ${fmtN(rows.length)} ${prod ? 'filas OT · producto' : 'OT'}`,
+      hoja: prod ? 'OT por producto' : 'Contratos OT',
+      archivo: `Contratos-OT-${prod ? 'producto-' : ''}APT-${q.data?.corte ?? ''}`,
+      corte: q.data?.corte ? fmtDate(q.data.corte) : null,
+      filtros,
+      indicadores: [
+        { etiqueta: 'OT con stock en el APT', valor: fmtN(conStock.length), detalle: `de ${fmtN(all.length)} OT ${selOt.length || selCli.length ? 'seleccionadas' : 'con movimiento'}` },
+        { etiqueta: 'Stock comprometido', valor: fmtPeso(stockKg), detalle: `Saldo de lotes de OT en ${alms.length ? alms.join(' · ') : '647 · 540 · ST'}` },
+        { etiqueta: 'OT con stock > 60 días', valor: fmtN(viejas.length), detalle: fmtPeso(viejas.reduce((t, c) => t + sk(c), 0)), tono: viejas.length ? 'ambar' : 'verde' },
+        { etiqueta: 'Despachos a tiempo', valor: aTiempo === null ? '—' : `${fmtN1(aTiempo)} %`, detalle: 'Promedio por OT · guía con fecha ≤ entrega comprometida', tono: 'gris' },
+      ],
+      columnas: cols.map(([c]) => c),
+      filas: rows.map(c => cols.map(([, v]) => v(c))),
+      nota: `${NOTA_CONTRATOS} Pesos en toneladas (TN). Días en stock > 60 en rojo. El total suma solo las filas visibles si se usa el filtro de Excel.`,
+      pie: 'JRM · Contratos / OT en el APT',
+    })
+  }
   return <>
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <KpiCard label="OT con stock en el APT" value={fmtN(conStock.length)} tone="navy" hint={`de ${fmtN(all.length)} OT ${selOt.length || selCli.length ? 'seleccionadas' : 'con movimiento'} · corte ${fmtDate(q.data?.corte)}`} />
       <KpiCard label="Stock comprometido" value={fmtPeso(stockKg)} hint={`Saldo de lotes de OT en ${alms.length ? alms.join(" · ") : "647 · 540 · ST"}`} />
       <KpiCard label="OT con stock > 60 días" value={fmtN(viejas.length)} tone={viejas.length ? 'warn' : 'ok'} hint={fmtPeso(viejas.reduce((t, c) => t + sk(c), 0))} />
-      <KpiCard label="Despachos a tiempo" value={conFecha.length ? `${fmtN1(conFecha.reduce((t, c) => t + (c.a_tiempo_pct ?? 0), 0) / conFecha.length)} %` : '—'}
+      <KpiCard label="Despachos a tiempo" value={aTiempo === null ? '—' : `${fmtN1(aTiempo)} %`}
         hint="Promedio por OT · guía con fecha ≤ entrega comprometida" />
     </div>
     <ChartCard title={ver === 'producto' ? 'Contratos / OT por producto' : 'Contratos / OT'} subtitle={ver === 'producto' ? `${fmtN(rows.length)} filas OT · producto` : `${fmtN(rows.length)} OT`}
-      info="Contratado = Cant_Contrato × peso unitario del Actualizable Despacho (última carga de contratos del ERP). Por fabricar = contratado − ingresado al APT. Avance = kg despachados / kg ingresados al APT (sin contar dos veces el traspaso 647 → ST de la misma OT). Días en stock: desde el ingreso más antiguo que aún tiene saldo."
+      info={NOTA_CONTRATOS}
       actions={<div className="flex flex-wrap gap-2">
         {puedeSinc && <button type="button" onClick={() => setBloque(true)} disabled={!selSinc.size} title={ver === 'producto' ? 'Marque los productos de OT que físicamente ya no tienen stock' : 'Marque las OT que físicamente ya no tienen stock'}
           className="flex min-h-9 items-center rounded-lg border border-red-300 bg-white px-3 text-xs font-semibold text-[#cf152d] disabled:opacity-50">{autoriza ? 'Sincerar a SF' : 'Proponer sinceramiento'}{selSinc.size ? ` (${fmtN(selSinc.size)} ${ver === 'producto' ? 'productos' : 'OT'})` : ''}</button>}

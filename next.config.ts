@@ -12,6 +12,9 @@ const appVersion = `${packageJson.version.split('.').slice(0, 2).join('.')}.${li
 const nextConfig: NextConfig = {
   /* config options here */
   experimental: { useTypeScriptCli: false },
+  // On-prem: compilar en otra carpeta (ONPREM_DIST_DIR=.next-nuevo) sin tocar la .next que sirve la app en marcha;
+  // onprem/admin-publicar-app.ps1 la cambia por la vigente y reinicia (compilar encima tumbaba el sitio hasta reiniciar).
+  ...(process.env.ONPREM_DIST_DIR ? { distDir: process.env.ONPREM_DIST_DIR } : {}),
   output: isCapacitor ? 'export' : undefined,
   images: isCapacitor ? { unoptimized: true } : undefined,
   async headers() {
