@@ -44,6 +44,14 @@ jobs:
           test -n "$JRM_RELEASE_KEYSTORE_BASE64"
           mkdir -p artifacts/android/signing
           printf '%s' "$JRM_RELEASE_KEYSTORE_BASE64" | base64 --decode > artifacts/android/signing/jrm-tms-release.p12
+      - name: Firebase (push de alertas GPS), si el secreto existe
+        env:
+          JRM_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.JRM_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$JRM_GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf "%s" "$JRM_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+            echo "google-services.json listo"
+          else echo "::warning::Sin JRM_GOOGLE_SERVICES_JSON_BASE64: el APK sale sin push"; fi
       - name: Build and verify APK
         env:
           JRM_KEYSTORE_PATH: ${{ github.workspace }}/artifacts/android/signing/jrm-tms-release.p12

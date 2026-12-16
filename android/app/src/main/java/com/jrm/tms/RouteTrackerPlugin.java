@@ -24,6 +24,9 @@ import java.util.UUID;
     @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION })
 })
 public class RouteTrackerPlugin extends Plugin {
+    // Al abrir la app: registra (o actualiza) el token de push si ya hay credencial del dispositivo
+    @Override public void load() { PushRegistrar.sync(getContext()); }
+
     @PluginMethod public void start(PluginCall call) {
         String dispatchId = call.getString("dispatchId");
         String driverId = call.getString("driverId");

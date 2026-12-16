@@ -100,6 +100,7 @@ public class RouteTrackingService extends Service implements LocationListener {
         startSync();
         watchNetwork();
         scheduleWatchdog();
+        PushRegistrar.sync(this); // token de Firebase para la alerta de «ruta sin señal» del servidor
         return START_STICKY;
     }
 

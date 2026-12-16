@@ -552,3 +552,13 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   «Pesos de productos») fallaba con «UPDATE requires a WHERE clause»; pg_cron no carga safeupdate y seguía andando. Prueba en 3099:
   OT 16325 22 → 21 al guardar, 68 líneas actualizadas; peso de prueba quitado (vuelve a 22). Unidades que no son UND/UNID/CIEN
   (ROLL, GL, MT…, ~180 líneas) se muestran pero no se completan con peso por unidad.
+- 16-dic-2026 · Alertas de ruta sin señal GPS (pedido del usuario: «cada 30 min avisar a las app que no están activas»), 3 capas.
+  Capa 1 (servidor, ACTIVA): parches/alertas-gps.sql → pg_cron local «gps-rutas-sin-senal» cada 5 min; despacho EN RUTA/EN_CURSO
+  de hoy sin punto GPS ≥30 min → fila en gps_signal_alerts (una cada 30 min por despacho; recovered_at cuando vuelve) y aviso
+  RUTA_SIN_SENAL_GPS en la campana (regla en notif_reglas: monitoreo + torre-control, se puede apagar). Probado con ROLLBACK.
+  Capa 3 (APK): BootReceiver vuelve a armar la alarma cada 15 min y, si no puede reanudar la ruta (permiso quitado, Android
+  negó el inicio), avisa con sonido (SignalAlert, máx. cada 30 min). Capa 2 (push): firebase-messaging + JrmPushService (mensaje
+  de datos «gps_alert» reanuda el servicio y avisa; si la ubicación está apagada, tocar abre el interruptor), token registrado con
+  RPC native_push_register (credencial del dispositivo, columna push_token). Enviador alertas-gps/enviar-push.ps1 + .mjs (FCM
+  HTTP v1); FALTA: proyecto Firebase del usuario (google-services.json → secreto JRM_GOOGLE_SERVICES_JSON_BASE64 de GitHub;
+  cuenta de servicio → enviar-push.ps1 -Instalar) y APK 2.1.0-101.
