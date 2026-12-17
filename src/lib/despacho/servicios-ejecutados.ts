@@ -9,7 +9,13 @@ export type ServicioRow = {
   transportista: string; transportista_ruc: string | null; placa: string | null; conductor: string | null
   cliente: string | null; cliente_ruc: string | null; ot: string | null; ref_tipo: string | null; ref_numero: string | null
   solicitud: string | null; tipo_servicio: string | null; area: string | null; peso_kg: number | null
-  costo: number | null; estado_costo: EstadoCosto; costo_prorrateado: boolean; cierre_economico: string; sin_evidencia: boolean
+  /** Costo: flete programado (o final si el cierre económico está cerrado) de la solicitud */
+  costo: number | null
+  /** Lo que da el Tarifario de Transporte para la placa y paradas del viaje, repartido como el costo (null: sin tarifa o no aplica) */
+  tarifa?: number | null
+  /** Flota propia: tarifa estimada de la solicitud al crearla (sin placa); solo dato */
+  referencial?: number | null
+  estado_costo: EstadoCosto; costo_prorrateado: boolean; cierre_economico: string; sin_evidencia: boolean
 }
 
 export type Filtros = {
@@ -55,6 +61,9 @@ export function describirFiltros(f: Filtros) {
 }
 
 const suma = (rows: ServicioRow[]) => Math.round(rows.reduce((s, r) => s + (r.costo ?? 0), 0) * 100) / 100
+const sumaTarifa = (rows: ServicioRow[]) => Math.round(rows.reduce((s, r) => s + (r.tarifa ?? 0), 0) * 100) / 100
+/** Costo menos tarifario (null si la fila no tiene tarifa) */
+export const diferencia = (r: ServicioRow) => r.tarifa == null || r.costo == null ? null : Math.round((r.costo - r.tarifa) * 100) / 100
 const viajes = (rows: ServicioRow[]) => new Set(rows.map(r => String(r.viaje))).size
 
 export function resumen(rows: ServicioRow[]) {
@@ -62,7 +71,8 @@ export function resumen(rows: ServicioRow[]) {
   const propia = por('PROPIA'), tercero = por('TERCERO'), externo = por('EXTERNO')
   return {
     servicios: rows.length, viajes: viajes(rows),
-    propia: { viajes: viajes(propia), servicios: propia.length, tarifa: suma(propia) },
+    propia: { viajes: viajes(propia), servicios: propia.length, costo: suma(propia), final: suma(propia.filter(r => r.estado_costo === 'FINAL')),
+      tarifa: sumaTarifa(propia), sinTarifa: propia.filter(r => r.tarifa == null).length },
     tercero: { viajes: viajes(tercero), servicios: tercero.length, costo: suma(tercero), final: suma(tercero.filter(r => r.estado_costo === 'FINAL')),
       programado: suma(tercero.filter(r => r.estado_costo === 'PROGRAMADO')) },
     externo: { viajes: viajes(externo), servicios: externo.length },
@@ -100,8 +110,11 @@ const COLUMNAS: [ColumnaReporte, (r: ServicioRow) => ValorCelda][] = [
   [{ titulo: 'N° OC / OS / RQ', ancho: 14, formato: 'texto' }, r => r.ref_numero],
   [{ titulo: 'Solicitud', ancho: 11, formato: 'texto' }, r => r.solicitud],
   [{ titulo: 'Tipo de servicio', ancho: 11, formato: 'texto' }, r => r.tipo_servicio],
+  [{ titulo: 'Costo propia S/ (sin IGV)', ancho: 14, formato: 'moneda', total: true }, r => r.modalidad === 'PROPIA' ? r.costo : null],
   [{ titulo: 'Costo tercero S/ (sin IGV)', ancho: 14, formato: 'moneda', total: true }, r => r.modalidad === 'TERCERO' ? r.costo : null],
-  [{ titulo: 'Tarifa ref. propia S/ (sin IGV)', ancho: 14, formato: 'moneda', total: true }, r => r.modalidad === 'PROPIA' ? r.costo : null],
+  [{ titulo: 'Tarifario S/ (sin IGV)', ancho: 13, formato: 'moneda', total: true }, r => r.tarifa ?? null],
+  [{ titulo: 'Costo − tarifario S/', ancho: 13, formato: 'moneda', total: true }, r => diferencia(r)],
+  [{ titulo: 'Tarifa ref. solicitud S/', ancho: 13, formato: 'moneda' }, r => r.referencial ?? null],
   [{ titulo: 'Estado del costo', ancho: 13, formato: 'texto' }, r => ESTADO_COSTO[r.estado_costo] + (r.costo_prorrateado ? ' · repartido' : '')],
   [{ titulo: 'Cierre económico', ancho: 12, formato: 'texto' }, r => r.cierre_economico === 'SIN_CIERRE' ? 'Sin cierre' : r.cierre_economico],
   [{ titulo: 'Estado del viaje', ancho: 15, formato: 'texto' }, r => r.estado_viaje + (r.sin_evidencia ? ' · sin evidencia' : '')],
@@ -115,7 +128,7 @@ export function reporteExcel(rows: ServicioRow[], meta: { desde: string; hasta: 
     hoja: 'Servicios ejecutados', archivo: `servicios-ejecutados_${meta.desde}_${meta.hasta}`, corte: null, filtros: meta.filtros,
     indicadores: [
       { etiqueta: 'Servicios', valor: s.servicios.toLocaleString('en-US'), detalle: `${s.viajes} viajes` },
-      { etiqueta: 'Flota propia', valor: s.propia.viajes.toLocaleString('en-US'), detalle: `viajes · tarifa ref. ${soles(s.propia.tarifa)}`, tono: 'verde' },
+      { etiqueta: 'Flota propia', valor: s.propia.viajes.toLocaleString('en-US'), detalle: `viajes · ${soles(s.propia.costo)} · tarifario ${soles(s.propia.tarifa)}`, tono: 'verde' },
       { etiqueta: 'Terceros', valor: s.tercero.viajes.toLocaleString('en-US'), detalle: `viajes · ${soles(s.tercero.costo)}`, tono: 'rojo' },
       { etiqueta: 'Costo final terceros', valor: soles(s.tercero.final), detalle: `programado ${soles(s.tercero.programado)}`, tono: 'ambar' },
       { etiqueta: 'Recojo por el cliente', valor: s.externo.viajes.toLocaleString('en-US'), detalle: 'viajes sin costo', tono: 'gris' },
@@ -123,7 +136,8 @@ export function reporteExcel(rows: ServicioRow[], meta: { desde: string; hasta: 
     columnas: COLUMNAS.map(([c]) => c), filas: rows.map(r => COLUMNAS.map(([, v]) => v(r))),
     nota: 'Una fila por solicitud dentro de cada viaje que salió (no programado ni cancelado); fecha del servicio = salida del viaje en hora de Lima. '
       + 'Montos en soles sin IGV. Terceros: costo FINAL si el cierre económico del viaje está CERRADO; si no, flete PROGRAMADO (acordado). '
-      + 'Flota propia: tarifa del tarifario, REFERENCIAL (no es un costo real por viaje). «Repartido»: el monto del viaje se dividió entre sus '
+      + 'Flota propia: el mismo cálculo (flete programado o final, como el Registro de Servicios). «Tarifario»: lo que da hoy el Tarifario de '
+      + 'Transporte para la placa y paradas del viaje, repartido como el costo; vacío si falta tarifa o no aplica. «Repartido»: el monto del viaje se dividió entre sus '
       + 'solicitudes por peso (o en partes iguales). «Sin evidencia»: viaje sin salida registrada, guía ni conformidad.',
     pie: 'JRM TMS · Servicios ejecutados',
   }
