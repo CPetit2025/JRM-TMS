@@ -150,6 +150,12 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   liquida esa parada al `economic_settings.false_freight_pct` % (50) y lo aprueba Cierre económico. Torre de Control
   muestra «Ruta cerrada · sustento pendiente (n)» (`dispatch_closure_checks`); si después se rechaza la conformidad de
   una parada no entregada, la solicitud vuelve a «aprobada» para reprogramarse y el costo se ajusta en Costos por ruta.
+- `flete-tarifario.sql`: el **Tarifario de Transporte** es la base del flete de la flota propia. Al programar
+  (`schedule_route_resources`) una ruta propia con servicios de OT debe llevar el costo del tarifario para su placa y
+  paradas (`route_tariff_quote` / `quote_route_freight`); otro monto o sin tarifa solo con motivo y un jefe
+  (Administrador o `control-presupuestal-recomendar`), evento `FLETE_EXCEPCION_TARIFARIO`. Los terceros siguen con el
+  flete pactado, salvo `carriers.uses_freight_tariff` (RODTOBER E.I.R.L), que usa sus tarifas (`freight_rates.carrier_id`).
+  Une alias de distritos (Cercado de Lima = Lima Cercado…) y cierra `schedule_dispatch*` a los usuarios.
 
 ## Asistente de Flota (por reglas, sin IA)
 
