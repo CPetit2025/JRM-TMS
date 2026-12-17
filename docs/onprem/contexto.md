@@ -614,6 +614,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   «Trailer 32 t» del tarifario propio (sin placa). Las 86 copias de otros tipos se borraron; el tarifario propio (145) intacto.
 - 17-dic-2026 · Tipos de unidad del tarifario = 5 unidades propias (parche tarifario-tipos-unidad.sql): BDK791 pasó de 30 tipos
   «Hino 7…36 t» (arrastre de Excel en la carga 00026) a «Hino mediano 8.4 t»; H100 a 1.5 t. Montos sin cambio.
+- 17-dic-2026 · Placas homologadas (parche placas-homologadas.sql): BCW838 y «BCW838 / ARB976» → BCW838/ARB976 en tarifario (29)
+  y Registro de Servicios (50); canonical_plate + triggers. El tráiler ya cotiza con su tarifa. CFO930 y BHW001: faltan montos.
 - 17-dic-2026 · **Guías y retorno documentario** (`/despacho/guias`, reemplaza el Excel DESPACHOS del Asistente
   Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /

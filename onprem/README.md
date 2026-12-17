@@ -159,6 +159,8 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   RODTOBER (un solo tráiler de 32 t) recibe solo las tarifas «Trailer 32 t» del tarifario propio, sin placa.
 - `tarifario-tipos-unidad.sql`: deja los tipos de unidad del tarifario en las 5 unidades propias (H100 1.5 t, Volkswagen 4 t,
   Hino mediano 8.4 t, Hino 11 t, Trailer 32 t). Corrige BDK791, que la carga desde Excel dejó con 30 tipos «Hino 7…36 t».
+- `placas-homologadas.sql`: cada placa se guarda como en el maestro de unidades (`canonical_plate`). El tráiler queda «BCW838/ARB976»
+  en el tarifario y el Registro de Servicios (antes «BCW838» y «BCW838 / ARB976»); triggers evitan que vuelva a pasar.
 
 ## Asistente de Flota (por reglas, sin IA)
 
