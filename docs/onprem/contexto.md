@@ -610,3 +610,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   ROLLBACK: supervisor bloqueado sin tarifa/otro monto, OK con tarifa (S/ 880), excepción del admin registrada.
 - 17-dic-2026 · RODTOBER con copia del tarifario de la flota propia (115 tarifas sin placa, sin las de BDK791); tipo de
   unidad por capacidad del vehículo (CLQ837 → Trailer 32 t). Sus rutas a Ate ya cobraban S/ 1 430 = tarifario. Chilca sin tarifa.
+- 17-dic-2026 · Revertida la copia completa a RODTOBER: tiene un solo tráiler de 32 t, así que solo conserva las 29 tarifas
+  «Trailer 32 t» del tarifario propio (sin placa). Las 86 copias de otros tipos se borraron; el tarifario propio (145) intacto.

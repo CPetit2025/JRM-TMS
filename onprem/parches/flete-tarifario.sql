@@ -7,7 +7,7 @@
 --  T3 freight_rates.carrier_id: vacío = flota propia; con valor = tarifa de ese transportista. El cotizador usa las
 --     del transportista que indica quote_route_freight (jrm.tarifa_transportista); los demás cálculos, las propias.
 --  T4 Destinos: alias de distritos al buscar tarifa (Cercado de Lima = Lima Cercado, Lurigancho-Chosica, Surco…).
---  T6 RODTOBER recibe una copia del tarifario propio (sin placa; tipo de unidad según la capacidad de su vehículo).
+--  T6 RODTOBER (un solo tráiler de 32 t) recibe solo las tarifas «Trailer 32 t» del tarifario propio, sin placa.
 --  T5 schedule_dispatch y schedule_dispatch_tercero (no usados por la app) dejan de estar abiertos a usuarios: toda
 --     programación pasa por schedule_route_resources, que valida el tarifario.
 -- Idempotente. Re-ejecutar con aplicar-parches.ps1 después de cada copiar-produccion.ps1.
@@ -203,9 +203,12 @@ BEGIN
 END $function$
 ;
 
--- T6: RODTOBER usa una copia del tarifario de la flota propia (sin placa; el tipo de unidad lo da su vehículo).
--- Se copian las tarifas vigentes que aún no tiene; luego se editan aparte en el Tarifario («Aplica a»).
--- No se copian las tarifas de la placa BDK791 (tipos «Hino 7 t»…«Hino 36 t» cargados por error, pendientes de corregir).
+-- T6: RODTOBER tiene un solo tráiler de 32 t: recibe solo las tarifas «Trailer 32 t» de la flota propia, sin placa.
+-- Se copian las vigentes que aún no tiene; luego se editan aparte en el Tarifario («Aplica a»).
+-- Se quitan las copias automáticas de otros tipos de unidad que hizo una versión anterior de este parche.
+DELETE FROM public.freight_rates r USING public.carriers c
+WHERE r.carrier_id = c.id AND c.uses_freight_tariff AND r.notes LIKE 'Copia del tarifario de la flota propia%'
+  AND r.vehicle_class IS DISTINCT FROM 'Trailer 32 t';
 INSERT INTO public.freight_rates (concept, origin, district, department, province, zone, vehicle_type, vehicle_class, capacity_ton,
   plate_number, scope, client_id, contract_id, rate_basis, rate, client_price, valid_from, valid_to, is_active, notes, carrier_id)
 SELECT DISTINCT ON (c.id, r.concept, public.tariff_district_key(r.district), r.vehicle_class, r.scope, r.client_id, r.contract_id, r.rate_basis)
@@ -214,7 +217,7 @@ SELECT DISTINCT ON (c.id, r.concept, public.tariff_district_key(r.district), r.v
   'Copia del tarifario de la flota propia' || COALESCE(' (placa ' || r.plate_number || ')', ''), c.id
 FROM public.freight_rates r CROSS JOIN public.carriers c
 WHERE c.uses_freight_tariff AND r.carrier_id IS NULL AND r.is_active AND (r.valid_to IS NULL OR r.valid_to >= CURRENT_DATE)
-  AND COALESCE(r.plate_number, '') <> 'BDK791'
+  AND r.vehicle_class = 'Trailer 32 t'
   AND NOT EXISTS (SELECT 1 FROM public.freight_rates x WHERE x.carrier_id = c.id AND x.concept = r.concept
     AND public.tariff_district_key(x.district) IS NOT DISTINCT FROM public.tariff_district_key(r.district)
     AND x.vehicle_class IS NOT DISTINCT FROM r.vehicle_class AND x.scope = r.scope AND x.client_id IS NOT DISTINCT FROM r.client_id
