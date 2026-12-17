@@ -85,6 +85,22 @@ END $fuente$;
 UPDATE onprem_datos.guia_doc SET retorno_fuente = 'AUTO' WHERE retorno_estado = 'NO_APLICA' AND retorno_fuente IS NULL AND dispatch_id IS NOT NULL;
 UPDATE onprem_datos.guia_doc SET retorno_fuente = 'EXCEL' WHERE retorno_estado = 'NO_APLICA' AND retorno_fuente IS NULL;
 
+-- Inicio del control documentario (primer mes del Excel DESPACHOS): las guías anteriores sin retorno registrado
+-- pasan a NO_APLICA (fuente AUTO) para no inflar pendientes y vencidas. Solo toca PENDIENTE sin fuente: no pisa lo
+-- que fijó el asistente. La llama guias_doc_sincronizar y este parche al aplicarse.
+CREATE OR REPLACE FUNCTION public.guia_doc_inicio_control() RETURNS date LANGUAGE sql IMMUTABLE AS $$ SELECT date '2026-09-01' $$;
+CREATE OR REPLACE FUNCTION public.guia_doc_aplicar_inicio_control() RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE n integer;
+BEGIN
+  UPDATE onprem_datos.guia_doc SET retorno_estado = 'NO_APLICA', retorno_fuente = 'AUTO',
+    retorno_obs = coalesce(retorno_obs, 'Anterior al inicio del control documentario (' || to_char(public.guia_doc_inicio_control(), 'DD/MM/YYYY') || ')'),
+    updated_at = now()
+  WHERE retorno_estado = 'PENDIENTE' AND retorno_fuente IS NULL AND fecha < public.guia_doc_inicio_control();
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END $$;
+
 CREATE TABLE IF NOT EXISTS onprem_datos.guia_doc_incidencia (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   guia_key      text NOT NULL REFERENCES onprem_datos.guia_doc (guia_key) ON DELETE CASCADE,
@@ -417,6 +433,9 @@ BEGIN
       AND g.dispatch_id IS NOT DISTINCT FROM (SELECT t.dispatch_id FROM guia_doc_t t WHERE t.guia_key = a.guia_key)
     RETURNING g.guia_key, g.retorno_estado)
   SELECT count(*) FILTER (WHERE retorno_estado = 'RETORNADA') INTO v_ret FROM r;
+
+  -- Antes del inicio del control documentario no hay registro de retorno: no cuentan como pendientes
+  PERFORM public.guia_doc_aplicar_inicio_control();
 
   RETURN jsonb_build_object('success', true, 'nuevas', v_nuevas, 'actualizadas', v_act, 'retornadas', v_ret);
 END $$;
@@ -858,7 +877,8 @@ BEGIN
   -- Auxiliares: solo para el dueño (las llaman las funciones expuestas)
   FOREACH f IN ARRAY ARRAY['public.guia_doc_es_usuario()', 'public.guia_doc_puede(boolean)', 'public.guia_doc_hoy()',
     'public.guia_doc_json(onprem_datos.guia_doc)', 'public.guia_doc_resumen(text[])', 'public.guia_doc_evento(text, text, jsonb)',
-    'public.guia_doc_tms(date)', 'public.guia_doc_erp(date)', 'public.guia_doc_sede_ok(uuid)', 'public.guia_doc_fecha(text)'] LOOP
+    'public.guia_doc_tms(date)', 'public.guia_doc_erp(date)', 'public.guia_doc_sede_ok(uuid)', 'public.guia_doc_fecha(text)',
+    'public.guia_doc_inicio_control()', 'public.guia_doc_aplicar_inicio_control()'] LOOP
     EXECUTE format('ALTER FUNCTION %s OWNER TO postgres', f);
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
   END LOOP;
@@ -898,6 +918,8 @@ CREATE POLICY onprem_guias_retorno_borrar ON storage.objects FOR DELETE TO authe
 
 -- ── pg_cron local ────────────────────────────────────────────────────────────────────────────────────────────────
 SELECT cron.schedule('guias-doc-sincronizar', '*/15 * * * *', $c$SET statement_timeout = '3min'; SELECT public.guias_doc_sincronizar(CURRENT_DATE - 60)$c$);
+
+SELECT 'guías anteriores al inicio del control pasadas a NO_APLICA: ' || public.guia_doc_aplicar_inicio_control();
 
 NOTIFY pgrst, 'reload schema';
 

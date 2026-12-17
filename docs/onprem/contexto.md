@@ -623,3 +623,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   Base local: 529 guías, 177 enlazadas a despacho, 247 retornadas, 274 pendientes. tsc, guards, lint, 14 pruebas y
   build OK; revisión independiente (12 hallazgos, corregidos); publicada con admin-publicar-app (robots sin cambios)
   y probada en el navegador. Contrato: docs/onprem/guias-documentarias.md.
+- 17-dic-2026 · Guías: inicio del control documentario = 01/09/2026 (primer mes del Excel). Las guías anteriores sin
+  retorno registrado pasan a NO_APLICA (fuente AUTO, con observación); lo reaplica cada sincronización. Pendientes
+  274 → 191, vencidas 257 → 174 (las que quedan son de setiembre en adelante, la mayoría con «NO» en el Excel).
