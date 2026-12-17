@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { PackageCheck, PackageX } from 'lucide-react'
+import { KeyRound, PackageCheck, PackageX, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Modal } from '@/components/ui/modal'
 import { createClient } from '@/lib/supabase/client'
@@ -51,7 +51,7 @@ const TONE: Record<string, string> = {
 }
 
 /** Insignia «WMS: …» de una solicitud; nada si la solicitud no pasa por el almacén APT. */
-export function WmsReleaseBadge({ item, canOverride, onChanged }: { item?: WmsRelease; canOverride?: boolean; onChanged?: () => void }) {
+export function WmsReleaseBadge({ item, canOverride, onChanged, iconOnly }: { item?: WmsRelease; canOverride?: boolean; onChanged?: () => void; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false)
   if (!item?.required) return null
   const text = item.override ? 'Salida autorizada sin WMS' : item.alert && !item.blocked ? `${item.label} · solo alerta` : item.label
@@ -59,6 +59,15 @@ export function WmsReleaseBadge({ item, canOverride, onChanged }: { item?: WmsRe
   const title = item.override ? `Excepción de ${item.override.by}: ${item.override.reason}`
     : item.blocked ? 'Se puede asignar y programar; la salida espera la liberación del almacén (picking y auditoría en el WMS).'
     : item.alert ? 'Modo «Solo alertar»: la salida no se bloquea, pero queda registrada como salida sin liberación del WMS.' : 'Liberada por el almacén'
+  // Solo icono (tablas): mismo color; el texto completo aparece al pasar el cursor. «Autorizar salida» es el icono de llave.
+  if (iconOnly) return <>
+    <span role="img" aria-label={`WMS: ${text}`} title={`WMS: ${text} · ${title}`} className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ${tone}`}>
+      {item.override ? <ShieldAlert aria-hidden className="h-3 w-3" /> : item.blocked ? <PackageX aria-hidden className="h-3 w-3" /> : <PackageCheck aria-hidden className="h-3 w-3" />}
+    </span>
+    {item.blocked && canOverride && <button type="button" onClick={() => setOpen(true)} title="Autorizar salida sin WMS" aria-label="Autorizar salida sin WMS"
+      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700 ring-1 ring-red-200 hover:bg-red-100"><KeyRound aria-hidden className="h-3 w-3" /></button>}
+    {open && <WmsOverrideModal item={item} onClose={() => setOpen(false)} onDone={() => { setOpen(false); onChanged?.() }} />}
+  </>
   return <>
     <span className={`mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${tone}`} title={title}>
       {item.blocked ? <PackageX aria-hidden className="h-3 w-3" /> : <PackageCheck aria-hidden className="h-3 w-3" />}WMS: {text}

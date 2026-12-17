@@ -602,3 +602,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   también a 12 px (regla en globals.css). Solo @media screen: impresión, PDF y Excel sin cambios. Filas de 37 a 25 px.
 - 17-dic-2026 · Registro de Servicios: la pestaña «Servicios con OC / OS / RQ» usa el mismo formato que «Servicios por OT»
   (filtros en una fila, barra de importes, tabla compacta de una línea con encabezado fijo, Placa y Conductor separados).
+- 17-dic-2026 · Programación de despachos y Armar ruta: el estado WMS es un icono en la misma línea del servicio (texto al
+  pasar el cursor); «Autorizar salida» es un icono de llave. Solicitudes conserva la insignia con texto.
