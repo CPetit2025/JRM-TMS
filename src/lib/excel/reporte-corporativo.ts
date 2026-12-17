@@ -32,7 +32,14 @@ export type ReporteCorporativo = {
   nota?: string
   pie: string
   generado?: Date
+  /** Rótulo del dato «corte» en el encabezado (por defecto «Corte ERP»; p. ej. «Periodo») */
+  corteEtiqueta?: string
+  /** Hojas adicionales con el mismo estilo (resúmenes). Heredan título, subtítulo, corte, filtros y pie del reporte
+   *  salvo que los indiquen; los indicadores y la nota son propios de cada hoja. Opcional: sin ellas, una sola hoja. */
+  hojas?: HojaCorporativa[]
 }
+export type HojaCorporativa = Pick<ReporteCorporativo, 'hoja' | 'columnas' | 'filas'>
+  & Partial<Pick<ReporteCorporativo, 'titulo' | 'subtitulo' | 'corte' | 'corteEtiqueta' | 'filtros' | 'indicadores' | 'nota' | 'pie'>>
 
 const NAVY = 'FF002855', RED = 'FFD71920', WHITE = 'FFFFFFFF', INK = 'FF0F172A', MUTED = 'FF64748B', LINE = 'FFE2E8F0', ZEBRA = 'FFF8FAFC'
 const TONO = { azul: NAVY, rojo: 'FFB91C1C', ambar: 'FFD97706', verde: 'FF0F766E', gris: 'FF475569' } as const
@@ -59,6 +66,13 @@ function valor(v: ValorCelda, f: FormatoCol): ExcelJSType.CellValue {
 export async function buildReporteCorporativo(ExcelJS: typeof ExcelJSType, r: ReporteCorporativo, logo?: Uint8Array) {
   const generado = r.generado ?? new Date()
   const wb = new ExcelJS.Workbook(); wb.creator = 'JRM TMS'; wb.created = generado
+  dibujarHoja(wb, r, generado, logo)
+  for (const h of r.hojas ?? []) dibujarHoja(wb, { ...r, indicadores: [], nota: undefined, ...h, hojas: undefined }, generado, logo)
+  return wb
+}
+
+/** Una hoja con la plantilla corporativa (encabezado, indicadores, tabla, total y notas) */
+function dibujarHoja(wb: ExcelJSType.Workbook, r: ReporteCorporativo, generado: Date, logo?: Uint8Array) {
   const n = r.columnas.length
   const H = 10, D = H + 1 // fila de títulos y primera fila de datos
   const ws = wb.addWorksheet(r.hoja.slice(0, 31), { views: [{ state: 'frozen', xSplit: Math.min(2, n), ySplit: H, showGridLines: false }] })
@@ -76,7 +90,7 @@ export async function buildReporteCorporativo(ExcelJS: typeof ExcelJSType, r: Re
   ws.mergeCells(1, 3, 2, der - 1); ws.mergeCells(3, 3, 3, der - 1)
   const t = ws.getCell(1, 3); t.value = r.titulo; t.font = { name: 'Calibri', size: 18, bold: true, color: { argb: NAVY } }; t.alignment = { vertical: 'middle' }
   const s = ws.getCell(3, 3); s.value = r.subtitulo ?? ''; s.font = { size: 11, bold: true, color: { argb: RED } }; s.alignment = { vertical: 'middle' }
-  ;[['Corte ERP', r.corte ?? '—'], ['Generado', fecha(generado)], ['Filtros', r.filtros.join(' · ') || 'Ninguno']].forEach(([k, v], i) => {
+  ;[[r.corteEtiqueta ?? 'Corte ERP', r.corte ?? '—'], ['Generado', fecha(generado)], ['Filtros', r.filtros.join(' · ') || 'Ninguno']].forEach(([k, v], i) => {
     if (der < n) ws.mergeCells(i + 1, der, i + 1, n)
     const c = ws.getCell(i + 1, der)
     c.value = { richText: [{ text: `${k}: `, font: { size: 9, bold: true, color: { argb: MUTED } } }, { text: v, font: { size: 9, color: { argb: INK } } }] }
@@ -163,7 +177,6 @@ export async function buildReporteCorporativo(ExcelJS: typeof ExcelJSType, r: Re
     ws.mergeCells(f, 1, f + 2, n)
     const c = ws.getCell(f, 1); c.value = `Notas: ${r.nota}`; c.font = { size: 8, italic: true, color: { argb: MUTED } }; c.alignment = { wrapText: true, vertical: 'top' }
   }
-  return wb
 }
 
 export async function descargarReporteCorporativo(r: ReporteCorporativo) {

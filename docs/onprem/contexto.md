@@ -614,3 +614,10 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   «Trailer 32 t» del tarifario propio (sin placa). Las 86 copias de otros tipos se borraron; el tarifario propio (145) intacto.
 - 17-dic-2026 · Tipos de unidad del tarifario = 5 unidades propias (parche tarifario-tipos-unidad.sql): BDK791 pasó de 30 tipos
   «Hino 7…36 t» (arrastre de Excel en la carga 00026) a «Hino mediano 8.4 t»; H100 a 1.5 t. Montos sin cambio.
+- 17-dic-2026 · **Guías y retorno documentario** (`/despacho/guias`, reemplaza el Excel DESPACHOS del Asistente
+  Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
+  respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /
+  Retorno pendiente / Incidencias / Reportes (semanal, quincenal, mensual con vista previa, Excel corporativo y PDF).
+  Base local: 529 guías, 177 enlazadas a despacho, 247 retornadas, 274 pendientes. tsc, guards, lint, 14 pruebas y
+  build OK; revisión independiente (12 hallazgos, corregidos); publicada con admin-publicar-app (robots sin cambios)
+  y probada en el navegador. Contrato: docs/onprem/guias-documentarias.md.

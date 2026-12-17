@@ -250,3 +250,19 @@ solicitud copiada de la nube que no existe en el TMS local, y el TMS local creó
 cuando TMS y WMS se copian en momentos distintos. Solución: respaldar y borrar en el WMS local esa solicitud
 (`transport_requests`, sus `transport_request_components` y `wh_tasks`) si no tiene picking ni Packing List, y
 sincronizar. En el corte final, copiar TMS y WMS juntos, con los robots en pausa.
+## Guías y retorno documentario
+
+Reemplaza el Excel «DESPACHOS» del Asistente Documentario (pantalla `/despacho/guias`). Contrato:
+`docs/onprem/guias-documentarias.md`. Solo base local; datos en `onprem_datos.guia_doc`, `guia_doc_incidencia` y
+`guia_doc_evento` (la copia de producción no los borra).
+
+- **Parche:** `onprem/parches/guias-documentarias.sql` (lo aplica `aplicar-parches.ps1`; idempotente). Crea las tablas,
+  las funciones `guias_doc_*` y las políticas de Storage para el cargo de retorno (bucket `dispatch_documents`,
+  rutas `<dispatch_id>/guias-retorno/<guia>/…` o `guias-retorno/<guia>/…`).
+- **Sincronización:** pg_cron local `guias-doc-sincronizar` cada 15 min (`guias_doc_sincronizar(CURRENT_DATE - 60)`):
+  trae guías del ERP (importaciones ACTIVAS) y del TMS, enlaza el despacho, completa solo campos vacíos no editados a
+  mano y marca RETORNADA (conductor) si hay cargo o conformidad validada. A mano: `SELECT public.guias_doc_sincronizar('2026-08-01');`
+- **Histórico del Excel:** `powershell -ExecutionPolicy Bypass -File onprem\importar-despachos-excel.ps1 -Archivo C:\ruta\DESPACHOS.xlsx [-Sincronizar]`
+  (hojas `*2026*`, encabezado en la fila 3; lee con `importar-despachos-excel.cjs`, solo series T001/ND99). Idempotente:
+  repetirlo no duplica. `guias_doc_importar` solo la ejecuta service_role / supabase_admin. Retorno «NO_APLICA» automático
+  (recojo en planta) queda con fuente `AUTO`.

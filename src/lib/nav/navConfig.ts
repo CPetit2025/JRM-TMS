@@ -2,7 +2,7 @@ import {
   Boxes,
   ArchiveRestore, BadgeCheck, BadgeDollarSign, Banknote, BarChart3, Briefcase, Building2, Calculator, CalendarClock, CalendarRange,
   ChartColumn, CircleCheckBig, CircleDot, ClipboardCheck, ClipboardList, Database, Factory, FileSignature,
-  FileText, FileUp, Fuel, Gauge, HardHat, Home, KeyRound, Map as MapIcon, MapPin, PackageCheck,
+  FileText, FileUp, FileCheck2, Fuel, Gauge, HardHat, Home, KeyRound, Map as MapIcon, MapPin, PackageCheck,
   Radar, Receipt, ReceiptText, Route, Scale, Settings, Settings2, ShieldAlert, ShieldCheck, TriangleAlert,
   Timer, Truck, UserRound, Users, Wallet, Warehouse, Wrench, Forklift, History, LayoutDashboard, Hammer, CalendarCog, type LucideIcon,
 } from 'lucide-react'
@@ -81,6 +81,7 @@ export const NAV_SECTIONS: NavSection[] = [
     { href: '/despacho/programa-despacho', label: 'Programa de despacho (FR-DT.004)', icon: FileText, show: any('despacho', 'flota', 'monitoreo', 'torre-control'), keywords: 'fr-dt.004 programa despacho control unidades km odometro vuelta espera descarga excel reporte' },
     { href: '/despacho/servicios-ejecutados', label: 'Servicios ejecutados', icon: Receipt, show: any('despacho', 'cierre-economico', 'contratos-servicios', 'control-presupuestal'), keywords: 'servicios ejecutados reporte flota propia tercero transportista proveedor empresa placa conductor cliente ot oc os rq costo flete excel' },
     { href: '/despacho/documentos', label: 'Documentos de Despacho', icon: FileText, show: any('documentario', 'packing-list', 'planificacion'), keywords: 'planificacion auditor guia packing nota documentario conformidad' },
+    { href: '/despacho/guias', label: 'Guías y retorno', icon: FileCheck2, show: any('documentario'), keywords: 'guia retorno cargo documentario despachos excel gr nota despacho vendedor transportista parihuelas tacos incidencia' },
     { href: '/torre-control', label: 'Torre de Control', icon: Radar, show: any('monitoreo', 'despacho', 'torre-control'), keywords: 'torre control vista' },
     { href: '/monitoreo', label: 'Monitoreo GPS', icon: MapIcon, show: any('monitoreo'), keywords: 'gps mapa seguimiento' },
     { href: '/despacho/incidencias', label: 'Incidencias en ruta', icon: TriangleAlert, show: any('despacho', 'entregas-validacion'), keywords: 'incidencia ruta retraso espera averia accidente dano rechazo causa confirmada accion responsable conductor' },

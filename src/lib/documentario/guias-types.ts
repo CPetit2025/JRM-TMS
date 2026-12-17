@@ -1,0 +1,114 @@
+// Guías y retorno documentario (on-prem). Contrato compartido entre la base (onprem/parches/guias-documentarias.sql),
+// la pantalla /despacho/guias y los reportes. Ver docs/onprem/guias-documentarias.md.
+
+export type GuiaTipo = 'GR' | 'ND'
+export type GuiaModalidad = 'PROPIA' | 'TERCERO' | 'RECOJO_CLIENTE' | 'ENCOMIENDA' | 'PEATONAL' | 'DIRECTO_PROVEEDOR' | 'OTRO'
+export type GuiaOrigen = 'ERP' | 'TMS' | 'EXCEL' | 'MANUAL'
+export type RetornoEstado = 'PENDIENTE' | 'RETORNADA' | 'NO_APLICA'
+export type RetornoFuente = 'CONDUCTOR' | 'ASISTENTE' | 'EXCEL' | 'AUTO' // AUTO: no aplica automático (recojo en planta)
+export type IncidenciaTipo =
+  | 'PICKING_CANTIDADES' | 'DESPACHO_INCOMPLETO' | 'MATERIAL_DANADO' | 'DOCUMENTARIO_ROTULADO'
+  | 'FUERA_DE_PLAZO' | 'FALTA_AUDITORIA' | 'DIFERENCIA_INVENTARIO' | 'OTRO'
+export type ReportePeriodo = 'SEMANAL' | 'QUINCENAL' | 'MENSUAL'
+
+/** Días desde la fecha de la guía tras los cuales un retorno PENDIENTE se considera vencido. */
+export const RETORNO_DIAS_LIMITE = 3
+
+export const MODALIDAD_LABEL: Record<GuiaModalidad, string> = {
+  PROPIA: 'Flota propia', TERCERO: 'Tercero', RECOJO_CLIENTE: 'Cliente recoge en planta', ENCOMIENDA: 'Encomienda',
+  PEATONAL: 'Peatonal', DIRECTO_PROVEEDOR: 'Directo del proveedor', OTRO: 'Otro',
+}
+export const RETORNO_LABEL: Record<RetornoEstado, string> = { PENDIENTE: 'Pendiente', RETORNADA: 'Retornada', NO_APLICA: 'No aplica' }
+export const INCIDENCIA_LABEL: Record<IncidenciaTipo, string> = {
+  PICKING_CANTIDADES: 'Errores de picking y cantidades', DESPACHO_INCOMPLETO: 'Despachos incompletos o equivocados',
+  MATERIAL_DANADO: 'Materiales dañados o mal embalados', DOCUMENTARIO_ROTULADO: 'Errores documentarios y de rotulado',
+  FUERA_DE_PLAZO: 'Entregas fuera de plazo', FALTA_AUDITORIA: 'Falta de auditoría y evidencias',
+  DIFERENCIA_INVENTARIO: 'Diferencias de inventario', OTRO: 'Otro',
+}
+
+export type GuiaDoc = {
+  guia_key: string
+  guia: string
+  tipo: GuiaTipo
+  fecha: string | null // YYYY-MM-DD
+  ot: string | null
+  cliente: string | null
+  vendedor: string | null
+  transportista: string | null
+  modalidad: GuiaModalidad | null
+  placa: string | null
+  marca: string | null
+  conductor: string | null
+  conductor_doc: string | null
+  peso_kg: number | null
+  direccion: string | null
+  region: string | null
+  provincia: string | null
+  distrito: string | null
+  observacion: string | null
+  parihuelas: number | null
+  tacos: number | null
+  responsable: string | null
+  auditor: string | null
+  dispatch_id: string | null
+  request_id: string | null
+  origen: GuiaOrigen
+  editados: string[]
+  confirmada_at: string | null
+  retorno_estado: RetornoEstado
+  retorno_fecha: string | null
+  retorno_fuente: RetornoFuente | null
+  retorno_archivo: string | null
+  retorno_obs: string | null
+  estado_final: string | null
+  dias_sin_retorno: number | null // solo si PENDIENTE: días desde fecha
+  incidencias_abiertas: number
+  updated_at: string
+}
+
+/** Campos que guias_doc_guardar acepta en p_campos. */
+export type GuiaDocEditable = Partial<Pick<GuiaDoc,
+  'guia' | 'tipo' | 'fecha' | 'ot' | 'cliente' | 'vendedor' | 'transportista' | 'modalidad' | 'placa' | 'marca' | 'conductor'
+  | 'conductor_doc' | 'peso_kg' | 'direccion' | 'region' | 'provincia' | 'distrito' | 'observacion' | 'parihuelas' | 'tacos'
+  | 'responsable' | 'auditor' | 'estado_final'>>
+
+export type GuiasFiltros = {
+  desde?: string; hasta?: string; cliente?: string; vendedor?: string; transportista?: string; modalidad?: GuiaModalidad
+  retorno?: RetornoEstado | 'VENCIDA'; region?: string; texto?: string; solo_sin_confirmar?: boolean; limite?: number
+}
+
+export type GuiasResumen = {
+  guias: number; peso_tn: number; retornadas: number; pendientes: number; vencidas: number; no_aplica: number
+  pct_retorno: number | null // retornadas / (retornadas + pendientes) * 100
+  sin_confirmar: number; incidencias_abiertas: number; clientes: number
+}
+
+export type GuiasListado = {
+  filas: GuiaDoc[]
+  resumen: GuiasResumen
+  opciones: { clientes: string[]; vendedores: string[]; transportistas: string[]; regiones: string[] }
+  truncado: boolean
+}
+
+export type GuiaIncidencia = {
+  id: string; guia_key: string; guia: string; cliente: string | null; tipo: IncidenciaTipo; detalle: string | null
+  fecha_reporte: string; reportado_por: string | null; estado: 'ABIERTA' | 'CERRADA'; cerrada_at: string | null
+}
+
+export type GuiaFaltante = {
+  dispatch_id: string; request_id: string | null; ot: string | null; cliente: string | null; fecha: string | null
+  guias: string[]; missing: string[]; status: string
+}
+
+export type GuiasReporte = {
+  periodo: { tipo: ReportePeriodo; desde: string; hasta: string; etiqueta: string }
+  generado_at: string
+  resumen: GuiasResumen & { retorno_promedio_dias: number | null; incidencias: number }
+  por_dia: { fecha: string; guias: number; peso_tn: number; retornadas: number; pendientes: number }[]
+  por_cliente: { cliente: string; guias: number; peso_tn: number; pendientes: number }[]
+  por_transportista: { transportista: string; guias: number; peso_tn: number; pendientes: number }[]
+  por_modalidad: { modalidad: GuiaModalidad | 'SIN_DATO'; guias: number }[]
+  incidencias_por_tipo: { tipo: IncidenciaTipo; total: number; abiertas: number }[]
+  pendientes: Pick<GuiaDoc, 'guia' | 'fecha' | 'ot' | 'cliente' | 'transportista' | 'conductor' | 'dias_sin_retorno'>[]
+  filas: GuiaDoc[]
+}
