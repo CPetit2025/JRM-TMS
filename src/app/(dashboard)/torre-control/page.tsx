@@ -286,12 +286,12 @@ export default function TorreControlPage() {
   }, [dispatches, rows, searchTerm, onlyAlerts, closure, closureFilter])
 
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, pendingEvidence = 0) => {
     const defaultStyle = 'bg-slate-50 text-slate-600 border-slate-200'
-    const style = STATUS_BADGE[status] || defaultStyle
+    const style = pendingEvidence > 0 ? 'bg-amber-50 text-amber-800 border-amber-300' : STATUS_BADGE[status] || defaultStyle
     return (
       <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${style}`}>
-        {(l => l.charAt(0) + l.slice(1).toLowerCase())(dispatchStatusLabel(status))}
+        {(l => l.charAt(0) + l.slice(1).toLowerCase())(dispatchStatusLabel(status))}{pendingEvidence > 0 && ` · sustento pendiente (${pendingEvidence})`}
       </span>
     )
   }
@@ -317,7 +317,7 @@ export default function TorreControlPage() {
               </div>
               <div className="flex-1 min-w-[150px]">
                 <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Estado Logístico</p>
-                <div className="mt-1.5">{getStatusBadge(dispatch.status)}</div>
+                <div className="mt-1.5">{getStatusBadge(dispatch.status, closure[dispatch.id]?.operativo.sustento_pendiente || 0)}</div>
               </div>
               <div className="flex-1 min-w-[150px]">
                 <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Salida Programada</p>

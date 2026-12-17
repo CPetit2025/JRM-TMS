@@ -592,3 +592,9 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   propia por OT 500,55 → 250,28 y la otra OT completa; delta a la OT −3 900,27. Aplicado en local: el cron cerró las rutas
   completas (189) y la reserva pendiente bajó de S/ 45 452 (144 rutas) a S/ 11 233 (27 rutas, todas con paradas sin conformidad o sin salida). Sin salida o sin
   sustento no se cierra sola. Navegador (:3099): diálogo de anulación y de cierre con sustento pendiente OK.
+- 17-dic-2026 · Faltantes del diseño de cierre de ruta (revisión pedida por el usuario): R4 etiqueta «Ruta cerrada · sustento
+  pendiente (n)» en Torre de Control (`dispatch_pending_evidence`, `dispatch_closure_checks.operativo.sustento_pendiente`) y
+  R9 disparador `delivery_conformity_rejected_after_close`: conformidad RECHAZADA de una parada no entregada en ruta cerrada →
+  solicitud ASIGNADA a APROBADA (sin pasar por la guarda de aprobación, la original se conserva), eventos en solicitud y ruta.
+  Prueba con ROLLBACK: validar después del cierre deja parada y solicitud entregadas; rechazar deja la solicitud aprobada y
+  el pendiente en 0. Ruta 10089 cerrada de verdad en local desde el diálogo (1 parada pendiente) y etiqueta visible en :3099.

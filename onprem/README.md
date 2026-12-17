@@ -147,7 +147,9 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   guías: libera la reserva y devuelve las solicitudes. El corte automático (`close_daily_dispatch_operations`) cierra
   solo las rutas en cierre operativo con todas sus paradas entregadas o rechazadas. Falso flete: rechazo total por causa
   del cliente (ausente, fuera de horario, no reconoce el pedido, dirección errada) en una ruta que salió → «Conforme»
-  liquida esa parada al `economic_settings.false_freight_pct` % (50) y lo aprueba Cierre económico.
+  liquida esa parada al `economic_settings.false_freight_pct` % (50) y lo aprueba Cierre económico. Torre de Control
+  muestra «Ruta cerrada · sustento pendiente (n)» (`dispatch_closure_checks`); si después se rechaza la conformidad de
+  una parada no entregada, la solicitud vuelve a «aprobada» para reprogramarse y el costo se ajusta en Costos por ruta.
 
 ## Asistente de Flota (por reglas, sin IA)
 

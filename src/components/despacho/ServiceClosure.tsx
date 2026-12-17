@@ -14,7 +14,8 @@ import { TripExpenses } from '@/components/caja/ExpenseReview'
 // económico pendiente. El cierre final no cierra la OT (docs/control-presupuestal/reingenieria-torre-control.md).
 
 export type ClosureChecks = {
-  operativo: { ok: boolean; status: string }
+  /** sustento_pendiente: paradas de la ruta cerrada sin conformidad validada (parche on-prem cierre-ruta-falso-flete) */
+  operativo: { ok: boolean; status: string; sustento_pendiente?: number }
   documentario: { ok: boolean; status: string; pending: number }
   economico: { ok: boolean; status: string }
   caja: { ok: boolean; pending: number; pending_pen: number }

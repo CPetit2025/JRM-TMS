@@ -17,6 +17,9 @@
 --      economic_settings.false_freight_pct) de su parte del flete acordado. Se aplica al registrar el flete final
 --      «conforme a lo acordado» (Costos por ruta); la flota propia con falso flete no se confirma sola. Lo aprueba quien
 --      tiene Cierre económico; al aprobarlo vuelve a la OT la diferencia. Por causa de JRM o «Otro» no se aplica solo.
+--  R4b dispatch_closure_checks informa operativo.sustento_pendiente (Torre de Control: «Ruta cerrada · sustento pendiente»).
+--  R9b Conformidad RECHAZADA de una parada no entregada en una ruta ya cerrada: la solicitud vuelve a «aprobada» para
+--      reprogramarse; el costo se ajusta a mano en Costos por ruta.
 BEGIN;
 
 -- ── Configuración y marcas ───────────────────────────────────────────────────────────────────────────────────────
@@ -562,6 +565,75 @@ BEGIN
  RETURN v_freight || v_items;
 END $function$;
 
+-- ── R4: «sustento pendiente» en los chequeos de cierre (Torre de Control lo muestra como etiqueta) ─────────────────
+-- Paradas de una ruta cerrada sin conformidad validada, sin rechazo total y sin conformidad rechazada.
+CREATE OR REPLACE FUNCTION public.dispatch_pending_evidence(p_dispatch_id uuid)
+ RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+ SELECT count(*)::int FROM public.dispatch_requests dr
+ LEFT JOIN public.delivery_conformities c ON c.dispatch_id = dr.dispatch_id AND c.request_id = dr.transport_request_id
+ WHERE dr.dispatch_id = p_dispatch_id AND dr.status <> 'ENTREGADO' AND NOT public.delivery_rejected(dr.dispatch_id, dr.transport_request_id)
+   AND c.state IS DISTINCT FROM 'RECHAZADA' AND public.delivery_required(dr.dispatch_id, dr.transport_request_id)
+$function$;
+
+CREATE OR REPLACE FUNCTION public.dispatch_closure_checks(p_dispatch_id uuid)
+ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+ SELECT jsonb_build_object(
+  'operativo', jsonb_build_object('ok', d.status IN ('LIQUIDADO','CERRADO'), 'status', d.status,
+    'sustento_pendiente', CASE WHEN d.status IN ('LIQUIDADO','CERRADO') THEN public.dispatch_pending_evidence(d.id) ELSE 0 END),
+  'documentario', jsonb_build_object('ok', doc.status = 'COMPLETO', 'status', doc.status, 'pending', doc.pending),
+  'economico', jsonb_build_object('ok', eco IN ('CERRADO','NO_APLICA'), 'status', eco),
+  'caja', jsonb_build_object('ok', caja.n = 0, 'pending', caja.n, 'pending_pen', caja.pen),
+  'ready', d.status IN ('LIQUIDADO','CERRADO') AND doc.status = 'COMPLETO' AND eco IN ('CERRADO','NO_APLICA') AND caja.n = 0,
+  'final', (SELECT jsonb_build_object('closed_at', f.closed_at, 'closed_by', public.economic_user_name(f.closed_by), 'exception', f.exception, 'note', f.note)
+     FROM public.dispatch_final_closures f WHERE f.dispatch_id = d.id))
+ FROM public.dispatches d
+ CROSS JOIN LATERAL (SELECT public.economic_documentary_status(d.id) AS status,
+   (SELECT count(*) FROM public.documentary_closures c WHERE c.dispatch_id = d.id AND c.status <> 'COMPLETO') AS pending) doc
+ CROSS JOIN LATERAL public.economic_closure_status(d.id) AS eco
+ CROSS JOIN LATERAL (SELECT count(*) AS n, COALESCE(sum(e.amount), 0) AS pen FROM public.dispatch_expenses e
+   WHERE e.dispatch_id = d.id AND e.status IN ('PENDIENTE','OBSERVADO')) caja
+ WHERE d.id = p_dispatch_id
+$function$;
+
+-- ── R9: conformidad rechazada después del cierre → la solicitud vuelve a «aprobada» para reprogramarse ───────────
+-- El costo del viaje no se revierte solo: se ajusta en Costos por ruta (flete final con motivo). La aprobación original
+-- se conserva, por eso el cambio no pasa por la guarda de aprobación (se hace sin sesión, dentro de este disparador).
+CREATE OR REPLACE FUNCTION public.delivery_conformity_rejected_after_close()
+ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE d record; t record; v_claims text; v_sub text;
+BEGIN
+ IF NEW.state IS DISTINCT FROM 'RECHAZADA' OR OLD.state IS NOT DISTINCT FROM NEW.state THEN RETURN NULL; END IF;
+ SELECT x.id, x.status, x.dispatch_number INTO d FROM public.dispatches x WHERE x.id = NEW.dispatch_id;
+ IF NOT FOUND OR d.status NOT IN ('LIQUIDADO','CERRADO') THEN RETURN NULL; END IF;
+ IF EXISTS (SELECT 1 FROM public.dispatch_requests dr WHERE dr.dispatch_id = NEW.dispatch_id AND dr.transport_request_id = NEW.request_id AND dr.status = 'ENTREGADO') THEN
+  RETURN NULL;
+ END IF;
+ SELECT id, status, request_number, approved_at INTO t FROM public.transport_requests WHERE id = NEW.request_id FOR UPDATE;
+ IF NOT FOUND OR t.status <> 'ASIGNADA' OR t.approved_at IS NULL THEN RETURN NULL; END IF;
+ v_claims := current_setting('request.jwt.claims', true); v_sub := current_setting('request.jwt.claim.sub', true);
+ PERFORM set_config('request.jwt.claims', '', true); PERFORM set_config('request.jwt.claim.sub', '', true);
+ BEGIN
+  UPDATE public.transport_requests SET status = 'APROBADA', updated_at = now() WHERE id = t.id;
+ EXCEPTION WHEN OTHERS THEN
+  PERFORM set_config('request.jwt.claims', COALESCE(v_claims, ''), true); PERFORM set_config('request.jwt.claim.sub', COALESCE(v_sub, ''), true);
+  RAISE;
+ END;
+ PERFORM set_config('request.jwt.claims', COALESCE(v_claims, ''), true); PERFORM set_config('request.jwt.claim.sub', COALESCE(v_sub, ''), true);
+ INSERT INTO public.transport_request_events(request_id, actor_id, action, previous_state, next_state)
+ VALUES (t.id, auth.uid(), 'STATUS_CHANGED', jsonb_build_object('status', t.status),
+  jsonb_build_object('status', 'APROBADA', 'reason', 'Conformidad rechazada después del cierre de la ruta ' || d.dispatch_number));
+ INSERT INTO public.dispatch_events(dispatch_id, event_type, description, created_by)
+ VALUES (NEW.dispatch_id, 'SOLICITUD_DEVUELTA', 'Conformidad rechazada después del cierre: la solicitud ' || t.request_number
+  || ' vuelve a aprobadas para reprogramarse. Ajuste el flete final en Costos por ruta si corresponde.', COALESCE(auth.uid()::text, 'system'));
+ RETURN NULL;
+END $function$;
+DROP TRIGGER IF EXISTS delivery_conformity_rejected_after_close ON public.delivery_conformities;
+CREATE TRIGGER delivery_conformity_rejected_after_close AFTER UPDATE OF state ON public.delivery_conformities
+ FOR EACH ROW WHEN (NEW.state = 'RECHAZADA') EXECUTE FUNCTION public.delivery_conformity_rejected_after_close();
+
 -- ── Propietario y permisos ──────────────────────────────────────────────────────────────────────────────────────
 DO $$
 DECLARE f text;
@@ -570,13 +642,16 @@ BEGIN
    'public.economic_false_freight_stops(uuid)', 'public.delivery_guard_advance()', 'public.dispatch_route_close_preview(uuid)',
    'public.close_dispatch_route(uuid, text)', 'public.dispatch_void_not_executed(uuid, text)', 'public.close_daily_dispatch_operations(uuid)',
    'public.register_dispatch_freight_final(uuid, jsonb)', 'public.economic_auto_close(uuid)', 'public.economic_settle(uuid)',
-   'public.economic_route_items(uuid)'] LOOP
+   'public.economic_route_items(uuid)', 'public.dispatch_pending_evidence(uuid)', 'public.dispatch_closure_checks(uuid)',
+   'public.delivery_conformity_rejected_after_close()'] LOOP
   EXECUTE format('ALTER FUNCTION %s OWNER TO postgres', f);
  END LOOP;
 END $$;
 -- Las funciones reemplazadas conservan sus permisos (CREATE OR REPLACE). Nueva interna: solo el servidor.
 REVOKE ALL ON FUNCTION public.economic_false_freight_stops(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.economic_false_freight_stops(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.dispatch_pending_evidence(uuid), public.delivery_conformity_rejected_after_close() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.dispatch_pending_evidence(uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.delivery_false_freight_cause(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.delivery_false_freight_cause(text) TO authenticated, service_role;
 -- Llamadas desde la app
