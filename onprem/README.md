@@ -134,6 +134,12 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   reprocesados (documentos «ERROR DE CONTRATO», lote `-E`): por documento y material (contratado/pendiente del ERP,
   producido y despachado en el período) y por movimiento. En `/apt/recepcion-despacho` se abre con clic en el KPI de
   reprocesos o en las celdas Reproceso / Desp. reproc. de cada OT; enlaza a la trazabilidad y exporta a Excel.
+- `servicios-ejecutados.sql`: función `servicios_ejecutados_report(desde, hasta)` para Operación → **Servicios
+  ejecutados** (`/despacho/servicios-ejecutados`): una fila por solicitud de cada viaje que salió, por transportista
+  (JRM o proveedor), con placa, conductor, cliente, OT, OC/OS/RQ y costo en soles sin IGV. Terceros: FINAL con cierre
+  económico CERRADO, si no PROGRAMADO; flota propia: tarifa referencial (`request_referential_freight`); EXTERNO: sin
+  costo. El monto del viaje se reparte solo entre las solicitudes sin monto propio y cuadra al céntimo. Excel corporativo
+  con costo de terceros y tarifa referencial en columnas separadas.
 
 ## Asistente de Flota (por reglas, sin IA)
 

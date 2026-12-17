@@ -568,3 +568,13 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   Cuenta de servicio en C:\JRM-OnPrem\secretos\firebase-cuenta-servicio.json; tarea «OnPrem Alertas GPS push» cada 5 min con el
   usuario tms (S4U): con SYSTEM terminaba en código 1 (no ve la distro WSL). Prueba de credenciales: FCM respondió INVALID_ARGUMENT a
   un token falso (OAuth OK). Falta ver un push real cuando un conductor instale la 2.1.1 y su ruta quede 30 min sin señal.
+- 17-dic-2026 · Reporte **Servicios ejecutados** (pedido del usuario; Operación → `/despacho/servicios-ejecutados`). Decisiones del
+  usuario: «empresa» = transportista (JRM o proveedor), flota propia con tarifa referencial, una fila por solicitud, todo viaje que
+  salió con columna «estado del costo». Parche `parches/servicios-ejecutados.sql` (RPC `servicios_ejecutados_report`, permisos
+  despacho / cierre-economico / contratos-servicios / control-presupuestal, `can_access_site`, hasta 1 año). Filtros: flota,
+  transportista, placa, conductor, cliente/RUC, OT, OC/OS/RQ y número, tipo de servicio, estado del costo, solo terminados, sin
+  evidencia, búsqueda libre; tarjetas, subtotales por transportista y Excel corporativo (nuevo formato `moneda`). El revisor
+  encontró que la flota propia tomaba el flete real (aprobado en 0) y no la tarifa, y que el reparto podía no cuadrar: corregido.
+  Verificado en local: propia = tarifa referencial 291/291, 56/56 viajes de terceros cuadran con su monto, reparto 333,33 +
+  333,33 + 333,34 = 1 000 (prueba con ROLLBACK), Excel releído con totales iguales; tsc, guards, lint y build OK; navegador
+  en build aparte (:3099) sin errores. Publicar con `admin-publicar-app.ps1`.

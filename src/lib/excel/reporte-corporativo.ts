@@ -5,7 +5,7 @@ import { fecha } from '@/lib/inventario/avance-contrato-excel'
 // datos del corte y filtros, franja azul y roja, indicadores, tabla con títulos azules, autofiltro, total que respeta el
 // filtro (SUBTOTAL), notas y pie de página. Horizontal, A3, ajustado al ancho de la hoja.
 
-export type FormatoCol = 'texto' | 'codigo' | 'entero' | 'tn' | 'cantidad' | 'pct' | 'fecha' | 'dias'
+export type FormatoCol = 'texto' | 'codigo' | 'entero' | 'tn' | 'cantidad' | 'pct' | 'fecha' | 'dias' | 'moneda'
 export type ValorCelda = string | number | null
 export type ColumnaReporte = {
   titulo: string
@@ -38,7 +38,7 @@ const NAVY = 'FF002855', RED = 'FFD71920', WHITE = 'FFFFFFFF', INK = 'FF0F172A',
 const TONO = { azul: NAVY, rojo: 'FFB91C1C', ambar: 'FFD97706', verde: 'FF0F766E', gris: 'FF475569' } as const
 const FMT: Record<FormatoCol, string | undefined> = {
   texto: undefined, codigo: '0', entero: '#,##0;-#,##0;"—"', tn: '#,##0.00;-#,##0.00;"—"', cantidad: '#,##0.##;-#,##0.##;"—"',
-  pct: '0%', fecha: 'dd/mm/yyyy', dias: '#,##0" d"',
+  pct: '0%', fecha: 'dd/mm/yyyy', dias: '#,##0" d"', moneda: '"S/" #,##0.00;-"S/" #,##0.00;"S/" 0.00',
 }
 const solid = (argb: string) => ({ type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb } })
 const hair = { style: 'thin' as const, color: { argb: LINE } }
