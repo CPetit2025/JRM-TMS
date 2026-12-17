@@ -7,6 +7,7 @@
 --  T3 freight_rates.carrier_id: vacío = flota propia; con valor = tarifa de ese transportista. El cotizador usa las
 --     del transportista que indica quote_route_freight (jrm.tarifa_transportista); los demás cálculos, las propias.
 --  T4 Destinos: alias de distritos al buscar tarifa (Cercado de Lima = Lima Cercado, Lurigancho-Chosica, Surco…).
+--  T6 RODTOBER recibe una copia del tarifario propio (sin placa; tipo de unidad según la capacidad de su vehículo).
 --  T5 schedule_dispatch y schedule_dispatch_tercero (no usados por la app) dejan de estar abiertos a usuarios: toda
 --     programación pasa por schedule_route_resources, que valida el tarifario.
 -- Idempotente. Re-ejecutar con aplicar-parches.ps1 después de cada copiar-produccion.ps1.
@@ -128,6 +129,14 @@ BEGIN
     LIMIT 1;
     v_suggest := v_class IS NOT NULL;
   END IF;
+  -- Tercero con tarifario propio: el tipo de unidad sale de la capacidad registrada de su vehículo (Proveedores logísticos)
+  IF v_class IS NULL AND v_plate IS NOT NULL AND public.tariff_carrier() IS NOT NULL THEN
+    SELECT r.vehicle_class INTO v_class FROM public.freight_rates r
+    WHERE r.is_active AND r.concept = 'FLETE' AND r.vehicle_class IS NOT NULL AND r.carrier_id = public.tariff_carrier()
+      AND COALESCE(r.capacity_ton, 0) >= (SELECT max(sv.capacity_tons) FROM public.supplier_vehicles sv JOIN public.carriers ca ON ca.supplier_id = sv.supplier_id
+        WHERE ca.id = public.tariff_carrier() AND v_plate = ANY(string_to_array(upper(replace(sv.plate, ' ', '')), '/')))
+    ORDER BY r.capacity_ton ASC, r.vehicle_class LIMIT 1;
+  END IF;
 
   -- Flete: se toma el destino de mayor tarifa; el resto son paradas adicionales
   FOREACH d IN ARRAY v_stops LOOP
@@ -193,6 +202,24 @@ BEGIN
     'freight_range', CASE WHEN v_range_min IS NOT NULL THEN jsonb_build_object('min', round(v_range_min, 2), 'max', round(v_range_max, 2)) END);
 END $function$
 ;
+
+-- T6: RODTOBER usa una copia del tarifario de la flota propia (sin placa; el tipo de unidad lo da su vehículo).
+-- Se copian las tarifas vigentes que aún no tiene; luego se editan aparte en el Tarifario («Aplica a»).
+-- No se copian las tarifas de la placa BDK791 (tipos «Hino 7 t»…«Hino 36 t» cargados por error, pendientes de corregir).
+INSERT INTO public.freight_rates (concept, origin, district, department, province, zone, vehicle_type, vehicle_class, capacity_ton,
+  plate_number, scope, client_id, contract_id, rate_basis, rate, client_price, valid_from, valid_to, is_active, notes, carrier_id)
+SELECT DISTINCT ON (c.id, r.concept, public.tariff_district_key(r.district), r.vehicle_class, r.scope, r.client_id, r.contract_id, r.rate_basis)
+  r.concept, r.origin, r.district, r.department, r.province, r.zone, r.vehicle_type, r.vehicle_class, r.capacity_ton,
+  NULL, r.scope, r.client_id, r.contract_id, r.rate_basis, r.rate, r.client_price, r.valid_from, r.valid_to, true,
+  'Copia del tarifario de la flota propia' || COALESCE(' (placa ' || r.plate_number || ')', ''), c.id
+FROM public.freight_rates r CROSS JOIN public.carriers c
+WHERE c.uses_freight_tariff AND r.carrier_id IS NULL AND r.is_active AND (r.valid_to IS NULL OR r.valid_to >= CURRENT_DATE)
+  AND COALESCE(r.plate_number, '') <> 'BDK791'
+  AND NOT EXISTS (SELECT 1 FROM public.freight_rates x WHERE x.carrier_id = c.id AND x.concept = r.concept
+    AND public.tariff_district_key(x.district) IS NOT DISTINCT FROM public.tariff_district_key(r.district)
+    AND x.vehicle_class IS NOT DISTINCT FROM r.vehicle_class AND x.scope = r.scope AND x.client_id IS NOT DISTINCT FROM r.client_id
+    AND x.contract_id IS NOT DISTINCT FROM r.contract_id AND x.rate_basis = r.rate_basis)
+ORDER BY c.id, r.concept, public.tariff_district_key(r.district), r.vehicle_class, r.scope, r.client_id, r.contract_id, r.rate_basis, r.rate DESC;
 
 -- Cotización de una ruta con la placa real y, si es tercero con tarifario propio, con las tarifas de ese transportista
 CREATE OR REPLACE FUNCTION public.quote_route_freight(p_contract_id uuid, p_stops jsonb, p_weight_kg numeric, p_plate text,

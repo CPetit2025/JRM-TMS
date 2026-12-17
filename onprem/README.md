@@ -156,6 +156,7 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   (Administrador o `control-presupuestal-recomendar`), evento `FLETE_EXCEPCION_TARIFARIO`. Los terceros siguen con el
   flete pactado, salvo `carriers.uses_freight_tariff` (RODTOBER E.I.R.L), que usa sus tarifas (`freight_rates.carrier_id`).
   Une alias de distritos (Cercado de Lima = Lima Cercado…) y cierra `schedule_dispatch*` a los usuarios.
+  RODTOBER recibe una copia del tarifario propio sin placa (salvo BDK791); su tipo de unidad sale de la capacidad de su vehículo.
 
 ## Asistente de Flota (por reglas, sin IA)
 

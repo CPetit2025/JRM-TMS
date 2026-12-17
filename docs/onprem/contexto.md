@@ -608,3 +608,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   tarifario (Armar ruta lo completa y bloquea; excepción con motivo y jefe); terceros con flete pactado salvo RODTOBER
   (carriers.uses_freight_tariff, tarifas con carrier_id, «Aplica a» en el Tarifario). Alias de distritos. Pruebas con
   ROLLBACK: supervisor bloqueado sin tarifa/otro monto, OK con tarifa (S/ 880), excepción del admin registrada.
+- 17-dic-2026 · RODTOBER con copia del tarifario de la flota propia (115 tarifas sin placa, sin las de BDK791); tipo de
+  unidad por capacidad del vehículo (CLQ837 → Trailer 32 t). Sus rutas a Ate ya cobraban S/ 1 430 = tarifario. Chilca sin tarifa.
