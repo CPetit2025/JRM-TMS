@@ -12,7 +12,7 @@
 --              tarifario, p. ej. RODTOBER), repartido como el costo. Vacío si falta tarifa. «referencial»: tarifa estimada
 --              de la solicitud al crearla (sin placa), solo como dato.
 -- Ruta con varios servicios que llevan flete: cada destino se cobra con su tarifa (se suman, no se consolida). El costo y el
--- tarifario de la ruta se reparten según la tarifa del destino de cada servicio, dividida entre los servicios que van al
+-- tarifario de la ruta se reparten según la tarifa del destino de cada servicio, dividida entre los servicios del mismo cliente que van al
 -- mismo distrito (reparto_tarifario). Si a algún servicio le falta tarifa, el costo queda como se programó.
 --   EXTERNO  · SIN_COSTO   recojo hecho por el propio cliente.
 -- Reparto: solo el saldo del viaje (monto del viaje menos lo que ya tienen las solicitudes con monto propio) entre las
@@ -128,9 +128,10 @@ BEGIN
       SELECT kv.did, public.report_dispatch_tariff(kv.did, min(kv.fecha)) tarifa_viaje,
         CASE WHEN count(*) FILTER (WHERE kv.valorado) > 1 THEN public.report_service_tariffs(kv.did, min(kv.fecha)) END st
       FROM kv WHERE kv.modalidad <> 'EXTERNO' GROUP BY kv.did),
-    -- Peso de cada servicio: la tarifa de su destino; si varios servicios van al mismo distrito, se la dividen
+    -- Peso de cada servicio: la tarifa de su destino; si varios servicios del mismo cliente van al mismo distrito, se la dividen
+    -- (clientes distintos en el mismo distrito pagan cada uno su tarifa)
     t0 AS (SELECT kv.*, tv.tarifa_viaje, CASE WHEN kv.valorado THEN (tv.st->>kv.rid::text)::numeric END w0 FROM kv LEFT JOIN tv ON tv.did = kv.did),
-    t1 AS (SELECT t0.*, t0.w0 / nullif(count(*) FILTER (WHERE t0.valorado) OVER (PARTITION BY t0.did, t0.dk), 0) w FROM t0),
+    t1 AS (SELECT t0.*, t0.w0 / nullif(count(*) FILTER (WHERE t0.valorado) OVER (PARTITION BY t0.did, t0.dk, coalesce(t0.client_id::text, t0.supplier_id::text, '')), 0) w FROM t0),
     t2 AS (
       SELECT t1.*,
         coalesce(bool_and(NOT t1.valorado OR coalesce(t1.w, 0) > 0) OVER w2, false) AND count(*) FILTER (WHERE t1.valorado) OVER w2 > 1 por_tarifa,

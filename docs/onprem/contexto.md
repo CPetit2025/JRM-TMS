@@ -628,6 +628,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 17-dic-2026 · Rutas a varios destinos: se suma la tarifa de cada distrito para la placa (quote_route_freight), sin
   consolidar ni parada adicional; mismo distrito cuenta una vez. Cada servicio lleva la tarifa de su destino (dividida si
   comparten distrito) en el reporte y en Armar ruta (920 + 1 144 = 2 064 verificado en pantalla).
+- 17-dic-2026 · Un destino = distrito + cliente: dos clientes en el mismo distrito pagan cada uno su tarifa (BDK791 a VES con
+  2 clientes = 560 + 560); solo los servicios del mismo cliente al mismo distrito se dividen la tarifa. Cotización, reporte y Armar ruta.
 - 17-dic-2026 · **Guías y retorno documentario** (`/despacho/guias`, reemplaza el Excel DESPACHOS del Asistente
   Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /

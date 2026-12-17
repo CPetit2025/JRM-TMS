@@ -245,10 +245,12 @@ BEGIN
  PERFORM set_config('jrm.tarifa_transportista', COALESCE(p_carrier_id::text, ''), true);
  BEGIN
   -- Ruta a varios destinos: cada destino (distrito) se cobra con su propia tarifa para la placa y se suman; no se
-  -- consolida en el más caro ni hay parada adicional. Varios servicios al mismo distrito cuentan como un destino.
+  -- consolida en el más caro ni hay parada adicional. Un destino = distrito + cliente: dos clientes en el mismo distrito
+  -- pagan cada uno su tarifa; varios servicios del mismo cliente al mismo distrito cuentan una vez.
   FOR st IN SELECT e FROM jsonb_array_elements(COALESCE(p_stops, '[]'::jsonb)) e LOOP
-    CONTINUE WHEN public.tariff_district_key(st->>'district') IS NULL OR public.tariff_district_key(st->>'district') = ANY(v_keys);
-    v_keys := v_keys || public.tariff_district_key(st->>'district');
+    CONTINUE WHEN public.tariff_district_key(st->>'district') IS NULL
+      OR public.tariff_district_key(st->>'district') || '|' || COALESCE(st->>'client', '') = ANY(v_keys);
+    v_keys := v_keys || (public.tariff_district_key(st->>'district') || '|' || COALESCE(st->>'client', ''));
     qi := public.quote_transport(p_contract_id, jsonb_build_array(st), p_weight_kg, NULL, p_plate, '[]'::jsonb, COALESCE(p_date, CURRENT_DATE));
     IF q IS NULL THEN q := qi;
     ELSE
@@ -280,7 +282,8 @@ CREATE OR REPLACE FUNCTION public.route_tariff_quote(p_requests uuid[], p_plate 
 AS $function$
  SELECT public.quote_route_freight(
   (SELECT CASE WHEN count(DISTINCT t.contract_id) = 1 THEN min(t.contract_id::text)::uuid END FROM public.transport_requests t WHERE t.id = ANY(p_requests) AND (p_carrier_id IS NOT NULL OR COALESCE(t.request_type, '') <> 'RECOJO')),
-  COALESCE((SELECT jsonb_agg(jsonb_build_object('district', t.delivery_district, 'province', t.delivery_province, 'department', t.delivery_department) ORDER BY x.n)
+  COALESCE((SELECT jsonb_agg(jsonb_build_object('district', t.delivery_district, 'province', t.delivery_province, 'department', t.delivery_department,
+      'client', COALESCE(t.client_id::text, t.supplier_id::text)) ORDER BY x.n)
     FROM unnest(p_requests) WITH ORDINALITY x(id, n) JOIN public.transport_requests t ON t.id = x.id WHERE NULLIF(btrim(t.delivery_district), '') IS NOT NULL
       AND (p_carrier_id IS NOT NULL OR COALESCE(t.request_type, '') <> 'RECOJO')), '[]'::jsonb),
   NULLIF((SELECT sum(COALESCE(t.estimated_weight, 0)) FROM public.transport_requests t WHERE t.id = ANY(p_requests)
