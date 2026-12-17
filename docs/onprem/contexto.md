@@ -598,3 +598,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   solicitud ASIGNADA a APROBADA (sin pasar por la guarda de aprobación, la original se conserva), eventos en solicitud y ruta.
   Prueba con ROLLBACK: validar después del cierre deja parada y solicitud entregadas; rechazar deja la solicitud aprobada y
   el pendiente en 0. Ruta 10089 cerrada de verdad en local desde el diálogo (1 parada pendiente) y etiqueta visible en :3099.
+- 17-dic-2026 · Tablas compactas en pantalla: tabla común 12 px (encabezado 11 px) y menos relleno; tablas propias con text-sm
+  también a 12 px (regla en globals.css). Solo @media screen: impresión, PDF y Excel sin cambios. Filas de 37 a 25 px.

@@ -63,3 +63,13 @@ body {
   #detalle-despacho .detail-panel { height: auto !important; max-width: none !important; box-shadow: none !important; overflow: visible !important; }
   #detalle-despacho .detail-body { overflow: visible !important; background: #fff !important; }
 }
+
+/* Tablas compactas en pantalla (on-prem): las tablas propias con text-sm (14 px) se muestran a 12 px, como la tabla común.
+   Solo pantalla: impresión, PDF y Excel no cambian. */
+@media screen {
+  table.text-sm:not(:where(.caja-printable table, .liq-page table)),
+  table:not(:where(.caja-printable table, .liq-page table)) :is(td, th).text-sm {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}
