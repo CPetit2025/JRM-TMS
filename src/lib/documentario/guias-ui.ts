@@ -6,7 +6,7 @@ import { DOCS_BUCKET, errorMessage } from '@/lib/caja'
 import { descargarReporteCorporativo, type ColumnaReporte, type ValorCelda } from '@/lib/excel/reporte-corporativo'
 import {
   INCIDENCIA_LABEL, MODALIDAD_LABEL, RETORNO_DIAS_LIMITE, RETORNO_LABEL,
-  type GuiaDoc, type GuiaDocEditable, type RetornoFuente, type GuiaIncidencia, type GuiaOrigen, type GuiasFiltros, type GuiasResumen, type IncidenciaTipo,
+  type GuiaDoc, type GuiaDocEditable, type GuiasListado, type RetornoFuente, type ServicioDocEstado, type GuiaIncidencia, type GuiaOrigen, type GuiasFiltros, type GuiasResumen, type IncidenciaTipo,
 } from '@/lib/documentario/guias-types'
 import type { StatusTone } from '@/components/ui/status-badge'
 
@@ -58,9 +58,9 @@ export const CAMPO_LABEL: Record<keyof GuiaDocEditable, string> = {
 export function describirFiltros(f: GuiasFiltros) {
   return [
     f.desde && f.hasta ? `${fechaPe(f.desde)} al ${fechaPe(f.hasta)}` : f.desde ? `desde ${fechaPe(f.desde)}` : f.hasta ? `hasta ${fechaPe(f.hasta)}` : '',
-    f.cliente && `cliente ${f.cliente}`, f.vendedor && `vendedor ${f.vendedor}`, f.transportista && `transportista ${f.transportista}`,
+    f.cliente && `cliente ${f.cliente}`, f.transportista && `transportista ${f.transportista}`,
     f.modalidad && MODALIDAD_LABEL[f.modalidad].toLowerCase(), f.retorno && `retorno ${f.retorno === 'VENCIDA' ? 'vencido' : RETORNO_LABEL[f.retorno].toLowerCase()}`,
-    f.region && `región ${f.region}`, f.texto && `«${f.texto}»`, f.solo_sin_confirmar && 'solo sin confirmar',
+    f.region && `región ${f.region}`, f.texto && `«${f.texto}»`, f.solo_sin_confirmar && 'solo sin confirmar', f.sin_servicio && 'solo guías sin servicio',
   ].filter(Boolean) as string[]
 }
 
@@ -141,7 +141,6 @@ const COLUMNAS: [ColumnaReporte, (g: GuiaDoc) => ValorCelda][] = [
   [{ titulo: 'Tipo', ancho: 6, formato: 'texto' }, g => g.tipo],
   [{ titulo: 'OT', ancho: 9, formato: 'codigo' }, g => g.ot],
   [{ titulo: 'Cliente', ancho: 32, formato: 'texto' }, g => g.cliente],
-  [{ titulo: 'Vendedor', ancho: 20, formato: 'texto' }, g => g.vendedor],
   [{ titulo: 'Transportista', ancho: 28, formato: 'texto' }, g => g.transportista],
   [{ titulo: 'Modalidad', ancho: 16, formato: 'texto' }, g => g.modalidad ? MODALIDAD_LABEL[g.modalidad] : null],
   [{ titulo: 'Placa', ancho: 10, formato: 'texto' }, g => g.placa],
@@ -151,10 +150,7 @@ const COLUMNAS: [ColumnaReporte, (g: GuiaDoc) => ValorCelda][] = [
   [{ titulo: 'Distrito', ancho: 16, formato: 'texto' }, g => g.distrito],
   [{ titulo: 'Provincia', ancho: 14, formato: 'texto' }, g => g.provincia],
   [{ titulo: 'Región', ancho: 14, formato: 'texto' }, g => g.region],
-  [{ titulo: 'Parihuelas', ancho: 10, formato: 'entero', total: true }, g => g.parihuelas],
-  [{ titulo: 'Tacos', ancho: 8, formato: 'entero', total: true }, g => g.tacos],
   [{ titulo: 'Responsable', ancho: 18, formato: 'texto' }, g => g.responsable],
-  [{ titulo: 'Auditor', ancho: 18, formato: 'texto' }, g => g.auditor],
   [{ titulo: 'Retorno', ancho: 11, formato: 'texto' }, g => retornoChip(g).label],
   [{ titulo: 'Fecha retorno', ancho: 11, formato: 'fecha' }, g => g.retorno_fecha],
   [{ titulo: 'Fuente retorno', ancho: 12, formato: 'texto' }, g => g.retorno_fuente ? RETORNO_FUENTE_LABEL[g.retorno_fuente] ?? g.retorno_fuente : null],
@@ -183,6 +179,43 @@ export function exportarGuiasExcel(filas: GuiaDoc[], resumen: GuiasResumen | nul
       + 'Origen: ERP / TMS (sincronización automática), Excel (histórico) o Manual. Pesos en toneladas.',
     pie: 'JRM TMS · Guías y retorno',
   })
+}
+
+// ---- Vista por servicio ----
+export const DOC_ESTADO_LABEL: Record<ServicioDocEstado, string> = {
+  PENDIENTE: 'Pendiente', EN_VALIDACION: 'En validación', OBSERVADO: 'Observado', COMPLETO: 'Completo', SIN_PROGRAMAR: 'Sin programar',
+}
+export const DOC_ESTADO_TONO: Record<ServicioDocEstado, StatusTone> = {
+  PENDIENTE: 'warning', EN_VALIDACION: 'info', OBSERVADO: 'danger', COMPLETO: 'success', SIN_PROGRAMAR: 'neutral',
+}
+/** Color del punto de retorno de cada guía: verde retornada, ámbar pendiente, rojo vencida, gris no aplica. */
+export const puntoRetorno = (g: Pick<GuiaDoc, 'retorno_estado' | 'dias_sin_retorno'>) =>
+  g.retorno_estado === 'RETORNADA' ? 'bg-[#3F7D3A]' : g.retorno_estado === 'NO_APLICA' ? 'bg-[#A8A29C]' : vencida(g) ? 'bg-[#B3261E]' : 'bg-[#D08A2E]'
+/** Enlace a Documentos de Despacho con el despacho abierto (parámetro «despacho» de esa página). */
+export const documentosHref = (dispatchId: string, status: string | null, fecha: string | null) =>
+  `/despacho/documentos?despacho=${dispatchId}&vista=${status === 'PROGRAMADO' ? 'salida' : 'historial'}${fecha ? `&desde=${fecha.slice(0, 10)}` : ''}`
+
+/** Asigna guías a un servicio (guias_doc_asignar). Devuelve los errores por guía que informe la base. Se aceptan
+ *  errores como [{guia, error}] o como texto. */
+export async function asignarGuias(supabase: SupabaseClient, requestId: string, guias: string[], tipo: string | null = null) {
+  const { data, error } = await supabase.rpc('guias_doc_asignar', { p_request: requestId, p_guias: guias, p_tipo: tipo })
+  if (error) throw new Error(errorMessage(error))
+  const r = (data ?? {}) as { success?: boolean; error?: string; asignadas?: number | unknown[]; errores?: (string | { guia?: string; error?: string; mensaje?: string })[] }
+  const errores = (r.errores ?? []).map(e => typeof e === 'string' ? e : [e.guia, e.error ?? e.mensaje].filter(Boolean).join(': '))
+  if (r.success === false && !errores.length) throw new Error(r.error || 'No se pudo asignar la guía')
+  const asignadas = typeof r.asignadas === 'number' ? r.asignadas : Array.isArray(r.asignadas) ? r.asignadas.length : Math.max(0, guias.length - errores.length)
+  return { asignadas, errores }
+}
+/** Separa los números escritos por coma, punto y coma, espacio o salto de línea. */
+export const separarGuias = (texto: string) => [...new Set(texto.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean))]
+
+/** Guía completa (GuiaDoc) para el editor, a partir de su clave. */
+export async function cargarGuia(supabase: SupabaseClient, guia: { guia_key: string; guia: string }) {
+  const { data, error } = await supabase.rpc('guias_doc_listar', { p_filtros: { texto: guia.guia, limite: 50 } })
+  if (error) throw new Error(errorMessage(error))
+  const fila = ((data as GuiasListado | null)?.filas ?? []).find(g => g.guia_key === guia.guia_key)
+  if (!fila) throw new Error(`No se encontró la guía ${guia.guia}`)
+  return fila
 }
 
 export const incidenciaLabel = (t: IncidenciaTipo) => INCIDENCIA_LABEL[t] ?? t

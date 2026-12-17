@@ -65,15 +65,16 @@ test('serie diaria completa el periodo con ceros', () => {
   assert.equal(s[1].guias, 2); assert.equal(s[0].guias, 0)
 })
 
-test('Excel: detalle con las 21 columnas del Excel original y hojas de resumen', async () => {
+test('Excel: detalle con 17 columnas (sin vendedor, parihuelas, tacos ni auditor) y hojas de resumen', async () => {
   const r = rg.reporteGuiasExcel(REP)
   assert.equal(r.titulo, 'Reporte documentario de despachos — Semana del 14/12/2026 al 20/12/2026')
-  assert.equal(r.columnas.length, 21)
-  assert.deepEqual(r.filas[1].slice(17, 20), ['NO', null, 7])
-  assert.equal(r.filas[0][10], 1.25)
+  assert.equal(r.columnas.length, 17)
+  assert.ok(!r.columnas.some(c => ['Vendedor', 'Parihuelas', 'Tacos', 'Auditor'].includes(c.titulo)))
+  assert.deepEqual(r.filas[1].slice(13, 16), ['NO', null, 7])
+  assert.equal(r.filas[0][9], 1.25)
   const wb = await buildReporteCorporativo(require('exceljs'), r)
   assert.deepEqual(wb.worksheets.map(w => w.name), ['Detalle de guías', 'Por día', 'Por cliente', 'Por transportista', 'Incidencias', 'Pendientes'])
-  assert.equal(wb.getWorksheet('Detalle de guías').getCell(1, 18).value.richText[0].text, 'Periodo: ')
+  assert.equal(wb.getWorksheet('Detalle de guías').getCell(1, 14).value.richText[0].text, 'Periodo: ')
   assert.ok((await wb.xlsx.writeBuffer()).byteLength > 5000)
 })
 

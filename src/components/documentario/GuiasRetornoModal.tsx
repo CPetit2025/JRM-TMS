@@ -10,7 +10,10 @@ import { CARGO_ACCEPT, CARGO_MAX_MB, carpetaCargo, fechaPe, limaHoy, quitarCargo
 const campo = 'h-10 w-full rounded-md border border-[#C9C4BE] bg-white px-3 text-sm text-[#1F1D1B] focus:outline-none focus:ring-2 focus:ring-[#2F6FA8]'
 
 /** Marcar retornadas una o varias guías (fuente ASISTENTE): fecha, observación y cargo opcional (foto o PDF). */
-export function GuiasRetornoModal({ guias, onClose, onDone }: { guias: GuiaDoc[]; onClose: () => void; onDone: () => void }) {
+/** Datos mínimos de cada guía (sirve desde la tabla de guías y desde la fila del servicio). */
+export type GuiaRetornable = Pick<GuiaDoc, 'guia_key' | 'guia' | 'fecha' | 'cliente' | 'dispatch_id'>
+
+export function GuiasRetornoModal({ guias, onClose, onDone }: { guias: GuiaRetornable[]; onClose: () => void; onDone: () => void }) {
   const [fecha, setFecha] = useState(limaHoy)
   const [obs, setObs] = useState('')
   const [archivo, setArchivo] = useState<File | null>(null)

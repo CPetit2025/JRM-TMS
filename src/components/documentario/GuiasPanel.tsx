@@ -2,10 +2,11 @@
 import { Suspense, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BarChart3, FileCheck2, Loader2, Lock, ShieldAlert, Undo2 } from 'lucide-react'
+import { BarChart3, FileQuestionMark, Loader2, Lock, ShieldAlert, Truck, Undo2 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { usePermissions } from '@/hooks/usePermissions'
 import { RETORNO_DIAS_LIMITE } from '@/lib/documentario/guias-types'
+import { GuiasServicios } from './GuiasServicios'
 import { GuiasTabla } from './GuiasTabla'
 import { GuiasRetornoPendiente } from './GuiasRetornoPendiente'
 import { GuiasIncidencias } from './GuiasIncidencias'
@@ -15,9 +16,10 @@ const ReporteGuias = dynamic(() => import('@/components/documentario/ReporteGuia
   ssr: false, loading: () => <p role="status" className="flex justify-center p-10"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-[#8A847E]" /><span className="sr-only">Cargando reportes…</span></p>,
 })
 
-type Pestana = 'guias' | 'retorno' | 'incidencias' | 'reportes'
-const PESTANAS: { id: Pestana; label: string; icon: typeof FileCheck2 }[] = [
-  { id: 'guias', label: 'Guías', icon: FileCheck2 }, { id: 'retorno', label: 'Retorno pendiente', icon: Undo2 },
+// ?vista=: servicios (por defecto), guias (sin servicio), retorno, incidencias, reportes
+type Pestana = 'servicios' | 'guias' | 'retorno' | 'incidencias' | 'reportes'
+const PESTANAS: { id: Pestana; label: string; icon: typeof Truck }[] = [
+  { id: 'servicios', label: 'Servicios', icon: Truck }, { id: 'guias', label: 'Guías sin servicio', icon: FileQuestionMark }, { id: 'retorno', label: 'Retorno pendiente', icon: Undo2 },
   { id: 'incidencias', label: 'Incidencias', icon: ShieldAlert }, { id: 'reportes', label: 'Reportes', icon: BarChart3 },
 ]
 
@@ -31,15 +33,15 @@ function Contenido() {
   const router = useRouter()
   const pedida = params.get('vista') as Pestana | null
   const [eleccion, setEleccion] = useState<Pestana | null>(null)
-  const pestana: Pestana = eleccion ?? (PESTANAS.some(p => p.id === pedida) ? pedida! : 'guias')
-  const ir = (p: Pestana) => { setEleccion(p); router.replace(p === 'guias' ? '/despacho/guias' : `/despacho/guias?vista=${p}`, { scroll: false }) }
+  const pestana: Pestana = eleccion ?? (PESTANAS.some(p => p.id === pedida) ? pedida! : 'servicios')
+  const ir = (p: Pestana) => { setEleccion(p); router.replace(p === 'servicios' ? '/despacho/guias' : `/despacho/guias?vista=${p}`, { scroll: false }) }
   const escritura = canWrite('documentario')
 
   if (!isLoaded) return <p role="status" className="flex justify-center p-10"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-[#8A847E]" /><span className="sr-only">Cargando…</span></p>
   if (!canRead('documentario')) return <p className="rounded-jrm border border-jrm-line bg-jrm-surface p-6 text-center text-sm text-[#5E5954] shadow-jrm-card">Su rol no tiene acceso al módulo documentario.</p>
 
   return <div className="min-w-0 space-y-3">
-    <PageHeader showTitle title="Guías y retorno" description={`Una fila por guía (GR y Notas de Despacho): datos del ERP y del TMS, confirmación y retorno del cargo (vencido a los ${RETORNO_DIAS_LIMITE} días).`} />
+    <PageHeader showTitle title="Guías y retorno" description={`Una fila por servicio: asigne sus guías (GR y Notas de Despacho), registre el retorno del cargo (vencido a los ${RETORNO_DIAS_LIMITE} días) y vea lo que falta.`} />
     {!escritura && <p className="flex items-center gap-2 rounded-jrm border border-jrm-line bg-[#F5F4F2] px-3 py-2 text-sm text-[#5E5954]"><Lock aria-hidden className="h-4 w-4" />Vista de consulta: su rol no tiene escritura en el módulo documentario.</p>}
     <div role="tablist" aria-label="Secciones de guías y retorno" className="flex flex-wrap gap-1 rounded-jrm border border-jrm-line bg-jrm-surface p-1 shadow-jrm-card">
       {PESTANAS.map(p => <button key={p.id} id={`tab-${p.id}`} type="button" role="tab" aria-selected={pestana === p.id} aria-controls={`panel-${p.id}`} tabIndex={pestana === p.id ? 0 : -1}
@@ -53,7 +55,8 @@ function Contenido() {
         <p.icon aria-hidden className="h-4 w-4" />{p.label}</button>)}
     </div>
     <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`tab-${pestana}`} className="min-w-0">
-      {pestana === 'guias' && <GuiasTabla canWrite={escritura} onVerIncidencias={() => ir('incidencias')} />}
+      {pestana === 'servicios' && <GuiasServicios canWrite={escritura} onVerIncidencias={() => ir('incidencias')} />}
+      {pestana === 'guias' && <GuiasTabla canWrite={escritura} />}
       {pestana === 'retorno' && <GuiasRetornoPendiente canWrite={escritura} />}
       {pestana === 'incidencias' && <GuiasIncidencias canWrite={escritura} />}
       {pestana === 'reportes' && <ReporteGuias />}

@@ -1,14 +1,12 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  CheckCheck, CheckCircle2, Clock, DatabaseZap, FileCheck2, FileSpreadsheet, Loader2, Percent, Plus, RefreshCw, Scale, Search, ShieldAlert,
-  TriangleAlert, Undo2, X,
+  CheckCircle2, DatabaseZap, FileSpreadsheet, Link2, Loader2, Plus, RefreshCw, Search, Undo2, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/ui/data-table'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { FilterField, FilterToolbar, filterControl } from '@/components/ui/filter-toolbar'
-import { KpiStatCard } from '@/components/ui/kpi-stat-card'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { usePagination } from '@/lib/use-pagination'
 import { createClient } from '@/lib/supabase/client'
@@ -21,22 +19,23 @@ import {
 } from '@/lib/documentario/guias-ui'
 import { GuiasEditor } from './GuiasEditor'
 import { GuiasRetornoModal } from './GuiasRetornoModal'
+import { GuiasAsignarServicioModal } from './GuiasAsignarServicioModal'
 
 const OPCIONES_VACIAS: GuiasListado['opciones'] = { clientes: [], vendedores: [], transportistas: [], regiones: [] }
-const filtrosIniciales = (): GuiasFiltros => ({ desde: inicioMes(), hasta: limaHoy() })
+const filtrosIniciales = (): GuiasFiltros => ({ desde: inicioMes(), hasta: limaHoy(), sin_servicio: true })
 
 // Columnas (la 0 es la casilla de selección): título y valor para ordenar todas las filas, no solo la página
 const COLS: { h: string; v: (g: GuiaDoc) => string | number | null; num?: boolean }[] = [
   { h: 'Fecha', v: g => g.fecha }, { h: 'Guía', v: g => g.guia }, { h: 'OT', v: g => Number(g.ot) || g.ot }, { h: 'Cliente', v: g => g.cliente },
-  { h: 'Vendedor', v: g => g.vendedor }, { h: 'Transportista / modalidad', v: g => g.transportista }, { h: 'Placa', v: g => g.placa },
+  { h: 'Transportista / modalidad', v: g => g.transportista }, { h: 'Placa', v: g => g.placa },
   { h: 'Conductor', v: g => g.conductor }, { h: 'Peso TN', v: g => g.peso_kg, num: true }, { h: 'Distrito / región', v: g => g.distrito || g.region },
-  { h: 'Parih.', v: g => g.parihuelas, num: true }, { h: 'Tacos', v: g => g.tacos, num: true }, { h: 'Auditor', v: g => g.auditor },
   { h: 'Retorno', v: g => g.retorno_estado === 'PENDIENTE' ? 1000 + (g.dias_sin_retorno ?? 0) : g.retorno_estado === 'RETORNADA' ? 1 : 0 },
   { h: 'Origen', v: g => g.origen }, { h: 'Confirmada', v: g => g.confirmada_at },
 ]
 
-/** Pestaña «Guías»: indicadores, filtros como el Excel, tabla densa con selección múltiple y acciones en lote. */
-export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; onVerIncidencias: () => void }) {
+/** Pestaña «Guías sin servicio»: guías aún no asignadas a un servicio (alta manual, ERP sin enlazar). Filtros como el
+ *  Excel, selección múltiple, confirmar, retorno y «Asignar a servicio». */
+export function GuiasTabla({ canWrite }: { canWrite: boolean }) {
   const supabase = useMemo(() => createClient(), [])
   const [f, setF] = useState<GuiasFiltros>(filtrosIniciales)
   const [textoLibre, setTextoLibre] = useState('')
@@ -47,6 +46,7 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [editar, setEditar] = useState<GuiaDoc | 'NUEVA' | null>(null)
   const [retorno, setRetorno] = useState<GuiaDoc[] | null>(null)
+  const [asignar, setAsignar] = useState<GuiaDoc[] | null>(null)
   const [ocupado, setOcupado] = useState<'confirmar' | 'sincronizar' | 'excel' | null>(null)
   const set = <K extends keyof GuiasFiltros>(k: K, v: GuiasFiltros[K]) => setF(p => ({ ...p, [k]: v || undefined }))
 
@@ -72,7 +72,8 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void cargar() }, [cargar])
 
-  const filas = useMemo(() => datos?.filas ?? [], [datos])
+  // Mientras la base no aplique sin_servicio, se filtra aquí también (request_id NULL)
+  const filas = useMemo(() => (datos?.filas ?? []).filter(g => !g.request_id), [datos])
   const s = datos?.resumen
   const pg = usePagination(filas, 'guias-documentarias', (g, col) => col === 0 ? null : COLS[col - 1]?.v(g) ?? null)
   const seleccionadas = filas.filter(g => sel.has(g.guia_key))
@@ -80,7 +81,7 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
   const todaPagina = paginaKeys.length > 0 && paginaKeys.every(k => sel.has(k))
   const alternar = (key: string) => setSel(p => { const n = new Set(p); if (n.has(key)) n.delete(key); else n.add(key); return n })
   const alternarPagina = () => setSel(p => { const n = new Set(p); paginaKeys.forEach(k => { if (todaPagina) n.delete(k); else n.add(k) }); return n })
-  const activos = describirFiltros(f)
+  const activos = describirFiltros({ ...f, sin_servicio: undefined })
   const limpiar = () => { setF(filtrosIniciales()); setTextoLibre('') }
 
   const confirmar = async () => {
@@ -102,13 +103,15 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
     setOcupado('excel')
     try {
       if (datos?.truncado) toast.warning(`El Excel incluye solo las primeras ${fmtEntero(filas.length)} guías: acote el período o los filtros para exportar todo.`)
-      await exportarGuiasExcel(filas, s ?? null, f, !!datos?.truncado)
+      // Indicadores solo si coinciden con las filas (la base ya filtró sin_servicio)
+      await exportarGuiasExcel(filas, filas.length === (datos?.filas.length ?? 0) ? s ?? null : null, f, !!datos?.truncado)
     } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo exportar') } finally { setOcupado(null) }
   }
 
   const boton = 'inline-flex h-10 items-center gap-2 rounded-md border border-[#C9C4BE] bg-white px-3 text-sm font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2] disabled:opacity-50'
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-end gap-2">
+      <p className="mr-auto text-sm text-[#5E5954]" aria-live="polite">{datos ? `${fmtEntero(filas.length)} guía(s) sin servicio` : ''}</p>
       {canWrite && <button type="button" onClick={() => setEditar('NUEVA')} className="inline-flex h-10 items-center gap-2 rounded-md bg-jrm-navy px-3 text-sm font-semibold text-white hover:bg-jrm-navy-dark"><Plus aria-hidden className="h-4 w-4" />Nueva guía</button>}
       {canWrite && <button type="button" onClick={() => void sincronizar()} disabled={!!ocupado} className={boton} title="Trae guías nuevas y completa datos vacíos desde el ERP y el TMS (no cambia lo editado a mano)">
         {ocupado === 'sincronizar' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <DatabaseZap aria-hidden className="h-4 w-4" />}Actualizar desde ERP/TMS</button>}
@@ -117,18 +120,6 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
       <button type="button" onClick={() => void cargar()} disabled={cargando} className={boton}><RefreshCw aria-hidden className={`h-4 w-4 ${cargando ? 'animate-spin' : ''}`} />Recargar</button>
     </div>
 
-    <section aria-label="Indicadores del período" className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
-      <KpiStatCard label="Guías" value={fmtEntero(s?.guias)} icon={<FileCheck2 className="h-5 w-5" />} loading={cargando && !s} />
-      <KpiStatCard label="Peso (TN)" value={fmtTn(s?.peso_tn, 1)} icon={<Scale className="h-5 w-5" />} tone="slate" loading={cargando && !s} />
-      <KpiStatCard label="% retorno" value={s?.pct_retorno == null ? '—' : `${Math.round(s.pct_retorno)} %`} icon={<Percent className="h-5 w-5" />} tone="emerald" loading={cargando && !s} />
-      <KpiStatCard label="Pendientes" value={fmtEntero(s?.pendientes)} icon={<Clock className="h-5 w-5" />} tone="amber" loading={cargando && !s}
-        active={f.retorno === 'PENDIENTE'} onClick={() => set('retorno', f.retorno === 'PENDIENTE' ? undefined : 'PENDIENTE')} />
-      <KpiStatCard label={`Vencidas (> ${RETORNO_DIAS_LIMITE} d)`} value={fmtEntero(s?.vencidas)} icon={<TriangleAlert className="h-5 w-5" />} tone="rose" loading={cargando && !s}
-        active={f.retorno === 'VENCIDA'} onClick={() => set('retorno', f.retorno === 'VENCIDA' ? undefined : 'VENCIDA')} />
-      <KpiStatCard label="Sin confirmar" value={fmtEntero(s?.sin_confirmar)} icon={<CheckCheck className="h-5 w-5" />} tone="violet" loading={cargando && !s}
-        active={!!f.solo_sin_confirmar} onClick={() => set('solo_sin_confirmar', !f.solo_sin_confirmar)} />
-      <KpiStatCard label="Incidencias abiertas" value={fmtEntero(s?.incidencias_abiertas)} icon={<ShieldAlert className="h-5 w-5" />} tone="rose" loading={cargando && !s} onClick={onVerIncidencias} />
-    </section>
 
     <FilterToolbar label="Filtros de guías" onClear={activos.length ? limpiar : undefined}>
       <FilterField label="Buscar" className="min-w-52 flex-1 basis-56">
@@ -139,8 +130,6 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
       <FilterField label="Hasta" className="w-40"><input type="date" value={f.hasta ?? ''} min={f.desde} onChange={e => set('hasta', e.target.value)} className={filterControl} /></FilterField>
       <FilterField label="Cliente" className="w-56"><select value={f.cliente ?? ''} onChange={e => set('cliente', e.target.value)} className={filterControl}>
         <option value="">Todos</option>{opciones.clientes.map(v => <option key={v} value={v}>{v}</option>)}</select></FilterField>
-      <FilterField label="Vendedor" className="w-44"><select value={f.vendedor ?? ''} onChange={e => set('vendedor', e.target.value)} className={filterControl}>
-        <option value="">Todos</option>{opciones.vendedores.map(v => <option key={v} value={v}>{v}</option>)}</select></FilterField>
       <FilterField label="Transportista" className="w-52"><select value={f.transportista ?? ''} onChange={e => set('transportista', e.target.value)} className={filterControl}>
         <option value="">Todos</option>{opciones.transportistas.map(v => <option key={v} value={v}>{v}</option>)}</select></FilterField>
       <FilterField label="Modalidad" className="w-48"><select value={f.modalidad ?? ''} onChange={e => set('modalidad', e.target.value as GuiaModalidad)} className={filterControl}>
@@ -157,6 +146,7 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
       <span className="font-semibold" aria-live="polite">{seleccionadas.length} seleccionada(s)</span>
       <button type="button" onClick={() => void confirmar()} disabled={!!ocupado} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3 font-semibold text-[#1F1D1B] hover:bg-[#EFECE8] disabled:opacity-50">
         {ocupado === 'confirmar' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <CheckCircle2 aria-hidden className="h-4 w-4" />}Confirmar</button>
+      <button type="button" onClick={() => setAsignar(seleccionadas)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3 font-semibold text-[#1F1D1B] hover:bg-[#EFECE8]"><Link2 aria-hidden className="h-4 w-4" />Asignar a servicio</button>
       <button type="button" onClick={() => setRetorno(seleccionadas)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3 font-semibold text-[#1F1D1B] hover:bg-[#EFECE8]"><Undo2 aria-hidden className="h-4 w-4" />Marcar retornada</button>
       <button type="button" onClick={() => setSel(new Set())} className="ml-auto inline-flex h-9 items-center gap-1 rounded-md px-2 text-white/80 hover:bg-white/10 hover:text-white"><X aria-hidden className="h-4 w-4" />Quitar selección</button>
     </div>}
@@ -166,13 +156,14 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
 
     <section aria-label="Guías" className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
       {cargando && !datos ? <p role="status" className="flex justify-center p-10"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-[#8A847E]" /><span className="sr-only">Cargando guías…</span></p>
-        : !filas.length ? <p className="p-8 text-center text-sm text-[#6B655F]">{activos.length ? 'Ninguna guía con estos filtros.' : 'Sin guías en el período.'}</p>
+        : !filas.length ? <p className="p-8 text-center text-sm text-[#6B655F]">{activos.length ? 'Ninguna guía sin servicio con estos filtros.' : 'Todas las guías del período están asignadas a un servicio.'}</p>
         : <>
-          <div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[1650px] text-xs">
+          <div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[1450px] text-xs">
             <caption className="sr-only">Guías de remisión y Notas de Despacho con su retorno. Pulse una fila para editarla.</caption>
             <thead><tr>
               <th scope="col" className="w-9">{canWrite && <input type="checkbox" aria-label="Seleccionar todas las guías de la página" checked={todaPagina} onChange={alternarPagina} className="h-4 w-4" />}</th>
               {COLS.map(c => <th key={c.h} scope="col" className={c.num ? 'text-right' : ''}>{c.h}</th>)}
+              {canWrite && <th scope="col" className="text-right">Acciones</th>}
             </tr></thead>
             <tbody>{pg.pageRows.map(g => {
               const chip = retornoChip(g), marcado = sel.has(g.guia_key)
@@ -183,15 +174,11 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
                   {g.tipo === 'ND' && <span className="ml-1 rounded bg-[#EFECE8] px-1 text-[10px] font-semibold text-[#45413D]">ND</span>}</td>
                 <td className="p-2 tabular-nums">{g.ot || '—'}</td>
                 <td className="max-w-56 p-2">{g.cliente || '—'}</td>
-                <td className="p-2">{g.vendedor || '—'}</td>
                 <td className="max-w-52 p-2">{g.transportista || '—'}{g.modalidad && <span className="block text-[#6B655F]">{MODALIDAD_LABEL[g.modalidad]}</span>}</td>
                 <td className="whitespace-nowrap p-2">{g.placa || '—'}</td>
                 <td className="p-2">{g.conductor || '—'}</td>
                 <td className="p-2 text-right tabular-nums">{fmtTn(tn(g.peso_kg))}</td>
                 <td className="p-2">{g.distrito || '—'}{g.region && <span className="block text-[#6B655F]">{g.region}</span>}</td>
-                <td className="p-2 text-right tabular-nums">{g.parihuelas ?? '—'}</td>
-                <td className="p-2 text-right tabular-nums">{g.tacos ?? '—'}</td>
-                <td className="p-2">{g.auditor || '—'}</td>
                 <td className="whitespace-nowrap p-2"><StatusBadge tone={chip.tone}>{chip.label}</StatusBadge>
                   {g.retorno_estado === 'PENDIENTE' && g.dias_sin_retorno != null && <span className={`block pt-0.5 ${vencida(g) ? 'font-semibold text-[#8C1D18]' : 'text-[#6B655F]'}`}>{diasTexto(g.dias_sin_retorno)}</span>}
                   {g.retorno_estado === 'RETORNADA' && g.retorno_fecha && <span className="block pt-0.5 text-[#6B655F]">{fechaPe(g.retorno_fecha)}</span>}
@@ -199,6 +186,8 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
                 <td className="p-2"><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${ORIGEN_TONO[g.origen]}`}>{ORIGEN_LABEL[g.origen]}</span>
                   {g.editados.length > 0 && <span className="block pt-0.5 text-[10px] text-[#7A3F0D]" title={`Editado a mano: ${g.editados.join(', ')}`}>editada</span>}</td>
                 <td className="p-2">{g.confirmada_at ? <span className="inline-flex items-center gap-1 text-[#2D5229]"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" />Sí</span> : <span className="text-[#6B655F]">No</span>}</td>
+                {canWrite && <td className="p-2 text-right" onClick={e => e.stopPropagation()}><button type="button" onClick={() => setAsignar([g])} aria-label={`Asignar la guía ${g.guia} a un servicio`}
+                  className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-[#C9C4BE] bg-white px-2.5 font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]"><Link2 aria-hidden className="h-3.5 w-3.5" />Asignar a servicio</button></td>}
               </tr>
             })}</tbody>
           </DataTable></div>
@@ -210,6 +199,7 @@ export function GuiasTabla({ canWrite, onVerIncidencias }: { canWrite: boolean; 
       existe={key => filas.some(g => g.guia_key === key)} onClose={() => setEditar(null)}
       onSaved={() => { setEditar(null); void cargar() }} onChanged={() => void cargar()}
       onRetorno={g => setRetorno([g])} />}
+    {asignar && <GuiasAsignarServicioModal guias={asignar} onClose={() => setAsignar(null)} onDone={() => { setAsignar(null); setSel(new Set()); void cargar() }} />}
     {retorno && <GuiasRetornoModal guias={retorno} onClose={() => setRetorno(null)} onDone={() => { setRetorno(null); setEditar(null); setSel(new Set()); void cargar() }} />}
   </div>
 }

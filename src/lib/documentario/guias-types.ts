@@ -75,6 +75,8 @@ export type GuiaDocEditable = Partial<Pick<GuiaDoc,
 export type GuiasFiltros = {
   desde?: string; hasta?: string; cliente?: string; vendedor?: string; transportista?: string; modalidad?: GuiaModalidad
   retorno?: RetornoEstado | 'VENCIDA'; region?: string; texto?: string; solo_sin_confirmar?: boolean; limite?: number
+  /** Solo guías sin servicio (request_id NULL), pestaña «Guías sin servicio» */
+  sin_servicio?: boolean
 }
 
 export type GuiasResumen = {
@@ -111,4 +113,60 @@ export type GuiasReporte = {
   incidencias_por_tipo: { tipo: IncidenciaTipo; total: number; abiertas: number }[]
   pendientes: Pick<GuiaDoc, 'guia' | 'fecha' | 'ot' | 'cliente' | 'transportista' | 'conductor' | 'dias_sin_retorno'>[]
   filas: GuiaDoc[]
+}
+
+// ── Vista por servicio (17-dic-2026): la tabla principal es el servicio registrado y desde él se asignan las guías y se
+// gestiona su retorno sin salir de la pantalla. RPC guias_doc_servicios / guias_doc_asignar / guias_doc_desasignar.
+
+export type ServicioDocEstado = 'PENDIENTE' | 'EN_VALIDACION' | 'OBSERVADO' | 'COMPLETO' | 'SIN_PROGRAMAR'
+
+/** Guía dentro de la fila del servicio (resumen; el detalle completo sigue siendo GuiaDoc). */
+export type ServicioGuia = Pick<GuiaDoc,
+  'guia_key' | 'guia' | 'tipo' | 'fecha' | 'retorno_estado' | 'retorno_fecha' | 'retorno_fuente' | 'retorno_archivo'
+  | 'dias_sin_retorno' | 'incidencias_abiertas' | 'confirmada_at' | 'peso_kg'>
+
+export type ServicioDoc = {
+  request_id: string
+  request_number: string | null
+  fecha: string | null // fecha del despacho; si no está programado, fecha requerida
+  tipo_servicio: string | null // ENTREGA / RECOJO / TRASLADO / RECOJO_CLIENTE …
+  ot: string | null
+  cliente: string | null
+  dispatch_id: string | null
+  dispatch_status: string | null
+  transportista: string | null
+  modalidad: GuiaModalidad | null
+  placa: string | null
+  conductor: string | null
+  peso_tn: number | null
+  direccion: string | null
+  distrito: string | null
+  region: string | null
+  guias: ServicioGuia[]
+  /** Guías del ERP de la misma OT (o sub-OT) aún sin servicio: se asignan con un clic. */
+  sugeridas: { guia: string; guia_key: string; fecha: string | null; peso_kg: number | null }[]
+  doc_estado: ServicioDocEstado
+  faltantes: string[] // documentary_closures.missing, legible
+  retorno: { total: number; retornadas: number; pendientes: number; vencidas: number }
+}
+
+export type ServiciosFiltros = {
+  desde?: string; hasta?: string; cliente?: string; transportista?: string; modalidad?: GuiaModalidad; region?: string
+  texto?: string // servicio, OT, cliente, guía o placa
+  doc_estado?: ServicioDocEstado
+  retorno?: 'CON_PENDIENTES' | 'VENCIDAS' | 'COMPLETO'
+  sin_guia?: boolean
+  limite?: number
+}
+
+export type ServiciosResumen = {
+  servicios: number; sin_guia: number; guias: number; peso_tn: number; pct_retorno: number | null
+  pendientes: number; vencidas: number; doc_completos: number; incidencias_abiertas: number
+}
+
+export type ServiciosListado = {
+  filas: ServicioDoc[]
+  resumen: ServiciosResumen
+  opciones: { clientes: string[]; transportistas: string[]; regiones: string[] }
+  truncado: boolean
 }

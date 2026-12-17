@@ -341,7 +341,7 @@ $$;
 -- ── Sincronización ERP + TMS ─────────────────────────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.guias_doc_sincronizar(p_desde date DEFAULT (CURRENT_DATE - 60))
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE v_nuevas int := 0; v_act int := 0; v_ret int := 0;
+DECLARE v_nuevas int := 0; v_act int := 0; v_ret int := 0; v_ruta int := 0; v_r record;
   -- Máximo 180 días hacia atrás
   v_desde date := greatest(coalesce(p_desde, CURRENT_DATE - 60), CURRENT_DATE - 180);
 BEGIN
@@ -400,12 +400,14 @@ BEGIN
       provincia = CASE WHEN g.provincia IS NULL AND NOT 'provincia' = ANY (g.editados) THEN s.provincia ELSE g.provincia END,
       distrito = CASE WHEN g.distrito IS NULL AND NOT 'distrito' = ANY (g.editados) THEN s.distrito ELSE g.distrito END,
       auditor = CASE WHEN g.auditor IS NULL AND NOT 'auditor' = ANY (g.editados) THEN s.auditor ELSE g.auditor END,
-      request_id = CASE WHEN g.dispatch_id IS NULL THEN s.request_id ELSE g.request_id END,
-      dispatch_id = coalesce(g.dispatch_id, s.dispatch_id),
+      -- Enlace al servicio: nunca si el usuario lo desasignó ('request_id' en editados) ni si ya está en otro servicio
+      request_id = CASE WHEN g.request_id IS NULL AND g.dispatch_id IS NULL AND NOT 'request_id' = ANY (g.editados) THEN s.request_id ELSE g.request_id END,
+      dispatch_id = CASE WHEN g.dispatch_id IS NULL AND NOT 'request_id' = ANY (g.editados) AND (g.request_id IS NULL OR g.request_id = s.request_id)
+                         THEN s.dispatch_id ELSE g.dispatch_id END,
       updated_at = now()
     FROM guia_doc_src s
     WHERE s.guia_key = g.guia_key AND (
-         (g.dispatch_id IS NULL AND s.dispatch_id IS NOT NULL)
+         (g.dispatch_id IS NULL AND s.dispatch_id IS NOT NULL AND NOT 'request_id' = ANY (g.editados) AND (g.request_id IS NULL OR g.request_id = s.request_id))
       OR (g.fecha IS NULL AND s.fecha IS NOT NULL AND NOT 'fecha' = ANY (g.editados))
       OR (g.ot IS NULL AND s.ot IS NOT NULL AND NOT 'ot' = ANY (g.editados))
       OR (g.cliente IS NULL AND s.cliente IS NOT NULL AND NOT 'cliente' = ANY (g.editados))
@@ -437,7 +439,34 @@ BEGIN
   -- Antes del inicio del control documentario no hay registro de retorno: no cuentan como pendientes
   PERFORM public.guia_doc_aplicar_inicio_control();
 
-  RETURN jsonb_build_object('success', true, 'nuevas', v_nuevas, 'actualizadas', v_act, 'retornadas', v_ret);
+  -- Guías asignadas a mano a un servicio aún sin ruta: cuando se programa, se vinculan al despacho y se registran en
+  -- dispatch_document_references (formato corto) a nombre de quien las asignó. Idempotente.
+  FOR v_r IN
+    SELECT g.guia_key, g.request_id, g.tipo, sv.did,
+      coalesce((SELECT e.por FROM onprem_datos.guia_doc_evento e WHERE e.guia_key = g.guia_key AND e.accion = 'ASIGNADA'
+                  AND e.por IS NOT NULL AND e.detalle->>'request_id' = g.request_id::text ORDER BY e.at DESC LIMIT 1), g.updated_by) por
+    FROM onprem_datos.guia_doc g
+    CROSS JOIN LATERAL (
+      SELECT d.id did FROM public.dispatch_requests r JOIN public.dispatches d ON d.id = r.dispatch_id
+      WHERE r.transport_request_id = g.request_id AND d.status <> 'CANCELADO' AND coalesce(r.status, '') NOT IN ('CANCELADO', 'RETIRADO')
+      ORDER BY coalesce(d.departure_time, d.start_odometer_at, d.tercero_salida_at, d.scheduled_departure) DESC NULLS LAST LIMIT 1) sv
+    WHERE g.request_id IS NOT NULL AND g.dispatch_id IS NULL
+  LOOP
+    UPDATE onprem_datos.guia_doc SET dispatch_id = v_r.did, updated_at = now()
+    WHERE guia_key = v_r.guia_key AND dispatch_id IS NULL AND request_id = v_r.request_id;
+    IF v_r.por IS NOT NULL AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = v_r.por)
+       AND NOT EXISTS (SELECT 1 FROM public.dispatch_document_references x
+                       WHERE public.guia_doc_key(x.document_number) = v_r.guia_key AND x.request_id <> v_r.request_id) THEN
+      INSERT INTO public.dispatch_document_references (dispatch_id, request_id, doc_type, document_number, created_by)
+      VALUES (v_r.did, v_r.request_id, CASE v_r.tipo WHEN 'ND' THEN 'NOTA_DESPACHO' ELSE 'GUIA_REMISION' END, v_r.guia_key, v_r.por)
+      ON CONFLICT (dispatch_id, request_id, doc_type, document_number) DO NOTHING;
+    END IF;
+    INSERT INTO onprem_datos.guia_doc_evento (guia_key, accion, detalle, por)
+    VALUES (v_r.guia_key, 'VINCULADA_RUTA', jsonb_build_object('request_id', v_r.request_id, 'dispatch_id', v_r.did), v_r.por);
+    v_ruta := v_ruta + 1;
+  END LOOP;
+
+  RETURN jsonb_build_object('success', true, 'nuevas', v_nuevas, 'actualizadas', v_act, 'retornadas', v_ret, 'vinculadas_ruta', v_ruta);
 END $$;
 
 -- ── Listado ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -461,6 +490,7 @@ BEGIN
     AND (nullif(f->>'retorno', '') IS NULL OR (f->>'retorno' = 'VENCIDA' AND g.retorno_estado = 'PENDIENTE' AND public.guia_doc_hoy() - g.fecha > 3)
          OR g.retorno_estado = f->>'retorno')
     AND (coalesce((f->>'solo_sin_confirmar')::boolean, false) = false OR g.confirmada_at IS NULL)
+    AND (coalesce((f->>'sin_servicio')::boolean, false) = false OR g.request_id IS NULL)
     AND (v_txt IS NULL OR g.guia_key = v_txt_key OR g.guia ILIKE '%' || v_txt || '%' OR g.guia_key ILIKE '%' || v_txt || '%'
          OR g.ot ILIKE '%' || v_txt || '%' OR g.cliente ILIKE '%' || v_txt || '%' OR g.placa ILIKE '%' || v_txt || '%');
   RETURN jsonb_build_object(
@@ -870,6 +900,323 @@ BEGIN
     'descartadas', v_desc, 'fechas_invalidas', v_fechas);
 END $$;
 
+-- ── Vista por servicio (17-dic): el servicio registrado es la fila principal; desde él se asignan las guías ─────────
+-- Número de guía escrito a mano → clave T001-n / ND99-n (acepta «GR T001-6531», «T01-», «TOO1-», «001-», «N99-»); NULL si no es
+CREATE OR REPLACE FUNCTION public.guia_doc_norm(p text) RETURNS text LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
+  SELECT CASE
+      WHEN m IS NULL THEN NULL
+      WHEN replace(m[1], 'O', '0') ~ '^T?0*1$' AND m[2]::numeric > 0 THEN 'T001-' || ltrim(m[2], '0')
+      WHEN replace(m[1], 'O', '0') ~ '^ND?0*99$' AND m[2]::numeric > 0 THEN 'ND99-' || ltrim(m[2], '0')
+    END
+  FROM (SELECT regexp_match(regexp_replace(regexp_replace(upper(coalesce(p, '')), '^\s*(GR|GU[IÍ]A)\s+', ''), '\s+', '', 'g'),
+                            '^([A-Z0-9]{1,6})-([0-9]{1,10})$') m) z;
+$$;
+
+-- Datos del servicio para completar la guía: despacho vigente, OT, cliente, transporte y destino (lógica de guia_doc_tms)
+CREATE OR REPLACE FUNCTION public.guia_doc_servicio(p_request uuid)
+RETURNS TABLE (request_id uuid, request_number text, dispatch_id uuid, dispatch_status text, fecha date, tipo_servicio text,
+  ot text, cliente text, transportista text, modalidad text, placa text, marca text, conductor text, conductor_doc text,
+  direccion text, region text, provincia text, distrito text, estimated_weight numeric, site_id uuid, dispatch_site uuid, request_status text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  WITH d AS (
+    SELECT dd.*, ((coalesce(dd.departure_time, dd.start_odometer_at, dd.tercero_salida_at, dd.scheduled_departure)) AT TIME ZONE 'America/Lima')::date fecha_d
+    FROM public.dispatch_requests r JOIN public.dispatches dd ON dd.id = r.dispatch_id
+    WHERE r.transport_request_id = p_request AND dd.status <> 'CANCELADO' AND coalesce(r.status, '') NOT IN ('CANCELADO', 'RETIRADO')
+    ORDER BY coalesce(dd.departure_time, dd.start_odometer_at, dd.tercero_salida_at, dd.scheduled_departure) DESC NULLS LAST LIMIT 1),
+  m AS (
+    SELECT t.*, d.id did, d.status dstatus, d.site_id dsite, d.fecha_d, d.carrier_id, d.driver_id, d.tercero_license_number, d.tercero_doc,
+      CASE WHEN d.id IS NULL THEN NULL WHEN d.modalidad = 'TERCERO' THEN 'TERCERO'
+           WHEN t.attention_mode = 'RECOJO_CLIENTE' OR upper(btrim(coalesce(d.vehicle_plate, ''))) = 'EXTERNO' THEN 'RECOJO_CLIENTE'
+           ELSE 'PROPIA' END modalidad_s,
+      nullif(upper(btrim(CASE WHEN d.modalidad = 'TERCERO' THEN coalesce(nullif(to_jsonb(d)->>'tercero_placa', ''), d.vehicle_plate) ELSE d.vehicle_plate END)), 'EXTERNO') placa_s,
+      CASE WHEN d.modalidad = 'TERCERO' THEN coalesce(d.tercero_conductor, d.driver_name) ELSE d.driver_name END conductor_s
+    FROM public.transport_requests t LEFT JOIN d ON true WHERE t.id = p_request)
+  SELECT m.id, m.request_number::text, m.did, m.dstatus::text,
+    coalesce(m.fecha_d, (coalesce(m.required_at, m.required_date) AT TIME ZONE 'America/Lima')::date),
+    coalesce((SELECT dc.service_kind FROM public.documentary_closures dc WHERE dc.dispatch_id = m.did AND dc.request_id = m.id),
+      CASE WHEN m.attention_mode = 'RECOJO_CLIENTE' THEN 'RECOJO_CLIENTE' WHEN m.request_type = 'DESPACHO' THEN 'ENTREGA' ELSE m.request_type END),
+    (SELECT nullif(btrim(ct.code), '') FROM public.contracts ct WHERE ct.id = m.contract_id),
+    coalesce((SELECT cl.business_name FROM public.contracts ct JOIN public.clients cl ON cl.id = ct.client_id WHERE ct.id = m.contract_id),
+             (SELECT cl.business_name FROM public.clients cl WHERE cl.id = m.client_id),
+             (SELECT su.business_name FROM public.suppliers su WHERE su.id = m.supplier_id), nullif(btrim(m.pickup_customer), ''), m.requester_name),
+    CASE m.modalidad_s WHEN 'PROPIA' THEN 'ESTANTERIAS JRM SAC' WHEN 'TERCERO' THEN (SELECT ca.business_name FROM public.carriers ca WHERE ca.id = m.carrier_id) END,
+    m.modalidad_s, m.placa_s,
+    CASE WHEN m.modalidad_s = 'PROPIA' THEN (SELECT v.brand FROM public.vehicles v WHERE upper(replace(v.plate, ' ', '')) = upper(replace(m.placa_s, ' ', '')) LIMIT 1) END,
+    CASE WHEN m.modalidad_s IN ('PROPIA', 'TERCERO') THEN m.conductor_s END,
+    CASE WHEN m.modalidad_s = 'TERCERO' THEN coalesce(nullif(btrim(m.tercero_license_number), ''), nullif(btrim(m.tercero_doc), ''))
+         WHEN m.modalidad_s = 'PROPIA' THEN (SELECT coalesce(nullif(btrim(dv.license_number), ''), nullif(btrim(dv.document_number), '')) FROM public.drivers dv WHERE dv.id = m.driver_id) END,
+    CASE WHEN m.request_type = 'RECOJO' THEN m.pickup_address ELSE m.delivery_address END,
+    upper(CASE WHEN m.request_type = 'RECOJO' THEN m.pickup_department ELSE m.delivery_department END),
+    upper(CASE WHEN m.request_type = 'RECOJO' THEN m.pickup_province ELSE m.delivery_province END),
+    upper(CASE WHEN m.request_type = 'RECOJO' THEN m.pickup_district ELSE m.delivery_district END),
+    m.estimated_weight, m.site_id, m.dsite, m.status::text
+  FROM m;
+$$;
+
+-- ¿El usuario ve el servicio? (sede de la solicitud y del despacho)
+CREATE OR REPLACE FUNCTION public.guia_doc_servicio_ok(p_site uuid, p_dispatch uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT NOT public.guia_doc_es_usuario()
+    OR ((p_site IS NULL OR public.can_access_site(p_site)) AND public.guia_doc_sede_ok(p_dispatch));
+$$;
+
+CREATE OR REPLACE FUNCTION public.guia_doc_faltante_texto(p text) RETURNS text LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
+  SELECT CASE upper(p)
+    WHEN 'GUIA_REMISION' THEN 'Guía de remisión' WHEN 'NOTA_DESPACHO' THEN 'Nota de despacho'
+    WHEN 'GUIA_O_NOTA' THEN 'Guía o nota de despacho' WHEN 'PACKING_LIST' THEN 'Packing list'
+    WHEN 'DECISION_RECHAZO' THEN 'Decisión del rechazo' WHEN 'CONFORMIDAD' THEN 'Conformidad de entrega'
+    WHEN 'EVIDENCIA' THEN 'Evidencia' WHEN 'CARGO' THEN 'Cargo'
+    ELSE CASE WHEN p ~ '^[A-Z0-9_]+$' THEN initcap(lower(replace(p, '_', ' '))) ELSE p END END;
+$$;
+
+-- ServiciosListado (src/lib/documentario/guias-types.ts)
+CREATE OR REPLACE FUNCTION public.guias_doc_servicios(p_filtros jsonb DEFAULT '{}'::jsonb)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  f jsonb := coalesce(p_filtros, '{}'::jsonb); v_desde date; v_hasta date; v_lim int; v_txt text; v_txt_key text;
+  v_hoy date := public.guia_doc_hoy(); v_c uuid; v_res jsonb;
+BEGIN
+  IF NOT public.guia_doc_puede(false) THEN RAISE EXCEPTION 'Sin permiso para Documentario' USING ERRCODE = '42501'; END IF;
+  -- Sin fechas: últimos 120 días (y 30 hacia adelante para lo aún no programado); máximo un año
+  v_desde := public.guia_doc_fecha(f->>'desde'); v_hasta := public.guia_doc_fecha(f->>'hasta');
+  IF v_desde IS NULL AND v_hasta IS NULL THEN v_hasta := v_hoy + 30; v_desde := v_hoy - 120;
+  ELSIF v_desde IS NULL THEN v_desde := v_hasta - 120;
+  ELSIF v_hasta IS NULL THEN v_hasta := greatest(v_desde + 120, v_hoy + 30); END IF;
+  IF v_hasta < v_desde THEN v_hasta := v_desde; END IF;
+  IF v_hasta - v_desde > 366 THEN v_desde := v_hasta - 366; END IF;
+  v_lim := least(greatest(coalesce(nullif(f->>'limite', '')::int, 1000), 1), 5000);
+  v_txt := nullif(btrim(f->>'texto'), ''); v_txt_key := coalesce(public.guia_doc_norm(v_txt), public.guia_doc_key(v_txt));
+  SELECT id INTO v_c FROM public.erp_imports WHERE kind = 'CONTRATOS' AND status = 'ACTIVA' LIMIT 1;
+
+  WITH dr AS (   -- despacho vigente de cada solicitud
+    SELECT DISTINCT ON (r.transport_request_id) r.transport_request_id dr_rid, d.id did, d.status dstatus, d.site_id dsite,
+      d.modalidad, d.vehicle_plate, d.carrier_id, d.driver_name, d.tercero_conductor, to_jsonb(d)->>'tercero_placa' tercero_placa,
+      ((coalesce(d.departure_time, d.start_odometer_at, d.tercero_salida_at, d.scheduled_departure)) AT TIME ZONE 'America/Lima')::date fecha_d
+    FROM public.dispatch_requests r JOIN public.dispatches d ON d.id = r.dispatch_id
+    WHERE d.status <> 'CANCELADO' AND coalesce(r.status, '') NOT IN ('CANCELADO', 'RETIRADO')
+    ORDER BY r.transport_request_id, coalesce(d.departure_time, d.start_odometer_at, d.tercero_salida_at, d.scheduled_departure) DESC NULLS LAST),
+  s0 AS (
+    SELECT t.id rid, t.request_number, t.request_type, t.attention_mode, t.contract_id, t.client_id, t.supplier_id, t.pickup_customer,
+      t.requester_name, t.estimated_weight, t.site_id, dr.*,
+      coalesce(dr.fecha_d, (coalesce(t.required_at, t.required_date) AT TIME ZONE 'America/Lima')::date) fecha,
+      CASE WHEN dr.did IS NULL THEN NULL WHEN dr.modalidad = 'TERCERO' THEN 'TERCERO'
+           WHEN t.attention_mode = 'RECOJO_CLIENTE' OR upper(btrim(coalesce(dr.vehicle_plate, ''))) = 'EXTERNO' THEN 'RECOJO_CLIENTE'
+           ELSE 'PROPIA' END modalidad_s,
+      CASE WHEN t.request_type = 'RECOJO' THEN t.pickup_address ELSE t.delivery_address END direccion,
+      upper(CASE WHEN t.request_type = 'RECOJO' THEN t.pickup_district ELSE t.delivery_district END) distrito,
+      upper(CASE WHEN t.request_type = 'RECOJO' THEN t.pickup_department ELSE t.delivery_department END) region
+    FROM public.transport_requests t LEFT JOIN dr ON dr.dr_rid = t.id
+    WHERE coalesce(t.status, '') NOT IN ('CANCELADA', 'CANCELADO')),
+  s AS (
+    SELECT s0.*, nullif(btrim(ct.code), '') ot,
+      coalesce(nullif(btrim(cl.business_name), ''), (SELECT c2.business_name FROM public.clients c2 WHERE c2.id = s0.client_id),
+               (SELECT su.business_name FROM public.suppliers su WHERE su.id = s0.supplier_id), nullif(btrim(s0.pickup_customer), ''), s0.requester_name) cliente,
+      CASE s0.modalidad_s WHEN 'PROPIA' THEN 'ESTANTERIAS JRM SAC' WHEN 'TERCERO' THEN (SELECT ca.business_name FROM public.carriers ca WHERE ca.id = s0.carrier_id) END transportista,
+      nullif(upper(btrim(CASE WHEN s0.modalidad = 'TERCERO' THEN coalesce(nullif(s0.tercero_placa, ''), s0.vehicle_plate) ELSE s0.vehicle_plate END)), 'EXTERNO') placa,
+      CASE WHEN s0.modalidad_s IN ('PROPIA', 'TERCERO') THEN CASE WHEN s0.modalidad = 'TERCERO' THEN coalesce(s0.tercero_conductor, s0.driver_name) ELSE s0.driver_name END END conductor,
+      dc.status dc_status, dc.missing dc_missing,
+      coalesce(dc.service_kind, CASE WHEN s0.attention_mode = 'RECOJO_CLIENTE' THEN 'RECOJO_CLIENTE' WHEN s0.request_type = 'DESPACHO' THEN 'ENTREGA' ELSE s0.request_type END) tipo_servicio
+    FROM s0
+    LEFT JOIN public.contracts ct ON ct.id = s0.contract_id
+    LEFT JOIN public.clients cl ON cl.id = ct.client_id
+    LEFT JOIN public.documentary_closures dc ON dc.dispatch_id = s0.did AND dc.request_id = s0.rid
+    WHERE s0.fecha BETWEEN v_desde AND v_hasta AND public.guia_doc_servicio_ok(s0.site_id, s0.did)),
+  -- Guías del servicio: las de guia_doc + referencias/documentos del TMS aún no cargados
+  gs AS (
+    SELECT s.rid, x.* FROM s CROSS JOIN LATERAL (
+      SELECT g.guia_key, g.guia, g.tipo, g.fecha, g.retorno_estado, g.retorno_fecha, g.retorno_fuente, g.retorno_archivo,
+        CASE WHEN g.retorno_estado = 'PENDIENTE' AND g.fecha IS NOT NULL THEN greatest(v_hoy - g.fecha, 0) END dias,
+        (SELECT count(*) FROM onprem_datos.guia_doc_incidencia i WHERE i.guia_key = g.guia_key AND i.estado = 'ABIERTA') inc,
+        g.confirmada_at, g.peso_kg
+      FROM onprem_datos.guia_doc g WHERE g.request_id = s.rid
+      UNION ALL
+      SELECT DISTINCT ON (public.guia_doc_key(n.num)) public.guia_doc_key(n.num), upper(btrim(n.num)), n.tipo, NULL::date, 'PENDIENTE', NULL::date, NULL, NULL,
+        NULL::int, 0::bigint, NULL::timestamptz, NULL::numeric
+      FROM (SELECT ref.document_number num, CASE ref.doc_type WHEN 'NOTA_DESPACHO' THEN 'ND' ELSE 'GR' END tipo
+            FROM public.dispatch_document_references ref WHERE ref.request_id = s.rid AND ref.dispatch_id = s.did
+            UNION ALL
+            SELECT dd.document_number, CASE dd.doc_type WHEN 'NOTA_DESPACHO' THEN 'ND' ELSE 'GR' END
+            FROM public.dispatch_documents dd WHERE dd.dispatch_id = s.did AND dd.transport_request_id = s.rid AND dd.voided_at IS NULL
+              AND dd.doc_type IN ('GUIA_REMISION', 'NOTA_DESPACHO') AND nullif(btrim(dd.document_number), '') IS NOT NULL) n
+      WHERE s.did IS NOT NULL AND btrim(n.num) ~ '^[A-Za-z0-9]+-[0-9]+$'
+        AND NOT EXISTS (SELECT 1 FROM onprem_datos.guia_doc g2 WHERE g2.guia_key = public.guia_doc_key(n.num) AND g2.request_id = s.rid)) x),
+  ga AS (
+    SELECT gs.rid,
+      jsonb_agg(jsonb_build_object('guia_key', gs.guia_key, 'guia', gs.guia, 'tipo', gs.tipo, 'fecha', gs.fecha,
+        'retorno_estado', gs.retorno_estado, 'retorno_fecha', gs.retorno_fecha, 'retorno_fuente', gs.retorno_fuente,
+        'retorno_archivo', gs.retorno_archivo, 'dias_sin_retorno', gs.dias, 'incidencias_abiertas', gs.inc,
+        'confirmada_at', gs.confirmada_at, 'peso_kg', gs.peso_kg) ORDER BY gs.guia_key) guias,
+      count(*) total, count(*) FILTER (WHERE gs.retorno_estado = 'RETORNADA') ret, count(*) FILTER (WHERE gs.retorno_estado = 'PENDIENTE') pend,
+      count(*) FILTER (WHERE gs.retorno_estado = 'PENDIENTE' AND gs.dias > 3) venc, sum(gs.inc) inc, sum(gs.peso_kg) kg,
+      string_agg(gs.guia_key || ' ' || gs.guia, ' ') txt
+    FROM gs GROUP BY gs.rid),
+  -- Guías del ERP sin servicio (OT o sub-OT), en la ventana del período ±20 días
+  ef AS (
+    SELECT DISTINCT ON (public.guia_doc_key(e.guia)) public.guia_doc_key(e.guia) k, upper(btrim(e.guia)) guia, e.fecha
+    FROM public.erp_guia_fechas e WHERE e.import_id = v_c AND e.fecha BETWEEN v_desde - 20 AND v_hasta + 20
+    ORDER BY public.guia_doc_key(e.guia), e.exacta DESC, e.fecha),
+  -- (ni asignadas en guia_doc ni ya referenciadas en el TMS a algún servicio)
+  refk AS (SELECT DISTINCT public.guia_doc_key(r.document_number) k FROM public.dispatch_document_references r),
+  libre AS (
+    SELECT DISTINCT eg.nro_documento, split_part(eg.nro_documento, '-', 1) base, ef.k, ef.guia, ef.fecha, gd.peso_kg
+    FROM ef JOIN public.erp_contract_guias eg ON eg.import_id = v_c AND eg.guia_key = ef.k
+    LEFT JOIN onprem_datos.guia_doc gd ON gd.guia_key = ef.k
+    WHERE ef.k ~ '^(T001|ND99)-[0-9]+$' AND gd.request_id IS NULL AND ef.k NOT IN (SELECT k FROM refk WHERE k IS NOT NULL)),
+  su AS (
+    SELECT z.rid, jsonb_agg(jsonb_build_object('guia', z.guia, 'guia_key', z.k, 'fecha', z.fecha, 'peso_kg', z.peso_kg) ORDER BY z.dif, z.k) sug
+    FROM (
+      SELECT s.rid, l.k, min(l.guia) guia, min(l.fecha) fecha, max(l.peso_kg) peso_kg, min(abs(l.fecha - s.fecha)) dif,
+        row_number() OVER (PARTITION BY s.rid ORDER BY min(abs(l.fecha - s.fecha)), l.k) n
+      FROM s JOIN libre l ON l.base = split_part(s.ot, '-', 1)
+      WHERE s.ot IS NOT NULL AND (l.nro_documento = s.ot OR l.nro_documento LIKE s.ot || '-%' OR s.ot LIKE l.nro_documento || '-%')
+        AND abs(l.fecha - s.fecha) <= 20
+      GROUP BY s.rid, l.k) z
+    WHERE z.n <= 10 GROUP BY z.rid),
+  x AS (
+    SELECT s.*, ga.guias, coalesce(ga.total, 0) total, coalesce(ga.ret, 0) ret, coalesce(ga.pend, 0) pend, coalesce(ga.venc, 0) venc,
+      coalesce(ga.inc, 0) inc, ga.txt, su.sug,
+      CASE WHEN s.did IS NULL THEN 'SIN_PROGRAMAR' WHEN s.dc_status IN ('PENDIENTE', 'EN_VALIDACION', 'OBSERVADO', 'COMPLETO') THEN s.dc_status ELSE 'PENDIENTE' END doc_estado,
+      round(coalesce(ga.kg, nullif(s.estimated_weight, 0)) / 1000.0, 3) peso_tn
+    FROM s LEFT JOIN ga ON ga.rid = s.rid LEFT JOIN su ON su.rid = s.rid),
+  y AS (
+    SELECT x.* FROM x
+    WHERE (nullif(f->>'cliente', '') IS NULL OR x.cliente ILIKE '%' || (f->>'cliente') || '%')
+      AND (nullif(f->>'transportista', '') IS NULL OR x.transportista ILIKE '%' || (f->>'transportista') || '%')
+      AND (nullif(f->>'modalidad', '') IS NULL OR x.modalidad_s = f->>'modalidad')
+      AND (nullif(f->>'region', '') IS NULL OR x.region = upper(f->>'region'))
+      AND (nullif(f->>'doc_estado', '') IS NULL OR x.doc_estado = f->>'doc_estado')
+      AND (nullif(f->>'retorno', '') IS NULL OR (f->>'retorno' = 'CON_PENDIENTES' AND x.pend > 0) OR (f->>'retorno' = 'VENCIDAS' AND x.venc > 0)
+           OR (f->>'retorno' = 'COMPLETO' AND x.total > 0 AND x.pend = 0))
+      AND (coalesce((f->>'sin_guia')::boolean, false) = false OR x.total = 0)
+      AND (v_txt IS NULL OR x.request_number ILIKE '%' || v_txt || '%' OR x.ot ILIKE '%' || v_txt || '%' OR x.cliente ILIKE '%' || v_txt || '%'
+           OR x.placa ILIKE '%' || v_txt || '%' OR x.txt ILIKE '%' || v_txt || '%' OR (v_txt_key IS NOT NULL AND x.txt ILIKE '%' || v_txt_key || '%'))),
+  o AS (SELECT y.*, row_number() OVER (ORDER BY y.fecha DESC NULLS LAST, y.request_number DESC) n FROM y)
+  SELECT jsonb_build_object(
+    'filas', coalesce((SELECT jsonb_agg(jsonb_build_object(
+        'request_id', o.rid, 'request_number', o.request_number, 'fecha', o.fecha, 'tipo_servicio', o.tipo_servicio, 'ot', o.ot,
+        'cliente', o.cliente, 'dispatch_id', o.did, 'dispatch_status', o.dstatus, 'transportista', o.transportista,
+        'modalidad', o.modalidad_s, 'placa', o.placa, 'conductor', o.conductor, 'peso_tn', o.peso_tn, 'direccion', o.direccion,
+        'distrito', o.distrito, 'region', o.region, 'guias', coalesce(o.guias, '[]'::jsonb), 'sugeridas', coalesce(o.sug, '[]'::jsonb),
+        'doc_estado', o.doc_estado,
+        'faltantes', coalesce((SELECT jsonb_agg(public.guia_doc_faltante_texto(m)) FROM jsonb_array_elements_text(
+                       CASE WHEN jsonb_typeof(o.dc_missing) = 'array' AND o.dc_status <> 'COMPLETO' THEN o.dc_missing ELSE '[]'::jsonb END) m), '[]'::jsonb),
+        'retorno', jsonb_build_object('total', o.total, 'retornadas', o.ret, 'pendientes', o.pend, 'vencidas', o.venc))
+        ORDER BY o.n) FROM o WHERE o.n <= v_lim), '[]'::jsonb),
+    'resumen', (SELECT jsonb_build_object('servicios', count(*), 'sin_guia', count(*) FILTER (WHERE total = 0), 'guias', coalesce(sum(total), 0),
+        'peso_tn', round(coalesce(sum(peso_tn), 0), 3),
+        'pct_retorno', CASE WHEN sum(ret + pend) > 0 THEN round(sum(ret) * 100.0 / sum(ret + pend), 1) END,
+        'pendientes', coalesce(sum(pend), 0), 'vencidas', coalesce(sum(venc), 0),
+        'doc_completos', count(*) FILTER (WHERE doc_estado = 'COMPLETO'), 'incidencias_abiertas', coalesce(sum(inc), 0)) FROM y),
+    'opciones', jsonb_build_object(
+      'clientes', coalesce((SELECT jsonb_agg(DISTINCT btrim(cliente)) FROM x WHERE nullif(btrim(cliente), '') IS NOT NULL), '[]'::jsonb),
+      'transportistas', coalesce((SELECT jsonb_agg(DISTINCT btrim(transportista)) FROM x WHERE nullif(btrim(transportista), '') IS NOT NULL), '[]'::jsonb),
+      'regiones', coalesce((SELECT jsonb_agg(DISTINCT region) FROM x WHERE nullif(btrim(region), '') IS NOT NULL), '[]'::jsonb)),
+    'truncado', (SELECT count(*) FROM y) > v_lim)
+  INTO v_res;
+  RETURN v_res;
+END $$;
+
+-- Asignar guías a un servicio (y registrarlas en dispatch_document_references para el cierre documentario del TMS)
+CREATE OR REPLACE FUNCTION public.guias_doc_asignar(p_request uuid, p_guias text[], p_tipo text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  sv record; v_raw text; v_key text; v_tipo text; v_ptipo text := upper(btrim(coalesce(p_tipo, ''))); g onprem_datos.guia_doc;
+  v_ok int := 0; v_err jsonb := '[]'; v_otro text; v_fecha date; v_refs text[] := '{}'; v_existe boolean; v_n int;
+BEGIN
+  IF NOT public.guia_doc_puede(true) THEN RETURN jsonb_build_object('success', false, 'error', 'Sin permiso para Documentario'); END IF;
+  v_ptipo := CASE v_ptipo WHEN '' THEN NULL WHEN 'GUIA_REMISION' THEN 'GR' WHEN 'NOTA_DESPACHO' THEN 'ND' ELSE v_ptipo END;
+  IF v_ptipo IS NOT NULL AND v_ptipo NOT IN ('GR', 'ND') THEN RETURN jsonb_build_object('success', false, 'error', 'Tipo inválido (GR o ND)'); END IF;
+  SELECT * INTO sv FROM public.guia_doc_servicio(p_request);
+  IF sv.request_id IS NULL OR NOT public.guia_doc_servicio_ok(sv.site_id, sv.dispatch_id) THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Servicio no encontrado o de otra sede'); END IF;
+  IF sv.request_status IN ('CANCELADA', 'CANCELADO') THEN RETURN jsonb_build_object('success', false, 'error', 'El servicio está cancelado'); END IF;
+  IF coalesce(cardinality(p_guias), 0) NOT BETWEEN 1 AND 50 THEN RETURN jsonb_build_object('success', false, 'error', 'Indique entre 1 y 50 guías'); END IF;
+
+  FOREACH v_raw IN ARRAY p_guias LOOP
+    v_key := public.guia_doc_norm(v_raw);
+    IF v_key IS NULL THEN
+      v_err := v_err || jsonb_build_object('guia', v_raw, 'error', 'Número inválido: use la serie T001 o ND99 (p. ej. T001-6531)'); CONTINUE; END IF;
+    v_tipo := CASE WHEN v_key LIKE 'ND99-%' THEN 'ND' ELSE 'GR' END;
+    IF v_ptipo IS NOT NULL AND v_ptipo <> v_tipo THEN
+      v_err := v_err || jsonb_build_object('guia', v_raw, 'error', 'La serie no corresponde al tipo ' || v_ptipo); CONTINUE; END IF;
+    SELECT * INTO g FROM onprem_datos.guia_doc WHERE guia_key = v_key FOR UPDATE;
+    v_existe := FOUND;
+    -- Ya asignada a otro servicio (en guia_doc o en las referencias del TMS)
+    v_otro := NULL;
+    IF v_existe AND g.request_id IS NOT NULL AND g.request_id <> p_request THEN
+      SELECT t.request_number INTO v_otro FROM public.transport_requests t WHERE t.id = g.request_id;
+      v_otro := coalesce(v_otro, g.request_id::text);
+    ELSIF NOT v_existe OR g.request_id IS NULL THEN
+      SELECT t.request_number INTO v_otro FROM public.dispatch_document_references r JOIN public.transport_requests t ON t.id = r.request_id
+      WHERE public.guia_doc_key(r.document_number) = v_key AND r.request_id <> p_request LIMIT 1;
+    END IF;
+    IF v_otro IS NOT NULL THEN
+      v_err := v_err || jsonb_build_object('guia', v_key, 'error', 'Ya está asignada al servicio ' || v_otro); CONTINUE; END IF;
+
+    IF NOT v_existe THEN
+      SELECT e.fecha INTO v_fecha FROM public.erp_guia_fechas e JOIN public.erp_imports i ON i.id = e.import_id AND i.kind = 'CONTRATOS' AND i.status = 'ACTIVA'
+      WHERE e.guia_key = v_key ORDER BY e.exacta DESC LIMIT 1;
+      INSERT INTO onprem_datos.guia_doc (guia_key, guia, tipo, fecha, ot, cliente, transportista, modalidad, placa, marca, conductor,
+        conductor_doc, direccion, region, provincia, distrito, dispatch_id, request_id, origen, updated_by)
+      VALUES (v_key, v_key, v_tipo, coalesce(v_fecha, sv.fecha), sv.ot, sv.cliente, sv.transportista, sv.modalidad, sv.placa, sv.marca,
+        sv.conductor, sv.conductor_doc, sv.direccion, sv.region, sv.provincia, sv.distrito, sv.dispatch_id, p_request, 'MANUAL', auth.uid());
+    ELSE
+      UPDATE onprem_datos.guia_doc x SET
+        request_id = p_request, dispatch_id = sv.dispatch_id, editados = array_remove(x.editados, 'request_id'),
+        ot = CASE WHEN x.ot IS NULL AND NOT 'ot' = ANY (x.editados) THEN sv.ot ELSE x.ot END,
+        cliente = CASE WHEN x.cliente IS NULL AND NOT 'cliente' = ANY (x.editados) THEN sv.cliente ELSE x.cliente END,
+        transportista = CASE WHEN x.transportista IS NULL AND NOT 'transportista' = ANY (x.editados) THEN sv.transportista ELSE x.transportista END,
+        modalidad = CASE WHEN x.modalidad IS NULL AND NOT 'modalidad' = ANY (x.editados) THEN sv.modalidad ELSE x.modalidad END,
+        placa = CASE WHEN x.placa IS NULL AND NOT 'placa' = ANY (x.editados) THEN sv.placa ELSE x.placa END,
+        marca = CASE WHEN x.marca IS NULL AND NOT 'marca' = ANY (x.editados) THEN sv.marca ELSE x.marca END,
+        conductor = CASE WHEN x.conductor IS NULL AND NOT 'conductor' = ANY (x.editados) THEN sv.conductor ELSE x.conductor END,
+        conductor_doc = CASE WHEN x.conductor_doc IS NULL AND NOT 'conductor_doc' = ANY (x.editados) THEN sv.conductor_doc ELSE x.conductor_doc END,
+        direccion = CASE WHEN x.direccion IS NULL AND NOT 'direccion' = ANY (x.editados) THEN sv.direccion ELSE x.direccion END,
+        region = CASE WHEN x.region IS NULL AND NOT 'region' = ANY (x.editados) THEN sv.region ELSE x.region END,
+        provincia = CASE WHEN x.provincia IS NULL AND NOT 'provincia' = ANY (x.editados) THEN sv.provincia ELSE x.provincia END,
+        distrito = CASE WHEN x.distrito IS NULL AND NOT 'distrito' = ANY (x.editados) THEN sv.distrito ELSE x.distrito END,
+        updated_at = now(), updated_by = auth.uid()
+      WHERE x.guia_key = v_key;
+    END IF;
+    -- Cierre documentario del TMS: mismo formato que link_dispatch_document_numbers (T001-6531)
+    IF sv.dispatch_id IS NOT NULL AND auth.uid() IS NOT NULL THEN
+      INSERT INTO public.dispatch_document_references (dispatch_id, request_id, doc_type, document_number, created_by)
+      VALUES (sv.dispatch_id, p_request, CASE v_tipo WHEN 'ND' THEN 'NOTA_DESPACHO' ELSE 'GUIA_REMISION' END, v_key, auth.uid())
+      ON CONFLICT (dispatch_id, request_id, doc_type, document_number) DO NOTHING;
+      GET DIAGNOSTICS v_n = ROW_COUNT;
+      IF v_n > 0 THEN v_refs := v_refs || v_key; END IF;
+    END IF;
+    PERFORM public.guia_doc_evento(v_key, 'ASIGNADA', jsonb_build_object('request_id', p_request, 'request_number', sv.request_number, 'dispatch_id', sv.dispatch_id));
+    v_ok := v_ok + 1;
+  END LOOP;
+  IF cardinality(v_refs) > 0 THEN
+    INSERT INTO public.dispatch_events (dispatch_id, event_type, description, created_by)
+    VALUES (sv.dispatch_id, 'NUMEROS_DOCUMENTARIOS_VINCULADOS', 'Guías y retorno · solicitud ' || sv.request_number || ' · ' || array_to_string(v_refs, ', '), auth.uid());
+  END IF;
+  RETURN jsonb_build_object('success', true, 'asignadas', v_ok, 'errores', v_err);
+END $$;
+
+CREATE OR REPLACE FUNCTION public.guias_doc_desasignar(p_request uuid, p_guia_key text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE v_key text := coalesce(public.guia_doc_norm(p_guia_key), public.guia_doc_key(p_guia_key)); g onprem_datos.guia_doc; v_refs int;
+BEGIN
+  IF NOT public.guia_doc_puede(true) THEN RETURN jsonb_build_object('success', false, 'error', 'Sin permiso para Documentario'); END IF;
+  SELECT * INTO g FROM onprem_datos.guia_doc WHERE guia_key = v_key AND request_id = p_request FOR UPDATE;
+  IF NOT FOUND OR NOT public.guia_doc_sede_ok(g.dispatch_id) THEN
+    RETURN jsonb_build_object('success', false, 'error', 'La guía no está asignada a este servicio'); END IF;
+  UPDATE onprem_datos.guia_doc SET request_id = NULL, dispatch_id = NULL,
+    editados = ARRAY(SELECT DISTINCT unnest(editados || ARRAY['request_id']) ORDER BY 1), updated_at = now(), updated_by = auth.uid()
+  WHERE guia_key = v_key;
+  DELETE FROM public.dispatch_document_references WHERE request_id = p_request AND public.guia_doc_key(document_number) = v_key;
+  GET DIAGNOSTICS v_refs = ROW_COUNT;
+  IF v_refs > 0 AND g.dispatch_id IS NOT NULL THEN
+    INSERT INTO public.dispatch_events (dispatch_id, event_type, description, created_by)
+    VALUES (g.dispatch_id, 'NUMEROS_DOCUMENTARIOS_DESVINCULADOS', 'Guías y retorno · solicitud ' || p_request || ' · ' || v_key, auth.uid());
+  END IF;
+  PERFORM public.guia_doc_evento(v_key, 'DESASIGNADA', jsonb_build_object('request_id', p_request, 'dispatch_id', g.dispatch_id, 'referencias', v_refs));
+  RETURN jsonb_build_object('success', true);
+END $$;
+
 -- ── Permisos ─────────────────────────────────────────────────────────────────────────────────────────────────────
 DO $perm$
 DECLARE f text;
@@ -878,7 +1225,8 @@ BEGIN
   FOREACH f IN ARRAY ARRAY['public.guia_doc_es_usuario()', 'public.guia_doc_puede(boolean)', 'public.guia_doc_hoy()',
     'public.guia_doc_json(onprem_datos.guia_doc)', 'public.guia_doc_resumen(text[])', 'public.guia_doc_evento(text, text, jsonb)',
     'public.guia_doc_tms(date)', 'public.guia_doc_erp(date)', 'public.guia_doc_sede_ok(uuid)', 'public.guia_doc_fecha(text)',
-    'public.guia_doc_inicio_control()', 'public.guia_doc_aplicar_inicio_control()'] LOOP
+    'public.guia_doc_inicio_control()', 'public.guia_doc_aplicar_inicio_control()',
+    'public.guia_doc_norm(text)', 'public.guia_doc_servicio(uuid)', 'public.guia_doc_servicio_ok(uuid, uuid)', 'public.guia_doc_faltante_texto(text)'] LOOP
     EXECUTE format('ALTER FUNCTION %s OWNER TO postgres', f);
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
   END LOOP;
@@ -888,7 +1236,8 @@ BEGIN
   GRANT EXECUTE ON FUNCTION public.guia_doc_storage_ok(text, boolean) TO authenticated, service_role;
   FOREACH f IN ARRAY ARRAY['public.guias_doc_sincronizar(date)', 'public.guias_doc_listar(jsonb)', 'public.guias_doc_guardar(text, jsonb)',
     'public.guias_doc_confirmar(text[])', 'public.guias_doc_retorno(text[], text, date, text, text)', 'public.guias_doc_incidencia(text, jsonb)',
-    'public.guias_doc_faltantes(date, date)', 'public.guias_doc_reporte(text, date)'] LOOP
+    'public.guias_doc_faltantes(date, date)', 'public.guias_doc_reporte(text, date)', 'public.guias_doc_servicios(jsonb)',
+    'public.guias_doc_asignar(uuid, text[], text)', 'public.guias_doc_desasignar(uuid, text)'] LOOP
     EXECUTE format('ALTER FUNCTION %s OWNER TO postgres', f);
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', f);
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', f);

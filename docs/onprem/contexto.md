@@ -630,3 +630,10 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 17-dic-2026 · Guías: inicio del control documentario = 01/09/2026 (primer mes del Excel). Las guías anteriores sin
   retorno registrado pasan a NO_APLICA (fuente AUTO, con observación); lo reaplica cada sincronización. Pendientes
   274 → 191, vencidas 257 → 174 (las que quedan son de setiembre en adelante, la mayoría con «NO» en el Excel).
+- 17-dic-2026 · Guías, observaciones del usuario: (1) fuera vendedor, parihuelas, tacos y auditor de tablas, filtros,
+  editor y reportes (datos se conservan); (2) tabla principal **por servicio** con panel desplegable: guías del
+  servicio (retorno con cargo, incidencia, editar, quitar), asignar guía (número o sugeridas del ERP por OT), faltantes
+  documentarios y enlace a Documentos de Despacho. La asignación también registra la guía en
+  dispatch_document_references (formato corto) y, si el servicio no estaba programado, la sincronización la vincula
+  a la ruta al programarse. Pestaña «Guías sin servicio» para asignar las del ERP/histórico. Nov: 173 servicios en
+  264 ms. tsc/guards/lint/14 pruebas/build OK, publicado (robots sin cambios) y probado en el navegador.

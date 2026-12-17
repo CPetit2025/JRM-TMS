@@ -89,14 +89,14 @@ export function indicadores(r: GuiasReporte): IndicadorReporte[] {
 /** Texto del retorno como en el Excel original (SI / NO / NO APLICA) */
 export const retornoExcel = (g: GuiaDoc) => g.retorno_estado === 'RETORNADA' ? 'SI' : g.retorno_estado === 'PENDIENTE' ? 'NO' : 'NO APLICA'
 
-// Columnas del detalle (las del Excel «DESPACHOS» que llenaba el Asistente Documentario)
+// Columnas del detalle (las del Excel «DESPACHOS» que llenaba el Asistente Documentario, sin vendedor, parihuelas,
+// tacos ni auditor: se dejaron de mostrar el 17-dic-2026; siguen en la base)
 export const COLUMNAS_DETALLE: [ColumnaReporte, (g: GuiaDoc, i: number) => ValorCelda][] = [
   [{ titulo: 'N°', ancho: 6, formato: 'entero' }, (_, i) => i + 1],
   [{ titulo: 'Fecha', ancho: 11, formato: 'fecha' }, g => g.fecha],
   [{ titulo: 'N° Guía', ancho: 15, formato: 'texto' }, g => g.guia],
   [{ titulo: 'OT', ancho: 9, formato: 'codigo' }, g => g.ot],
   [{ titulo: 'Cliente', ancho: 32, formato: 'texto' }, g => g.cliente],
-  [{ titulo: 'Vendedor', ancho: 18, formato: 'texto' }, g => g.vendedor],
   [{ titulo: 'Transportista', ancho: 24, formato: 'texto' }, g => g.transportista],
   [{ titulo: 'Modalidad', ancho: 14, formato: 'texto' }, g => g.modalidad ? MODALIDAD_LABEL[g.modalidad] : null],
   [{ titulo: 'Placa', ancho: 10, formato: 'texto' }, g => g.placa],
@@ -104,10 +104,7 @@ export const COLUMNAS_DETALLE: [ColumnaReporte, (g: GuiaDoc, i: number) => Valor
   [{ titulo: 'Peso TN', ancho: 10, formato: 'tn', total: true }, g => pesoTn(g.peso_kg)],
   [{ titulo: 'Distrito', ancho: 16, formato: 'texto' }, g => g.distrito],
   [{ titulo: 'Región', ancho: 13, formato: 'texto' }, g => g.region],
-  [{ titulo: 'Parihuelas', ancho: 9, formato: 'entero', total: true }, g => g.parihuelas],
-  [{ titulo: 'Tacos', ancho: 8, formato: 'entero', total: true }, g => g.tacos],
   [{ titulo: 'Responsable', ancho: 18, formato: 'texto' }, g => g.responsable],
-  [{ titulo: 'Auditor', ancho: 18, formato: 'texto' }, g => g.auditor],
   [{ titulo: 'Retorno', ancho: 10, formato: 'texto', alerta: v => v === 'NO' }, retornoExcel],
   [{ titulo: 'Fecha retorno', ancho: 11, formato: 'fecha' }, g => g.retorno_fecha],
   [{ titulo: 'Días sin retorno', ancho: 9, formato: 'dias', alerta: v => typeof v === 'number' && v > RETORNO_DIAS_LIMITE }, g => g.retorno_estado === 'PENDIENTE' ? g.dias_sin_retorno : null],
@@ -340,13 +337,14 @@ export async function reporteGuiasPdf(r: GuiasReporte): Promise<Blob> {
     [...r.por_transportista].sort((a, b) => b.guias - a.guias).map(x => [x.transportista || 'Sin transportista', x.guias, fmtTn(x.peso_tn), x.pendientes]))
 
   seccion(`Detalle de guías (${r.filas.length})`)
-  const PDF_W = [6, 13, 18, 10, 30, 18, 22, 14, 11, 22, 10, 15, 13, 8, 8, 16, 16, 10, 13, 9, 18]
+  const PDF_W = [6, 13, 18, 10, 42, 32, 14, 11, 30, 10, 20, 13, 21, 10, 13, 9, 28]
+  const iRet = COLUMNAS_DETALLE.findIndex(([c]) => c.titulo === 'Retorno'), iDias = COLUMNAS_DETALLE.findIndex(([c]) => c.titulo === 'Días sin retorno')
   tabla(COLUMNAS_DETALLE.map(([c], i) => ({ h: c.titulo, w: PDF_W[i], der: ['entero', 'tn', 'dias'].includes(c.formato) })),
     r.filas.map((g, i) => COLUMNAS_DETALLE.map(([c, v]) => {
       const x = v(g, i)
       return x === null || x === '' ? null : c.formato === 'fecha' ? fechaPe(String(x)) : c.formato === 'tn' ? fmtTn(x as number) : x
     })),
-    { size: 5.6, alerta: (f, j) => (j === 17 && f[17] === 'NO') || (j === 19 && typeof f[19] === 'number' && f[19] > RETORNO_DIAS_LIMITE) })
+    { size: 5.6, alerta: (f, j) => (j === iRet && f[j] === 'NO') || (j === iDias && typeof f[j] === 'number' && f[j] > RETORNO_DIAS_LIMITE) })
 
   // ── Membrete y pie en todas las páginas ──
   const paginas = doc.getNumberOfPages()

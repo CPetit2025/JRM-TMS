@@ -7,7 +7,7 @@ import { Modal } from '@/components/ui/modal'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { createClient } from '@/lib/supabase/client'
 import {
-  MODALIDAD_LABEL, type GuiaDoc, type GuiaDocEditable, type GuiaIncidencia, type GuiaModalidad, type GuiasListado,
+  MODALIDAD_LABEL, type GuiaDoc, type GuiaDocEditable, type GuiaIncidencia, type GuiaModalidad,
 } from '@/lib/documentario/guias-types'
 import {
   CAMPO_LABEL, ORIGEN_LABEL, RETORNO_FUENTE_LABEL, diasTexto, fechaHoraPe, fechaPe, guiaKey, incidenciaLabel, limaHoy, listarIncidencias, retornoChip, rpcEscritura,
@@ -16,9 +16,13 @@ import {
 import { GuiasIncidenciaModal } from './GuiasIncidenciaModal'
 
 type Campo = keyof GuiaDocEditable
+/** Sugerencias de los campos de texto (del listado de guías o de servicios). */
+export type OpcionesEditor = { clientes: string[]; transportistas: string[]; regiones: string[] }
 type Form = Record<Campo, string>
-const NUMERICOS: Campo[] = ['peso_kg', 'parihuelas', 'tacos']
-const CAMPOS = Object.keys(CAMPO_LABEL) as Campo[]
+const NUMERICOS: Campo[] = ['peso_kg']
+// Vendedor, parihuelas, tacos y auditor siguen en la base pero ya no se muestran ni se editan (17-dic-2026)
+const OCULTOS: Campo[] = ['vendedor', 'parihuelas', 'tacos', 'auditor']
+const CAMPOS = (Object.keys(CAMPO_LABEL) as Campo[]).filter(c => !OCULTOS.includes(c))
 const control = 'h-10 w-full min-w-0 rounded-md border border-[#C9C4BE] bg-white px-3 text-sm text-[#1F1D1B] focus:outline-none focus:ring-2 focus:ring-[#2F6FA8] disabled:bg-[#F5F4F2] disabled:text-[#6B655F]'
 
 const aForm = (g: GuiaDoc | null): Form => Object.fromEntries(CAMPOS.map(c => {
@@ -30,7 +34,7 @@ const aForm = (g: GuiaDoc | null): Form => Object.fromEntries(CAMPOS.map(c => {
 /** Panel lateral de una guía: edición de los campos descriptivos (los tocados a mano quedan marcados y la
  *  sincronización no los pisa), retorno e historial de incidencias. Sin `guia` es el alta MANUAL. */
 export function GuiasEditor({ guia, opciones, canWrite, existe, onClose, onSaved, onChanged, onRetorno }: {
-  guia: GuiaDoc | null; opciones: GuiasListado['opciones']; canWrite: boolean; existe: (key: string) => boolean
+  guia: GuiaDoc | null; opciones: OpcionesEditor; canWrite: boolean; existe: (key: string) => boolean
   onClose: () => void; onSaved: () => void; onChanged: () => void; onRetorno?: (g: GuiaDoc) => void
 }) {
   const nueva = !guia
@@ -137,8 +141,7 @@ export function GuiasEditor({ guia, opciones, canWrite, existe, onClose, onSaved
           {!form.tipo && <span className="mt-0.5 block text-xs text-[#6B655F]">Deducido del número</span>}</div>}
         {campo('fecha', { type: 'date' })}
         {campo('ot', { inputMode: 'numeric' })}
-        {campo('cliente', { list: 'guias-ed-clientes', className: 'sm:col-span-2' })}
-        {campo('vendedor', { list: 'guias-ed-vendedores' })}
+        {campo('cliente', { list: 'guias-ed-clientes', className: 'sm:col-span-3' })}
       </fieldset>
 
       <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -158,9 +161,7 @@ export function GuiasEditor({ guia, opciones, canWrite, existe, onClose, onSaved
         <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-[#6B655F]">Carga y destino</legend>
         <div className="min-w-0">{campo('peso_kg', { inputMode: 'decimal' })}
           {form.peso_kg && Number.isFinite(Number(form.peso_kg)) && <p className="mt-0.5 text-xs text-[#6B655F]">{(Number(form.peso_kg) / 1000).toLocaleString('es-PE', { maximumFractionDigits: 3 })} TN</p>}</div>
-        {campo('parihuelas', { inputMode: 'numeric' })}
-        {campo('tacos', { inputMode: 'numeric' })}
-        {campo('direccion', { className: 'sm:col-span-3' })}
+        {campo('direccion', { className: 'sm:col-span-2' })}
         {campo('distrito')}
         {campo('provincia')}
         {campo('region', { list: 'guias-ed-regiones' })}
@@ -169,13 +170,11 @@ export function GuiasEditor({ guia, opciones, canWrite, existe, onClose, onSaved
       <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-[#6B655F]">Control</legend>
         {campo('responsable')}
-        {campo('auditor')}
-        {campo('estado_final')}
+        {campo('estado_final', { className: 'sm:col-span-2' })}
         {campo('observacion', { className: 'sm:col-span-3', textarea: true })}
       </fieldset>
 
       <datalist id="guias-ed-clientes">{opciones.clientes.map(v => <option key={v} value={v} />)}</datalist>
-      <datalist id="guias-ed-vendedores">{opciones.vendedores.map(v => <option key={v} value={v} />)}</datalist>
       <datalist id="guias-ed-transportistas">{opciones.transportistas.map(v => <option key={v} value={v} />)}</datalist>
       <datalist id="guias-ed-regiones">{opciones.regiones.map(v => <option key={v} value={v} />)}</datalist>
 
