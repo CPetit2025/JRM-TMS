@@ -616,6 +616,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   «Hino 7…36 t» (arrastre de Excel en la carga 00026) a «Hino mediano 8.4 t»; H100 a 1.5 t. Montos sin cambio.
 - 17-dic-2026 · Placas homologadas (parche placas-homologadas.sql): BCW838 y «BCW838 / ARB976» → BCW838/ARB976 en tarifario (29)
   y Registro de Servicios (50); canonical_plate + triggers. El tráiler ya cotiza con su tarifa. CFO930 y BHW001: faltan montos.
+- 17-dic-2026 · Grúa CFO930 con el tarifario de BDJ943 (30) y JAC BHW001 con el de CJS716 (26), en tarifario-tipos-unidad.sql.
+  Las 7 unidades propias ya cotizan; la sugerencia por peso no cambia (mismos tipos).
 - 17-dic-2026 · **Guías y retorno documentario** (`/despacho/guias`, reemplaza el Excel DESPACHOS del Asistente
   Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /
