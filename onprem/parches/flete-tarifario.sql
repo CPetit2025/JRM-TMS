@@ -260,6 +260,28 @@ AS $function$
   p_plate, p_carrier_id, p_date)
 $function$;
 
+-- Tarifa de cada servicio como si fuera solo a su destino (misma placa y transportista). Sirve para repartir el flete
+-- de una ruta con varios servicios: el destino más caro carga más. Null si el servicio no lleva flete o no tiene tarifa.
+CREATE OR REPLACE FUNCTION public.route_service_tariffs(p_requests uuid[], p_plate text, p_carrier_id uuid DEFAULT NULL, p_date date DEFAULT CURRENT_DATE)
+ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE t record; q jsonb; v jsonb := '{}'::jsonb;
+BEGIN
+  FOR t IN SELECT r.id, r.contract_id, r.delivery_district, r.delivery_province, r.delivery_department, r.estimated_weight, r.request_type
+           FROM public.transport_requests r WHERE r.id = ANY(p_requests) LOOP
+    IF NULLIF(btrim(t.delivery_district), '') IS NULL OR (p_carrier_id IS NULL AND COALESCE(t.request_type, '') = 'RECOJO') THEN
+      v := v || jsonb_build_object(t.id::text, NULL); CONTINUE; END IF;
+    BEGIN
+      q := public.quote_route_freight(t.contract_id, jsonb_build_array(jsonb_build_object('district', t.delivery_district,
+             'province', t.delivery_province, 'department', t.delivery_department)), NULLIF(t.estimated_weight, 0), p_plate, p_carrier_id, p_date);
+      v := v || jsonb_build_object(t.id::text, CASE WHEN jsonb_array_length(COALESCE(q->'missing', '[]'::jsonb)) = 0
+             AND COALESCE((q->>'freight_total')::numeric, 0) > 0 THEN (q->>'freight_total')::numeric END);
+    EXCEPTION WHEN others THEN v := v || jsonb_build_object(t.id::text, NULL);
+    END;
+  END LOOP;
+  RETURN v;
+END $function$;
+
 -- T1/T2: programar exige el flete del tarifario (o una excepción con motivo aprobada por un jefe)
 DO $$ BEGIN
  IF to_regprocedure('public.schedule_route_resources_before_tariff(jsonb)') IS NULL THEN
@@ -339,6 +361,9 @@ DO $$ DECLARE f text; BEGIN
  END LOOP;
 END $$;
 REVOKE ALL ON FUNCTION public.schedule_route_resources_before_tariff(jsonb), public.route_tariff_quote(uuid[],text,uuid,date) FROM PUBLIC, anon, authenticated;
+ALTER FUNCTION public.route_service_tariffs(uuid[],text,uuid,date) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.route_service_tariffs(uuid[],text,uuid,date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.route_service_tariffs(uuid[],text,uuid,date) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION public.quote_route_freight(uuid,jsonb,numeric,text,uuid,date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.quote_route_freight(uuid,jsonb,numeric,text,uuid,date) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.schedule_route_resources(jsonb) TO authenticated, service_role;

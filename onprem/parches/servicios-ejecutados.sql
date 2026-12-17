@@ -11,6 +11,8 @@
 --   Tarifario: lo que da hoy el Tarifario de Transporte para la placa y paradas del viaje (flota propia y terceros con
 --              tarifario, p. ej. RODTOBER), repartido como el costo. Vacío si falta tarifa. «referencial»: tarifa estimada
 --              de la solicitud al crearla (sin placa), solo como dato.
+-- Ruta con varios servicios que llevan flete: el costo y el tarifario de la ruta se reparten según la tarifa de cada servicio
+-- a su propio destino (reparto_tarifario). Si a algún servicio le falta tarifa, el costo queda como se programó.
 --   EXTERNO  · SIN_COSTO   recojo hecho por el propio cliente.
 -- Reparto: solo el saldo del viaje (monto del viaje menos lo que ya tienen las solicitudes con monto propio) entre las
 -- solicitudes sin monto, por peso estimado si todas ellas lo tienen o en partes iguales; la última recibe el residuo de
@@ -32,6 +34,21 @@ BEGIN
   q := public.route_tariff_quote(v_ids, upper(btrim(d.vehicle_plate)), CASE WHEN d.modalidad = 'TERCERO' THEN d.carrier_id END, p_date);
   IF jsonb_array_length(coalesce(q->'missing', '[]'::jsonb)) > 0 OR coalesce((q->>'freight_total')::numeric, 0) <= 0 THEN RETURN NULL; END IF;
   RETURN (q->>'freight_total')::numeric;
+EXCEPTION WHEN others THEN RETURN NULL;
+END $$;
+
+-- Tarifa de cada servicio de la ruta a su propio destino (route_service_tariffs); null si la ruta no se rige por el tarifario
+CREATE OR REPLACE FUNCTION public.report_service_tariffs(p_dispatch uuid, p_date date) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE d record; v_ids uuid[];
+BEGIN
+  SELECT x.vehicle_plate, x.modalidad, x.carrier_id INTO d FROM public.dispatches x WHERE x.id = p_dispatch;
+  IF NOT FOUND OR upper(btrim(coalesce(d.vehicle_plate, ''))) IN ('', 'EXTERNO') THEN RETURN NULL; END IF;
+  IF d.modalidad = 'TERCERO' AND NOT EXISTS (SELECT 1 FROM public.carriers c WHERE c.id = d.carrier_id AND c.uses_freight_tariff) THEN RETURN NULL; END IF;
+  SELECT array_agg(r.transport_request_id) INTO v_ids FROM public.dispatch_requests r
+  WHERE r.dispatch_id = p_dispatch AND coalesce(r.status, '') NOT IN ('CANCELADO', 'RETIRADO');
+  IF v_ids IS NULL THEN RETURN NULL; END IF;
+  RETURN public.route_service_tariffs(v_ids, upper(btrim(d.vehicle_plate)), CASE WHEN d.modalidad = 'TERCERO' THEN d.carrier_id END, p_date);
 EXCEPTION WHEN others THEN RETURN NULL;
 END $$;
 
@@ -102,18 +119,39 @@ BEGIN
              ELSE r.parte END costo,
         r.modalidad <> 'EXTERNO' AND r.propio IS NULL AND r.n_sin > 1 AND r.saldo IS NOT NULL prorrateado
       FROM r),
-    -- Tarifario del viaje repartido como el costo (en partes iguales si el viaje no tiene costo); la última fila cuadra
-    tv AS MATERIALIZED (SELECT DISTINCT ON (k.did) k.did, public.report_dispatch_tariff(k.did, k.fecha) tarifa_viaje FROM k WHERE k.modalidad <> 'EXTERNO'),
-    t1 AS (
-      SELECT k.*, tv.tarifa_viaje,
-        CASE WHEN tv.tarifa_viaje IS NULL THEN NULL
-             WHEN coalesce(sum(k.costo) OVER w2, 0) > 0 THEN round(tv.tarifa_viaje * coalesce(k.costo, 0) / sum(k.costo) OVER w2, 2)
-             ELSE round(tv.tarifa_viaje / count(*) OVER w2, 2) END tparte,
-        row_number() OVER (PARTITION BY k.did ORDER BY k.sequence_order NULLS LAST, k.request_number DESC) = count(*) OVER w2 ultima
-      FROM k LEFT JOIN tv ON tv.did = k.did WINDOW w2 AS (PARTITION BY k.did)),
+    -- Reparto por servicio (opción B): en una ruta con varios servicios que llevan flete, el costo de la ruta y su tarifario
+    -- se reparten según la tarifa de cada servicio a su propio destino (el destino más caro carga más). Si algún servicio
+    -- no tiene tarifa, el costo queda como se programó y el tarifario de la ruta, en proporción al costo.
+    kv AS (SELECT k.*, (k.modalidad <> 'EXTERNO' AND NOT (k.modalidad = 'PROPIA' AND coalesce(k.request_type, '') = 'RECOJO')) valorado FROM k),
+    tv AS MATERIALIZED (
+      SELECT kv.did, public.report_dispatch_tariff(kv.did, min(kv.fecha)) tarifa_viaje,
+        CASE WHEN count(*) FILTER (WHERE kv.valorado) > 1 THEN public.report_service_tariffs(kv.did, min(kv.fecha)) END st
+      FROM kv WHERE kv.modalidad <> 'EXTERNO' GROUP BY kv.did),
+    t1 AS (SELECT kv.*, tv.tarifa_viaje, CASE WHEN kv.valorado THEN (tv.st->>kv.rid::text)::numeric END w FROM kv LEFT JOIN tv ON tv.did = kv.did),
+    t2 AS (
+      SELECT t1.*,
+        coalesce(bool_and(NOT t1.valorado OR coalesce(t1.w, 0) > 0) OVER w2, false) AND count(*) FILTER (WHERE t1.valorado) OVER w2 > 1 por_tarifa,
+        sum(t1.w) FILTER (WHERE t1.valorado) OVER w2 sw, sum(t1.costo) FILTER (WHERE t1.valorado) OVER w2 pool,
+        sum(t1.costo) OVER w2 costo_viaje, count(*) OVER w2 n,
+        row_number() OVER (PARTITION BY t1.did ORDER BY t1.valorado, t1.sequence_order NULLS LAST, t1.request_number) rn
+      FROM t1 WINDOW w2 AS (PARTITION BY t1.did)),
+    t3 AS (
+      SELECT t2.*,
+        CASE WHEN t2.por_tarifa AND t2.valorado AND t2.pool IS NOT NULL THEN round(t2.pool * t2.w / t2.sw, 2) ELSE t2.costo END c_parte,
+        CASE WHEN t2.tarifa_viaje IS NULL THEN NULL
+             WHEN t2.por_tarifa THEN CASE WHEN t2.valorado THEN round(t2.tarifa_viaje * t2.w / t2.sw, 2) ELSE 0 END
+             WHEN coalesce(t2.costo_viaje, 0) > 0 THEN round(t2.tarifa_viaje * coalesce(t2.costo, 0) / t2.costo_viaje, 2)
+             ELSE round(t2.tarifa_viaje / t2.n, 2) END t_parte
+      FROM t2),
+    -- La última fila de la ruta recibe el residuo de redondeo: la ruta cuadra al céntimo
     k2 AS (
-      SELECT t1.*, CASE WHEN t1.tparte IS NULL THEN NULL WHEN t1.ultima THEN t1.tarifa_viaje - coalesce(sum(t1.tparte) OVER (PARTITION BY t1.did) - t1.tparte, 0)
-        ELSE t1.tparte END tarifa FROM t1)
+      SELECT t3.*,
+        CASE WHEN t3.por_tarifa AND t3.valorado AND t3.pool IS NOT NULL AND t3.rn = t3.n
+             THEN t3.pool - coalesce(sum(t3.c_parte) FILTER (WHERE t3.valorado) OVER w3 - t3.c_parte, 0) ELSE t3.c_parte END costo_final,
+        CASE WHEN t3.t_parte IS NULL THEN NULL WHEN t3.rn = t3.n THEN t3.tarifa_viaje - coalesce(sum(t3.t_parte) OVER w3 - t3.t_parte, 0)
+             ELSE t3.t_parte END tarifa,
+        t3.por_tarifa AND t3.valorado reparto_tarifario
+      FROM t3 WINDOW w3 AS (PARTITION BY t3.did))
     SELECT jsonb_agg(jsonb_build_object(
       'fecha', k.fecha, 'viaje', k.dispatch_number, 'estado_viaje', k.ds, 'modalidad', k.modalidad,
       'transportista', CASE WHEN k.modalidad = 'TERCERO' THEN coalesce(su.business_name, ca.business_name, 'Tercero sin proveedor')
@@ -126,7 +164,7 @@ BEGIN
       'ref_tipo', coalesce(k.reference_type, CASE WHEN nullif(k.purchase_order, '') IS NOT NULL THEN 'OC' END),
       'ref_numero', coalesce(nullif(k.reference_number, ''), nullif(k.purchase_order, '')),
       'solicitud', k.request_number, 'tipo_servicio', k.request_type, 'area', k.department, 'peso_kg', k.peso,
-      'costo', k.costo, 'tarifa', k.tarifa, 'referencial', k.referencial, 'estado_costo', k.estado_costo, 'costo_prorrateado', k.prorrateado,
+      'costo', k.costo_final, 'tarifa', k.tarifa, 'tarifa_destino', k.w, 'reparto_tarifario', k.reparto_tarifario, 'referencial', k.referencial, 'estado_costo', k.estado_costo, 'costo_prorrateado', k.prorrateado,
       'cierre_economico', coalesce(k.econ, 'SIN_CIERRE'), 'sin_evidencia', k.sin_evidencia)
       ORDER BY k.fecha, k.dispatch_number, k.sequence_order NULLS LAST, k.request_number)
     FROM k2 k
@@ -140,6 +178,8 @@ END $$;
 ALTER FUNCTION public.servicios_ejecutados_report(date, date) OWNER TO postgres;
 ALTER FUNCTION public.report_dispatch_tariff(uuid, date) OWNER TO postgres;
 REVOKE ALL ON FUNCTION public.report_dispatch_tariff(uuid, date) FROM PUBLIC, anon, authenticated;
+ALTER FUNCTION public.report_service_tariffs(uuid, date) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.report_service_tariffs(uuid, date) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.servicios_ejecutados_report(date, date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.servicios_ejecutados_report(date, date) TO authenticated, service_role;
 NOTIFY pgrst, 'reload schema';

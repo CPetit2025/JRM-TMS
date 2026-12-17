@@ -87,6 +87,8 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   const [manualFreightCost, setManualFreightCost] = useState<string>('')
   // Cotización del tarifario con la placa real y todas las paradas (quote_transport)
   const [freightQuote, setFreightQuote] = useState<Record<string, unknown> | null>(null)
+  // Tarifa de cada servicio a su propio destino (route_service_tariffs): reparte el flete de una ruta con varios servicios
+  const [serviceTariffs, setServiceTariffs] = useState<Record<string, number | null>>({})
   // Unidad propia o de un transportista tercero que no usa el app
   const [modalidad, setModalidad] = useState<'PROPIA' | 'TERCERO'>('PROPIA')
   const [tercero, setTercero] = useState<TerceroForm>(TERCERO_VACIO)
@@ -198,7 +200,10 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   // El flete acordado se escribe siempre (propia o tercero); el tarifario solo se usa si el usuario lo elige.
   const freightTyped = manualFreightCost.trim() !== ''
   const routeFreight = customerPickup || ownInternalOnly ? 0 : Math.max(Number(manualFreightCost) || 0, 0)
-  const defaultShares = splitFreight(routeFreight, valuedServices)
+  // Reparto por servicio: si todos los servicios con flete tienen tarifa a su destino, el flete se reparte según esa tarifa
+  // (el destino más caro carga más); si no, según la tarifa estimada de cada solicitud.
+  const shareByTariff = valuedServices.length > 1 && valuedServices.every(r => Number(serviceTariffs[r.id]) > 0)
+  const defaultShares = splitFreight(routeFreight, shareByTariff ? valuedServices.map(r => ({ id: r.id, service_cost: serviceTariffs[r.id] })) : valuedServices)
   const serviceShare = (id: string) => selectedServices.some(r => r.id === id && internalService(r)) ? 0 : Number(freightShares[id] ?? defaultShares.find(r => r.id === id)?.amount ?? 0)
   const allocationMatches = Math.round(selectedServices.reduce((sum, r) => sum + serviceShare(r.id), 0) * 100) === Math.round(routeFreight * 100)
   // Flete acordado vs. referencial (suma del costo de las solicitudes): si difieren se exige motivo, igual que el servidor.
@@ -290,6 +295,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   // fecha de salida y, con tercero, las tarifas propias del transportista si las tiene (RODTOBER).
   const lookupFreightRate = async (plate: string, selectedReqIds: string[], opts: { tercero?: boolean; carrierId?: string | null; departure?: string } = {}) => {
     const lookupId = ++freightLookupId.current
+    setServiceTariffs({})
     const isTercero = opts.tercero ?? modalidad === 'TERCERO'
     const carrierId = isTercero ? (opts.carrierId ?? tercero.carrier_id) || null : null
     const departure = opts.departure ?? newDispatch.scheduled_departure
@@ -315,6 +321,11 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
       const q = data as Record<string, unknown>
       const main = ((q.lines || []) as { concept: string; district?: string }[]).find(l => l.concept === 'FLETE')
       setFreightQuote(q)
+      const { data: st } = await supabase.rpc('route_service_tariffs', {
+        p_requests: selectedReqIds, p_plate: plate === 'EXTERNO' ? null : plate.toUpperCase(), p_carrier_id: carrierId,
+        p_date: departure ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(departure)) : undefined,
+      })
+      if (lookupId === freightLookupId.current) setServiceTariffs((st || {}) as Record<string, number | null>)
       setDetectedFreightRate(Number(q.freight_total) > 0
         ? { rate: Number(q.freight_total), district: main?.district || '', zone: String(q.vehicle_class || '') } : null)
     } catch {
@@ -736,7 +747,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     isModalOpen, setIsModalOpen, addServiceId, setAddServiceId, step, setStep, isSubmitting, calculatingDistance, autoDeparture,
     detectedFreightRate, loadingRate, manualFreightCost, setManualFreightCost, freightQuote, modalidad, changeModalidad, tercero, setTercero,
     assistants, assistantsLoading, assistantsError, fetchAssistants, auxiliares, setAuxiliares, forklift, setForklift, routeForklift, forkliftStops,
-    specialServices, setSpecialServices, inheritedLines, newDispatch, setNewDispatch, freightShares, setFreightShares, occupancy, setOccupancy, freightReason, setFreightReason,
+    specialServices, setSpecialServices, shareByTariff, serviceTariffs, inheritedLines, newDispatch, setNewDispatch, freightShares, setFreightShares, occupancy, setOccupancy, freightReason, setFreightReason,
     notes, setNotes, cubicaje, setCubicaje, stockCorte, currentEligibility, selectedServices, selectedDates, customerPickup, selectedDriver, selectedVehicle,
     occupiedAssignment, openRouteAddition, internalService, ownInternalOnly, routeFreight, serviceShare, allocationMatches, referentialFreight, freightNeedsReason,
     tariffRequired, tariffMismatch, tariffAmount, tariffMissing, tariffException, setTariffException, tariffExceptionReason, setTariffExceptionReason,

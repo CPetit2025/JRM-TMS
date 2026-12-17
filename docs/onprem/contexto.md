@@ -620,6 +620,9 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   Las 7 unidades propias ya cotizan; la sugerencia por peso no cambia (mismos tipos).
 - 17-dic-2026 · Servicios ejecutados: flota propia con el flete programado/final (igual que Registro; 10262 = S/ 820) en vez del
   referencial de la solicitud; columnas Tarifario (report_dispatch_tariff, repartido como el costo) y Costo − tarifario. 0,5 s.
+- 17-dic-2026 · Reparto por servicio (opción B): route_service_tariffs da la tarifa de cada servicio a su destino; el reporte
+  reparte costo y tarifario de la ruta según ella (15 rutas; totales sin cambio) y Armar ruta reparte el flete igual.
+  Falta: tarifas de PARADA_ADICIONAL (rutas a varios distritos quedan «sin tarifa» y piden excepción).
 - 17-dic-2026 · **Guías y retorno documentario** (`/despacho/guias`, reemplaza el Excel DESPACHOS del Asistente
   Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /

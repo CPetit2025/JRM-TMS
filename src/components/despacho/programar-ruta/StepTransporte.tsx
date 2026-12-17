@@ -58,13 +58,13 @@ function FreightPanel({ rb }: { rb: RouteBuilder }) {
       {rb.mixedOT && <div className="space-y-2 rounded-lg border border-blue-100 bg-blue-50/40 p-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-slate-800">Distribución por servicio <span className="font-normal text-slate-500">· con OT se usa el margen operativo de la partida</span></p>
-          <button type="button" onClick={() => rb.setFreightShares({})} className="text-xs text-blue-700 underline">Distribuir según los estimados</button>
+          <button type="button" onClick={() => rb.setFreightShares({})} className="text-xs text-blue-700 underline">{rb.shareByTariff ? 'Distribuir según el tarifario de cada destino' : 'Distribuir según los estimados'}</button>
         </div>
         {rb.selectedServices.some(rb.internalService) && <p className="text-xs text-blue-900">Con flota propia, los recojos y los servicios sin OT son operación interna (sin flete): el flete se reparte entre los servicios con OT.</p>}
         {rb.selectedServices.map(req => {
           const fixed = rb.internalService(req)
           return <label key={req.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span><strong>{req.request_number}</strong> · {req.contracts?.code ? `OT ${req.contracts.code}` : referenceLabel(req) || 'Sin referencia'} · {serviceLabel(req)}</span>
+            <span><strong>{req.request_number}</strong> · {req.contracts?.code ? `OT ${req.contracts.code}` : referenceLabel(req) || 'Sin referencia'} · {serviceLabel(req)}{!fixed && Number(rb.serviceTariffs[req.id]) > 0 && <span className="text-slate-500"> · tarifa a {req.delivery_district || 'su destino'} S/ {money(Number(rb.serviceTariffs[req.id]))}</span>}</span>
             <span className="flex items-center gap-1">S/
               <input disabled={fixed} type="number" min="0" step="0.01" aria-label={`Flete ${req.request_number}`} value={fixed ? '0.00' : rb.freightShares[req.id] ?? rb.serviceShare(req.id).toFixed(2)} onChange={e => rb.setFreightShares(prev => ({ ...prev, [req.id]: e.target.value }))} className="w-28 rounded border border-blue-200 bg-white px-2 py-1 text-right" />
             </span>

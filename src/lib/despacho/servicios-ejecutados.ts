@@ -15,6 +15,8 @@ export type ServicioRow = {
   tarifa?: number | null
   /** Flota propia: tarifa estimada de la solicitud al crearla (sin placa); solo dato */
   referencial?: number | null
+  /** Tarifa del servicio a su propio destino; con reparto_tarifario, el costo y el tarifario de la ruta se repartieron según ella */
+  tarifa_destino?: number | null; reparto_tarifario?: boolean
   estado_costo: EstadoCosto; costo_prorrateado: boolean; cierre_economico: string; sin_evidencia: boolean
 }
 
@@ -115,7 +117,7 @@ const COLUMNAS: [ColumnaReporte, (r: ServicioRow) => ValorCelda][] = [
   [{ titulo: 'Tarifario S/ (sin IGV)', ancho: 13, formato: 'moneda', total: true }, r => r.tarifa ?? null],
   [{ titulo: 'Costo − tarifario S/', ancho: 13, formato: 'moneda', total: true }, r => diferencia(r)],
   [{ titulo: 'Tarifa ref. solicitud S/', ancho: 13, formato: 'moneda' }, r => r.referencial ?? null],
-  [{ titulo: 'Estado del costo', ancho: 13, formato: 'texto' }, r => ESTADO_COSTO[r.estado_costo] + (r.costo_prorrateado ? ' · repartido' : '')],
+  [{ titulo: 'Estado del costo', ancho: 13, formato: 'texto' }, r => ESTADO_COSTO[r.estado_costo] + (r.reparto_tarifario ? ' · repartido por destino' : r.costo_prorrateado ? ' · repartido' : '')],
   [{ titulo: 'Cierre económico', ancho: 12, formato: 'texto' }, r => r.cierre_economico === 'SIN_CIERRE' ? 'Sin cierre' : r.cierre_economico],
   [{ titulo: 'Estado del viaje', ancho: 15, formato: 'texto' }, r => r.estado_viaje + (r.sin_evidencia ? ' · sin evidencia' : '')],
 ]
@@ -137,7 +139,8 @@ export function reporteExcel(rows: ServicioRow[], meta: { desde: string; hasta: 
     nota: 'Una fila por solicitud dentro de cada viaje que salió (no programado ni cancelado); fecha del servicio = salida del viaje en hora de Lima. '
       + 'Montos en soles sin IGV. Terceros: costo FINAL si el cierre económico del viaje está CERRADO; si no, flete PROGRAMADO (acordado). '
       + 'Flota propia: el mismo cálculo (flete programado o final, como el Registro de Servicios). «Tarifario»: lo que da hoy el Tarifario de '
-      + 'Transporte para la placa y paradas del viaje, repartido como el costo; vacío si falta tarifa o no aplica. «Repartido»: el monto del viaje se dividió entre sus '
+      + 'Transporte para la placa y paradas del viaje; vacío si falta tarifa o no aplica. «Repartido por destino»: en una ruta con varios servicios, '
+      + 'el costo y el tarifario de la ruta se reparten según la tarifa de cada servicio a su destino (el más caro carga más). «Repartido»: el monto del viaje se dividió entre sus '
       + 'solicitudes por peso (o en partes iguales). «Sin evidencia»: viaje sin salida registrada, guía ni conformidad.',
     pie: 'JRM TMS · Servicios ejecutados',
   }
