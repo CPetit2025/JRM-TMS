@@ -623,6 +623,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 17-dic-2026 · Reparto por servicio (opción B): route_service_tariffs da la tarifa de cada servicio a su destino; el reporte
   reparte costo y tarifario de la ruta según ella (15 rutas; totales sin cambio) y Armar ruta reparte el flete igual.
   Falta: tarifas de PARADA_ADICIONAL (rutas a varios distritos quedan «sin tarifa» y piden excepción).
+- 17-dic-2026 · Tarifario alineado al Excel tarifario-transporte-2026-12-17.xlsx (230 filas, 100 % igual): las 29 tarifas de
+  RODTOBER llevan la placa CLQ837. El Excel no trae parada adicional: pendiente la regla para rutas a varios distritos.
 - 17-dic-2026 · **Guías y retorno documentario** (`/despacho/guias`, reemplaza el Excel DESPACHOS del Asistente
   Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /

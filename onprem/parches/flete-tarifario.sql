@@ -7,7 +7,7 @@
 --  T3 freight_rates.carrier_id: vacío = flota propia; con valor = tarifa de ese transportista. El cotizador usa las
 --     del transportista que indica quote_route_freight (jrm.tarifa_transportista); los demás cálculos, las propias.
 --  T4 Destinos: alias de distritos al buscar tarifa (Cercado de Lima = Lima Cercado, Lurigancho-Chosica, Surco…).
---  T6 RODTOBER (un solo tráiler de 32 t) recibe solo las tarifas «Trailer 32 t» del tarifario propio, sin placa.
+--  T6 RODTOBER (un solo tráiler de 32 t, placa CLQ837) recibe solo las tarifas «Trailer 32 t» del tarifario propio, con su placa.
 --  T5 schedule_dispatch y schedule_dispatch_tercero (no usados por la app) dejan de estar abiertos a usuarios: toda
 --     programación pasa por schedule_route_resources, que valida el tarifario.
 -- Idempotente. Re-ejecutar con aplicar-parches.ps1 después de cada copiar-produccion.ps1.
@@ -223,6 +223,13 @@ WHERE c.uses_freight_tariff AND r.carrier_id IS NULL AND r.is_active AND (r.vali
     AND x.vehicle_class IS NOT DISTINCT FROM r.vehicle_class AND x.scope = r.scope AND x.client_id IS NOT DISTINCT FROM r.client_id
     AND x.contract_id IS NOT DISTINCT FROM r.contract_id AND x.rate_basis = r.rate_basis)
 ORDER BY c.id, r.concept, public.tariff_district_key(r.district), r.vehicle_class, r.scope, r.client_id, r.contract_id, r.rate_basis, r.rate DESC;
+-- Las tarifas del transportista llevan la placa de su unidad (RODTOBER: CLQ837, como en el tarifario en Excel del 17-dic-2026)
+UPDATE public.freight_rates r SET plate_number = v.plate
+FROM public.carriers c
+CROSS JOIN LATERAL (SELECT split_part(upper(replace(sv.plate, ' ', '')), '/', 1) AS plate FROM public.supplier_vehicles sv
+  WHERE sv.supplier_id = c.supplier_id AND sv.is_active ORDER BY sv.created_at LIMIT 1) v
+WHERE r.carrier_id = c.id AND c.uses_freight_tariff AND r.plate_number IS DISTINCT FROM v.plate
+  AND (SELECT count(*) FROM public.supplier_vehicles sv WHERE sv.supplier_id = c.supplier_id AND sv.is_active) = 1;
 
 -- Cotización de una ruta con la placa real y, si es tercero con tarifario propio, con las tarifas de ese transportista
 CREATE OR REPLACE FUNCTION public.quote_route_freight(p_contract_id uuid, p_stops jsonb, p_weight_kg numeric, p_plate text,
