@@ -347,7 +347,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
                       const s = i.id ? services.get(i.id) : undefined
                       const canEdit = editable && (i.kind === 'FLETE' || !!s) && !['EN_REVISION', 'APROBADO'].includes(i.status)
                       return <tr key={i.key} className={isDeviation(i.agreed_pen, i.final_pen, settings) ? 'bg-red-50/60' : ''}>
-                        <td className="px-2 py-1.5"><b className="text-slate-800">{ITEM_LABEL[i.concept] || i.concept}</b><span className="block text-slate-500">{i.request_number}{i.contract_code ? ` · ${i.contract_code}` : ''}{i.supplier ? ` · ${i.supplier}` : ''}</span>{i.caja_pen != null && <span className="block text-[10px] text-slate-500">Caja {money(Number(i.caja_pen))}</span>}</td>
+                        <td className="px-2 py-1.5"><b className="text-slate-800">{ITEM_LABEL[i.concept] || i.concept}</b>{i.false_freight_pct != null && <span className="ml-1 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold text-orange-800" title={i.false_freight_note ? `Rechazo total: ${i.false_freight_note}` : undefined}>Falso flete {Number(i.false_freight_pct)}%</span>}<span className="block text-slate-500">{i.request_number}{i.contract_code ? ` · ${i.contract_code}` : ''}{i.supplier ? ` · ${i.supplier}` : ''}</span>{i.caja_pen != null && <span className="block text-[10px] text-slate-500">Caja {money(Number(i.caja_pen))}</span>}</td>
                         <td className="px-2">{ORIGIN_TEXT[i.origin || ''] || i.origin || '—'}</td>
                         <td className="px-2 text-right tabular-nums">{money(Number(i.referential_pen))}</td>
                         <td className="px-2 text-right tabular-nums">{money(Number(i.agreed_pen))}</td>

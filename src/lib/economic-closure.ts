@@ -1,7 +1,7 @@
 // Cierre económico: tipos de la bandeja y del panel, etiquetas de negocio y cálculos compartidos (variación,
 // desviación según el umbral configurable de economic_settings, pendientes y proveedor principal).
 
-export type EconSettings = { deviation_pct: number; deviation_pen: number; max_pending_days?: number }
+export type EconSettings = { deviation_pct: number; deviation_pen: number; max_pending_days?: number; false_freight_pct?: number }
 export type EconItem = {
   key: string; kind: 'FLETE' | 'SERVICIO'; id: string | null; concept: string; request_number: string | null
   contract_id: string | null; contract_code: string | null; origin: string | null; supplier: string | null
@@ -9,6 +9,8 @@ export type EconItem = {
   billing_unit: string | null; executed_qty: number | null; billable_qty: number | null; reason: string | null
   validated_at: string | null; validated_by: string | null; status: string
   applied_pen?: number | null; caja_pen?: number | null; observation?: string | null; approved_at?: string | null; approved_by?: string | null
+  /** Falso flete (rechazo total por causa del cliente): porcentaje aplicado y parada(s) */
+  false_freight_pct?: number | null; false_freight_note?: string | null
   /** Flete de flota propia en S/ 0: aprobado automáticamente, no se valoriza */
   auto?: boolean
 }

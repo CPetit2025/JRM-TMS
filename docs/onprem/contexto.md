@@ -578,3 +578,17 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   Verificado en local: propia = tarifa referencial 291/291, 56/56 viajes de terceros cuadran con su monto, reparto 333,33 +
   333,33 + 333,34 = 1 000 (prueba con ROLLBACK), Excel releído con totales iguales; tsc, guards, lint y build OK; navegador
   en build aparte (:3099) sin errores. Publicar con `admin-publicar-app.ps1`.
+- 17-dic-2026 · **Cerrar ruta con sustento pendiente y falso flete** (diseño aprobado por el usuario: D1 consumir toda la
+  reserva, D2 caso sin sustento solo Jefe de Distribución, D3 cierre automático de rutas completas, F1–F5 falso flete al 50 %
+  solo por causa del cliente, propia y terceros, sobre la parte de la parada, editable con motivo, solo como costo). Parche
+  `parches/cierre-ruta-falso-flete.sql`: `close_dispatch_route(id, motivo)` (exige salida; paradas sin conformidad con motivo;
+  consume la reserva; solo entregadas a ENTREGADA), `dispatch_route_close_preview`, `dispatch_void_not_executed`, guarda de
+  conformidades con bandera `jrm.cierre_ruta_pendiente`, `close_daily_dispatch_operations` cierra 50 rutas completas por
+  pasada, `register_dispatch_freight_final` aplica el falso flete (columna `economic_settings.false_freight_pct` y marcas en
+  las etapas), `economic_auto_close` no confirma la propia con falso flete, `economic_settle` lo manda a Cierre económico.
+  UI: diálogo de Torre de Control (`RouteCloseDialog`) y marca «Falso flete» en Costos por ruta. Pruebas con ROLLBACK: casos
+  A/B/C/D, permisos (Supervisor de Despacho no cierra sin sustento), anulación libera la reserva y devuelve solicitudes;
+  falso flete tercero 1 800 → 900 (pasa a Por aprobar con usuario sin Cierre económico), tercero simple 7 300 → 3 650,
+  propia por OT 500,55 → 250,28 y la otra OT completa; delta a la OT −3 900,27. Aplicado en local: el cron cerró las rutas
+  completas (189) y la reserva pendiente bajó de S/ 45 452 (144 rutas) a S/ 11 233 (27 rutas, todas con paradas sin conformidad o sin salida). Sin salida o sin
+  sustento no se cierra sola. Navegador (:3099): diálogo de anulación y de cierre con sustento pendiente OK.

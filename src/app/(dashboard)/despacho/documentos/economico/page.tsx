@@ -165,7 +165,7 @@ function CierreEconomico() {
       <TransportWorkflow current="economico" />
       <ControlPresupuestalTabs active="rutas" />
       <p className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-[#1F1D1B]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-        Solo se trabaja lo que se sale de lo acordado: «Conforme» cierra la ruta en un paso; dentro del umbral ({settings.deviation_pct}% o {money(Number(settings.deviation_pen))}) se cierra sin motivo ni aprobación; sobre el umbral pasa a «Por aprobar». Empieza al liberar la unidad.</p>
+        Solo se trabaja lo que se sale de lo acordado: «Conforme» cierra la ruta en un paso; dentro del umbral ({settings.deviation_pct}% o {money(Number(settings.deviation_pen))}) se cierra sin motivo ni aprobación; sobre el umbral pasa a «Por aprobar». Rechazo total por causa del cliente: «Conforme» liquida esa parada como falso flete ({settings.false_freight_pct ?? 50}%) y lo aprueba Cierre económico. Empieza al liberar la unidad.</p>
 
       <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <KpiStatCard label="Por cerrar" value={kpis.toClose} tone="amber" icon={<Hourglass className="h-5 w-5" />} loading={!routes} active={f.econ === 'POR_CERRAR'} onClick={() => setFilter({ econ: f.econ === 'POR_CERRAR' ? '' : 'POR_CERRAR' })} />

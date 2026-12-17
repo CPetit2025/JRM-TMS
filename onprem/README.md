@@ -140,6 +140,14 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   económico CERRADO, si no PROGRAMADO; flota propia: tarifa referencial (`request_referential_freight`); EXTERNO: sin
   costo. El monto del viaje se reparte solo entre las solicitudes sin monto propio y cuadra al céntimo. Excel corporativo
   con costo de terceros y tarifa referencial en columnas separadas.
+- `cierre-ruta-falso-flete.sql`: **Cerrar ruta** con sustento pendiente y **falso flete**. «Cerrar ruta» exige que la
+  ruta haya salido (salida, odómetro, salida del tercero o GPS); las paradas sin conformidad validada quedan pendientes
+  de sustento con motivo obligatorio (si ninguna tiene sustento, solo el Jefe de Distribución); consume toda la reserva
+  y solo marca entregadas las validadas. `dispatch_void_not_executed` anula una ruta en cierre operativo sin salida ni
+  guías: libera la reserva y devuelve las solicitudes. El corte automático (`close_daily_dispatch_operations`) cierra
+  solo las rutas en cierre operativo con todas sus paradas entregadas o rechazadas. Falso flete: rechazo total por causa
+  del cliente (ausente, fuera de horario, no reconoce el pedido, dirección errada) en una ruta que salió → «Conforme»
+  liquida esa parada al `economic_settings.false_freight_pct` % (50) y lo aprueba Cierre económico.
 
 ## Asistente de Flota (por reglas, sin IA)
 
