@@ -203,7 +203,10 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   // Reparto por servicio: si todos los servicios con flete tienen tarifa a su destino, el flete se reparte según esa tarifa
   // (el destino más caro carga más); si no, según la tarifa estimada de cada solicitud.
   const shareByTariff = valuedServices.length > 1 && valuedServices.every(r => Number(serviceTariffs[r.id]) > 0)
-  const defaultShares = splitFreight(routeFreight, shareByTariff ? valuedServices.map(r => ({ id: r.id, service_cost: serviceTariffs[r.id] })) : valuedServices)
+  // Cada destino se cobra con su tarifa; los servicios que van al mismo distrito se la dividen
+  const districtKey = (r: TransportRequest) => (r.delivery_district || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const sameDistrict = (r: TransportRequest) => valuedServices.filter(x => districtKey(x) === districtKey(r)).length || 1
+  const defaultShares = splitFreight(routeFreight, shareByTariff ? valuedServices.map(r => ({ id: r.id, service_cost: Number(serviceTariffs[r.id]) / sameDistrict(r) })) : valuedServices)
   const serviceShare = (id: string) => selectedServices.some(r => r.id === id && internalService(r)) ? 0 : Number(freightShares[id] ?? defaultShares.find(r => r.id === id)?.amount ?? 0)
   const allocationMatches = Math.round(selectedServices.reduce((sum, r) => sum + serviceShare(r.id), 0) * 100) === Math.round(routeFreight * 100)
   // Flete acordado vs. referencial (suma del costo de las solicitudes): si difieren se exige motivo, igual que el servidor.

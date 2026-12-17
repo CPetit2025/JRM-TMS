@@ -231,19 +231,40 @@ CROSS JOIN LATERAL (SELECT split_part(upper(replace(sv.plate, ' ', '')), '/', 1)
 WHERE r.carrier_id = c.id AND c.uses_freight_tariff AND r.plate_number IS DISTINCT FROM v.plate
   AND (SELECT count(*) FROM public.supplier_vehicles sv WHERE sv.supplier_id = c.supplier_id AND sv.is_active) = 1;
 
--- Cotización de una ruta con la placa real y, si es tercero con tarifario propio, con las tarifas de ese transportista
+-- Cotización de una ruta con la placa real y, si es tercero con tarifario propio, con las tarifas de ese transportista.
+-- Varios destinos: suma de la tarifa de cada distrito (instrucción del 17-dic-2026: no se consolida ni se usa la más cara).
 CREATE OR REPLACE FUNCTION public.quote_route_freight(p_contract_id uuid, p_stops jsonb, p_weight_kg numeric, p_plate text,
   p_carrier_id uuid DEFAULT NULL, p_date date DEFAULT CURRENT_DATE)
  RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
 AS $function$
-DECLARE q jsonb;
+DECLARE q jsonb; qi jsonb; st jsonb; v_keys text[] := '{}';
 BEGIN
  IF p_carrier_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.carriers WHERE id = p_carrier_id AND uses_freight_tariff) THEN
   RETURN jsonb_build_object('applies', false, 'freight_total', 0, 'missing', '[]'::jsonb, 'lines', '[]'::jsonb);
  END IF;
  PERFORM set_config('jrm.tarifa_transportista', COALESCE(p_carrier_id::text, ''), true);
  BEGIN
-  q := public.quote_transport(p_contract_id, p_stops, p_weight_kg, NULL, p_plate, '[]'::jsonb, COALESCE(p_date, CURRENT_DATE));
+  -- Ruta a varios destinos: cada destino (distrito) se cobra con su propia tarifa para la placa y se suman; no se
+  -- consolida en el más caro ni hay parada adicional. Varios servicios al mismo distrito cuentan como un destino.
+  FOR st IN SELECT e FROM jsonb_array_elements(COALESCE(p_stops, '[]'::jsonb)) e LOOP
+    CONTINUE WHEN public.tariff_district_key(st->>'district') IS NULL OR public.tariff_district_key(st->>'district') = ANY(v_keys);
+    v_keys := v_keys || public.tariff_district_key(st->>'district');
+    qi := public.quote_transport(p_contract_id, jsonb_build_array(st), p_weight_kg, NULL, p_plate, '[]'::jsonb, COALESCE(p_date, CURRENT_DATE));
+    IF q IS NULL THEN q := qi;
+    ELSE
+      q := q || jsonb_build_object(
+        'lines', COALESCE(q->'lines', '[]'::jsonb) || COALESCE(qi->'lines', '[]'::jsonb),
+        'missing', COALESCE(q->'missing', '[]'::jsonb) || COALESCE(qi->'missing', '[]'::jsonb),
+        'total', COALESCE((q->>'total')::numeric, 0) + COALESCE((qi->>'total')::numeric, 0),
+        'freight_total', COALESCE((q->>'freight_total')::numeric, 0) + COALESCE((qi->>'freight_total')::numeric, 0),
+        'client_total', COALESCE((q->>'client_total')::numeric, 0) + COALESCE((qi->>'client_total')::numeric, 0));
+    END IF;
+  END LOOP;
+  IF q IS NULL THEN
+    q := public.quote_transport(p_contract_id, p_stops, p_weight_kg, NULL, p_plate, '[]'::jsonb, COALESCE(p_date, CURRENT_DATE));
+  ELSE
+    q := q || jsonb_build_object('stops', (SELECT COALESCE(jsonb_agg(e->>'district'), '[]'::jsonb) FROM jsonb_array_elements(p_stops) e));
+  END IF;
  EXCEPTION WHEN OTHERS THEN
   PERFORM set_config('jrm.tarifa_transportista', '', true);
   RAISE;

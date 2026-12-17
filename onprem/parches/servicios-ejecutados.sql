@@ -11,8 +11,9 @@
 --   Tarifario: lo que da hoy el Tarifario de Transporte para la placa y paradas del viaje (flota propia y terceros con
 --              tarifario, p. ej. RODTOBER), repartido como el costo. Vacío si falta tarifa. «referencial»: tarifa estimada
 --              de la solicitud al crearla (sin placa), solo como dato.
--- Ruta con varios servicios que llevan flete: el costo y el tarifario de la ruta se reparten según la tarifa de cada servicio
--- a su propio destino (reparto_tarifario). Si a algún servicio le falta tarifa, el costo queda como se programó.
+-- Ruta con varios servicios que llevan flete: cada destino se cobra con su tarifa (se suman, no se consolida). El costo y el
+-- tarifario de la ruta se reparten según la tarifa del destino de cada servicio, dividida entre los servicios que van al
+-- mismo distrito (reparto_tarifario). Si a algún servicio le falta tarifa, el costo queda como se programó.
 --   EXTERNO  · SIN_COSTO   recojo hecho por el propio cliente.
 -- Reparto: solo el saldo del viaje (monto del viaje menos lo que ya tienen las solicitudes con monto propio) entre las
 -- solicitudes sin monto, por peso estimado si todas ellas lo tienen o en partes iguales; la última recibe el residuo de
@@ -82,7 +83,7 @@ BEGIN
       WHERE d.status NOT IN ('PROGRAMADO', 'CANCELADO') AND public.can_access_site(d.site_id)
         AND ((coalesce(d.gps_plant_exit_at, d.departure_time, d.start_odometer_at, d.tercero_salida_at, d.scheduled_departure)) AT TIME ZONE 'America/Lima')::date BETWEEN p_from AND p_to),
     s AS (
-      SELECT v.*, r.sequence_order, t.id rid, t.request_number, t.request_type, t.department, t.reference_type, t.reference_number,
+      SELECT v.*, r.sequence_order, t.id rid, public.tariff_district_key(t.delivery_district) dk, t.request_number, t.request_type, t.department, t.reference_type, t.reference_number,
         t.purchase_order, t.client_id, t.supplier_id, t.pickup_customer, coalesce(t.contract_id, rf.contract_id) contract_id,
         nullif(t.estimated_weight, 0) peso,
         CASE WHEN v.modalidad = 'PROPIA' THEN public.request_referential_freight(t.id) END referencial,
@@ -127,7 +128,9 @@ BEGIN
       SELECT kv.did, public.report_dispatch_tariff(kv.did, min(kv.fecha)) tarifa_viaje,
         CASE WHEN count(*) FILTER (WHERE kv.valorado) > 1 THEN public.report_service_tariffs(kv.did, min(kv.fecha)) END st
       FROM kv WHERE kv.modalidad <> 'EXTERNO' GROUP BY kv.did),
-    t1 AS (SELECT kv.*, tv.tarifa_viaje, CASE WHEN kv.valorado THEN (tv.st->>kv.rid::text)::numeric END w FROM kv LEFT JOIN tv ON tv.did = kv.did),
+    -- Peso de cada servicio: la tarifa de su destino; si varios servicios van al mismo distrito, se la dividen
+    t0 AS (SELECT kv.*, tv.tarifa_viaje, CASE WHEN kv.valorado THEN (tv.st->>kv.rid::text)::numeric END w0 FROM kv LEFT JOIN tv ON tv.did = kv.did),
+    t1 AS (SELECT t0.*, t0.w0 / nullif(count(*) FILTER (WHERE t0.valorado) OVER (PARTITION BY t0.did, t0.dk), 0) w FROM t0),
     t2 AS (
       SELECT t1.*,
         coalesce(bool_and(NOT t1.valorado OR coalesce(t1.w, 0) > 0) OVER w2, false) AND count(*) FILTER (WHERE t1.valorado) OVER w2 > 1 por_tarifa,
@@ -164,7 +167,7 @@ BEGIN
       'ref_tipo', coalesce(k.reference_type, CASE WHEN nullif(k.purchase_order, '') IS NOT NULL THEN 'OC' END),
       'ref_numero', coalesce(nullif(k.reference_number, ''), nullif(k.purchase_order, '')),
       'solicitud', k.request_number, 'tipo_servicio', k.request_type, 'area', k.department, 'peso_kg', k.peso,
-      'costo', k.costo_final, 'tarifa', k.tarifa, 'tarifa_destino', k.w, 'reparto_tarifario', k.reparto_tarifario, 'referencial', k.referencial, 'estado_costo', k.estado_costo, 'costo_prorrateado', k.prorrateado,
+      'costo', k.costo_final, 'tarifa', k.tarifa, 'tarifa_destino', round(k.w, 2), 'reparto_tarifario', k.reparto_tarifario, 'referencial', k.referencial, 'estado_costo', k.estado_costo, 'costo_prorrateado', k.prorrateado,
       'cierre_economico', coalesce(k.econ, 'SIN_CIERRE'), 'sin_evidencia', k.sin_evidencia)
       ORDER BY k.fecha, k.dispatch_number, k.sequence_order NULLS LAST, k.request_number)
     FROM k2 k
