@@ -157,6 +157,8 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   flete pactado, salvo `carriers.uses_freight_tariff` (RODTOBER E.I.R.L), que usa sus tarifas (`freight_rates.carrier_id`).
   Une alias de distritos (Cercado de Lima = Lima Cercado…) y cierra `schedule_dispatch*` a los usuarios.
   RODTOBER (un solo tráiler de 32 t) recibe solo las tarifas «Trailer 32 t» del tarifario propio, sin placa.
+- `tarifario-tipos-unidad.sql`: deja los tipos de unidad del tarifario en las 5 unidades propias (H100 1.5 t, Volkswagen 4 t,
+  Hino mediano 8.4 t, Hino 11 t, Trailer 32 t). Corrige BDK791, que la carga desde Excel dejó con 30 tipos «Hino 7…36 t».
 
 ## Asistente de Flota (por reglas, sin IA)
 
