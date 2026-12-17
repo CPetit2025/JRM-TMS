@@ -604,3 +604,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   (filtros en una fila, barra de importes, tabla compacta de una línea con encabezado fijo, Placa y Conductor separados).
 - 17-dic-2026 · Programación de despachos y Armar ruta: el estado WMS es un icono en la misma línea del servicio (texto al
   pasar el cursor); «Autorizar salida» es un icono de llave. Solicitudes conserva la insignia con texto.
+- 17-dic-2026 · Flete por Tarifario de Transporte (parche flete-tarifario.sql): flota propia con OT programa el costo del
+  tarifario (Armar ruta lo completa y bloquea; excepción con motivo y jefe); terceros con flete pactado salvo RODTOBER
+  (carriers.uses_freight_tariff, tarifas con carrier_id, «Aplica a» en el Tarifario). Alias de distritos. Pruebas con
+  ROLLBACK: supervisor bloqueado sin tarifa/otro monto, OK con tarifa (S/ 880), excepción del admin registrada.

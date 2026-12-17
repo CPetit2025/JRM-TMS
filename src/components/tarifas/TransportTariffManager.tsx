@@ -22,6 +22,8 @@ type Rate = {
   zone: string | null; vehicle_type: string | null; vehicle_class: string | null; capacity_ton: number | null; plate_number: string | null
   scope: string; client_id: string | null; contract_id: string | null; rate_basis: string; rate: number; client_price: number | null
   valid_from: string; valid_to: string | null; is_active: boolean; notes: string | null
+  /** Vacío: flota propia. Con valor: tarifa de un transportista tercero que se rige por el tarifario (p. ej. RODTOBER) */
+  carrier_id?: string | null
 }
 type Named = { id: string; name: string }
 
@@ -43,7 +45,7 @@ const costFromPrice = (price: string | number) => {
 
 const EMPTY = {
   id: '', concept: 'FLETE', origin: 'Planta Chilca', district: '', department: '', province: '', zone: '', vehicle_type: '',
-  vehicle_class: '', capacity_ton: '', plate_number: '', scope: 'GENERAL', client_id: '', contract_id: '', rate_basis: 'VIAJE',
+  vehicle_class: '', capacity_ton: '', plate_number: '', carrier_id: '', scope: 'GENERAL', client_id: '', contract_id: '', rate_basis: 'VIAJE',
   rate: '', client_price: '', valid_from: '', valid_to: '', notes: '',
 }
 
@@ -53,6 +55,8 @@ export function TransportTariffManager() {
   const editable = canWrite('tarifas')
   const [rates, setRates] = useState<Rate[] | null>(null)
   const [clients, setClients] = useState<Named[]>([])
+  // Transportistas terceros cuyo flete se rige por el tarifario (carriers.uses_freight_tariff)
+  const [tariffCarriers, setTariffCarriers] = useState<Named[]>([])
   const [contracts, setContracts] = useState<Named[]>([])
   const [reload, setReload] = useState(0)
   const [q, setQ] = useState('')
@@ -63,7 +67,7 @@ export function TransportTariffManager() {
   const [form, setForm] = useState<typeof EMPTY | null>(null)
   const [versionOf, setVersionOf] = useState<Rate | null>(null)
   const [saving, setSaving] = useState(false)
-  const [sim, setSim] = useState({ contract_id: '', districts: '', weight: '', plate: '' })
+  const [sim, setSim] = useState({ contract_id: '', districts: '', weight: '', plate: '', carrier_id: '' })
   const [simResult, setSimResult] = useState<Record<string, unknown> | null>(null)
 
   useEffect(() => {
@@ -84,6 +88,8 @@ export function TransportTariffManager() {
       setRates((r.data || []) as Rate[])
       setClients((c.data || []).map(x => ({ id: x.id, name: x.business_name })))
       setContracts((k.data || []).map(x => ({ id: x.id, name: x.code })))
+      const { data: tc } = await supabase.from('carriers').select('id, business_name').eq('uses_freight_tariff', true).order('business_name')
+      if (!cancel) setTariffCarriers(((tc || []) as { id: string; business_name: string }[]).map(x => ({ id: x.id, name: x.business_name })))
     }
     void run()
     return () => { cancel = true }
@@ -106,7 +112,7 @@ export function TransportTariffManager() {
   const toForm = (r: Rate) => ({
     id: r.id, concept: r.concept, origin: r.origin || '', district: r.district || '', department: r.department || '', province: r.province || '',
     zone: r.zone || '', vehicle_type: r.vehicle_type || '', vehicle_class: r.vehicle_class || '', capacity_ton: r.capacity_ton?.toString() || '',
-    plate_number: r.plate_number || '', scope: r.scope, client_id: r.client_id || '', contract_id: r.contract_id || '', rate_basis: r.rate_basis,
+    plate_number: r.plate_number || '', carrier_id: r.carrier_id || '', scope: r.scope, client_id: r.client_id || '', contract_id: r.contract_id || '', rate_basis: r.rate_basis,
     rate: String(r.rate), client_price: r.client_price?.toString() || '', valid_from: r.valid_from, valid_to: r.valid_to || '', notes: r.notes || '',
   })
   const openEdit = (r: Rate) => { setVersionOf(null); setForm(toForm(r)) }
@@ -125,7 +131,7 @@ export function TransportTariffManager() {
       department: form.department.trim() || null, province: form.province.trim() || null, zone: form.zone.trim() || null,
       vehicle_type: form.vehicle_type.trim() || (form.vehicle_class.trim().split(' ')[0] || null),
       vehicle_class: form.vehicle_class.trim() || null, capacity_ton: form.capacity_ton === '' ? null : Number(form.capacity_ton),
-      plate_number: form.plate_number.trim().toUpperCase() || null, scope: form.scope,
+      plate_number: form.plate_number.trim().toUpperCase() || null, carrier_id: form.carrier_id || null, scope: form.scope,
       client_id: form.scope === 'CLIENTE' ? form.client_id : null, contract_id: form.scope === 'CONTRATO' ? form.contract_id : null,
       rate_basis: form.rate_basis, rate: Number(form.rate), client_price: form.client_price === '' ? null : Number(form.client_price),
       valid_from: form.valid_from || today(), valid_to: form.valid_to || null, notes: form.notes.trim() || null,
@@ -201,10 +207,10 @@ export function TransportTariffManager() {
 
   const simulate = async () => {
     if (!sim.contract_id || !sim.districts.trim()) { toast.error('Elija contrato y al menos un distrito'); return }
-    const { data, error } = await supabase.rpc('quote_transport', {
+    const { data, error } = await supabase.rpc('quote_route_freight', {
       p_contract_id: sim.contract_id,
       p_stops: sim.districts.split(',').map(d => ({ district: d.trim() })).filter(d => d.district),
-      p_weight_kg: sim.weight ? Number(sim.weight) : null, p_vehicle_class: null, p_plate: sim.plate || null, p_unloading: [],
+      p_weight_kg: sim.weight ? Number(sim.weight) : null, p_plate: sim.plate.trim().toUpperCase() || null, p_carrier_id: sim.carrier_id || null,
     })
     if (error) toast.error(error.message); else setSimResult(data as Record<string, unknown>)
   }
@@ -265,7 +271,7 @@ export function TransportTariffManager() {
                   <tr key={r.id} className={isCurrent(r) ? '' : 'bg-slate-50 text-slate-400'}>
                     <td className="px-3 py-2"><div className="font-medium text-slate-800">{CONCEPTS[r.concept] || r.concept}</div><div className="text-[11px] text-slate-400">{BASIS[r.rate_basis] || r.rate_basis}</div></td>
                     <td className="px-3 py-2">{r.district || <span className="text-slate-400">Cualquier destino</span>}{r.zone && <div className="text-[11px] text-slate-400">{r.zone}</div>}</td>
-                    <td className="px-3 py-2">{r.vehicle_class || <span className="text-slate-400">Cualquiera</span>}{r.plate_number && <div className="text-[11px] font-semibold text-amber-700">Placa {r.plate_number} (excepción)</div>}</td>
+                    <td className="px-3 py-2">{r.vehicle_class || <span className="text-slate-400">Cualquiera</span>}{r.plate_number && <div className="text-[11px] font-semibold text-amber-700">Placa {r.plate_number} (excepción)</div>}<div className={`text-[11px] ${r.carrier_id ? 'font-semibold text-blue-700' : 'text-slate-400'}`}>{r.carrier_id ? `Tercero: ${tariffCarriers.find(c => c.id === r.carrier_id)?.name || 'transportista'}` : 'Flota propia'}</div></td>
                     <td className="px-3 py-2 text-xs">{scopeLabel(r)}</td>
                     <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{money(r.rate)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{money(r.client_price)}{margin != null && <div className={`text-[11px] ${margin < 0 ? 'text-red-600' : 'text-emerald-700'}`}>margen {margin.toFixed(0)}%</div>}</td>
@@ -294,6 +300,7 @@ export function TransportTariffManager() {
           <input value={sim.districts} onChange={e => setSim({ ...sim, districts: e.target.value })} placeholder="Distritos separados por coma" className="min-w-[220px] flex-1 rounded-lg border border-slate-200 px-2 py-1.5" />
           <input value={sim.weight} onChange={e => setSim({ ...sim, weight: e.target.value })} placeholder="Peso kg" inputMode="numeric" className="w-24 rounded-lg border border-slate-200 px-2 py-1.5" />
           <input value={sim.plate} onChange={e => setSim({ ...sim, plate: e.target.value })} placeholder="Placa (opcional)" className="w-32 rounded-lg border border-slate-200 px-2 py-1.5" />
+          {tariffCarriers.length > 0 && <select value={sim.carrier_id} onChange={e => setSim({ ...sim, carrier_id: e.target.value })} aria-label="Flota" className="rounded-lg border border-slate-200 px-2 py-1.5"><option value="">Flota propia</option>{tariffCarriers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
           <button onClick={simulate} className="rounded-lg bg-slate-800 px-3 py-1.5 font-semibold text-white">Calcular</button>
         </div>
         {simResult && <QuoteBreakdown quote={simResult} />}
@@ -313,6 +320,7 @@ export function TransportTariffManager() {
               <label className="block">Tipo de unidad (vacío = cualquiera)<input list="tariff-classes" value={form.vehicle_class} onChange={e => set({ vehicle_class: e.target.value })} placeholder="Trailer 32 t" className="mt-1 w-full rounded-lg border px-2 py-1.5" /><datalist id="tariff-classes">{classes.map(c => <option key={c} value={c} />)}</datalist></label>
               <label className="block">Capacidad (t)<input value={form.capacity_ton} onChange={e => set({ capacity_ton: e.target.value })} inputMode="decimal" className="mt-1 w-full rounded-lg border px-2 py-1.5" /></label>
               <label className="block">Placa (solo excepción)<input value={form.plate_number} onChange={e => set({ plate_number: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5" /></label>
+              <label className="block">Aplica a<select value={form.carrier_id} onChange={e => set({ carrier_id: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Flota propia</option>{tariffCarriers.map(c => <option key={c.id} value={c.id}>Tercero: {c.name}</option>)}</select></label>
               <label className="block">Alcance<select value={form.scope} onChange={e => set({ scope: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="GENERAL">General</option><option value="CLIENTE">Cliente</option><option value="CONTRATO">Contrato</option></select></label>
               {form.scope === 'CLIENTE' && <label className="col-span-2 block">Cliente<select value={form.client_id} onChange={e => set({ client_id: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Seleccione…</option>{clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
               {form.scope === 'CONTRATO' && <label className="col-span-2 block">Contrato / OT<select value={form.contract_id} onChange={e => set({ contract_id: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Seleccione…</option>{contracts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}

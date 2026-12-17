@@ -113,6 +113,9 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   const [occupancy, setOccupancy] = useState<Record<string, string>>({})
   // Motivo cuando el flete de la ruta difiere del referencial de las solicitudes
   const [freightReason, setFreightReason] = useState('')
+  // Excepción al Tarifario de Transporte (flota propia o tercero con tarifario): motivo y aprobación de un jefe
+  const [tariffException, setTariffException] = useState(false)
+  const [tariffExceptionReason, setTariffExceptionReason] = useState('')
   // Observaciones operativas de la programación (obligatorias si la salida queda después de la atención requerida)
   const [notes, setNotes] = useState('')
   const [cubicaje, setCubicaje] = useState<CubicajeCalc | null>(null)
@@ -202,7 +205,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   // Solo cuentan los servicios que llevan flete. Sin motivo: operación interna con flota propia y Nota de Salida sin flete.
   const referentialFreight = valuedServices.reduce((sum, r) => sum + Number(r.service_cost || 0), 0)
   const freightExempt = routeFreight === 0 && (newDispatch.document_type === 'NOTA_SALIDA' || customerPickup || ownInternalOnly)
-  const freightNeedsReason = selectedServices.length > 0 && !freightExempt && Math.round(routeFreight * 100) !== Math.round(referentialFreight * 100)
+  const freightDiffersFromReferential = selectedServices.length > 0 && !freightExempt && Math.round(routeFreight * 100) !== Math.round(referentialFreight * 100)
   // Un servicio de transporte de una OT no se programa sin costo, sea flota propia o tercero (misma regla que la base).
   // Excepciones: recojo por el cliente y recojo con flota propia (no se valoriza).
   const costedOT = (r: TransportRequest) => !!r.contract_id && r.attention_mode !== 'RECOJO_CLIENTE' && !internalService(r)
@@ -217,6 +220,17 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   const ownFreightUntyped = newDispatch.document_type === 'GR' && modalidad === 'PROPIA' && selectedServices.length > 0 && !ownInternalOnly && !customerPickup && !freightTyped
   const freightMissing = terceroFreightMissing || (newDispatch.document_type === 'GR' && selectedServices.some(costedOT) && routeFreight <= 0)
   const shareMissing = newDispatch.document_type === 'GR' && mixedOT && selectedServices.some(r => costedOT(r) && serviceShare(r.id) <= 0)
+  // Tarifario de Transporte (misma regla que schedule_route_resources): la flota propia con servicios de OT y los terceros
+  // con tarifario propio (p. ej. RODTOBER) programan el costo del tarifario; otro monto o sin tarifa = excepción de jefe.
+  const tariffRequired = newDispatch.document_type === 'GR' && !outsourcingAssignment && !customerPickup && (modalidad === 'PROPIA'
+    ? !!newDispatch.vehicle_plate && newDispatch.vehicle_plate !== 'EXTERNO' && selectedServices.some(costedOT)
+    : freightQuote?.applies === true && selectedServices.some(r => r.attention_mode !== 'RECOJO_CLIENTE'))
+  const tariffMissing = ((freightQuote?.missing as string[] | undefined) || []).filter(Boolean)
+  const tariffAmount = Number(freightQuote?.freight_total || 0)
+  const tariffMismatch = tariffRequired && !loadingRate && (tariffAmount <= 0 || tariffMissing.length > 0 || Math.round(routeFreight * 100) !== Math.round(tariffAmount * 100))
+  const tariffExceptionReady = tariffException && tariffExceptionReason.trim().length >= 10
+  // Con tarifario, el motivo frente al referencial de las solicitudes no se pide (lo cubre el tarifario o la excepción)
+  const freightNeedsReason = freightDiffersFromReferential && !tariffRequired
 
   // Capacidad: el peso declarado en las solicitudes es dato del usuario y bloquea si supera la capacidad registrada;
   // el cubicaje con el stock del ERP es referencial y solo advierte.
@@ -246,7 +260,9 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     currentEligibility?.status === 'BLOQUEADO' && { key: 'elegibilidad', label: `Unidad o conductor no habilitado: ${currentEligibility.blocking_reasons.join('; ')}`, step: 2, level: 'block' },
     currentEligibility?.status === 'APTO_CON_OBSERVACION' && { key: 'observaciones-doc', label: `Observaciones documentarias: ${currentEligibility.observation_reasons.join('; ')}`, step: 2, level: 'warn' },
     terceroFreightMissing && { key: 'flete-tercero', label: 'Flete pactado con el proveedor', step: 2, level: 'block' },
-    !terceroFreightMissing && ownFreightUntyped && { key: 'flete-propio', label: 'Flete de la ruta (escriba el monto o use el tarifario)', step: 2, level: 'block' },
+    tariffMismatch && !tariffExceptionReady && { key: 'flete-tarifario', label: tariffAmount <= 0 || tariffMissing.length ? `Sin tarifa en el Tarifario de Transporte (${tariffMissing.join('; ') || 'tarifa en 0'}): cargue la tarifa o registre una excepción con motivo` : `El flete debe ser el del tarifario (S/ ${tariffAmount.toFixed(2)}): para otro monto registre una excepción con motivo`, step: 2, level: 'block' },
+    tariffMismatch && tariffExceptionReady && { key: 'excepcion-tarifario', label: 'Excepción al tarifario: la aprueba un jefe (Administrador o Control presupuestal) al programar', step: 2, level: 'warn' },
+    !terceroFreightMissing && ownFreightUntyped && !tariffRequired && { key: 'flete-propio', label: 'Flete de la ruta (escriba el monto o use el tarifario)', step: 2, level: 'block' },
     !terceroFreightMissing && !ownFreightUntyped && freightMissing && { key: 'flete-ot', label: 'Flete de la ruta: un servicio de OT no puede quedar sin costo', step: 2, level: 'block' },
     shareMissing && { key: 'flete-reparto', label: 'Flete de cada servicio de OT (ninguno en S/ 0)', step: 2, level: 'block' },
     mixedOT && !allocationMatches && { key: 'distribucion', label: 'Distribución del flete por servicio', step: 2, level: 'block' },
@@ -270,13 +286,18 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     leg_planned_km: reqDistances.current[req.id] ?? null, freight_share_pen: serviceShare(req.id) }))
 
   const freightLookupId = useRef(0)
-  const lookupFreightRate = async (plate: string, selectedReqIds: string[]) => {
+  // Cotiza con quote_route_freight (misma cotización que valida el servidor al programar): placa real, todas las paradas,
+  // fecha de salida y, con tercero, las tarifas propias del transportista si las tiene (RODTOBER).
+  const lookupFreightRate = async (plate: string, selectedReqIds: string[], opts: { tercero?: boolean; carrierId?: string | null; departure?: string } = {}) => {
     const lookupId = ++freightLookupId.current
+    const isTercero = opts.tercero ?? modalidad === 'TERCERO'
+    const carrierId = isTercero ? (opts.carrierId ?? tercero.carrier_id) || null : null
+    const departure = opts.departure ?? newDispatch.scheduled_departure
     if (pendingRequests.some(r => selectedReqIds.includes(r.id) && r.attention_mode === 'RECOJO_CLIENTE')) { setDetectedFreightRate(null); setFreightQuote(null); setLoadingRate(false); return }
-    if (!plate || selectedReqIds.length === 0) { setDetectedFreightRate(null); setFreightQuote(null); setLoadingRate(false); return }
+    if (!plate || selectedReqIds.length === 0 || (isTercero && !carrierId)) { setDetectedFreightRate(null); setFreightQuote(null); setLoadingRate(false); return }
     setLoadingRate(true)
     try {
-      const selectedReqs = pendingRequests.filter(r => selectedReqIds.includes(r.id) && (plate === 'EXTERNO' || r.request_type !== 'RECOJO'))
+      const selectedReqs = selectedReqIds.map(id => pendingRequests.find(r => r.id === id)).filter((r): r is TransportRequest => !!r && (isTercero || r.request_type !== 'RECOJO'))
       if (!selectedReqs.length) { setDetectedFreightRate(null); setFreightQuote(null); return }
       const contractId = new Set(selectedReqs.map(r => r.contract_id)).size === 1 ? selectedReqs[0]?.contract_id : null
 
@@ -284,9 +305,10 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
         .map(r => ({ district: r.delivery_district || extractDistrict(r.delivery_address || '') }))
         .filter(st => st.district)
       const weight = selectedReqs.reduce((sum, r) => sum + Number(r.estimated_weight || 0), 0)
-      const { data, error } = await supabase.rpc('quote_transport', {
+      const { data, error } = await supabase.rpc('quote_route_freight', {
         p_contract_id: contractId || null, p_stops: stops, p_weight_kg: weight > 0 ? weight : null,
-        p_vehicle_class: null, p_plate: plate === 'EXTERNO' ? null : plate, p_unloading: [],
+        p_plate: plate === 'EXTERNO' ? null : plate.toUpperCase(), p_carrier_id: carrierId,
+        p_date: departure ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(departure)) : null,
       })
       if (lookupId !== freightLookupId.current) return
       if (error) throw error
@@ -376,7 +398,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     setStep(1); setAutoDeparture(''); setAuxiliares([])
     setForklift(EMPTY_FORKLIFT); setSpecialServices(EMPTY_SPECIAL_SERVICES)
     setNewDispatch(EMPTY_DISPATCH); setOccupancy({})
-    setManualFreightCost(''); setFreightReason(''); setNotes(''); setFreightShares({})
+    setManualFreightCost(''); setFreightReason(''); setTariffException(false); setTariffExceptionReason(''); setNotes(''); setFreightShares({})
     setTercero(TERCERO_VACIO); setModalidad('PROPIA')
   }
 
@@ -482,7 +504,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
           const authorizedFreight = serviceShare(request.id)
           setPendingRequests(current => current.map(r => r.id === request.id ? { ...r, service_cost: authorizedFreight, operational_approved_pen: Math.round((authorizedFreight + Number(r.unloading_estimate_pen || 0)) * 100) / 100 } : r))
         }
-        const { data: newDispatchId, error } = await supabase.rpc('schedule_route_resources', { p: { outsourcing_assignment_id:outsourcingAssignment||null,outsourcing_support_ids:outsourcingSupports,mode: 'TERCERO', forklift: routeForklift.enabled ? routeForklift : null, auxiliaries: [], special_services: special.value, freight_reason,
+        const { data: newDispatchId, error } = await supabase.rpc('schedule_route_resources', { p: { outsourcing_assignment_id:outsourcingAssignment||null,outsourcing_support_ids:outsourcingSupports,mode: 'TERCERO', forklift: routeForklift.enabled ? routeForklift : null, auxiliaries: [], special_services: special.value, freight_reason, tariff_exception_reason: tariffMismatch && tariffException ? tariffExceptionReason.trim() : null,
           p_carrier_id: tercero.carrier_id, p_plate: tercero.placa, p_conductor: tercero.conductor, p_telefono: tercero.telefono,
           p_supplier_vehicle_id: tercero.supplier_vehicle_id || null, p_supplier_personnel_id: tercero.supplier_personnel_id || null,
           p_doc: tercero.doc || null, p_tercero_license_number: tercero.license_number || null,
@@ -554,7 +576,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
 
       const firstReq = pendingRequests.find(r => r.id === newDispatch.selected_requests[0].id)
       const freightCost = routeFreight
-      const { data: newDispatchId, error } = await supabase.rpc('schedule_route_resources', { p: { outsourcing_support_ids:outsourcingSupports,mode: 'PROPIA', forklift: routeForklift.enabled ? routeForklift : null, auxiliaries: isPickup ? [] : auxiliares, special_services: special.value, freight_reason,
+      const { data: newDispatchId, error } = await supabase.rpc('schedule_route_resources', { p: { outsourcing_support_ids:outsourcingSupports,mode: 'PROPIA', forklift: routeForklift.enabled ? routeForklift : null, auxiliaries: isPickup ? [] : auxiliares, special_services: special.value, freight_reason, tariff_exception_reason: tariffMismatch && tariffException ? tariffExceptionReason.trim() : null,
         p_driver_id: isPickup ? null : matches[0]?.id || null,
         p_vehicle_plate: isPickup ? 'EXTERNO' : newDispatch.vehicle_plate,
         p_departure: new Date(newDispatch.scheduled_departure).toISOString(),
@@ -661,7 +683,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     const updatedIds = isSelected
       ? newDispatch.selected_requests.filter(r => r.id !== reqId).map(r => r.id)
       : [...newDispatch.selected_requests.map(r => r.id), reqId]
-    void lookupFreightRate(modalidad === 'TERCERO' ? 'EXTERNO' : newDispatch.vehicle_plate, updatedIds)
+    void lookupFreightRate(modalidad === 'TERCERO' ? (tercero.placa.trim() || 'EXTERNO') : newDispatch.vehicle_plate, updatedIds)
   }
 
   /** Cambia el orden de atención: mueve la parada `id` a la posición `to` (0 = primera). */
@@ -676,7 +698,8 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
 
   const changeModalidad = (m: 'PROPIA' | 'TERCERO') => {
     setModalidad(m)
-    void lookupFreightRate(m === 'TERCERO' ? 'EXTERNO' : newDispatch.vehicle_plate, newDispatch.selected_requests.map(r => r.id))
+    setTariffException(false); setTariffExceptionReason('')
+    void lookupFreightRate(m === 'TERCERO' ? (tercero.placa.trim() || 'EXTERNO') : newDispatch.vehicle_plate, newDispatch.selected_requests.map(r => r.id), { tercero: m === 'TERCERO' })
   }
   const changeVehicle = (plate: string) => {
     const active = dispatches.find(d => d.vehicle_plate === plate)
@@ -684,6 +707,24 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     setNewDispatch({ ...newDispatch, vehicle_plate: plate, driver_name: assigned ? `${assigned.first_name} ${assigned.last_name}` : newDispatch.driver_name })
     void lookupFreightRate(plate, newDispatch.selected_requests.map(r => r.id))
   }
+  // Re-cotiza al cambiar el transportista o la placa del tercero, o el día de salida (la tarifa vigente depende de la fecha)
+  const departureDay = newDispatch.scheduled_departure ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(newDispatch.scheduled_departure)) : ''
+  const quoteKey = `${modalidad}|${tercero.carrier_id}|${tercero.placa.trim().toUpperCase()}|${departureDay}`
+  const lastQuoteKey = useRef(quoteKey)
+  useEffect(() => {
+    if (lastQuoteKey.current === quoteKey) return
+    lastQuoteKey.current = quoteKey
+    if (!newDispatch.selected_requests.length) return
+    const t = window.setTimeout(() => { void lookupFreightRate(modalidad === 'TERCERO' ? (tercero.placa.trim() || 'EXTERNO') : newDispatch.vehicle_plate, newDispatch.selected_requests.map(r => r.id)) }, 400)
+    return () => window.clearTimeout(t)
+  })
+  // Con tarifario el flete es el costo del tarifario: se completa solo mientras no se registre una excepción
+  useEffect(() => {
+    if (!tariffRequired || tariffException || loadingRate || tariffAmount <= 0 || tariffMissing.length > 0) return
+    const value = tariffAmount.toFixed(2)
+    if (manualFreightCost !== value) void Promise.resolve().then(() => setManualFreightCost(value))
+  }, [tariffRequired, tariffException, loadingRate, tariffAmount, tariffMissing.length, manualFreightCost])
+
   const changeDriver = (name: string) => {
     setNewDispatch({ ...newDispatch, driver_name: name })
     const dId = drivers.find(d => `${d.first_name} ${d.last_name}`.trim() === name.trim())?.id
@@ -698,6 +739,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     specialServices, setSpecialServices, inheritedLines, newDispatch, setNewDispatch, freightShares, setFreightShares, occupancy, setOccupancy, freightReason, setFreightReason,
     notes, setNotes, cubicaje, setCubicaje, stockCorte, currentEligibility, selectedServices, selectedDates, customerPickup, selectedDriver, selectedVehicle,
     occupiedAssignment, openRouteAddition, internalService, ownInternalOnly, routeFreight, serviceShare, allocationMatches, referentialFreight, freightNeedsReason,
+    tariffRequired, tariffMismatch, tariffAmount, tariffMissing, tariffException, setTariffException, tariffExceptionReason, setTariffExceptionReason,
     costedOT, terceroFreightMissing, freightMissing, mixedOT, capacityKg, capacityM3, declaredKg, late, checks, blockers, canAddService,
     handleProgramar, toggleRequestSelection, moveStop, changeVehicle, changeDriver, vehicles, drivers, dispatches, pendingRequests,
   }

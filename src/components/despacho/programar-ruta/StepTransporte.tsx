@@ -26,20 +26,30 @@ function FreightPanel({ rb }: { rb: RouteBuilder }) {
         <h4 className="text-sm font-semibold text-slate-900">Flete de la ruta</h4>
         <p className="text-[11px] text-slate-500">Con OT se reserva en su partida{tercero ? ' a nombre del proveedor' : ''}. Sin OT se vincula a la OC, OS o RQ.</p>
       </div>
+      {rb.tariffRequired && <p className="rounded-lg border border-blue-100 bg-blue-50 px-2 py-1.5 text-xs text-blue-900">
+        {tercero ? 'Este transportista se rige por el Tarifario de Transporte' : 'Flota propia: el flete es el costo del Tarifario de Transporte'} para la placa y las paradas de la ruta.
+        Otro monto, o una ruta sin tarifa, solo con una excepción con motivo que aprueba un jefe (Administrador o Control presupuestal).</p>}
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-[11px] text-slate-500">Referencial (solicitudes)</p><p className="font-semibold tabular-nums text-slate-800">S/ {money(rb.referentialFreight)}</p></div>
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-[11px] text-slate-500">Tarifario</p>
           <p className="font-semibold tabular-nums text-slate-800">{rb.loadingRate ? <Loader2 className="h-4 w-4 animate-spin text-slate-400" /> : rb.detectedFreightRate ? `S/ ${money(rb.detectedFreightRate.rate)}` : <span className="font-normal text-slate-400">Sin tarifa</span>}</p></div>
         <label className="sm:col-span-1"><span className={label}>{tercero ? 'Flete pactado con el proveedor' : 'Flete acordado'} (S/) <span className="text-red-700">*</span></span>
-          <input type="number" min="0" step="0.01" required disabled={!!rb.outsourcingAssignment} aria-label={tercero ? 'Flete pactado con el proveedor' : 'Flete de la ruta'} value={rb.manualFreightCost} onChange={e => rb.setManualFreightCost(e.target.value)}
+          <input type="number" min="0" step="0.01" required disabled={!!rb.outsourcingAssignment || (rb.tariffRequired && !rb.tariffException)} aria-label={tercero ? 'Flete pactado con el proveedor' : 'Flete de la ruta'} value={rb.manualFreightCost} onChange={e => rb.setManualFreightCost(e.target.value)}
             placeholder="Monto acordado" className={`${control} ${missing ? 'border-red-400' : 'border-slate-300'}`} /></label>
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-[11px] text-slate-500">Diferencia vs. referencial</p>
           <p className={`font-semibold tabular-nums ${Math.abs(diff) < 0.005 ? 'text-slate-800' : diff > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>{Math.abs(diff) < 0.005 ? '—' : `${diff > 0 ? '+' : ''}S/ ${money(diff)}`}</p></div>
       </div>
       <div className="flex flex-wrap gap-3 text-xs">
         {!rb.outsourcingAssignment && rb.detectedFreightRate && <button type="button" onClick={() => rb.setManualFreightCost(String(rb.detectedFreightRate!.rate))} className="font-semibold text-blue-700 hover:underline">Usar el tarifario (S/ {money(rb.detectedFreightRate.rate)})</button>}
-        {!rb.outsourcingAssignment && rb.referentialFreight > 0 && <button type="button" onClick={() => rb.setManualFreightCost(rb.referentialFreight.toFixed(2))} className="font-semibold text-blue-700 hover:underline">Usar el referencial (S/ {money(rb.referentialFreight)})</button>}
+        {!rb.outsourcingAssignment && !rb.tariffRequired && rb.referentialFreight > 0 && <button type="button" onClick={() => rb.setManualFreightCost(rb.referentialFreight.toFixed(2))} className="font-semibold text-blue-700 hover:underline">Usar el referencial (S/ {money(rb.referentialFreight)})</button>}
       </div>
+      {rb.tariffRequired && <div className="space-y-1.5 rounded-lg border border-slate-200 p-2">
+        <label className="flex items-center gap-2 text-xs font-semibold text-slate-800"><input type="checkbox" checked={rb.tariffException}
+          onChange={e => { rb.setTariffException(e.target.checked); if (!e.target.checked) rb.setTariffExceptionReason('') }} />Excepción al tarifario (otro monto o ruta sin tarifa)</label>
+        {rb.tariffException && <input value={rb.tariffExceptionReason} onChange={e => rb.setTariffExceptionReason(e.target.value)} maxLength={500} aria-label="Motivo de la excepción al tarifario"
+          placeholder="Motivo (mínimo 10 caracteres). Ej.: destino sin tarifa cargada; unidad exclusiva pedida por el cliente" className={`${control} border-slate-300`} />}
+        {rb.tariffException && <p className="text-[11px] text-slate-500">Al programar queda registrada en el historial de la ruta. Solo la aprueba un Administrador o Control presupuestal.</p>}
+      </div>}
       {missing && <p className="text-xs font-semibold text-red-700">{rb.checks.find(c => c.key.startsWith('flete-'))?.label}</p>}
       {rb.freightQuote && !rb.loadingRate && <details className="text-xs"><summary className="cursor-pointer font-semibold text-slate-600">Detalle del tarifario</summary><div className="mt-2"><QuoteBreakdown quote={rb.freightQuote} compact /></div></details>}
       {rb.freightNeedsReason && <label id="ruta-flete-motivo" className="block rounded-lg border border-amber-200 bg-amber-50 p-2">
