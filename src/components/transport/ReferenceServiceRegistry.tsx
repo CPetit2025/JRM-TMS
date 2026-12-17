@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, Loader2, RefreshCw, Search } from 'lucide-react'
+import { AlertCircle, Info, Loader2, Receipt, RefreshCw, Search } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { referenceRegistryTotals, type ReferenceServiceRegistryRow } from '@/lib/reference-service-registry'
 import { DataTable } from '@/components/ui/data-table'
@@ -58,41 +58,59 @@ export function ReferenceServiceRegistry() {
     (!search.trim() || [row.reference_type, row.reference_number, row.request_number, row.dispatch_number, row.plate, row.driver_name, row.provider_name, row.description].join(' ').toLocaleLowerCase('es').includes(search.trim().toLocaleLowerCase('es'))))
   const totals = referenceRegistryTotals(filtered)
 
-  const pg = usePagination(filtered, "servicios-referencia", (r, c) => [r.service_date, `${r.reference_type} · ${r.reference_number}`, r.request_number, r.service_type === 'FLETE' ? 'Flete' : 'Descarga', r.plate, r.provider_name, r.amount_pen, r.dispatch_number, stageLabels[r.stage]][c])
+  const pg = usePagination(filtered, "servicios-referencia", (r, c) => [r.service_date, `${r.reference_type} · ${r.reference_number}`, r.request_number, r.service_type, r.plate, r.driver_name, r.provider_name, r.amount_pen, r.dispatch_number, stageLabels[r.stage]][c])
+  const shortDate = (value: string | null) => value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—'
+  const amount = (value: number) => Number(value || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const empty = (text: string) => <tr><td colSpan={10} className="p-8 text-center text-slate-500">{text}</td></tr>
+  // Mismo formato que «Servicios por OT»: filtros en una fila, barra de importes, tabla compacta de una línea por fila
   return <section className="space-y-3" aria-label="Servicios con OC, OS o RQ">
-    <p className="text-sm text-slate-600">Recojos y traslados aprobados por el supervisor con OC, OS o RQ. Los importes corresponden al flete y la descarga de la ruta; no descuentan una partida de OT. El cierre operativo no significa pago.</p>
     <FilterToolbar compact label="Filtros de servicios por referencia" onClear={() => { setFrom(''); setTo(''); setSearch(''); setReference('TODOS'); setStage('TODOS') }}>
-      <label className="relative min-w-0 flex-1 basis-64"><span className="sr-only">Buscar referencia o servicio</span><Search aria-hidden className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" /><input type="search" placeholder="Referencia, solicitud, placa o conductor" value={search} onChange={event => setSearch(event.target.value)} className={`${filterControl} pl-9`} /></label>
-      <FilterField inline label="Referencia"><select className={filterControl} value={reference} onChange={event => setReference(event.target.value)}><option value="TODOS">Todas</option>{['OC', 'OS', 'RQ'].map(value => <option key={value} value={value}>{value}</option>)}</select></FilterField>
-      <FilterField inline label="Etapa"><select className={filterControl} value={stage} onChange={event => setStage(event.target.value)}><option value="TODOS">Todas</option>{Object.entries(stageLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></FilterField>
-      <FilterField inline label="Desde"><input type="date" value={from} onChange={event => setFrom(event.target.value)} className={filterControl} /></FilterField>
-      <FilterField inline label="Hasta"><input type="date" value={to} onChange={event => setTo(event.target.value)} className={filterControl} /></FilterField>
-      <button type="button" onClick={() => setRefresh(value => value + 1)} disabled={loading} className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm text-jrm-navy disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
+      <label className="relative min-w-0 flex-1 basis-56"><span className="sr-only">Buscar referencia o servicio</span><Search aria-hidden className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" /><input type="search" placeholder="Buscar por referencia, solicitud, placa, conductor, etc..." value={search} onChange={event => setSearch(event.target.value)} className={`${filterControl} pl-9`} /></label>
+      <FilterField inline label="Desde" className="w-48"><input type="date" value={from} onChange={event => setFrom(event.target.value)} className={filterControl} /></FilterField>
+      <FilterField inline label="Hasta" className="w-48"><input type="date" value={to} onChange={event => setTo(event.target.value)} className={filterControl} /></FilterField>
+      <FilterField inline label="Referencia" className="w-44 shrink-0"><select className={filterControl} value={reference} onChange={event => setReference(event.target.value)}><option value="TODOS">Todas</option>{['OC', 'OS', 'RQ'].map(value => <option key={value} value={value}>{value}</option>)}</select></FilterField>
+      <FilterField inline label="Etapa" className="w-48 shrink-0"><select className={filterControl} value={stage} onChange={event => setStage(event.target.value)}><option value="TODOS">Todas</option>{Object.entries(stageLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></FilterField>
+      <button type="button" onClick={() => setRefresh(value => value + 1)} disabled={loading} title="Actualizar" aria-label="Actualizar" className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-jrm-navy disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></button>
+      <span className="ml-auto whitespace-nowrap text-xs text-slate-500" aria-live="polite">{loading ? '' : `${filtered.length} servicio(s)`}</span>
     </FilterToolbar>
     {error ? <div role="alert" className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"><AlertCircle className="h-4 w-4 shrink-0" />{error}</div> : null}
     {!loading && !error && rows.length >= 500 && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Se muestran los 500 movimientos más recientes. Acote las fechas para consultar el período completo; los importes corresponden a los movimientos mostrados.</p>}
-    <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-jrm border border-jrm-line bg-jrm-surface px-4 py-3 text-sm">
-      <span>{loading ? 'Consultando…' : `${filtered.length} movimiento(s)`}</span><span>Reservado: <strong>{money(totals.reserved)}</strong></span><span>Costo registrado: <strong>{money(totals.consumed)}</strong></span><span>Liberado: <strong>{money(totals.released)}</strong></span>
+
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-jrm border border-jrm-line bg-jrm-surface px-3 py-2 shadow-jrm-card">
+      <span className="flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-jrm-navy"><Receipt className="h-4 w-4" aria-hidden="true" />Importes · OC / OS / RQ</span>
+      <span className="text-sm text-slate-600">Reservado: <strong>{money(totals.reserved)}</strong></span>
+      <span className="text-sm text-slate-600">Costo registrado: <strong>{money(totals.consumed)}</strong></span>
+      <span className="text-sm text-slate-600">Liberado: <strong>{money(totals.released)}</strong></span>
+      <span className="inline-flex items-center gap-1 text-xs text-slate-500" title="Recojos y traslados aprobados por el supervisor con OC, OS o RQ. Los importes corresponden al flete y la descarga de la ruta; no descuentan una partida de OT. El cierre operativo no significa pago."><Info className="h-3.5 w-3.5" aria-hidden="true" />No descuentan partida de OT · el cierre operativo no es pago</span>
     </div>
-    <div className="overflow-auto rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
-      <DataTable dense onSortChange={pg.onSortChange} className="min-w-[1050px] text-left">
-        <thead><tr>{['Fecha', 'Referencia', 'Solicitud / tipo', 'Servicio', 'Unidad / conductor', 'Proveedor', 'Monto', 'Despacho', 'Etapa'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-        <tbody>
-          {loading ? <tr><td colSpan={9} className="p-8 text-center text-slate-500"><Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />Consultando servicios…</td></tr> : error ? <tr><td colSpan={9} className="p-8 text-center text-slate-500">La consulta no está disponible. Use Actualizar para reintentar.</td></tr> : filtered.length === 0 ? <tr><td colSpan={9} className="p-8 text-center text-slate-500">No hay movimientos por OC, OS o RQ para estos filtros.</td></tr> : pg.pageRows.map(row => <tr key={`${row.service_type}:${row.id}`} className="hover:bg-slate-50">
-            <td className="whitespace-nowrap" data-sort-value={row.service_date || ''}>{row.service_date ? new Date(`${row.service_date.slice(0, 10)}T12:00:00`).toLocaleDateString('es-PE') : 'Sin fecha'}</td>
-            <td className="font-semibold text-jrm-navy">{row.reference_type} · {row.reference_number}</td>
-            <td><span className="font-medium">{row.request_number}</span><span className="block text-xs text-slate-500">{row.request_type === 'RECOJO' ? 'Recojo' : 'Traslado punto a punto'}</span></td>
-            <td><span className="font-medium">{row.service_type === 'FLETE' ? 'Flete' : 'Descarga'}</span><span className="block max-w-48 truncate text-xs text-slate-500" title={row.description || undefined}>{row.description || '—'}</span></td>
-            <td><span className="font-medium">{row.plate || 'Sin placa'}</span><span className="block text-xs text-slate-500">{row.driver_name || 'Sin conductor'}</span></td>
-            <td>{row.provider_name || '—'}</td>
-            <td className="whitespace-nowrap text-right font-semibold" data-sort-value={row.amount_pen}>{money(row.amount_pen)}</td>
-            <td><a className="font-medium text-jrm-navy underline underline-offset-2" href={`/torre-control?despacho=${encodeURIComponent(row.dispatch_id)}`}>{row.dispatch_number}</a><span className="block text-xs text-slate-500">{row.operation_state || '—'}</span></td>
-            <td><StatusBadge tone={stageTones[row.stage]}>{stageLabels[row.stage]}</StatusBadge><span className="mt-1 block text-xs text-slate-500" title={row.status === 'CONSUMIDO' && row.stage === 'ANULADO' ? 'La cancelación operativa no revierte este costo ya registrado.' : undefined}>{ledgerLabels[row.status]}</span></td>
-          </tr>)}
-        </tbody>
-      </DataTable>
-      <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="movimientos" compact />
+
+    <div className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
+      <div className="max-h-[calc(100vh-250px)] overflow-auto">
+        <DataTable dense onSortChange={pg.onSortChange} className="relative w-full border-collapse text-left 2xl:[&_td]:!px-3 2xl:[&_th]:!px-3 [&_td]:!px-2 [&_th]:!px-2">
+          <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 shadow-[0_1px_0_0_#e2e8f0]">
+            <tr>{['Fecha', 'Referencia', 'Solicitud', 'Servicio', 'Placa', 'Conductor', 'Proveedor', 'Monto S/', 'Despacho', 'Estado'].map(label =>
+              <th key={label} className={`whitespace-nowrap font-semibold ${label === 'Monto S/' ? 'text-right' : label === 'Estado' ? 'text-center' : ''}`}>{label}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {loading ? <tr><td colSpan={10} className="p-8 text-center text-slate-500"><Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin" />Cargando servicios...</td></tr>
+              : error ? empty('La consulta no está disponible. Use Actualizar para reintentar.')
+              : filtered.length === 0 ? empty('No hay servicios con OC, OS o RQ que coincidan con los filtros.')
+              : pg.pageRows.map(row => <tr key={`${row.service_type}:${row.id}`} className={`transition-colors ${row.stage === 'ANULADO' ? 'bg-slate-200/70 text-slate-400 hover:bg-slate-200 [&_td]:opacity-70' : 'hover:bg-slate-50'}`}>
+                <td className="whitespace-nowrap text-sm text-slate-600" data-sort-value={row.service_date || ''}>{shortDate(row.service_date)}</td>
+                <td className="whitespace-nowrap text-sm font-bold text-jrm-navy">{row.reference_type} · {row.reference_number}</td>
+                <td className="whitespace-nowrap text-sm text-slate-700" title={row.request_type === 'RECOJO' ? 'Recojo' : 'Traslado punto a punto'}>{row.request_number}</td>
+                <td title={row.description || undefined}><span className="block w-fit rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{row.service_type === 'FLETE' ? 'FLETE' : 'DESCARGA'}</span></td>
+                <td className="whitespace-nowrap text-sm font-medium text-slate-800">{row.plate || '-'}</td>
+                <td className="max-w-32 truncate text-sm text-slate-700 xl:max-w-40 2xl:max-w-56" title={row.driver_name || undefined}>{row.driver_name || <span className="text-slate-400">-</span>}</td>
+                <td className="max-w-32 truncate text-sm text-slate-700 xl:max-w-40 2xl:max-w-64" title={row.provider_name || undefined}>{row.provider_name || <span className="text-slate-400">-</span>}</td>
+                <td className={`whitespace-nowrap text-right text-sm font-bold ${row.stage === 'ANULADO' && row.status !== 'CONSUMIDO' ? 'text-slate-400 line-through' : 'text-slate-900'}`} data-sort-value={row.amount_pen}>{amount(row.amount_pen)}</td>
+                <td className="text-sm"><a className="whitespace-nowrap font-semibold text-[#1F1D1B] underline" href={`/torre-control?despacho=${encodeURIComponent(row.dispatch_id)}`} title={row.operation_state || undefined}>{row.dispatch_number}</a></td>
+                <td className="text-center"><span title={`${ledgerLabels[row.status]}${row.status === 'CONSUMIDO' && row.stage === 'ANULADO' ? ' · la cancelación operativa no revierte este costo ya registrado' : ''}`}><StatusBadge tone={stageTones[row.stage]}>{stageLabels[row.stage]}</StatusBadge></span></td>
+              </tr>)}
+          </tbody>
+        </DataTable>
+      </div>
+      <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="servicios" compact />
     </div>
-    {rows.length >= 500 && <p className="text-xs text-amber-700">La consulta muestra hasta 500 movimientos. Acote las fechas para revisar un periodo completo.</p>}
   </section>
 }

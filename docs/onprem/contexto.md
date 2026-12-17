@@ -600,3 +600,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   el pendiente en 0. Ruta 10089 cerrada de verdad en local desde el diálogo (1 parada pendiente) y etiqueta visible en :3099.
 - 17-dic-2026 · Tablas compactas en pantalla: tabla común 12 px (encabezado 11 px) y menos relleno; tablas propias con text-sm
   también a 12 px (regla en globals.css). Solo @media screen: impresión, PDF y Excel sin cambios. Filas de 37 a 25 px.
+- 17-dic-2026 · Registro de Servicios: la pestaña «Servicios con OC / OS / RQ» usa el mismo formato que «Servicios por OT»
+  (filtros en una fila, barra de importes, tabla compacta de una línea con encabezado fijo, Placa y Conductor separados).
