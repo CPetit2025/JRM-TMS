@@ -115,7 +115,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   const [occupancy, setOccupancy] = useState<Record<string, string>>({})
   // Motivo cuando el flete de la ruta difiere del referencial de las solicitudes
   const [freightReason, setFreightReason] = useState('')
-  // Excepción al Tarifario de Transporte (flota propia o tercero con tarifario): motivo y aprobación de un jefe
+  // Excepción al Tarifario de Transporte (flota propia o tercero con tarifario): motivo; se avisa a los jefes
   const [tariffException, setTariffException] = useState(false)
   const [tariffExceptionReason, setTariffExceptionReason] = useState('')
   // Observaciones operativas de la programación (obligatorias si la salida queda después de la atención requerida)
@@ -230,7 +230,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   const freightMissing = terceroFreightMissing || (newDispatch.document_type === 'GR' && selectedServices.some(costedOT) && routeFreight <= 0)
   const shareMissing = newDispatch.document_type === 'GR' && mixedOT && selectedServices.some(r => costedOT(r) && serviceShare(r.id) <= 0)
   // Tarifario de Transporte (misma regla que schedule_route_resources): la flota propia con servicios de OT y los terceros
-  // con tarifario propio (p. ej. RODTOBER) programan el costo del tarifario; otro monto o sin tarifa = excepción de jefe.
+  // con tarifario propio (p. ej. RODTOBER) programan el costo del tarifario; otro monto o sin tarifa = excepción con motivo (aviso a jefes).
   const tariffRequired = newDispatch.document_type === 'GR' && !outsourcingAssignment && !customerPickup && (modalidad === 'PROPIA'
     ? !!newDispatch.vehicle_plate && newDispatch.vehicle_plate !== 'EXTERNO' && selectedServices.some(costedOT)
     : freightQuote?.applies === true && selectedServices.some(r => r.attention_mode !== 'RECOJO_CLIENTE'))
@@ -270,7 +270,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     currentEligibility?.status === 'APTO_CON_OBSERVACION' && { key: 'observaciones-doc', label: `Observaciones documentarias: ${currentEligibility.observation_reasons.join('; ')}`, step: 2, level: 'warn' },
     terceroFreightMissing && { key: 'flete-tercero', label: 'Flete pactado con el proveedor', step: 2, level: 'block' },
     tariffMismatch && !tariffExceptionReady && { key: 'flete-tarifario', label: tariffAmount <= 0 || tariffMissing.length ? `Sin tarifa en el Tarifario de Transporte (${tariffMissing.join('; ') || 'tarifa en 0'}): cargue la tarifa o registre una excepción con motivo` : `El flete debe ser el del tarifario (S/ ${tariffAmount.toFixed(2)}): para otro monto registre una excepción con motivo`, step: 2, level: 'block' },
-    tariffMismatch && tariffExceptionReady && { key: 'excepcion-tarifario', label: 'Excepción al tarifario: la aprueba un jefe (Administrador o Control presupuestal) al programar', step: 2, level: 'warn' },
+    tariffMismatch && tariffExceptionReady && { key: 'excepcion-tarifario', label: 'Excepción al tarifario: al programar se avisa al Jefe de Distribución y al administrador del sistema', step: 2, level: 'warn' },
     !terceroFreightMissing && ownFreightUntyped && !tariffRequired && { key: 'flete-propio', label: 'Flete de la ruta (escriba el monto o use el tarifario)', step: 2, level: 'block' },
     !terceroFreightMissing && !ownFreightUntyped && freightMissing && { key: 'flete-ot', label: 'Flete de la ruta: un servicio de OT no puede quedar sin costo', step: 2, level: 'block' },
     shareMissing && { key: 'flete-reparto', label: 'Flete de cada servicio de OT (ninguno en S/ 0)', step: 2, level: 'block' },

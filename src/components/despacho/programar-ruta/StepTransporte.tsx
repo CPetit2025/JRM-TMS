@@ -28,7 +28,7 @@ function FreightPanel({ rb }: { rb: RouteBuilder }) {
       </div>
       {rb.tariffRequired && <p className="rounded-lg border border-blue-100 bg-blue-50 px-2 py-1.5 text-xs text-blue-900">
         {tercero ? 'Este transportista se rige por el Tarifario de Transporte' : 'Flota propia: el flete es el costo del Tarifario de Transporte'} para la placa y las paradas de la ruta.
-        Otro monto, o una ruta sin tarifa, solo con una excepción con motivo que aprueba un jefe (Administrador o Control presupuestal).</p>}
+        Otro monto, o una ruta sin tarifa, requiere una excepción con motivo; se avisa al Jefe de Distribución y al administrador del sistema.</p>}
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-[11px] text-slate-500">Referencial (solicitudes)</p><p className="font-semibold tabular-nums text-slate-800">S/ {money(rb.referentialFreight)}</p></div>
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-[11px] text-slate-500">Tarifario</p>

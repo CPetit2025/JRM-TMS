@@ -1,7 +1,7 @@
 -- Parche on-prem: el Tarifario de Transporte es la base del flete de la flota propia (y de RODTOBER).
---  T1 Flota propia: el flete de una ruta con servicios de OT es el costo del tarifario para la placa real y todas sus
---     paradas (no el precio al cliente). Distinto o sin tarifa: solo con motivo y permiso de jefe (Administrador o
---     control-presupuestal-recomendar). Recojos y servicios sin OT de flota propia siguen sin flete.
+--  T1 Flota propia: el flete de una ruta con servicios de OT es la tarifa maestra (precio cliente sin IGV) para la placa real y
+--     cada destino (distrito + cliente). Distinto o sin tarifa: excepción con motivo de quien programa; se avisa al Jefe de
+--     Distribución y al administrador del sistema, que pueden anular la ruta. Recojos y servicios sin OT de flota propia siguen sin flete.
 --  T2 Terceros: flete pactado con el proveedor (sin tarifario), salvo los transportistas marcados con
 --     carriers.uses_freight_tariff (RODTOBER E.I.R.L, RUC 20612487368), que se rigen por sus propias tarifas.
 --  T3 freight_rates.carrier_id: vacío = flota propia; con valor = tarifa de ese transportista. El cotizador usa las
@@ -330,7 +330,7 @@ DECLARE
  v_ids uuid[]; v_plate text; v_carrier uuid; v_applies boolean := false; q jsonb; v_tariff numeric;
  v_freight numeric := round(COALESCE(NULLIF(p->>'p_freight_cost', '')::numeric, 0), 2);
  v_reason text := NULLIF(btrim(COALESCE(p->>'tariff_exception_reason', '')), '');
- v_exception boolean := false; v_id uuid; v_missing text;
+ v_exception boolean := false; v_id uuid; v_missing text; v_num text; v_who text;
 BEGIN
  IF NOT public.has_tms_permission('despacho') OR NOT public.is_active_tms_user() THEN RAISE EXCEPTION 'Sin permiso para programar'; END IF;
  SELECT array_agg((value->>'id')::uuid ORDER BY n) INTO v_ids FROM jsonb_array_elements(COALESCE(p->'p_requests', '[]'::jsonb)) WITH ORDINALITY j(value, n);
@@ -356,13 +356,12 @@ BEGIN
   IF v_exception THEN
    IF v_reason IS NULL OR length(v_reason) < 10 THEN
     RAISE EXCEPTION '%', CASE WHEN v_missing IS NOT NULL OR v_tariff <= 0
-      THEN 'Sin tarifa en el Tarifario de Transporte (' || COALESCE(v_missing, 'tarifa en 0') || '). Cargue la tarifa o registre una excepción con motivo (mínimo 10 caracteres) aprobada por un jefe.'
-      ELSE 'El flete debe ser el del Tarifario de Transporte: S/ ' || to_char(v_tariff, 'FM999G999G990D00') || '. Para otro monto registre una excepción con motivo (mínimo 10 caracteres) aprobada por un jefe.' END;
+      THEN 'Sin tarifa en el Tarifario de Transporte (' || COALESCE(v_missing, 'tarifa en 0') || '). Cargue la tarifa o registre una excepción con motivo (mínimo 10 caracteres).'
+      ELSE 'El flete debe ser el del Tarifario de Transporte: S/ ' || to_char(v_tariff, 'FM999G999G990D00') || '. Para otro monto registre una excepción con motivo (mínimo 10 caracteres).' END;
    END IF;
    IF length(v_reason) > 500 THEN RAISE EXCEPTION 'Motivo de la excepción demasiado extenso'; END IF;
-   IF NOT (public.is_tms_admin() OR public.has_tms_permission('control-presupuestal-recomendar')) THEN
-    RAISE EXCEPTION 'Solo un jefe (Administrador o Control presupuestal) puede programar un flete distinto del tarifario';
-   END IF;
+   -- Quien programa (supervisor) puede registrar la excepción con su motivo; se avisa al Jefe de Distribución y al
+   -- administrador del sistema, que pueden anular la ruta si no procede.
   END IF;
   -- El motivo frente al referencial de las solicitudes queda cubierto por el tarifario o por la excepción
   IF NULLIF(btrim(COALESCE(p->>'freight_reason', '')), '') IS NULL THEN
@@ -382,6 +381,20 @@ BEGIN
      || CASE WHEN v_tariff > 0 THEN 'S/ ' || to_char(v_tariff, 'FM999G999G990D00') ELSE 'sin tarifa' END || '). Motivo: ' || v_reason
    ELSE 'Flete según Tarifario de Transporte: S/ ' || to_char(v_tariff, 'FM999G999G990D00') END,
    auth.uid()::text, jsonb_build_object('tariff_pen', v_tariff, 'freight_pen', v_freight, 'missing', q->'missing', 'carrier_id', v_carrier));
+  IF v_exception THEN
+   SELECT dispatch_number INTO v_num FROM public.dispatches WHERE id = v_id;
+   SELECT NULLIF(btrim(concat_ws(' ', first_name, last_name)), '') INTO v_who FROM public.profiles WHERE id = auth.uid();
+   INSERT INTO public.notifications(evento, categoria, severidad, titulo, cuerpo, link, permisos, target_user, dedupe_key)
+   SELECT 'FLETE_EXCEPCION_TARIFARIO', 'TRANSPORTE', 'warning',
+     'Ruta ' || COALESCE(v_num, '') || ' programada fuera del tarifario',
+     COALESCE(v_who, 'Un usuario') || ' programó ' || COALESCE(v_plate, '') || ' con flete S/ ' || to_char(v_freight, 'FM999G999G990D00')
+       || ' (tarifario: ' || CASE WHEN v_tariff > 0 THEN 'S/ ' || to_char(v_tariff, 'FM999G999G990D00') ELSE 'sin tarifa' END
+       || '). Motivo: ' || v_reason || '. Solo aviso: si no procede, anule la ruta en Programación y Ruteo.',
+     '/despacho', '{}', x.id, 'flete-excepcion:' || v_id || ':' || x.id
+   FROM (SELECT p.id FROM public.profiles p JOIN public.roles r ON r.id = p.role_id WHERE p.is_active AND r.name = 'Jefe de Distribución'
+         UNION SELECT p.id FROM public.profiles p JOIN auth.users u ON u.id = p.id WHERE p.is_active AND lower(u.email) = 'cpetit@jrmsac.com.pe') x
+   WHERE x.id IS DISTINCT FROM auth.uid();
+  END IF;
  END IF;
  RETURN v_id;
 END $function$;
