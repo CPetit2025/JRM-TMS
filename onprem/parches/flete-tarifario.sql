@@ -277,6 +277,13 @@ BEGIN
  RETURN q || jsonb_build_object('applies', true, 'carrier_id', p_carrier_id);
 END $function$;
 
+-- Distrito que define la tarifa de un servicio: en un recojo, donde se recoge (el destino es la planta); si no, el destino
+CREATE OR REPLACE FUNCTION public.request_tariff_district(p_type text, p_pickup text, p_delivery text)
+ RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO 'public', 'pg_temp'
+AS $function$
+ SELECT CASE WHEN COALESCE(p_type, '') = 'RECOJO' AND NULLIF(btrim(COALESCE(p_pickup, '')), '') IS NOT NULL THEN p_pickup ELSE p_delivery END
+$function$;
+
 -- Cotización de las solicitudes de una programación (mismo cálculo que Armar ruta: destinos en orden y peso declarado;
 -- con flota propia los recojos no se valorizan y no cuentan como parada)
 CREATE OR REPLACE FUNCTION public.route_tariff_quote(p_requests uuid[], p_plate text, p_carrier_id uuid, p_date date)
@@ -284,9 +291,11 @@ CREATE OR REPLACE FUNCTION public.route_tariff_quote(p_requests uuid[], p_plate 
 AS $function$
  SELECT public.quote_route_freight(
   (SELECT CASE WHEN count(DISTINCT t.contract_id) = 1 THEN min(t.contract_id::text)::uuid END FROM public.transport_requests t WHERE t.id = ANY(p_requests) AND (p_carrier_id IS NOT NULL OR COALESCE(t.request_type, '') <> 'RECOJO')),
-  COALESCE((SELECT jsonb_agg(jsonb_build_object('district', t.delivery_district, 'province', t.delivery_province, 'department', t.delivery_department,
+  COALESCE((SELECT jsonb_agg(jsonb_build_object('district', public.request_tariff_district(t.request_type, t.pickup_district, t.delivery_district),
+      'province', CASE WHEN COALESCE(t.request_type, '') = 'RECOJO' AND NULLIF(btrim(COALESCE(t.pickup_district, '')), '') IS NOT NULL THEN t.pickup_province ELSE t.delivery_province END,
+      'department', CASE WHEN COALESCE(t.request_type, '') = 'RECOJO' AND NULLIF(btrim(COALESCE(t.pickup_district, '')), '') IS NOT NULL THEN t.pickup_department ELSE t.delivery_department END,
       'client', COALESCE(t.client_id::text, t.supplier_id::text)) ORDER BY x.n)
-    FROM unnest(p_requests) WITH ORDINALITY x(id, n) JOIN public.transport_requests t ON t.id = x.id WHERE NULLIF(btrim(t.delivery_district), '') IS NOT NULL
+    FROM unnest(p_requests) WITH ORDINALITY x(id, n) JOIN public.transport_requests t ON t.id = x.id WHERE NULLIF(btrim(public.request_tariff_district(t.request_type, t.pickup_district, t.delivery_district)), '') IS NOT NULL
       AND (p_carrier_id IS NOT NULL OR COALESCE(t.request_type, '') <> 'RECOJO')), '[]'::jsonb),
   NULLIF((SELECT sum(COALESCE(t.estimated_weight, 0)) FROM public.transport_requests t WHERE t.id = ANY(p_requests)
     AND (p_carrier_id IS NOT NULL OR COALESCE(t.request_type, '') <> 'RECOJO')), 0),
@@ -300,7 +309,8 @@ CREATE OR REPLACE FUNCTION public.route_service_tariffs(p_requests uuid[], p_pla
 AS $function$
 DECLARE t record; q jsonb; v jsonb := '{}'::jsonb;
 BEGIN
-  FOR t IN SELECT r.id, r.contract_id, r.delivery_district, r.delivery_province, r.delivery_department, r.estimated_weight, r.request_type
+  FOR t IN SELECT r.id, r.contract_id, public.request_tariff_district(r.request_type, r.pickup_district, r.delivery_district) AS delivery_district,
+             r.delivery_province, r.delivery_department, r.estimated_weight, r.request_type
            FROM public.transport_requests r WHERE r.id = ANY(p_requests) LOOP
     IF NULLIF(btrim(t.delivery_district), '') IS NULL OR (p_carrier_id IS NULL AND COALESCE(t.request_type, '') = 'RECOJO') THEN
       v := v || jsonb_build_object(t.id::text, NULL); CONTINUE; END IF;

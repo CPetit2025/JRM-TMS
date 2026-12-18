@@ -83,7 +83,7 @@ BEGIN
       WHERE d.status NOT IN ('PROGRAMADO', 'CANCELADO') AND public.can_access_site(d.site_id)
         AND ((coalesce(d.gps_plant_exit_at, d.departure_time, d.start_odometer_at, d.tercero_salida_at, d.scheduled_departure)) AT TIME ZONE 'America/Lima')::date BETWEEN p_from AND p_to),
     s AS (
-      SELECT v.*, r.sequence_order, t.id rid, public.tariff_district_key(t.delivery_district) dk, t.request_number, t.request_type, t.department, t.reference_type, t.reference_number,
+      SELECT v.*, r.sequence_order, t.id rid, public.tariff_district_key(public.request_tariff_district(t.request_type, t.pickup_district, t.delivery_district)) dk, t.request_number, t.request_type, t.department, t.reference_type, t.reference_number,
         t.purchase_order, t.client_id, t.supplier_id, t.pickup_customer, coalesce(t.contract_id, rf.contract_id) contract_id,
         nullif(t.estimated_weight, 0) peso,
         CASE WHEN v.modalidad = 'PROPIA' THEN public.request_referential_freight(t.id) END referencial,

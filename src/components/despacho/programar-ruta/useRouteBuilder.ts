@@ -43,6 +43,9 @@ const DISTRICTS = [
   'Chincha','Cañete','Canete','Comas','Huaral','Lurin','San Luis',
   'Ate','Ica','Pisco','Pucusana','Surco','Breña','Brena',
 ]
+// Distrito que define la tarifa: en un recojo, donde se recoge (el destino es la planta); si no, el destino
+const tariffDistrict = (r: TransportRequest) => (r.request_type === 'RECOJO' && r.pickup_district?.trim() ? r.pickup_district : r.delivery_district) || ''
+
 const extractDistrict = (address: string): string => {
   const upper = address.toUpperCase()
   for (const d of DISTRICTS) {
@@ -204,7 +207,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   // (el destino más caro carga más); si no, según la tarifa estimada de cada solicitud.
   const shareByTariff = valuedServices.length > 1 && valuedServices.every(r => Number(serviceTariffs[r.id]) > 0)
   // Cada destino (distrito + cliente) se cobra con su tarifa; servicios del mismo cliente al mismo distrito se la dividen
-  const districtKey = (r: TransportRequest) => (r.delivery_district || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const districtKey = (r: TransportRequest) => (tariffDistrict(r) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
   const clientKey = (r: TransportRequest) => r.client_id || r.supplier_id || ''
   const sameDistrict = (r: TransportRequest) => valuedServices.filter(x => districtKey(x) === districtKey(r) && clientKey(x) === clientKey(r)).length || 1
   const defaultShares = splitFreight(routeFreight, shareByTariff ? valuedServices.map(r => ({ id: r.id, service_cost: Number(serviceTariffs[r.id]) / sameDistrict(r) })) : valuedServices)
@@ -312,7 +315,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
       const contractId = new Set(selectedReqs.map(r => r.contract_id)).size === 1 ? selectedReqs[0]?.contract_id : null
 
       const stops = selectedReqs
-        .map(r => ({ district: r.delivery_district || extractDistrict(r.delivery_address || ''), client: r.client_id || r.supplier_id || null }))
+        .map(r => ({ district: tariffDistrict(r) || extractDistrict(r.delivery_address || ''), client: r.client_id || r.supplier_id || null }))
         .filter(st => st.district)
       const weight = selectedReqs.reduce((sum, r) => sum + Number(r.estimated_weight || 0), 0)
       const { data, error } = await supabase.rpc('quote_route_freight', {
