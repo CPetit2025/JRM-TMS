@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, CheckCircle2, ChevronDown, Clock, Download, Eye, FileText, History, Image as ImageIcon, Info, Loader2, Plus, Trash2, Truck, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
-import { DOCS_BUCKET, errorMessage } from '@/lib/caja'
-import { packingMime } from '@/lib/packing-list'
+import { errorMessage } from '@/lib/caja'
+import { subirDocumentoCierre, type DocumentoCierreKind } from '@/lib/documentos/subir-documento-cierre'
 import { Modal } from '@/components/ui/modal'
 import { TableActions, type TableAction } from '@/components/ui/table-actions'
 import { DOCUMENTARY_LABEL, DocumentaryBadge, type DocumentaryClosure, type DocumentaryStatus } from '@/components/despacho/DocumentaryClosure'
@@ -56,13 +56,11 @@ type Props = {
   onOpen: (path: string) => void; onEvidence: (row: DeliveryRow) => void; onVoid: (docId: string) => void; onChanged: () => Promise<void>
 }
 
-type UploadKind = 'GUIA' | 'NOTA' | 'PACKING' | 'EVIDENCIA' | 'CONFORMIDAD'
+type UploadKind = DocumentoCierreKind
 const UPLOAD_LABEL: Record<UploadKind, string> = { GUIA: 'Guía de Remisión', NOTA: 'Nota de Despacho', PACKING: 'Packing List', EVIDENCIA: 'Evidencia de entrega', CONFORMIDAD: 'Conformidad del cliente' }
 const NUMBER_RULE: Partial<Record<UploadKind, { pattern: RegExp; example: string }>> = {
   GUIA: { pattern: /^[A-Z0-9]{3,4}-[0-9]{1,10}$/, example: 'T001-6591' }, NOTA: { pattern: /^[A-Z0-9]{1,8}-[0-9]{1,10}$/, example: 'ND01-1234' },
 }
-const guideMime = (f: File) => /\.pdf$/i.test(f.name) ? 'application/pdf' : /\.png$/i.test(f.name) ? 'image/png' : /\.webp$/i.test(f.name) ? 'image/webp' : /\.jpe?g$/i.test(f.name) ? 'image/jpeg' : null
-const safeName = (name: string) => name.replace(/[^\w.-]+/g, '_').slice(-80)
 const fmtDay = (v: string | null) => (v ? new Date(v).toLocaleDateString('es-PE', { timeZone: 'America/Lima' }) : '—')
 const fmtSize = (b: number | null | undefined) => (b ? `${(b / 1024 / 1024).toFixed(1)} MB` : null)
 const fmtWhen = (v: string) => new Date(v).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -196,47 +194,9 @@ export function GuidesClosureTab(p: Props) {
   const pendingDocs = mandatory.length - done
   const incomplete = p.stops.filter(s => s.checklist && !s.checklist.complete)
 
-  const uploadFiles = async (u: NonNullable<typeof upload>, number: string, files: File[], odometer?: number) => {
-    const { data: auth } = await supabase.auth.getUser()
-    if (!auth.user) throw new Error('Sesión vencida: vuelva a ingresar')
-    // Odómetro de la parada ingresado en oficina (solo se usa si no hay lectura del conductor ni GPS)
-    if (u.kind === 'GUIA' && odometer) {
-      const { error } = await supabase.rpc('dispatch_office_odometer', { p_dispatch: p.dispatchId, p_request: u.requestId, p_value: odometer })
-      if (error) throw error
-    }
-    if (u.kind === 'EVIDENCIA' || u.kind === 'CONFORMIDAD') {
-      // Otro documento del servicio con su categoría (permitido también después de la salida)
-      for (const file of files) {
-        const mime = packingMime(file)
-        if (!mime) throw new Error(`${file.name}: formato no permitido`)
-        const path = `${p.dispatchId}/${crypto.randomUUID()}-${safeName(file.name)}`
-        const { error: upErr } = await supabase.storage.from(DOCS_BUCKET).upload(path, file, { contentType: mime })
-        if (upErr) throw upErr
-        const { data, error } = await supabase.rpc('register_dispatch_document', { p_dispatch_id: p.dispatchId, p_request_id: u.requestId, p_doc_type: 'OTRO', p_cargo_type: null,
-          p_document_number: null, p_file_path: path, p_file_name: file.name, p_mime_type: mime, p_size_bytes: file.size, p_notes: null })
-        if (error || !data?.success) { await supabase.storage.from(DOCS_BUCKET).remove([path]); throw new Error(error ? errorMessage(error) : data?.error) }
-        if (data.id) await supabase.rpc('set_dispatch_document_category', { p_document_id: data.id, p_category: u.kind })
-      }
-      return
-    }
-    // Guía, Nota o Packing List del servicio: misma carga que la liquidación documentaria (settlement_upload_document)
-    const evidence = u.kind === 'GUIA', bucket = evidence ? 'driver_evidence' : DOCS_BUCKET
-    const paths: string[] = []
-    try {
-      for (const file of files) {
-        const mime = evidence ? guideMime(file) : packingMime(file)
-        if (!mime) throw new Error(`${file.name}: formato no permitido`)
-        const path = evidence ? `${auth.user.id}/tercero/${p.dispatchId}/${crypto.randomUUID()}-${safeName(file.name)}` : `${p.dispatchId}/${crypto.randomUUID()}-${safeName(file.name)}`
-        const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType: mime })
-        if (error) throw error
-        paths.push(path)
-      }
-      const { data, error } = await supabase.rpc('settlement_upload_document', { p_dispatch: p.dispatchId, p_request: u.requestId, p_kind: u.kind,
-        p_number: u.kind === 'PACKING' ? null : number, p_files: paths, p_file_names: files.map(f => f.name), p_operation: evidence ? crypto.randomUUID() : null })
-      if (error) throw error
-      if (!(data as { success?: boolean } | null)?.success) throw new Error('No se pudo registrar el documento')
-    } catch (e) { if (paths.length) await supabase.storage.from(bucket).remove(paths); throw e }
-  }
+  // Misma carga que la liquidación documentaria; compartida con Guías y retorno (src/lib/documentos/subir-documento-cierre.ts)
+  const uploadFiles = (u: NonNullable<typeof upload>, number: string, files: File[], odometer?: number) =>
+    subirDocumentoCierre(supabase, { dispatchId: p.dispatchId, requestId: u.requestId, kind: u.kind, number, files, odometer })
   const submitReason = async () => {
     if (!reasonFor || reason.trim().length < 10) return
     setBusy(true)

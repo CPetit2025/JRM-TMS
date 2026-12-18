@@ -2,7 +2,9 @@
 -- (GR T001-… o Nota de Despacho ND99-…) en onprem_datos (no la borra la copia de producción). Contrato:
 -- docs\onprem\guias-documentarias.md y src\lib\documentario\guias-types.ts. Idempotente.
 --   guia_doc_key(texto)                       clave normalizada: T001-00006531 → T001-6531
---   guias_doc_sincronizar(p_desde)            upsert desde ERP + TMS, retorno automático (pg_cron cada 15 min)
+--   guias_doc_sincronizar(p_desde)            upsert desde ERP + TMS, NO_APLICA automático del recojo en planta (pg_cron
+--                                             cada 15 min). La guía firmada del conductor es evidencia, NO retorno.
+--   guia_doc_evidencia / guia_doc_estado_documental   evidencia por guía y faltantes con la lógica de Documentos
 --   guias_doc_listar(p_filtros)               GuiasListado
 --   guias_doc_guardar(p_guia_key, p_campos)   edición (marca «editados») o alta MANUAL
 --   guias_doc_confirmar(p_guia_keys)          / guias_doc_retorno(...) / guias_doc_incidencia(accion, datos)
@@ -157,12 +159,14 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT p_dispatch IS NULL OR NOT public.guia_doc_es_usuario()
     OR NOT EXISTS (SELECT 1 FROM public.dispatches d WHERE d.id = p_dispatch AND d.site_id IS NOT NULL AND NOT public.can_access_site(d.site_id));
 $$;
--- Storage del cargo: «guias-retorno/…» (sin despacho) solo con el permiso; «<dispatch_id>/guias-retorno/…» además la sede
+-- Storage del cargo: «guias-retorno/…» (sin despacho) solo con el permiso; «<dispatch_id>/guias-retorno/…» además la sede.
+-- «<dispatch_id>/guias-evidencia/<guia_key>/…»: Nota de Despacho firmada subida desde Guías (evidencia, la registra
+-- settlement_upload_document en dispatch_documents igual que Documentos)
 CREATE OR REPLACE FUNCTION public.guia_doc_storage_ok(p_name text, p_escribir boolean) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT CASE
       WHEN p_name LIKE 'guias-retorno/%' THEN true
-      WHEN split_part(p_name, '/', 2) = 'guias-retorno' THEN EXISTS (
+      WHEN split_part(p_name, '/', 2) IN ('guias-retorno', 'guias-evidencia') THEN EXISTS (
         SELECT 1 FROM public.dispatches d WHERE d.id = public.dispatch_document_folder(p_name)
           AND (d.site_id IS NULL OR public.can_access_site(d.site_id)))
       ELSE false END
@@ -290,16 +294,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
               ORDER BY dd.uploaded_at DESC LIMIT 1),
              (SELECT upper(pl.auditor_name) FROM public.wms_packing_releases pl WHERE pl.transport_request_id = k.rid
                 AND coalesce(pl.status, '') <> 'REEMPLAZADO' AND nullif(btrim(pl.auditor_name), '') IS NOT NULL ORDER BY pl.released_at DESC NULLS LAST LIMIT 1)),
-    -- Retorno automático: cargo recibido o conformidad validada; recojo en planta no aplica
-    CASE WHEN k.modalidad = 'RECOJO_CLIENTE' THEN 'NO_APLICA'
-         WHEN EXISTS (SELECT 1 FROM public.dispatch_cargos c WHERE c.dispatch_id = k.did)
-           OR EXISTS (SELECT 1 FROM public.delivery_conformities dc WHERE dc.dispatch_id = k.did AND dc.request_id = k.rid AND dc.state = 'VALIDADA') THEN 'RETORNADA' END,
-    CASE WHEN k.modalidad <> 'RECOJO_CLIENTE' THEN coalesce(
-      (SELECT (c.recibido_at AT TIME ZONE 'America/Lima')::date FROM public.dispatch_cargos c WHERE c.dispatch_id = k.did),
-      (SELECT (sb.submitted_at AT TIME ZONE 'America/Lima')::date FROM public.delivery_conformities dc
-         JOIN public.delivery_submissions sb ON sb.id = dc.current_submission_id
-        WHERE dc.dispatch_id = k.did AND dc.request_id = k.rid AND dc.state = 'VALIDADA')) END,
-    CASE WHEN k.modalidad <> 'RECOJO_CLIENTE' THEN (SELECT c.file_path FROM public.dispatch_cargos c WHERE c.dispatch_id = k.did) END
+    -- Retorno automático: solo NO_APLICA para el recojo en planta. La guía firmada que sube el conductor (dispatch_cargos,
+    -- delivery_conformities) es EVIDENCIA de entrega, no el retorno físico del cargo: ya no marca RETORNADA (18-dic-2026).
+    CASE WHEN k.modalidad = 'RECOJO_CLIENTE' THEN 'NO_APLICA' END,
+    NULL::date,
+    NULL::text
   FROM k;
 $$;
 
@@ -426,12 +425,13 @@ BEGIN
     RETURNING g.guia_key)
   SELECT count(*) INTO v_act FROM upd;
 
-  -- Retorno automático (solo si nadie lo fijó a mano ni vino del Excel)
+  -- No aplica automático (recojo en planta), solo si nadie lo fijó a mano ni vino del Excel. El retorno físico del cargo
+  -- (RETORNADA) lo registra siempre el asistente: la foto del conductor es evidencia, no retorno. Ya no se produce la
+  -- fuente 'CONDUCTOR' (queda en el CHECK por el historial); «retornadas» se conserva en la respuesta y vale 0.
   WITH r AS (
-    UPDATE onprem_datos.guia_doc g SET retorno_estado = a.estado, retorno_fuente = CASE WHEN a.estado = 'RETORNADA' THEN 'CONDUCTOR' ELSE 'AUTO' END,
-      retorno_fecha = CASE WHEN a.estado = 'RETORNADA' THEN a.fecha END, retorno_archivo = coalesce(g.retorno_archivo, a.archivo), updated_at = now()
+    UPDATE onprem_datos.guia_doc g SET retorno_estado = a.estado, retorno_fuente = 'AUTO', retorno_fecha = NULL, updated_at = now()
     FROM guia_doc_auto a
-    WHERE a.guia_key = g.guia_key AND g.retorno_estado = 'PENDIENTE' AND g.retorno_fuente IS NULL
+    WHERE a.guia_key = g.guia_key AND a.estado = 'NO_APLICA' AND g.retorno_estado = 'PENDIENTE' AND g.retorno_fuente IS NULL
       AND g.dispatch_id IS NOT DISTINCT FROM (SELECT t.dispatch_id FROM guia_doc_t t WHERE t.guia_key = a.guia_key)
     RETURNING g.guia_key, g.retorno_estado)
   SELECT count(*) FILTER (WHERE retorno_estado = 'RETORNADA') INTO v_ret FROM r;
@@ -607,7 +607,7 @@ BEGIN
   IF v_estado = 'RETORNADA' AND p_fecha > public.guia_doc_hoy() THEN
     RETURN jsonb_build_object('success', false, 'error', 'La fecha de retorno no puede ser futura'); END IF;
   WITH u AS (
-    -- «Volver a pendiente» deja la fuente vacía: la evidencia del conductor puede marcarla después.
+    -- «Volver a pendiente» deja la fuente vacía (el recojo en planta puede volver a NO_APLICA automático).
     -- El archivo del cargo se conserva si no llega uno nuevo.
     UPDATE onprem_datos.guia_doc SET retorno_estado = v_estado, retorno_by = auth.uid(),
       retorno_fuente = CASE WHEN v_estado = 'PENDIENTE' THEN NULL ELSE 'ASISTENTE' END,
@@ -966,8 +966,111 @@ CREATE OR REPLACE FUNCTION public.guia_doc_faltante_texto(p text) RETURNS text L
     WHEN 'GUIA_O_NOTA' THEN 'Guía o nota de despacho' WHEN 'PACKING_LIST' THEN 'Packing list'
     WHEN 'DECISION_RECHAZO' THEN 'Decisión del rechazo' WHEN 'CONFORMIDAD' THEN 'Conformidad de entrega'
     WHEN 'EVIDENCIA' THEN 'Evidencia' WHEN 'CARGO' THEN 'Cargo'
+    WHEN 'PACKING_LIST_FIRMADO' THEN 'Packing list firmado por el auditor' WHEN 'REEMISION' THEN 'Reemisión de documentos'
+    WHEN 'REAPERTURA' THEN 'Cierre documentario reabierto'
     ELSE CASE WHEN p ~ '^[A-Z0-9_]+$' THEN initcap(lower(replace(p, '_', ' '))) ELSE p END END;
 $$;
+
+-- Lo que falta del servicio con la MISMA lógica que Documentos de Despacho (18-dic-2026):
+--   · ruta que ya salió (no PROGRAMADO/CANCELADO/CERRADO): settlement_checklist → complete / missing / guide_state y el
+--     estado como lo calcula documentary_closure_sync (reabierto u observado → OBSERVADO, guía recibida → EN_VALIDACION);
+--   · ruta PROGRAMADO: doc_status de la bandeja (get_documentary_queue_period: reemisión / listo / pendiente) y lo que
+--     dispatch_documents_missing reporta para ESTA solicitud (Packing List firmado, Nota de Despacho);
+--   · CERRADO u otro: la fila de documentary_closures; sin ruta: SIN_PROGRAMAR.
+-- Devuelve {estado, kind, codigos[]}.
+CREATE OR REPLACE FUNCTION public.guia_doc_estado_documental(p_dispatch uuid, p_request uuid) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE d public.dispatches%ROWTYPE; cl jsonb; v_num text; v_falta text; v_cod text[] := '{}'; p text; dc public.documentary_closures%ROWTYPE;
+BEGIN
+  IF p_dispatch IS NULL THEN RETURN jsonb_build_object('estado', 'SIN_PROGRAMAR', 'kind', NULL, 'codigos', '[]'::jsonb); END IF;
+  SELECT * INTO d FROM public.dispatches WHERE id = p_dispatch;
+  IF d.id IS NULL THEN RETURN jsonb_build_object('estado', 'SIN_PROGRAMAR', 'kind', NULL, 'codigos', '[]'::jsonb); END IF;
+  IF d.status = 'PROGRAMADO' THEN
+    SELECT coalesce(t.request_number::text, p_request::text) INTO v_num FROM public.transport_requests t WHERE t.id = p_request;
+    v_falta := public.dispatch_documents_missing(p_dispatch);
+    FOREACH p IN ARRAY coalesce(string_to_array(v_falta, '; '), '{}') LOOP
+      IF v_num = ANY (string_to_array(split_part(p, ': ', 2), ', ')) THEN
+        v_cod := v_cod || CASE WHEN p LIKE 'Packing List%' THEN 'PACKING_LIST_FIRMADO' ELSE 'NOTA_DESPACHO' END;
+      END IF;
+    END LOOP;
+    IF d.docs_reissue THEN v_cod := 'REEMISION' || v_cod; END IF;
+    RETURN jsonb_build_object('estado', CASE WHEN d.docs_reissue THEN 'OBSERVADO' WHEN d.docs_ready_at IS NOT NULL THEN 'LISTO_SALIDA' ELSE 'PENDIENTE' END,
+      'kind', NULL, 'codigos', to_jsonb(v_cod));
+  END IF;
+  IF d.status NOT IN ('CANCELADO', 'CERRADO') THEN
+    cl := public.settlement_checklist(p_dispatch, p_request);
+    RETURN jsonb_build_object('estado', CASE WHEN cl ? 'reopened' THEN 'OBSERVADO' WHEN (cl->>'complete')::boolean THEN 'COMPLETO'
+        WHEN cl->>'guide_state' IN ('OBSERVADA', 'RECHAZADA') THEN 'OBSERVADO' WHEN cl->>'guide_state' = 'RECIBIDA' THEN 'EN_VALIDACION' ELSE 'PENDIENTE' END,
+      'kind', cl->>'kind',
+      'codigos', CASE WHEN (cl->>'complete')::boolean THEN '[]'::jsonb ELSE coalesce(cl->'missing', '[]'::jsonb) END);
+  END IF;
+  SELECT * INTO dc FROM public.documentary_closures WHERE dispatch_id = p_dispatch AND request_id = p_request;
+  RETURN jsonb_build_object('estado', CASE WHEN dc.status IN ('PENDIENTE', 'EN_VALIDACION', 'OBSERVADO', 'COMPLETO') THEN dc.status ELSE 'PENDIENTE' END,
+    'kind', dc.service_kind,
+    'codigos', CASE WHEN jsonb_typeof(dc.missing) = 'array' AND dc.status <> 'COMPLETO' THEN dc.missing ELSE '[]'::jsonb END);
+END $$;
+
+-- Evidencia de entrega de UNA guía (foto/PDF de la guía firmada), de la misma fuente que Documentos:
+--   GR: conformidad del servicio (delivery_conformities + envío vigente delivery_submissions, el que sube el conductor o
+--       Documentos vía settlement_upload_document). El envío cubre las guías que nombra (guide_number, normalizado); si no
+--       nombra ninguna, cubre todas las del servicio. RECIBIDA → POR_VALIDAR, VALIDADA → VALIDADA, OBSERVADA/RECHAZADA → OBSERVADA.
+--   ND: archivo NOTA_DESPACHO vigente en dispatch_documents con ese número → CARGADA (la nota no pasa por validación).
+-- «subir»: si se puede cargar ahora con settlement_upload_document (mismas reglas que esa función y delivery_submit_core)
+-- y, si no, por qué. No marca el retorno físico del cargo.
+CREATE OR REPLACE FUNCTION public.guia_doc_evidencia(p_dispatch uuid, p_request uuid, p_kind text, p_guia_key text, p_tipo text) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE d public.dispatches%ROWTYPE; c public.delivery_conformities%ROWTYPE; s public.delivery_submissions%ROWTYPE;
+  v_nums text[]; v_cubre boolean := false; v_estado text := 'SIN_EVIDENCIA'; v_arch jsonb := '[]'; v_fecha timestamptz; v_numero text;
+  v_motivo text; v_nd boolean := upper(coalesce(p_tipo, '')) = 'ND' OR p_guia_key LIKE 'ND%';
+BEGIN
+  IF p_dispatch IS NULL THEN
+    RETURN jsonb_build_object('estado', 'SIN_EVIDENCIA', 'archivos', '[]'::jsonb, 'fecha', NULL, 'numero', NULL,
+      'subir', jsonb_build_object('kind', CASE WHEN v_nd THEN 'NOTA' ELSE 'GUIA' END, 'permitido', false,
+        'motivo', 'El servicio aún no tiene ruta: la guía firmada se sube después de la entrega'));
+  END IF;
+  SELECT * INTO d FROM public.dispatches WHERE id = p_dispatch;
+  IF v_nd THEN
+    SELECT coalesce(jsonb_agg(jsonb_build_object('bucket', 'dispatch_documents', 'path', x.file_path, 'nombre', x.file_name) ORDER BY x.uploaded_at), '[]'), max(x.uploaded_at)
+    INTO v_arch, v_fecha
+    FROM public.dispatch_documents x WHERE x.dispatch_id = p_dispatch AND x.transport_request_id = p_request AND x.doc_type = 'NOTA_DESPACHO'
+      AND x.voided_at IS NULL AND public.guia_doc_key(x.document_number) = p_guia_key AND nullif(x.file_path, '') IS NOT NULL;
+    v_estado := CASE WHEN p_kind = 'RECOJO' THEN 'NO_APLICA' WHEN jsonb_array_length(v_arch) > 0 THEN 'CARGADA' ELSE 'SIN_EVIDENCIA' END;
+    v_motivo := CASE
+      WHEN d.status = 'PROGRAMADO' THEN 'La ruta aún no sale: la nota firmada se sube después de la entrega'
+      WHEN d.status IN ('CANCELADO', 'CERRADO') THEN 'La ruta está ' || lower(d.status) || ': ya no admite documentos'
+      WHEN EXISTS (SELECT 1 FROM public.dispatch_final_closures f WHERE f.dispatch_id = p_dispatch) THEN 'El servicio tiene cierre final: reábralo en Torre de Control'
+      WHEN p_kind = 'RECOJO' THEN 'El recojo hacia planta se liquida con Guía de Remisión' END;
+  ELSE
+    SELECT * INTO c FROM public.delivery_conformities WHERE dispatch_id = p_dispatch AND request_id = p_request;
+    IF c.current_submission_id IS NOT NULL THEN
+      SELECT * INTO s FROM public.delivery_submissions WHERE id = c.current_submission_id;
+      v_numero := coalesce(nullif(btrim(s.guide_number), ''),
+        (SELECT nullif(btrim(r.document_number), '') FROM public.dispatch_requests r WHERE r.dispatch_id = p_dispatch AND r.transport_request_id = p_request));
+      SELECT coalesce(array_agg(DISTINCT coalesce(public.guia_doc_norm(t), public.guia_doc_key(t))), '{}') INTO v_nums
+      FROM regexp_split_to_table(coalesce(v_numero, ''), '[,;/]+|\s+') t WHERE btrim(t) ~ '^[A-Za-z0-9]+-[0-9]+$';
+      v_cubre := cardinality(v_nums) = 0 OR p_guia_key = ANY (v_nums);
+    END IF;
+    IF p_kind = 'RECOJO_CLIENTE' THEN v_estado := 'NO_APLICA';
+    ELSIF v_cubre THEN
+      v_estado := CASE c.state WHEN 'RECIBIDA' THEN 'POR_VALIDAR' WHEN 'VALIDADA' THEN 'VALIDADA' WHEN 'OBSERVADA' THEN 'OBSERVADA'
+        WHEN 'RECHAZADA' THEN 'OBSERVADA' ELSE 'SIN_EVIDENCIA' END;
+      IF v_estado <> 'SIN_EVIDENCIA' THEN
+        v_arch := coalesce((SELECT jsonb_agg(jsonb_build_object('bucket', 'driver_evidence', 'path', ph, 'nombre', NULL)) FROM unnest(s.photos) ph), '[]');
+        v_fecha := s.submitted_at;
+      END IF;
+    END IF;
+    v_motivo := CASE
+      WHEN d.status = 'PROGRAMADO' THEN 'La ruta aún no sale: la guía firmada se sube después de la entrega'
+      WHEN d.status IN ('CANCELADO', 'CERRADO') THEN 'La ruta está ' || lower(d.status) || ': ya no admite evidencias'
+      WHEN d.status = 'LIQUIDADO' THEN 'La ruta ya está liquidada: la guía firmada ya no se recibe como evidencia de entrega'
+      WHEN EXISTS (SELECT 1 FROM public.dispatch_final_closures f WHERE f.dispatch_id = p_dispatch) THEN 'El servicio tiene cierre final: reábralo en Torre de Control'
+      WHEN p_kind = 'RECOJO_CLIENTE' THEN 'Recojo por el cliente: el sustento es la Nota de Despacho'
+      WHEN c.state = 'RECIBIDA' THEN 'Ya hay una guía firmada del servicio por validar' || coalesce(' (' || v_numero || ')', '') || ': la valida el Supervisor de Transporte'
+      WHEN c.state = 'VALIDADA' THEN 'La guía firmada del servicio ya está validada' || coalesce(' (' || v_numero || ')', '') END;
+  END IF;
+  RETURN jsonb_build_object('estado', v_estado, 'archivos', v_arch, 'fecha', v_fecha, 'numero', v_numero,
+    'subir', jsonb_build_object('kind', CASE WHEN v_nd THEN 'NOTA' ELSE 'GUIA' END, 'permitido', v_motivo IS NULL, 'motivo', v_motivo));
+END $$;
 
 -- ServiciosListado (src/lib/documentario/guias-types.ts)
 CREATE OR REPLACE FUNCTION public.guias_doc_servicios(p_filtros jsonb DEFAULT '{}'::jsonb)
@@ -975,6 +1078,8 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public,
 DECLARE
   f jsonb := coalesce(p_filtros, '{}'::jsonb); v_desde date; v_hasta date; v_lim int; v_txt text; v_txt_key text;
   v_hoy date := public.guia_doc_hoy(); v_c uuid; v_res jsonb;
+  -- Enlace directo (?servicio=<request_id>): ese servicio, sin importar el período
+  v_rid uuid := CASE WHEN f->>'request_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN (f->>'request_id')::uuid END;
 BEGIN
   IF NOT public.guia_doc_puede(false) THEN RAISE EXCEPTION 'Sin permiso para Documentario' USING ERRCODE = '42501'; END IF;
   -- Sin fechas: últimos 120 días (y 30 hacia adelante para lo aún no programado); máximo un año
@@ -1007,23 +1112,26 @@ BEGIN
       upper(CASE WHEN t.request_type = 'RECOJO' THEN t.pickup_department ELSE t.delivery_department END) region
     FROM public.transport_requests t LEFT JOIN dr ON dr.dr_rid = t.id
     WHERE coalesce(t.status, '') NOT IN ('CANCELADA', 'CANCELADO')),
-  s AS (
+  s1 AS (
     SELECT s0.*, nullif(btrim(ct.code), '') ot,
       coalesce(nullif(btrim(cl.business_name), ''), (SELECT c2.business_name FROM public.clients c2 WHERE c2.id = s0.client_id),
                (SELECT su.business_name FROM public.suppliers su WHERE su.id = s0.supplier_id), nullif(btrim(s0.pickup_customer), ''), s0.requester_name) cliente,
       CASE s0.modalidad_s WHEN 'PROPIA' THEN 'ESTANTERIAS JRM SAC' WHEN 'TERCERO' THEN (SELECT ca.business_name FROM public.carriers ca WHERE ca.id = s0.carrier_id) END transportista,
       nullif(upper(btrim(CASE WHEN s0.modalidad = 'TERCERO' THEN coalesce(nullif(s0.tercero_placa, ''), s0.vehicle_plate) ELSE s0.vehicle_plate END)), 'EXTERNO') placa,
       CASE WHEN s0.modalidad_s IN ('PROPIA', 'TERCERO') THEN CASE WHEN s0.modalidad = 'TERCERO' THEN coalesce(s0.tercero_conductor, s0.driver_name) ELSE s0.driver_name END END conductor,
-      dc.status dc_status, dc.missing dc_missing,
-      coalesce(dc.service_kind, CASE WHEN s0.attention_mode = 'RECOJO_CLIENTE' THEN 'RECOJO_CLIENTE' WHEN s0.request_type = 'DESPACHO' THEN 'ENTREGA' ELSE s0.request_type END) tipo_servicio
+      -- Estado y faltantes con la lógica de Documentos de Despacho (guia_doc_estado_documental)
+      public.guia_doc_estado_documental(s0.did, s0.rid) ed,
+      coalesce(dc.service_kind, CASE WHEN s0.attention_mode = 'RECOJO_CLIENTE' THEN 'RECOJO_CLIENTE' WHEN s0.request_type = 'DESPACHO' THEN 'ENTREGA' ELSE s0.request_type END) tipo_base
     FROM s0
     LEFT JOIN public.contracts ct ON ct.id = s0.contract_id
     LEFT JOIN public.clients cl ON cl.id = ct.client_id
     LEFT JOIN public.documentary_closures dc ON dc.dispatch_id = s0.did AND dc.request_id = s0.rid
-    WHERE s0.fecha BETWEEN v_desde AND v_hasta AND public.guia_doc_servicio_ok(s0.site_id, s0.did)),
+    WHERE (CASE WHEN v_rid IS NOT NULL THEN s0.rid = v_rid ELSE s0.fecha BETWEEN v_desde AND v_hasta END)
+      AND public.guia_doc_servicio_ok(s0.site_id, s0.did)),
+  s AS (SELECT s1.*, coalesce(s1.ed->>'kind', s1.tipo_base) tipo_servicio FROM s1),
   -- Guías del servicio: las de guia_doc + referencias/documentos del TMS aún no cargados
   gs AS (
-    SELECT s.rid, x.* FROM s CROSS JOIN LATERAL (
+    SELECT s.rid, s.did, s.tipo_servicio kind_ev, x.* FROM s CROSS JOIN LATERAL (
       SELECT g.guia_key, g.guia, g.tipo, g.fecha, g.retorno_estado, g.retorno_fecha, g.retorno_fuente, g.retorno_archivo,
         CASE WHEN g.retorno_estado = 'PENDIENTE' AND g.fecha IS NOT NULL THEN greatest(v_hoy - g.fecha, 0) END dias,
         (SELECT count(*) FROM onprem_datos.guia_doc_incidencia i WHERE i.guia_key = g.guia_key AND i.estado = 'ABIERTA') inc,
@@ -1045,7 +1153,8 @@ BEGIN
       jsonb_agg(jsonb_build_object('guia_key', gs.guia_key, 'guia', gs.guia, 'tipo', gs.tipo, 'fecha', gs.fecha,
         'retorno_estado', gs.retorno_estado, 'retorno_fecha', gs.retorno_fecha, 'retorno_fuente', gs.retorno_fuente,
         'retorno_archivo', gs.retorno_archivo, 'dias_sin_retorno', gs.dias, 'incidencias_abiertas', gs.inc,
-        'confirmada_at', gs.confirmada_at, 'peso_kg', gs.peso_kg) ORDER BY gs.guia_key) guias,
+        'confirmada_at', gs.confirmada_at, 'peso_kg', gs.peso_kg,
+        'evidencia', public.guia_doc_evidencia(gs.did, gs.rid, gs.kind_ev, gs.guia_key, gs.tipo)) ORDER BY gs.guia_key) guias,
       count(*) total, count(*) FILTER (WHERE gs.retorno_estado = 'RETORNADA') ret, count(*) FILTER (WHERE gs.retorno_estado = 'PENDIENTE') pend,
       count(*) FILTER (WHERE gs.retorno_estado = 'PENDIENTE' AND gs.dias > 3) venc, sum(gs.inc) inc, sum(gs.peso_kg) kg,
       string_agg(gs.guia_key || ' ' || gs.guia, ' ') txt
@@ -1075,7 +1184,7 @@ BEGIN
   x AS (
     SELECT s.*, ga.guias, coalesce(ga.total, 0) total, coalesce(ga.ret, 0) ret, coalesce(ga.pend, 0) pend, coalesce(ga.venc, 0) venc,
       coalesce(ga.inc, 0) inc, ga.txt, su.sug,
-      CASE WHEN s.did IS NULL THEN 'SIN_PROGRAMAR' WHEN s.dc_status IN ('PENDIENTE', 'EN_VALIDACION', 'OBSERVADO', 'COMPLETO') THEN s.dc_status ELSE 'PENDIENTE' END doc_estado,
+      s.ed->>'estado' doc_estado,
       round(coalesce(ga.kg, nullif(s.estimated_weight, 0)) / 1000.0, 3) peso_tn
     FROM s LEFT JOIN ga ON ga.rid = s.rid LEFT JOIN su ON su.rid = s.rid),
   y AS (
@@ -1098,8 +1207,11 @@ BEGIN
         'modalidad', o.modalidad_s, 'placa', o.placa, 'conductor', o.conductor, 'peso_tn', o.peso_tn, 'direccion', o.direccion,
         'distrito', o.distrito, 'region', o.region, 'guias', coalesce(o.guias, '[]'::jsonb), 'sugeridas', coalesce(o.sug, '[]'::jsonb),
         'doc_estado', o.doc_estado,
-        'faltantes', coalesce((SELECT jsonb_agg(public.guia_doc_faltante_texto(m)) FROM jsonb_array_elements_text(
-                       CASE WHEN jsonb_typeof(o.dc_missing) = 'array' AND o.dc_status <> 'COMPLETO' THEN o.dc_missing ELSE '[]'::jsonb END) m), '[]'::jsonb),
+        'faltantes', coalesce((SELECT jsonb_agg(public.guia_doc_faltante_texto(m)) FROM jsonb_array_elements_text(o.ed->'codigos') m), '[]'::jsonb),
+        -- Lo que se resuelve aquí (número de guía o nota, evidencia) o en Documentos (Packing List, rechazo, reapertura…)
+        'faltantes_items', coalesce((SELECT jsonb_agg(jsonb_build_object('codigo', m, 'texto', public.guia_doc_faltante_texto(m),
+            'donde', CASE WHEN m IN ('GUIA_O_NOTA', 'GUIA_REMISION', 'NOTA_DESPACHO') THEN 'GUIAS' ELSE 'DOCUMENTOS' END))
+          FROM jsonb_array_elements_text(o.ed->'codigos') m), '[]'::jsonb),
         'retorno', jsonb_build_object('total', o.total, 'retornadas', o.ret, 'pendientes', o.pend, 'vencidas', o.venc))
         ORDER BY o.n) FROM o WHERE o.n <= v_lim), '[]'::jsonb),
     'resumen', (SELECT jsonb_build_object('servicios', count(*), 'sin_guia', count(*) FILTER (WHERE total = 0), 'guias', coalesce(sum(total), 0),
@@ -1226,7 +1338,8 @@ BEGIN
     'public.guia_doc_json(onprem_datos.guia_doc)', 'public.guia_doc_resumen(text[])', 'public.guia_doc_evento(text, text, jsonb)',
     'public.guia_doc_tms(date)', 'public.guia_doc_erp(date)', 'public.guia_doc_sede_ok(uuid)', 'public.guia_doc_fecha(text)',
     'public.guia_doc_inicio_control()', 'public.guia_doc_aplicar_inicio_control()',
-    'public.guia_doc_norm(text)', 'public.guia_doc_servicio(uuid)', 'public.guia_doc_servicio_ok(uuid, uuid)', 'public.guia_doc_faltante_texto(text)'] LOOP
+    'public.guia_doc_norm(text)', 'public.guia_doc_servicio(uuid)', 'public.guia_doc_servicio_ok(uuid, uuid)', 'public.guia_doc_faltante_texto(text)',
+    'public.guia_doc_estado_documental(uuid, uuid)', 'public.guia_doc_evidencia(uuid, uuid, text, text, text)'] LOOP
     EXECUTE format('ALTER FUNCTION %s OWNER TO postgres', f);
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
   END LOOP;
@@ -1267,6 +1380,38 @@ CREATE POLICY onprem_guias_retorno_borrar ON storage.objects FOR DELETE TO authe
 
 -- ── pg_cron local ────────────────────────────────────────────────────────────────────────────────────────────────
 SELECT cron.schedule('guias-doc-sincronizar', '*/15 * * * *', $c$SET statement_timeout = '3min'; SELECT public.guias_doc_sincronizar(CURRENT_DATE - 60)$c$);
+
+-- ── Evidencia ≠ retorno (18-dic-2026) ────────────────────────────────────────────────────────────────────────────
+-- La sincronización marcaba RETORNADA (fuente CONDUCTOR) cuando el conductor subía la guía firmada (dispatch_cargos, que
+-- llena el trigger delivery_record_cargo, o conformidad VALIDADA). Eso es evidencia de entrega, no el cargo físico en
+-- oficina: esas guías vuelven a PENDIENTE (o NO_APLICA si son anteriores al inicio del control) con un evento
+-- RETORNO_REVERTIDO. El archivo se quita solo si era el de dispatch_cargos (puesto por la regla). Idempotente: después
+-- no queda ninguna fila con fuente CONDUCTOR y la sincronización ya no la produce. (Los NO_APLICA/AUTO vienen del recojo
+-- en planta o del inicio del control, no de esta regla: no se tocan.)
+DO $revertir$
+DECLARE v_antes int; v_rev int; v_na int;
+BEGIN
+  SELECT count(*) INTO v_antes FROM onprem_datos.guia_doc WHERE retorno_fuente = 'CONDUCTOR';
+  WITH v AS (
+    SELECT g.guia_key, g.retorno_estado, g.retorno_fecha, g.retorno_archivo,
+      g.retorno_archivo IS NOT NULL AND g.retorno_archivo IS NOT DISTINCT FROM (SELECT c.file_path FROM public.dispatch_cargos c WHERE c.dispatch_id = g.dispatch_id) archivo_regla
+    FROM onprem_datos.guia_doc g WHERE g.retorno_fuente = 'CONDUCTOR' FOR UPDATE),
+  u AS (
+    UPDATE onprem_datos.guia_doc g SET retorno_estado = 'PENDIENTE', retorno_fuente = NULL, retorno_fecha = NULL,
+      retorno_archivo = CASE WHEN v.archivo_regla THEN NULL ELSE g.retorno_archivo END, updated_at = now()
+    FROM v WHERE v.guia_key = g.guia_key
+    RETURNING g.guia_key),
+  e AS (
+    INSERT INTO onprem_datos.guia_doc_evento (guia_key, accion, detalle)
+    SELECT v.guia_key, 'RETORNO_REVERTIDO', jsonb_build_object('antes', v.retorno_estado, 'fuente', 'CONDUCTOR', 'fecha', v.retorno_fecha,
+      'archivo', v.retorno_archivo, 'archivo_quitado', v.archivo_regla,
+      'motivo', 'La guía firmada del conductor es evidencia de entrega, no el retorno físico del cargo')
+    FROM v JOIN u ON u.guia_key = v.guia_key)
+  SELECT count(*) INTO v_rev FROM u;
+  v_na := public.guia_doc_aplicar_inicio_control();
+  RAISE NOTICE 'Retornos CONDUCTOR antes: %, revertidos a PENDIENTE: %, pasados a NO_APLICA (anteriores al control): %, CONDUCTOR después: %',
+    v_antes, v_rev, v_na, (SELECT count(*) FROM onprem_datos.guia_doc WHERE retorno_fuente = 'CONDUCTOR');
+END $revertir$;
 
 SELECT 'guías anteriores al inicio del control pasadas a NO_APLICA: ' || public.guia_doc_aplicar_inicio_control();
 

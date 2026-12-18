@@ -670,3 +670,10 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   queda sin memoria y la original (>3,5 MB) no se puede enviar tal cual. Arreglo web: cada foto se reduce al elegirla, de una en una
   (EvidenceForm, RejectionForm; deliveryPhotos), y las miniaturas/envío usan la reducida. Arreglo APK 2.1.2-103: plugin nativo
   PhotoTools.shrink (BitmapFactory con inSampleSize + orientación EXIF) como respaldo cuando el navegador no puede decodificar.
+- 18-dic-2026 · Guías vs Documentos sin redundancia. Se separan tres conceptos: número de guía (se asigna solo en Guías
+  y retorno; en Documentos «Números de guía y nota» queda de consulta con enlace ?servicio=), evidencia (foto/PDF de la
+  guía firmada: Guías la sube por settlement_upload_document, mismo circuito y validación que Documentos; helper
+  compartido src/lib/documentos/subir-documento-cierre.ts) y retorno (cargo físico en oficina, con fecha). La sincronización
+  ya no marca retornada por la foto del conductor: 107 guías CONDUCTOR volvieron a PENDIENTE y se reimportó el Excel
+  (58 retornos recuperados): 197 retornadas, 253 pendientes, 359 no aplica. Faltantes del panel = checklist del cierre de
+  Documentos. tsc/guards/lint de lo cambiado/build OK, publicado (robots sin cambios), probado en el navegador.

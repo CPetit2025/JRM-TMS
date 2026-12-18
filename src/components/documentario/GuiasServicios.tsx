@@ -19,6 +19,7 @@ import {
 import { DOC_ESTADO_LABEL, DOC_ESTADO_TONO, cargarGuia, fechaPe, fmtEntero, fmtTn, inicioMes, limaHoy, puntoRetorno, retornoChip } from '@/lib/documentario/guias-ui'
 import { GuiasServicioDetalle } from './GuiasServicioDetalle'
 import { GuiasRetornoModal, type GuiaRetornable } from './GuiasRetornoModal'
+import { GuiasEvidenciaModal } from './GuiasEvidenciaModal'
 import { GuiasIncidenciaModal } from './GuiasIncidenciaModal'
 import { GuiasEditor } from './GuiasEditor'
 
@@ -37,20 +38,29 @@ const COLS: { h: string; v: (s: ServicioDoc) => string | number | null; num?: bo
 
 /** Pestaña «Servicios» (principal): una fila por servicio registrado; al pulsarla se despliega debajo el panel para
  *  asignar guías, gestionar su retorno e incidencias y ver la documentación faltante, sin salir de la pantalla. */
-export function GuiasServicios({ canWrite, onVerIncidencias }: { canWrite: boolean; onVerIncidencias: () => void }) {
+export function GuiasServicios({ canWrite, onVerIncidencias, servicio, onQuitarServicio }: {
+  canWrite: boolean; onVerIncidencias: () => void
+  /** Enlace directo ?servicio=<request_id> (p. ej. desde Documentos de Despacho): solo ese servicio, con su panel abierto. */
+  servicio?: string | null; onQuitarServicio?: () => void
+}) {
   const supabase = useMemo(() => createClient(), [])
-  const [f, setF] = useState<ServiciosFiltros>(filtrosIniciales)
+  const [f, setF] = useState<ServiciosFiltros>(() => servicio ? { request_id: servicio } : filtrosIniciales())
   const [textoLibre, setTextoLibre] = useState('')
   const [datos, setDatos] = useState<ServiciosListado | null>(null)
   const [opciones, setOpciones] = useState(OPCIONES_VACIAS)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
-  const [abierto, setAbierto] = useState<string | null>(null)
+  const [abierto, setAbierto] = useState<string | null>(servicio ?? null)
   const [retorno, setRetorno] = useState<GuiaRetornable[] | null>(null)
+  const [evidencia, setEvidencia] = useState<{ servicio: ServicioDoc; guia: ServicioGuia } | null>(null)
   const [incidencia, setIncidencia] = useState<ServicioGuia | null>(null)
   const [editar, setEditar] = useState<GuiaDoc | null>(null)
   const [abriendo, setAbriendo] = useState<string | null>(null)
-  const set = <K extends keyof ServiciosFiltros>(k: K, v: ServiciosFiltros[K]) => setF(p => ({ ...p, [k]: v || undefined }))
+  // Cualquier otro filtro deja el enlace directo a un servicio y vuelve al listado del período
+  const set = <K extends keyof ServiciosFiltros>(k: K, v: ServiciosFiltros[K]) => {
+    if (f.request_id) onQuitarServicio?.()
+    setF(p => ({ ...(p.request_id ? filtrosIniciales() : p), [k]: v || undefined }))
+  }
 
   useEffect(() => { const t = setTimeout(() => setF(p => ({ ...p, texto: textoLibre.trim() || undefined })), 350); return () => clearTimeout(t) }, [textoLibre])
 
@@ -72,7 +82,8 @@ export function GuiasServicios({ canWrite, onVerIncidencias }: { canWrite: boole
   const s = datos?.resumen
   const pg = usePagination(filas, 'guias-servicios', (r, col) => COLS[col - 1]?.v(r) ?? null)
   const activos = Object.entries(f).some(([k, v]) => v && !['desde', 'hasta'].includes(k)) || f.desde !== inicioMes() || f.hasta !== limaHoy()
-  const limpiar = () => { setF(filtrosIniciales()); setTextoLibre('') }
+  const limpiar = () => { setF(filtrosIniciales()); setTextoLibre(''); if (f.request_id) onQuitarServicio?.() }
+  const quitarServicio = () => { setF(filtrosIniciales()); setAbierto(null); onQuitarServicio?.() }
   const alternar = (id: string) => setAbierto(a => a === id ? null : id)
 
   const retornable = (svc: ServicioDoc, g: ServicioGuia): GuiaRetornable => ({ guia_key: g.guia_key, guia: g.guia, fecha: g.fecha, cliente: svc.cliente, dispatch_id: svc.dispatch_id })
@@ -102,7 +113,7 @@ export function GuiasServicios({ canWrite, onVerIncidencias }: { canWrite: boole
     <FilterToolbar label="Filtros de servicios" onClear={activos ? limpiar : undefined}>
       <FilterField label="Buscar" className="min-w-52 flex-1 basis-56">
         <span className="relative block"><Search aria-hidden className="absolute left-3 top-3 h-4 w-4 text-[#8A847E]" />
-          <input value={textoLibre} onChange={e => setTextoLibre(e.target.value)} placeholder="Servicio, OT, cliente, guía o placa" className={`${filterControl} pl-9`} /></span>
+          <input value={textoLibre} onChange={e => { if (f.request_id) quitarServicio(); setTextoLibre(e.target.value) }} placeholder="Servicio, OT, cliente, guía o placa" className={`${filterControl} pl-9`} /></span>
       </FilterField>
       <FilterField label="Desde" className="w-40"><input type="date" value={f.desde ?? ''} max={f.hasta} onChange={e => set('desde', e.target.value)} className={filterControl} /></FilterField>
       <FilterField label="Hasta" className="w-40"><input type="date" value={f.hasta ?? ''} min={f.desde} onChange={e => set('hasta', e.target.value)} className={filterControl} /></FilterField>
@@ -123,6 +134,9 @@ export function GuiasServicios({ canWrite, onVerIncidencias }: { canWrite: boole
         <RefreshCw aria-hidden className={`h-4 w-4 ${cargando ? 'animate-spin' : ''}`} />Recargar</button>
     </FilterToolbar>
 
+    {f.request_id && <p role="status" className="flex flex-wrap items-center gap-2 rounded-jrm border border-[#B9CDE2] bg-[#E3ECF5] px-3 py-2 text-sm text-[#1F4A73]">
+      Mostrando solo el servicio {filas[0]?.request_number ?? 'pedido'}{filas[0]?.cliente ? ` · ${filas[0].cliente}` : ''} (sin filtro de fechas).
+      <button type="button" onClick={quitarServicio} className="font-semibold underline hover:no-underline">Ver todos los servicios</button></p>}
     {error && <p role="alert" className="rounded-jrm border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">{error}</p>}
     {datos?.truncado && <p role="status" className="rounded-jrm border border-[#E9C9A5] bg-[#FBEBD9] px-3 py-2 text-sm text-[#7A3F0D]">Se muestran los primeros {fmtEntero(filas.length)} servicios: acote el período o los filtros para ver el resto.</p>}
 
@@ -162,7 +176,8 @@ export function GuiasServicios({ canWrite, onVerIncidencias }: { canWrite: boole
                 </tr>
                 {abierta && <tr className="border-t border-jrm-line"><td colSpan={nCols} id={panel} className="p-0">
                   <GuiasServicioDetalle servicio={r} canWrite={canWrite} onChanged={() => void cargar()}
-                    onRetorno={g => setRetorno([retornable(r, g)])} onIncidencia={setIncidencia} onEditar={g => void abrirEditor(g)} />
+                    onRetorno={g => setRetorno([retornable(r, g)])} onIncidencia={setIncidencia} onEditar={g => void abrirEditor(g)}
+                    onEvidencia={g => setEvidencia({ servicio: r, guia: g })} />
                   {abriendo && <p role="status" className="px-3 pb-2 text-xs text-[#6B655F]"><Loader2 aria-hidden className="mr-1 inline h-3.5 w-3.5 animate-spin" />Abriendo guía…</p>}
                 </td></tr>}
               </Fragment>
@@ -173,6 +188,7 @@ export function GuiasServicios({ canWrite, onVerIncidencias }: { canWrite: boole
     </section>
 
     {retorno && <GuiasRetornoModal guias={retorno} onClose={() => setRetorno(null)} onDone={() => { setRetorno(null); setEditar(null); void cargar() }} />}
+    {evidencia && <GuiasEvidenciaModal servicio={evidencia.servicio} guia={evidencia.guia} onClose={() => setEvidencia(null)} onDone={() => { setEvidencia(null); void cargar() }} />}
     {incidencia && <GuiasIncidenciaModal guia={incidencia} onClose={() => setIncidencia(null)} onDone={() => { setIncidencia(null); void cargar() }} />}
     {editar && <GuiasEditor guia={editar} opciones={opciones} canWrite={canWrite} existe={() => false} onClose={() => setEditar(null)}
       onSaved={() => { setEditar(null); void cargar() }} onChanged={() => void cargar()} onRetorno={g => setRetorno([g])} />}

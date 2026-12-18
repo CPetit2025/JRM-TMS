@@ -39,6 +39,8 @@ import { TablePagination } from '@/components/ui/table-pagination'
 
 // Auditor: Packing List. Asistente: confirmación documentaria y Nota de Despacho en recojos.
 // La guía de entrega obligatoria procede del app/proveedor; solo Transporte valida la conformidad.
+// On-prem: en «Previos a salida» los números de guía se asignan en Guías y retorno (/despacho/guias); aquí solo se ven.
+const ONPREM_GUIAS = process.env.NEXT_PUBLIC_ONPREM_SYSTEM === 'tms'
 
 type Stop = { request_id: string; request_number: string; ot_code: string | null; sequence: number | null; origin?: string | null; delivery: string; cargo: string | null; client: string | null }
 type Doc = {
@@ -305,7 +307,8 @@ function DocumentaryQueue() {
         {selected && <DispatchCard key={selected.id} item={selected} onClose={() => setSelectedId(null)} footerConfirm={selected && canEdit && selected.status === 'PROGRAMADO' && ['PENDIENTE', 'REEMISION'].includes(selected.doc_status) && <button type="button" onClick={() => void confirmDocs(selected)} disabled={busy === selected.id || !!selected.missing} className="flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-500">{busy === selected.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}Marcar documentos preparados</button>} canEdit={canEdit && selected.status === 'PROGRAMADO'} canPacking={canPacking && selected.status === 'PROGRAMADO'} canAttach={canEdit && selected.status !== 'CANCELADO'} canSettle={(canNumbers || canManual) && !packingOnly && !NOT_SETTLEABLE.includes(selected.status)} canUpload={canNumbers} canManual={canManual} checklists={checklists} packingOnly={packingOnly} serviceTypes={serviceTypes}
           onVoid={voidDoc} onOpen={openDoc} onUploaded={load}
           deliveries={deliveries.filter(row => row.dispatch_id === selected.id)} onEvidence={row => { setSelectedId(null); setReview(row) }}>
-          {!packingOnly && <DocumentNumberLinks key={selected.id} dispatchId={selected.id} services={selected.stops.map(stop => ({ ...stop, order_reference: referenceLabel(serviceTypes.get(stop.request_id)) }))} known={knownNumbers(selected, deliveries)} canEdit={canNumbers && selected.status !== 'CANCELADO'} onChanged={load} />}
+          {!packingOnly && <DocumentNumberLinks key={selected.id} dispatchId={selected.id} services={selected.stops.map(stop => ({ ...stop, order_reference: referenceLabel(serviceTypes.get(stop.request_id)) }))} known={knownNumbers(selected, deliveries)} canEdit={canNumbers && selected.status !== 'CANCELADO'} onChanged={load}
+            assignHref={ONPREM_GUIAS && phase === 'salida' ? requestId => `/despacho/guias?servicio=${encodeURIComponent(requestId)}` : undefined} />}
         </DispatchCard>}
       </Modal>
       <DocumentStatusModal reference={statusOf?.stop ? referenceLabel(serviceTypes.get(statusOf.stop.request_id)) : null} target={statusOf} packingOnly={packingOnly} canEdit={canNumbers || canPacking} onClose={() => setStatusOf(null)} onManage={id => openService(id, statusOf?.stop?.request_id || null)} onEvidence={setReview} />

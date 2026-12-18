@@ -32,8 +32,13 @@ function Contenido() {
   const params = useSearchParams()
   const router = useRouter()
   const pedida = params.get('vista') as Pestana | null
+  // ?servicio=<request_id> (enlace desde Documentos de Despacho): pestaña Servicios con ese servicio abierto
+  const servicio = params.get('servicio')
+  // Último servicio pedido: un enlace nuevo vuelve a montar la pestaña; quitar el filtro (URL sin ?servicio) no
+  const [enlace, setEnlace] = useState(servicio)
+  if (servicio && servicio !== enlace) setEnlace(servicio)
   const [eleccion, setEleccion] = useState<Pestana | null>(null)
-  const pestana: Pestana = eleccion ?? (PESTANAS.some(p => p.id === pedida) ? pedida! : 'servicios')
+  const pestana: Pestana = eleccion ?? (servicio ? 'servicios' : PESTANAS.some(p => p.id === pedida) ? pedida! : 'servicios')
   const ir = (p: Pestana) => { setEleccion(p); router.replace(p === 'servicios' ? '/despacho/guias' : `/despacho/guias?vista=${p}`, { scroll: false }) }
   const escritura = canWrite('documentario')
 
@@ -41,7 +46,7 @@ function Contenido() {
   if (!canRead('documentario')) return <p className="rounded-jrm border border-jrm-line bg-jrm-surface p-6 text-center text-sm text-[#5E5954] shadow-jrm-card">Su rol no tiene acceso al módulo documentario.</p>
 
   return <div className="min-w-0 space-y-3">
-    <PageHeader showTitle title="Guías y retorno" description={`Una fila por servicio: asigne sus guías (GR y Notas de Despacho), registre el retorno del cargo (vencido a los ${RETORNO_DIAS_LIMITE} días) y vea lo que falta.`} />
+    <PageHeader showTitle title="Guías y retorno" description={`Una fila por servicio: asigne sus guías (GR y Notas de Despacho), suba la guía firmada como evidencia de entrega, registre el retorno del cargo físico a la oficina (vencido a los ${RETORNO_DIAS_LIMITE} días) y vea lo que falta.`} />
     {!escritura && <p className="flex items-center gap-2 rounded-jrm border border-jrm-line bg-[#F5F4F2] px-3 py-2 text-sm text-[#5E5954]"><Lock aria-hidden className="h-4 w-4" />Vista de consulta: su rol no tiene escritura en el módulo documentario.</p>}
     <div role="tablist" aria-label="Secciones de guías y retorno" className="flex flex-wrap gap-1 rounded-jrm border border-jrm-line bg-jrm-surface p-1 shadow-jrm-card">
       {PESTANAS.map(p => <button key={p.id} id={`tab-${p.id}`} type="button" role="tab" aria-selected={pestana === p.id} aria-controls={`panel-${p.id}`} tabIndex={pestana === p.id ? 0 : -1}
@@ -55,7 +60,8 @@ function Contenido() {
         <p.icon aria-hidden className="h-4 w-4" />{p.label}</button>)}
     </div>
     <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`tab-${pestana}`} className="min-w-0">
-      {pestana === 'servicios' && <GuiasServicios canWrite={escritura} onVerIncidencias={() => ir('incidencias')} />}
+      {pestana === 'servicios' && <GuiasServicios key={enlace ?? 'todos'} canWrite={escritura} onVerIncidencias={() => ir('incidencias')}
+        servicio={servicio} onQuitarServicio={() => router.replace('/despacho/guias', { scroll: false })} />}
       {pestana === 'guias' && <GuiasTabla canWrite={escritura} />}
       {pestana === 'retorno' && <GuiasRetornoPendiente canWrite={escritura} />}
       {pestana === 'incidencias' && <GuiasIncidencias canWrite={escritura} />}

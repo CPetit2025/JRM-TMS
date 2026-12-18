@@ -118,12 +118,35 @@ export type GuiasReporte = {
 // ── Vista por servicio (17-dic-2026): la tabla principal es el servicio registrado y desde él se asignan las guías y se
 // gestiona su retorno sin salir de la pantalla. RPC guias_doc_servicios / guias_doc_asignar / guias_doc_desasignar.
 
-export type ServicioDocEstado = 'PENDIENTE' | 'EN_VALIDACION' | 'OBSERVADO' | 'COMPLETO' | 'SIN_PROGRAMAR'
+/** Estado documentario con la lógica de Documentos de Despacho (guia_doc_estado_documental): ruta que ya salió →
+ *  settlement_checklist; ruta PROGRAMADO → doc_status de la bandeja (LISTO_SALIDA = «Listo para salir»). */
+export type ServicioDocEstado = 'PENDIENTE' | 'EN_VALIDACION' | 'OBSERVADO' | 'COMPLETO' | 'LISTO_SALIDA' | 'SIN_PROGRAMAR'
+
+// Tres conceptos distintos (18-dic-2026): 1) número de guía asignado al servicio, 2) EVIDENCIA = foto/PDF de la guía
+// firmada (prueba de entrega, mismo circuito que Documentos: settlement_upload_document), 3) RETORNO = el cargo físico
+// que llega a la oficina, con fecha (guias_doc_retorno). La evidencia nunca marca el retorno.
+/** CARGADA: Nota de Despacho firmada registrada (no pasa por validación). NO_APLICA: el servicio no usa ese documento
+ *  como sustento (GR en recojo por el cliente, ND en recojo hacia planta). */
+export type EvidenciaEstado = 'SIN_EVIDENCIA' | 'POR_VALIDAR' | 'VALIDADA' | 'OBSERVADA' | 'CARGADA' | 'NO_APLICA'
+export type GuiaEvidencia = {
+  estado: EvidenciaEstado
+  /** Archivos de la evidencia: GR → fotos del envío vigente (driver_evidence); ND → archivos NOTA_DESPACHO (dispatch_documents). */
+  archivos: { bucket: 'driver_evidence' | 'dispatch_documents'; path: string; nombre: string | null }[]
+  fecha: string | null
+  /** Número que figura en el envío vigente del servicio (puede nombrar otra guía). */
+  numero: string | null
+  /** Si se puede subir ahora (mismas reglas que settlement_upload_document) y, si no, por qué. */
+  subir: { kind: 'GUIA' | 'NOTA'; permitido: boolean; motivo: string | null }
+}
 
 /** Guía dentro de la fila del servicio (resumen; el detalle completo sigue siendo GuiaDoc). */
 export type ServicioGuia = Pick<GuiaDoc,
   'guia_key' | 'guia' | 'tipo' | 'fecha' | 'retorno_estado' | 'retorno_fecha' | 'retorno_fuente' | 'retorno_archivo'
-  | 'dias_sin_retorno' | 'incidencias_abiertas' | 'confirmada_at' | 'peso_kg'>
+  | 'dias_sin_retorno' | 'incidencias_abiertas' | 'confirmada_at' | 'peso_kg'> & { evidencia: GuiaEvidencia }
+
+/** Faltante del cierre documentario: GUIAS = se resuelve en esta pantalla (número o evidencia); DOCUMENTOS = en
+ *  Documentos de Despacho (Packing List, decisión del rechazo, reapertura, reemisión…). */
+export type ServicioFaltante = { codigo: string; texto: string; donde: 'GUIAS' | 'DOCUMENTOS' }
 
 export type ServicioDoc = {
   request_id: string
@@ -146,11 +169,14 @@ export type ServicioDoc = {
   /** Guías del ERP de la misma OT (o sub-OT) aún sin servicio: se asignan con un clic. */
   sugeridas: { guia: string; guia_key: string; fecha: string | null; peso_kg: number | null }[]
   doc_estado: ServicioDocEstado
-  faltantes: string[] // documentary_closures.missing, legible
+  faltantes: string[] // mismo origen que Documentos (settlement_checklist o pre-salida), legible
+  faltantes_items: ServicioFaltante[]
   retorno: { total: number; retornadas: number; pendientes: number; vencidas: number }
 }
 
 export type ServiciosFiltros = {
+  /** Enlace directo ?servicio=<request_id>: solo ese servicio, sin importar el período. */
+  request_id?: string
   desde?: string; hasta?: string; cliente?: string; transportista?: string; modalidad?: GuiaModalidad; region?: string
   texto?: string // servicio, OT, cliente, guía o placa
   doc_estado?: ServicioDocEstado

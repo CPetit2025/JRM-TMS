@@ -9,7 +9,8 @@ import { CARGO_ACCEPT, CARGO_MAX_MB, carpetaCargo, fechaPe, limaHoy, quitarCargo
 
 const campo = 'h-10 w-full rounded-md border border-[#C9C4BE] bg-white px-3 text-sm text-[#1F1D1B] focus:outline-none focus:ring-2 focus:ring-[#2F6FA8]'
 
-/** Marcar retornadas una o varias guías (fuente ASISTENTE): fecha, observación y cargo opcional (foto o PDF). */
+/** Retorno documentario = el cargo FÍSICO que llega a la oficina (fuente ASISTENTE): fecha, observación y escaneo
+ *  opcional. No es la evidencia de entrega (foto de la guía firmada que sube el conductor o «Subir guía firmada»). */
 /** Datos mínimos de cada guía (sirve desde la tabla de guías y desde la fila del servicio). */
 export type GuiaRetornable = Pick<GuiaDoc, 'guia_key' | 'guia' | 'fecha' | 'cliente' | 'dispatch_id'>
 
@@ -45,7 +46,7 @@ export function GuiasRetornoModal({ guias, onClose, onDone }: { guias: GuiaRetor
     } finally { setGuardando(false) }
   }
 
-  const titulo = guias.length === 1 ? `Retorno · ${guias[0].guia}` : `Retorno de ${guias.length} guías`
+  const titulo = guias.length === 1 ? `Cargo físico · ${guias[0].guia}` : `Cargo físico de ${guias.length} guías`
   return <Modal isOpen onClose={guardando ? () => {} : onClose} title={titulo} maxWidth="max-w-lg"
     footer={<div className="flex justify-end gap-2">
       <button type="button" onClick={onClose} disabled={guardando} className="h-10 rounded-md border border-[#C9C4BE] bg-white px-4 text-sm font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]">Cancelar</button>
@@ -56,20 +57,21 @@ export function GuiasRetornoModal({ guias, onClose, onDone }: { guias: GuiaRetor
       <p className="text-[#5E5954]">{guias.length === 1
         ? <>Guía <b className="text-[#1F1D1B]">{guias[0].guia}</b> del {fechaPe(guias[0].fecha)}{guias[0].cliente ? ` · ${guias[0].cliente}` : ''}.</>
         : <>Se aplicará a: <span className="text-[#1F1D1B]">{guias.slice(0, 8).map(g => g.guia).join(', ')}{guias.length > 8 ? ` y ${guias.length - 8} más` : ''}</span>.</>}</p>
+      <p className="rounded-md bg-[#F5F4F2] px-3 py-2 text-xs text-[#5E5954]">Registre aquí la llegada del <b>cargo físico</b> a la oficina. La foto de la guía firmada (del conductor o «Subir guía firmada») es la evidencia de entrega y no marca el retorno.</p>
       <fieldset className="space-y-1">
-        <legend className="text-[13px] text-[#5E5954]">Estado del retorno</legend>
-        <div className="flex flex-wrap gap-1 rounded-lg bg-[#EFECE8] p-1" role="radiogroup" aria-label="Estado del retorno">
-          {([['RETORNADA', 'Retornada'], ['NO_APLICA', 'No aplica'], ['PENDIENTE', 'Volver a pendiente']] as const).map(([v, l]) =>
+        <legend className="text-[13px] text-[#5E5954]">Estado del cargo físico</legend>
+        <div className="flex flex-wrap gap-1 rounded-lg bg-[#EFECE8] p-1" role="radiogroup" aria-label="Estado del cargo físico">
+          {([['RETORNADA', 'Cargo físico recibido en oficina'], ['NO_APLICA', 'No aplica'], ['PENDIENTE', 'Volver a pendiente']] as const).map(([v, l]) =>
             <button key={v} type="button" role="radio" aria-checked={estado === v} onClick={() => setEstado(v)}
               className={`min-h-9 flex-1 rounded-md px-3 font-semibold ${estado === v ? 'bg-white text-jrm-navy shadow-sm' : 'text-[#5E5954] hover:text-jrm-navy'}`}>
               {v === 'PENDIENTE' && <Undo2 aria-hidden className="mr-1 inline h-3.5 w-3.5" />}{l}</button>)}
         </div>
       </fieldset>
       {estado === 'RETORNADA' && <>
-        <label className="block text-[13px] text-[#5E5954]">Fecha de retorno del cargo
+        <label className="block text-[13px] text-[#5E5954]">Fecha en que el cargo físico llegó a la oficina
           <input type="date" required value={fecha} min={minFecha} max={hoy} onChange={e => setFecha(e.target.value)} className={`mt-1 block ${campo}`} /></label>
         {adjuntable ? <div>
-          <label className="block text-[13px] text-[#5E5954]">Cargo firmado (foto o PDF, opcional)
+          <label className="block text-[13px] text-[#5E5954]">Escaneo del cargo físico (foto o PDF, opcional)
             <input type="file" accept={CARGO_ACCEPT} onChange={e => setArchivo(e.target.files?.[0] ?? null)}
               className="mt-1 block w-full text-sm file:mr-3 file:h-10 file:rounded-md file:border file:border-[#C9C4BE] file:bg-white file:px-3 file:text-sm file:font-semibold file:text-[#1F1D1B]" /></label>
           <p className="mt-1 text-xs text-[#6B655F]">{archivo ? <><Paperclip aria-hidden className="mr-1 inline h-3.5 w-3.5" />{archivo.name}</> : `JPG, PNG, WEBP o PDF hasta ${CARGO_MAX_MB} MB.`}
@@ -77,7 +79,7 @@ export function GuiasRetornoModal({ guias, onClose, onDone }: { guias: GuiaRetor
         </div> : <p className="rounded-md bg-[#F5F4F2] px-3 py-2 text-xs text-[#5E5954]">Las guías seleccionadas son de despachos distintos: se registra el retorno sin archivo. Para adjuntar el cargo, márquelas guía por guía (o por despacho).</p>}
       </>}
       <label className="block text-[13px] text-[#5E5954]">Observación
-        <textarea value={obs} onChange={e => setObs(e.target.value)} rows={3} maxLength={500} placeholder="Ej.: cargo recibido por courier, sello del cliente…"
+        <textarea value={obs} onChange={e => setObs(e.target.value)} rows={3} maxLength={500} placeholder="Ej.: cargo físico llegó por courier, sello del cliente…"
           className="mt-1 block w-full rounded-md border border-[#C9C4BE] bg-white px-3 py-2 text-sm text-[#1F1D1B] focus:outline-none focus:ring-2 focus:ring-[#2F6FA8]" /></label>
       {error && <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">{error}</p>}
     </div>

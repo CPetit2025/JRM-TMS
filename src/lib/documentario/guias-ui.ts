@@ -6,7 +6,7 @@ import { DOCS_BUCKET, errorMessage } from '@/lib/caja'
 import { descargarReporteCorporativo, type ColumnaReporte, type ValorCelda } from '@/lib/excel/reporte-corporativo'
 import {
   INCIDENCIA_LABEL, MODALIDAD_LABEL, RETORNO_DIAS_LIMITE, RETORNO_LABEL,
-  type GuiaDoc, type GuiaDocEditable, type GuiasListado, type RetornoFuente, type ServicioDocEstado, type GuiaIncidencia, type GuiaOrigen, type GuiasFiltros, type GuiasResumen, type IncidenciaTipo,
+  type EvidenciaEstado, type GuiaDoc, type GuiaDocEditable, type GuiasListado, type RetornoFuente, type ServicioDocEstado, type GuiaIncidencia, type GuiaOrigen, type GuiasFiltros, type GuiasResumen, type IncidenciaTipo,
 } from '@/lib/documentario/guias-types'
 import type { StatusTone } from '@/components/ui/status-badge'
 
@@ -36,7 +36,8 @@ export const ORIGEN_LABEL: Record<GuiaOrigen, string> = { ERP: 'ERP', TMS: 'TMS'
 export const ORIGEN_TONO: Record<GuiaOrigen, string> = {
   ERP: 'bg-[#E3ECF5] text-[#1F4A73]', TMS: 'bg-[#ECE9F5] text-[#4A3F80]', EXCEL: 'bg-[#E4EFE2] text-[#2D5229]', MANUAL: 'bg-[#EFECE8] text-[#45413D]',
 }
-export const RETORNO_FUENTE_LABEL: Record<RetornoFuente, string> = { CONDUCTOR: 'Conductor (app)', ASISTENTE: 'Asistente', EXCEL: 'Excel histórico', AUTO: 'Automático' }
+// CONDUCTOR ya no se produce (la foto del conductor es evidencia, no retorno); se conserva para el historial
+export const RETORNO_FUENTE_LABEL: Record<RetornoFuente, string> = { CONDUCTOR: 'Conductor (histórico)', ASISTENTE: 'Asistente', EXCEL: 'Excel histórico', AUTO: 'Automático' }
 export const vencida = (g: Pick<GuiaDoc, 'retorno_estado' | 'dias_sin_retorno'>) =>
   g.retorno_estado === 'PENDIENTE' && (g.dias_sin_retorno ?? 0) > RETORNO_DIAS_LIMITE
 export function retornoChip(g: Pick<GuiaDoc, 'retorno_estado' | 'dias_sin_retorno'>): { label: string; tone: StatusTone } {
@@ -183,11 +184,25 @@ export function exportarGuiasExcel(filas: GuiaDoc[], resumen: GuiasResumen | nul
 
 // ---- Vista por servicio ----
 export const DOC_ESTADO_LABEL: Record<ServicioDocEstado, string> = {
-  PENDIENTE: 'Pendiente', EN_VALIDACION: 'En validación', OBSERVADO: 'Observado', COMPLETO: 'Completo', SIN_PROGRAMAR: 'Sin programar',
+  PENDIENTE: 'Pendiente', EN_VALIDACION: 'En validación', OBSERVADO: 'Observado', COMPLETO: 'Completo', LISTO_SALIDA: 'Listo para salir', SIN_PROGRAMAR: 'Sin programar',
 }
 export const DOC_ESTADO_TONO: Record<ServicioDocEstado, StatusTone> = {
-  PENDIENTE: 'warning', EN_VALIDACION: 'info', OBSERVADO: 'danger', COMPLETO: 'success', SIN_PROGRAMAR: 'neutral',
+  PENDIENTE: 'warning', EN_VALIDACION: 'info', OBSERVADO: 'danger', COMPLETO: 'success', LISTO_SALIDA: 'info', SIN_PROGRAMAR: 'neutral',
 }
+/** Evidencia de entrega (foto/PDF de la guía firmada). No es el retorno del cargo físico. */
+export const EVIDENCIA_LABEL: Record<EvidenciaEstado, string> = {
+  SIN_EVIDENCIA: 'Sin evidencia', POR_VALIDAR: 'Por validar', VALIDADA: 'Validada', OBSERVADA: 'Observada', CARGADA: 'Cargada', NO_APLICA: 'No aplica',
+}
+export const EVIDENCIA_TONO: Record<EvidenciaEstado, StatusTone> = {
+  SIN_EVIDENCIA: 'warning', POR_VALIDAR: 'info', VALIDADA: 'success', OBSERVADA: 'danger', CARGADA: 'success', NO_APLICA: 'neutral',
+}
+/** URL firmada de un archivo de evidencia (bucket explícito). */
+export async function urlEvidencia(supabase: SupabaseClient, a: { bucket: string; path: string }) {
+  const { data } = await supabase.storage.from(a.bucket).createSignedUrl(a.path, 600)
+  return data?.signedUrl ?? null
+}
+/** Enlace a esta pantalla con un servicio abierto (lo usa Documentos de Despacho para asignar números). */
+export const guiasServicioHref = (requestId: string) => `/despacho/guias?servicio=${encodeURIComponent(requestId)}`
 /** Color del punto de retorno de cada guía: verde retornada, ámbar pendiente, rojo vencida, gris no aplica. */
 export const puntoRetorno = (g: Pick<GuiaDoc, 'retorno_estado' | 'dias_sin_retorno'>) =>
   g.retorno_estado === 'RETORNADA' ? 'bg-[#3F7D3A]' : g.retorno_estado === 'NO_APLICA' ? 'bg-[#A8A29C]' : vencida(g) ? 'bg-[#B3261E]' : 'bg-[#D08A2E]'

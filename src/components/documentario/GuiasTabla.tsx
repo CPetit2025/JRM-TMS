@@ -94,8 +94,9 @@ export function GuiasTabla({ canWrite }: { canWrite: boolean }) {
   const sincronizar = async () => {
     setOcupado('sincronizar')
     try {
-      const r = await rpcEscritura<{ nuevas?: number; actualizadas?: number; retornadas?: number }>(supabase, 'guias_doc_sincronizar', f.desde ? { p_desde: f.desde } : {})
-      toast.success(`ERP/TMS: ${r.nuevas ?? 0} nuevas · ${r.actualizadas ?? 0} actualizadas · ${r.retornadas ?? 0} retornadas`)
+      // La sincronización ya no marca retornos: el cargo físico lo registra el asistente
+      const r = await rpcEscritura<{ nuevas?: number; actualizadas?: number }>(supabase, 'guias_doc_sincronizar', f.desde ? { p_desde: f.desde } : {})
+      toast.success(`ERP/TMS: ${r.nuevas ?? 0} nuevas · ${r.actualizadas ?? 0} actualizadas`)
       void cargar()
     } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo sincronizar') } finally { setOcupado(null) }
   }
