@@ -656,4 +656,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   documentarios y enlace a Documentos de Despacho. La asignación también registra la guía en
   dispatch_document_references (formato corto) y, si el servicio no estaba programado, la sincronización la vincula
   a la ruta al programarse. Pestaña «Guías sin servicio» para asignar las del ERP/histórico. Nov: 173 servicios en
-  264 ms. tsc/guards/lint/14 pruebas/build OK, publicado (robots sin cambios) y probado en el navegador.
+  264 ms. tsc/guards/lint/14 pruebas/build OK, publicado (robots sin cambios) y probado en el navegador.- 18-dic-2026 · Foto de guía/odómetro: «El teléfono no pudo procesar la foto y es muy pesada» (captura del usuario). Causa: el app
+  decodificaba todas las fotos a la vez al enviar y mostraba las originales en miniatura; con cámaras de muchos MP el WebView se
+  queda sin memoria y la original (>3,5 MB) no se puede enviar tal cual. Arreglo web: cada foto se reduce al elegirla, de una en una
+  (EvidenceForm, RejectionForm; deliveryPhotos), y las miniaturas/envío usan la reducida. Arreglo APK 2.1.2-103: plugin nativo
+  PhotoTools.shrink (BitmapFactory con inSampleSize + orientación EXIF) como respaldo cuando el navegador no puede decodificar.

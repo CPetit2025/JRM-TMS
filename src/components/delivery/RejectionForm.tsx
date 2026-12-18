@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Camera, Loader2, X } from 'lucide-react'
-import { deliveryPhoto, REJECTION_REASONS } from '@/lib/delivery'
+import { deliveryPhotos, REJECTION_REASONS } from '@/lib/delivery'
 
 export type MissingLine = { descripcion: string; cantidad: number; unidad: string }
 export type RejectionDraft = { operation: string; kind: 'TOTAL' | 'PARCIAL'; reason: string; note: string; files: File[]; lines: MissingLine[] }
@@ -26,10 +26,15 @@ export function RejectionForm({ busy, onSubmit, onCancel }: { busy?: boolean; on
     return () => { window.clearTimeout(timer); urls.forEach(url => URL.revokeObjectURL(url)) }
   }, [files])
   const changed = () => { setOperation(crypto.randomUUID()); setConfirming(false); setError('') }
-  const add = (incoming: FileList | null) => {
-    if (!incoming) return
-    if (files.length + incoming.length > 5) { setError('Se permiten hasta cinco fotos.'); return }
-    setFiles([...files, ...Array.from(incoming)]); changed()
+  // Cada foto se reduce apenas se elige (de una en una), como en la guía: el teléfono no retiene las originales
+  const add = async (incoming: FileList | null) => {
+    const list = incoming ? Array.from(incoming) : []
+    if (!list.length) return
+    if (files.length + list.length > 5) { setError('Se permiten hasta cinco fotos.'); return }
+    changed(); setPreparing(true)
+    try { const small = await deliveryPhotos(list); setFiles(prev => [...prev, ...small]) }
+    catch (err) { setError(err instanceof Error ? err.message : 'No se pudo preparar la foto. Tómela de nuevo.') }
+    finally { setPreparing(false) }
   }
   const working = busy || preparing
   const validLines = lines.filter(l => l.descripcion.trim().length >= 2 && Number(l.cantidad) > 0).map(l => ({ descripcion: l.descripcion.trim(), cantidad: Number(l.cantidad), unidad: l.unidad.trim() }))
@@ -43,7 +48,7 @@ export function RejectionForm({ busy, onSubmit, onCancel }: { busy?: boolean; on
   const send = async () => {
     setPreparing(true); setError('')
     try {
-      const photos = await Promise.all(files.map(deliveryPhoto))
+      const photos = files // ya reducidas al elegirlas
       if (photos.reduce((sum, photo) => sum + photo.size, 0) > 4 * 1024 * 1024) throw new Error('Las fotos superan 4 MB. Reduzca la cantidad o resolución.')
       await onSubmit({ operation, kind, reason, note: note.trim(), files: photos, lines: kind === 'PARCIAL' ? validLines : [] })
     } catch (err) { setError(err instanceof Error ? err.message : 'No se pudo registrar el rechazo.'); setConfirming(false) }

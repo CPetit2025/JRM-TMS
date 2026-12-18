@@ -26,6 +26,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RouteTrackerPlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(BiometricPlugin.class);
+        registerPlugin(PhotoToolsPlugin.class);
         super.onCreate(savedInstanceState);
         // Prevent snapshots of authenticated content in Android's task switcher.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);

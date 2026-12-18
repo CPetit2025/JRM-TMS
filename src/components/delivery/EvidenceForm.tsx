@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Camera, Loader2, X } from 'lucide-react'
-import { deliveryPhoto } from '@/lib/delivery'
+import { deliveryPhotos } from '@/lib/delivery'
 
 export type EvidenceDraft = { operation: string; capturedAt: string; files: File[]; packingFiles: File[]; receiver: string; guide: string; note: string; odometer: string }
 export function EvidenceForm({ busy, guide: initialGuide = '', requireOdometer = false, onSubmit, onCancel }: {
@@ -29,18 +29,22 @@ export function EvidenceForm({ busy, guide: initialGuide = '', requireOdometer =
     const timer = window.setTimeout(() => setPackingPreviews(urls), 0)
     return () => { window.clearTimeout(timer); urls.forEach(url => URL.revokeObjectURL(url)) }
   }, [packing])
-  const add = (incoming: FileList | null) => {
-    if (!incoming) return
-    if (files.length + incoming.length > 5) { setError('Se permiten hasta cinco fotos de la guía.'); return }
-    setFiles([...files, ...Array.from(incoming)]); setOperation(crypto.randomUUID()); setError('')
+  // Cada foto se reduce apenas se elige (de una en una): las miniaturas y el envío usan la versión liviana y el
+  // teléfono no guarda en memoria las originales de la cámara (con 50+ MP el navegador del app se quedaba sin memoria).
+  const reduce = async (incoming: FileList | null, current: number, label: string, store: (small: File[]) => void) => {
+    const list = incoming ? Array.from(incoming) : []
+    if (!list.length) return
+    if (current + list.length > 5) { setError(`Se permiten hasta cinco fotos ${label}.`); return }
+    setError(''); setPreparing(true)
+    try { store(await deliveryPhotos(list)); setOperation(crypto.randomUUID()) }
+    catch (err) { setError(err instanceof Error ? err.message : 'No se pudo preparar la foto. Tómela de nuevo.') }
+    finally { setPreparing(false) }
   }
-  const addPacking = (incoming: FileList | null) => {
-    if (!incoming) return
-    if (packing.length + incoming.length > 5) { setError('Se permiten hasta cinco fotos del Packing List.'); return }
-    setPacking([...packing, ...Array.from(incoming)]); setOperation(crypto.randomUUID()); setError('')
-  }
+  const add = (incoming: FileList | null) => void reduce(incoming, files.length, 'de la guía', small => setFiles(prev => [...prev, ...small]))
+  const addPacking = (incoming: FileList | null) => void reduce(incoming, packing.length, 'del Packing List', small => setPacking(prev => [...prev, ...small]))
   const busyAll = busy || preparing
-  const photoPicker = (onAdd: (list: FileList | null) => void) => <div className="flex flex-wrap gap-2">
+  const photoPicker = (onAdd: (list: FileList | null) => void) => <div className="flex flex-wrap items-center gap-2">
+    {preparing && <span className="flex items-center gap-1 text-xs text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />Preparando foto…</span>}
     <label className="cursor-pointer rounded-lg border bg-white p-3 text-sm"><Camera className="mr-1 inline h-4 w-4" />Tomar foto<input disabled={busyAll} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={e => { onAdd(e.target.files); e.target.value = '' }} /></label>
     <label className="cursor-pointer rounded-lg border bg-white p-3 text-sm">Elegir fotos<input disabled={busyAll} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => { onAdd(e.target.files); e.target.value = '' }} /></label>
   </div>
@@ -57,8 +61,7 @@ export function EvidenceForm({ busy, guide: initialGuide = '', requireOdometer =
       if (!guide.trim()) throw new Error('Indique el número de la guía de remisión.')
       // Mismo formato que Documentos: serie y correlativo (T001-6591), para conciliar la liquidación sin retipeo
       if (!/^[A-Z0-9]{3,4}-[0-9]{1,10}$/.test(guide.trim().toUpperCase())) throw new Error('Escriba la guía con serie y correlativo, por ejemplo T001-6591 (sin espacios).')
-      const photos = await Promise.all(files.map(deliveryPhoto))
-      const packingPhotos = await Promise.all(packing.map(deliveryPhoto))
+      const photos = files, packingPhotos = packing // ya reducidas al elegirlas
       const km = Number(odometer.replace(',', '.'))
       if (requireOdometer && !(km > 0 && km < 5000000)) throw new Error('Ingrese el odómetro (km) que marca el tablero.')
       if ([...photos, ...packingPhotos].reduce((sum, photo) => sum + photo.size, 0) > 4 * 1024 * 1024) throw new Error('Las fotos superan 4 MB. Reduzca la cantidad o resolución.')

@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { serviceKind, type ServiceKind } from '@/lib/request-service'
 export type Conformity = 'PENDIENTE' | 'RECIBIDA' | 'OBSERVADA' | 'RECHAZADA' | 'VALIDADA' | 'HISTORICA' | 'NO_APLICA' | 'RECHAZO_DESTINO'
 export type DeliveryRow = {
@@ -120,6 +121,34 @@ async function decodePhoto(file: File): Promise<{ source: CanvasImageSource; wid
 
 export const deliveryPhoto = (file: File) => compressPhoto(file)
 
+/** Prepara varias fotos de una en una: en paralelo, las de cámaras de muchos megapíxeles agotan la memoria del teléfono. */
+export async function deliveryPhotos(files: File[], maxSide = 1280): Promise<File[]> {
+  const out: File[] = []
+  for (const file of files) out.push(await compressPhoto(file, maxSide))
+  return out
+}
+
+// Respaldo nativo (APK 2.1.2+): Android reduce la foto con poca memoria cuando el navegador del app no puede decodificarla
+const photoTools = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('PhotoTools')
+  ? registerPlugin<{ shrink(options: { data: string; maxSide: number; quality: number }): Promise<{ data: string }> }>('PhotoTools') : null
+
+async function nativeShrink(file: File, maxSide: number): Promise<File | null> {
+  if (!photoTools) return null
+  try {
+    const data = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''))
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(file)
+    })
+    const result = await photoTools.shrink({ data, maxSide, quality: 80 })
+    const binary = atob(result.data)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+    return bytes.length ? new File([bytes], 'guia.jpg', { type: 'image/jpeg' }) : null
+  } catch { return null }
+}
+
 /** Reduce la foto a JPEG 0,8 con el lado mayor en `maxSide` px (guías: 1280; hallazgos: 2000). */
 export async function compressPhoto(file: File, maxSide = 1280): Promise<File> {
   if (!file.size) throw Error('La foto llegó vacía. Vuelva a tomarla o elíjala nuevamente de la galería.')
@@ -132,16 +161,17 @@ export async function compressPhoto(file: File, maxSide = 1280): Promise<File> {
       : 'No se pudo leer la foto (formato no compatible). Tómela de nuevo con «Tomar foto» o elija una foto JPG.')
   }
   let decoded: Awaited<ReturnType<typeof decodePhoto>>
-  try { decoded = await decodePhoto(file) } catch { return original() }
+  const fallback = async () => (await nativeShrink(file, maxSide)) || original()
+  try { decoded = await decodePhoto(file) } catch { return fallback() }
   try {
     const ratio = Math.min(1, maxSide / Math.max(decoded.width, decoded.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(decoded.width * ratio); canvas.height = Math.round(decoded.height * ratio)
     const context = canvas.getContext('2d')
-    if (!context) return original()
+    if (!context) return fallback()
     context.drawImage(decoded.source, 0, 0, canvas.width, canvas.height)
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.8))
-    if (!blob || !blob.size) return original()
+    if (!blob || !blob.size) return fallback()
     return new File([blob], 'guia.jpg', { type: 'image/jpeg' })
-  } catch { return original() } finally { decoded.close() }
+  } catch { return fallback() } finally { decoded.close() }
 }
