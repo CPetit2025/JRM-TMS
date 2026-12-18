@@ -646,6 +646,9 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   Las ya asignadas a una ruta conservan su referencial (request_ot_funding_guard); su flete programado no depende de él.
 - 18-dic-2026 · Recojos con tarifa (RODTOBER): el distrito de la tarifa es el de recojo, no la planta (request_tariff_district).
   10264/10270/10276 Los Olivos 1 650 y 10275 Callao 1 416 ya valorizados; cotización, reparto, reporte y Armar ruta.
+- 18-dic-2026 · Agregar servicio a la ruta: revisión previa (active_route_service_check) con observaciones y cómo corregir,
+  flete sugerido del tarifario (route_addition_tariff), saldo de partida en vivo, mensajes concretos del servidor y aviso a jefes
+  si el flete difiere (parche adicional-revision.sql; add_active_route_service_base + envoltura).
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /
   Retorno pendiente / Incidencias / Reportes (semanal, quincenal, mensual con vista previa, Excel corporativo y PDF).
   Base local: 529 guías, 177 enlazadas a despacho, 247 retornadas, 274 pendientes. tsc, guards, lint, 14 pruebas y
