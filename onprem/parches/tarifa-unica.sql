@@ -28,5 +28,23 @@ CREATE TRIGGER freight_rates_tarifa_unica BEFORE INSERT OR UPDATE OF rate, clien
 COMMENT ON COLUMN public.freight_rates.client_price IS 'Tarifa sin IGV (monto único del Tarifario de Transporte)';
 COMMENT ON COLUMN public.freight_rates.rate IS 'Igual a client_price (tarifa sin IGV); se mantiene por compatibilidad';
 
+-- Referencial de las solicitudes aún sin ruta: se calculó con la columna antigua «costo» (80 %). Se recalcula con la
+-- tarifa sin IGV más baja al destino (misma regla que apply_request_tariff sin unidad). Las que ya están en una ruta no se tocan (request_ot_funding_guard).
+SELECT set_config('tms.tariff_apply', 'on', true);
+WITH n AS (
+  SELECT t.id, round(tp.rate * CASE WHEN tp.basis = 'TONELADA' THEN COALESCE(NULLIF(t.estimated_weight, 0), 0) / 1000 ELSE 1 END, 2) AS flete
+  FROM public.transport_requests t
+  CROSS JOIN LATERAL (SELECT (x->>'rate')::numeric AS rate, x->>'rate_basis' AS basis
+    FROM (SELECT public.tariff_pick_min('FLETE', t.delivery_district, COALESCE(t.client_id, (SELECT (to_jsonb(c)->>'client_id')::uuid FROM public.contracts c WHERE c.id = t.contract_id)),
+      t.contract_id, CURRENT_DATE) AS x) y WHERE x IS NOT NULL) tp
+  WHERE t.status IN ('PENDIENTE', 'PENDIENTE DE APROBACIÓN', 'OBSERVADA', 'APROBADA', 'REPROGRAMADA')
+    AND COALESCE(t.cost_source, 'TARIFARIO') = 'TARIFARIO' AND COALESCE(t.service_cost, 0) > 0
+    AND COALESCE(t.attention_mode, '') <> 'RECOJO_CLIENTE' AND COALESCE(t.request_type, '') <> 'RECOJO')
+UPDATE public.transport_requests t SET service_cost = n.flete,
+  cost_breakdown = CASE WHEN t.cost_breakdown IS NULL THEN NULL ELSE t.cost_breakdown || jsonb_build_object('freight_total', n.flete,
+    'total', n.flete + COALESCE((t.cost_breakdown->>'unloading_total')::numeric, 0), 'recalculado_tarifa_sin_igv', true) END
+FROM n WHERE n.id = t.id AND n.flete > 0 AND t.service_cost IS DISTINCT FROM n.flete;
+SELECT set_config('tms.tariff_apply', '', true);
+
 COMMIT;
 NOTIFY pgrst, 'reload schema';

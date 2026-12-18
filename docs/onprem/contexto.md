@@ -642,6 +642,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 18-dic-2026 · Tarifa única: el Tarifario tiene un solo monto «Tarifa S/ (sin IGV)» (parche tarifa-unica.sql: rate = client_price
   y trigger que los mantiene iguales). Pantalla, exportar/importar (columna «Tarifa_Sin IGV», fechas en número de Excel) y simulador.
   Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
+- 18-dic-2026 · Referencial de solicitudes sin ruta (17: APROBADA/REPROGRAMADA) recalculado con la tarifa sin IGV (antes 80 %: costo).
+  Las ya asignadas a una ruta conservan su referencial (request_ot_funding_guard); su flete programado no depende de él.
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /
   Retorno pendiente / Incidencias / Reportes (semanal, quincenal, mensual con vista previa, Excel corporativo y PDF).
   Base local: 529 guías, 177 enlazadas a despacho, 247 retornadas, 274 pendientes. tsc, guards, lint, 14 pruebas y
