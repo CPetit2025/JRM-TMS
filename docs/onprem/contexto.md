@@ -639,6 +639,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   rate = coalesce(client_price, rate) (cost_rate queda como dato). F3R838 a SMP = 880; ruta del supervisor (2 razones sociales) = 1 760.
 - 18-dic-2026 · Excepción al tarifario: la registra quien programa (supervisor) con motivo; ya no exige jefe. Se avisa (notificación
   FLETE_EXCEPCION_TARIFARIO) a los Jefes de Distribución activos y a Cliver Petit; si no procede, anulan la ruta. Probado con ROLLBACK.
+- 18-dic-2026 · Tarifa única: el Tarifario tiene un solo monto «Tarifa S/ (sin IGV)» (parche tarifa-unica.sql: rate = client_price
+  y trigger que los mantiene iguales). Pantalla, exportar/importar (columna «Tarifa_Sin IGV», fechas en número de Excel) y simulador.
   Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /
   Retorno pendiente / Incidencias / Reportes (semanal, quincenal, mensual con vista previa, Excel corporativo y PDF).

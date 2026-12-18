@@ -13,7 +13,7 @@ import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
 
 // Tarifario de Transporte (freight_rates): flete por destino y tipo de unidad, paradas adicionales y descarga.
-// Alcance general / cliente / contrato, vigencias y precio al cliente. Las tarifas no se borran: se desactivan o se
+// Alcance general / cliente / contrato, vigencias y un solo monto: la tarifa sin IGV. Las tarifas no se borran: se desactivan o se
 // reemplazan por una nueva versión (la anterior queda con fecha de fin), porque solicitudes y despachos guardan qué
 // tarifa usaron. El cálculo lo hace quote_transport en la base de datos.
 
@@ -36,12 +36,12 @@ const money = (n: number | null | undefined) => (n == null ? '—' : `S/ ${Numbe
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 const isCurrent = (r: Rate) => r.is_active && r.valid_from <= today() && (!r.valid_to || r.valid_to >= today())
 
-// Costo JRM por defecto: 20 % menos que el precio al cliente (con IGV)
-const COST_RATIO = 0.8
-const costFromPrice = (price: string | number) => {
-  const n = Number(price)
-  return price === '' || !Number.isFinite(n) || n < 0 ? '' : (Math.round(n * COST_RATIO * 100) / 100).toString()
-}
+// Un solo monto: la tarifa sin IGV (client_price; rate se guarda igual por compatibilidad)
+const tarifa = (r: Rate) => r.client_price ?? r.rate
+// Fechas del Excel: texto AAAA-MM-DD o número de serie de Excel
+const excelDate = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+  ? new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10)
+  : v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? '').trim().slice(0, 10)
 
 const EMPTY = {
   id: '', concept: 'FLETE', origin: 'Planta Chilca', district: '', department: '', province: '', zone: '', vehicle_type: '',
@@ -113,7 +113,7 @@ export function TransportTariffManager() {
     id: r.id, concept: r.concept, origin: r.origin || '', district: r.district || '', department: r.department || '', province: r.province || '',
     zone: r.zone || '', vehicle_type: r.vehicle_type || '', vehicle_class: r.vehicle_class || '', capacity_ton: r.capacity_ton?.toString() || '',
     plate_number: r.plate_number || '', carrier_id: r.carrier_id || '', scope: r.scope, client_id: r.client_id || '', contract_id: r.contract_id || '', rate_basis: r.rate_basis,
-    rate: String(r.rate), client_price: r.client_price?.toString() || '', valid_from: r.valid_from, valid_to: r.valid_to || '', notes: r.notes || '',
+    rate: String(tarifa(r)), client_price: String(tarifa(r)), valid_from: r.valid_from, valid_to: r.valid_to || '', notes: r.notes || '',
   })
   const openEdit = (r: Rate) => { setVersionOf(null); setForm(toForm(r)) }
   // Nueva versión: la tarifa actual termina ayer y la nueva rige desde hoy
@@ -122,8 +122,7 @@ export function TransportTariffManager() {
   const save = async () => {
     if (!form) return
     if (form.concept === 'FLETE' && !form.district.trim()) { toast.error('El flete necesita el distrito de destino'); return }
-    if (form.client_price === '' || !(Number(form.client_price) >= 0)) { toast.error('Indique el precio al cliente (con IGV)'); return }
-    if (!(Number(form.rate) >= 0) || form.rate === '') { toast.error('Indique el costo JRM'); return }
+    if (form.client_price === '' || !(Number(form.client_price) >= 0)) { toast.error('Indique la tarifa sin IGV'); return }
     if (form.scope === 'CLIENTE' && !form.client_id) { toast.error('Seleccione el cliente'); return }
     if (form.scope === 'CONTRATO' && !form.contract_id) { toast.error('Seleccione el contrato'); return }
     const payload = {
@@ -133,7 +132,7 @@ export function TransportTariffManager() {
       vehicle_class: form.vehicle_class.trim() || null, capacity_ton: form.capacity_ton === '' ? null : Number(form.capacity_ton),
       plate_number: form.plate_number.trim().toUpperCase() || null, carrier_id: form.carrier_id || null, scope: form.scope,
       client_id: form.scope === 'CLIENTE' ? form.client_id : null, contract_id: form.scope === 'CONTRATO' ? form.contract_id : null,
-      rate_basis: form.rate_basis, rate: Number(form.rate), client_price: form.client_price === '' ? null : Number(form.client_price),
+      rate_basis: form.rate_basis, rate: Number(form.client_price), client_price: Number(form.client_price),
       valid_from: form.valid_from || today(), valid_to: form.valid_to || null, notes: form.notes.trim() || null,
     }
     setSaving(true)
@@ -162,10 +161,10 @@ export function TransportTariffManager() {
       concepto: r.concept, distrito: r.district || '', provincia: r.province || '', departamento: r.department || '', zona: r.zone || '',
       tipo_unidad: r.vehicle_class || '', capacidad_t: r.capacity_ton ?? '', placa: r.plate_number || '', alcance: r.scope,
       cliente: r.client_id ? clientName(r.client_id) : '', contrato: r.contract_id ? contractName(r.contract_id) : '',
-      base: r.rate_basis, costo: r.rate, precio_cliente: r.client_price ?? '', vigente_desde: r.valid_from, vigente_hasta: r.valid_to || '',
+      base: r.rate_basis, 'Tarifa_Sin IGV': tarifa(r), vigente_desde: r.valid_from, vigente_hasta: r.valid_to || '',
     }))
     const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ concepto: 'FLETE', distrito: 'Ate', provincia: 'Lima', departamento: 'Lima', zona: 'ZONA ESTE', tipo_unidad: 'Trailer 32 t', capacidad_t: 32, placa: '', alcance: 'GENERAL', cliente: '', contrato: '', base: 'VIAJE', costo: 1430, precio_cliente: '', vigente_desde: today(), vigente_hasta: '' }]), 'Tarifario')
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ concepto: 'FLETE', distrito: 'Ate', provincia: 'Lima', departamento: 'Lima', zona: 'ZONA ESTE', tipo_unidad: 'Trailer 32 t', capacidad_t: 32, placa: '', alcance: 'GENERAL', cliente: '', contrato: '', base: 'VIAJE', 'Tarifa_Sin IGV': 1430, vigente_desde: today(), vigente_hasta: '' }]), 'Tarifario')
     XLSX.writeFile(wb, `tarifario-transporte-${today()}.xlsx`)
   }
 
@@ -183,10 +182,10 @@ export function TransportTariffManager() {
       const conceptV = String(row.concepto || 'FLETE').toUpperCase()
       if (!CONCEPTS[conceptV]) errors.push(`Fila ${i + 2}: concepto inválido`)
       if (conceptV === 'FLETE' && !String(row.distrito || '').trim()) errors.push(`Fila ${i + 2}: falta distrito`)
-      // precio_cliente es el precio con IGV; si falta el costo JRM se toma el 80 %
-      const priceV = row.precio_cliente === '' || row.precio_cliente == null ? null : Number(row.precio_cliente)
-      const costV = row.costo === '' || row.costo == null ? (priceV != null ? Number(costFromPrice(priceV)) : NaN) : Number(row.costo)
-      if (!(costV >= 0)) errors.push(`Fila ${i + 2}: indique precio_cliente o costo`)
+      // Un solo monto: «Tarifa_Sin IGV» (se aceptan las plantillas antiguas: precio_cliente, que era la tarifa)
+      const raw = [row['Tarifa_Sin IGV'], row['Tarifa_Sin_IGV'], row.tarifa, row.precio_cliente, row.costo].find(v => v !== '' && v != null)
+      const tarifaV = raw == null ? NaN : Number(raw)
+      if (!(tarifaV >= 0)) errors.push(`Fila ${i + 2}: indique la Tarifa_Sin IGV`)
       const cls = String(row.tipo_unidad || '').trim()
       return {
         concept: conceptV, origin: 'Planta Chilca', district: String(row.distrito || '').trim() || null,
@@ -195,8 +194,8 @@ export function TransportTariffManager() {
         capacity_ton: row.capacidad_t === '' || row.capacidad_t == null ? null : Number(row.capacidad_t),
         plate_number: String(row.placa || '').trim().toUpperCase() || null, scope: scopeV,
         client_id: client_id || null, contract_id: contract_id || null, rate_basis: String(row.base || (conceptV === 'FLETE' ? 'VIAJE' : 'UNIDAD')).toUpperCase(),
-        rate: costV, client_price: priceV,
-        valid_from: String(row.vigente_desde || today()).slice(0, 10), valid_to: row.vigente_hasta ? String(row.vigente_hasta).slice(0, 10) : null,
+        rate: tarifaV, client_price: tarifaV,
+        valid_from: excelDate(row.vigente_desde) || today(), valid_to: excelDate(row.vigente_hasta) || null,
       }
     })
     if (errors.length) { toast.error(errors.slice(0, 5).join(' · ')); return }
@@ -258,23 +257,21 @@ export function TransportTariffManager() {
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-3 py-2.5">Concepto</th><th className="px-3 py-2.5">Destino</th><th className="px-3 py-2.5">Unidad</th>
-              <th className="px-3 py-2.5">Alcance</th><th className="px-3 py-2.5 text-right">Costo JRM</th><th className="px-3 py-2.5 text-right">Precio cliente (con IGV)</th>
+              <th className="px-3 py-2.5">Alcance</th><th className="px-3 py-2.5 text-right">Tarifa S/ (sin IGV)</th>
               <th className="px-3 py-2.5">Vigencia</th><th className="px-3 py-2.5" />
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {rates === null ? <tr><td colSpan={8} className="p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-400" /></td></tr>
-              : visible.length === 0 ? <tr><td colSpan={8} className="p-6 text-center text-slate-400">Sin tarifas con estos filtros.</td></tr>
+            {rates === null ? <tr><td colSpan={7} className="p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-400" /></td></tr>
+              : visible.length === 0 ? <tr><td colSpan={7} className="p-6 text-center text-slate-400">Sin tarifas con estos filtros.</td></tr>
               : pg.pageRows.map(r => {
-                const margin = r.client_price != null && r.client_price > 0 ? ((r.client_price - r.rate) / r.client_price) * 100 : null
                 return (
                   <tr key={r.id} className={isCurrent(r) ? '' : 'bg-slate-50 text-slate-400'}>
                     <td className="px-3 py-2"><div className="font-medium text-slate-800">{CONCEPTS[r.concept] || r.concept}</div><div className="text-[11px] text-slate-400">{BASIS[r.rate_basis] || r.rate_basis}</div></td>
                     <td className="px-3 py-2">{r.district || <span className="text-slate-400">Cualquier destino</span>}{r.zone && <div className="text-[11px] text-slate-400">{r.zone}</div>}</td>
                     <td className="px-3 py-2">{r.vehicle_class || <span className="text-slate-400">Cualquiera</span>}{r.plate_number && <div className="text-[11px] font-semibold text-amber-700">Placa {r.plate_number} (excepción)</div>}<div className={`text-[11px] ${r.carrier_id ? 'font-semibold text-blue-700' : 'text-slate-400'}`}>{r.carrier_id ? `Tercero: ${tariffCarriers.find(c => c.id === r.carrier_id)?.name || 'transportista'}` : 'Flota propia'}</div></td>
                     <td className="px-3 py-2 text-xs">{scopeLabel(r)}</td>
-                    <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{money(r.rate)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{money(r.client_price)}{margin != null && <div className={`text-[11px] ${margin < 0 ? 'text-red-600' : 'text-emerald-700'}`}>margen {margin.toFixed(0)}%</div>}</td>
+                    <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{money(tarifa(r))}</td>
                     <td className="px-3 py-2 text-xs">{r.valid_from}{r.valid_to ? ` → ${r.valid_to}` : ' → vigente'}{!r.is_active && <div className="font-semibold text-red-500">Inactiva</div>}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-right">
                       {editable && <>
@@ -324,15 +321,8 @@ export function TransportTariffManager() {
               <label className="block">Alcance<select value={form.scope} onChange={e => set({ scope: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="GENERAL">General</option><option value="CLIENTE">Cliente</option><option value="CONTRATO">Contrato</option></select></label>
               {form.scope === 'CLIENTE' && <label className="col-span-2 block">Cliente<select value={form.client_id} onChange={e => set({ client_id: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Seleccione…</option>{clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
               {form.scope === 'CONTRATO' && <label className="col-span-2 block">Contrato / OT<select value={form.contract_id} onChange={e => set({ contract_id: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5"><option value="">Seleccione…</option>{contracts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-              <label className="block">Precio al cliente S/ (con IGV) *<input value={form.client_price} inputMode="decimal" className="mt-1 w-full rounded-lg border px-2 py-1.5"
-                onChange={e => {
-                  const price = e.target.value
-                  // El costo JRM sigue al precio (80 %) mientras no se haya ajustado a mano
-                  const autoPrev = costFromPrice(form.client_price)
-                  set({ client_price: price, ...(form.rate === '' || form.rate === autoPrev ? { rate: costFromPrice(price) } : {}) })
-                }} /></label>
-              <label className="block">Costo JRM S/ *<input value={form.rate} onChange={e => set({ rate: e.target.value })} inputMode="decimal" className="mt-1 w-full rounded-lg border px-2 py-1.5" />
-                <span className="text-[11px] font-normal text-slate-500">Por defecto el 80 % del precio al cliente{form.client_price !== '' && costFromPrice(form.client_price) ? ` (S/ ${costFromPrice(form.client_price)})` : ''}</span></label>
+              <label className="col-span-2 block">Tarifa S/ (sin IGV) *<input value={form.client_price} inputMode="decimal" className="mt-1 w-full rounded-lg border px-2 py-1.5"
+                onChange={e => set({ client_price: e.target.value, rate: e.target.value })} /></label>
               <label className="block">Vigente desde<input type="date" value={form.valid_from} onChange={e => set({ valid_from: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5" /></label>
               <label className="block">Vigente hasta<input type="date" value={form.valid_to} onChange={e => set({ valid_to: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5" /></label>
               <label className="col-span-2 block">Notas<input value={form.notes} onChange={e => set({ notes: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-1.5" /></label>
@@ -365,7 +355,6 @@ export function QuoteBreakdown({ quote, compact }: { quote: Record<string, unkno
             </li>
           ))}
           <li className="mt-1 flex justify-between border-t pt-1 font-semibold"><span>Total</span><span className="tabular-nums">{money(Number(quote.total))}</span></li>
-          {quote.client_total != null && <li className="flex justify-between text-slate-500"><span>Precio al cliente</span><span className="tabular-nums">{money(Number(quote.client_total))}</span></li>}
         </ul>
       )}
       {missing.map((m, i) => <p key={i} className="text-amber-700">⚠ {m}</p>)}

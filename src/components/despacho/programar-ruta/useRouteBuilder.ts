@@ -230,7 +230,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   const freightMissing = terceroFreightMissing || (newDispatch.document_type === 'GR' && selectedServices.some(costedOT) && routeFreight <= 0)
   const shareMissing = newDispatch.document_type === 'GR' && mixedOT && selectedServices.some(r => costedOT(r) && serviceShare(r.id) <= 0)
   // Tarifario de Transporte (misma regla que schedule_route_resources): la flota propia con servicios de OT y los terceros
-  // con tarifario propio (p. ej. RODTOBER) programan el costo del tarifario; otro monto o sin tarifa = excepción con motivo (aviso a jefes).
+  // con tarifario propio (p. ej. RODTOBER) programan la tarifa (sin IGV); otro monto o sin tarifa = excepción con motivo (aviso a jefes).
   const tariffRequired = newDispatch.document_type === 'GR' && !outsourcingAssignment && !customerPickup && (modalidad === 'PROPIA'
     ? !!newDispatch.vehicle_plate && newDispatch.vehicle_plate !== 'EXTERNO' && selectedServices.some(costedOT)
     : freightQuote?.applies === true && selectedServices.some(r => r.attention_mode !== 'RECOJO_CLIENTE'))
@@ -733,7 +733,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     const t = window.setTimeout(() => { void lookupFreightRate(modalidad === 'TERCERO' ? (tercero.placa.trim() || 'EXTERNO') : newDispatch.vehicle_plate, newDispatch.selected_requests.map(r => r.id)) }, 400)
     return () => window.clearTimeout(t)
   })
-  // Con tarifario el flete es el costo del tarifario: se completa solo mientras no se registre una excepción
+  // Con tarifario el flete es la tarifa sin IGV: se completa solo mientras no se registre una excepción
   useEffect(() => {
     if (!tariffRequired || tariffException || loadingRate || tariffAmount <= 0 || tariffMissing.length > 0) return
     const value = tariffAmount.toFixed(2)
