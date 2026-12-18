@@ -169,7 +169,7 @@ BEGIN
       'ref_numero', coalesce(nullif(k.reference_number, ''), nullif(k.purchase_order, '')),
       'solicitud', k.request_number, 'tipo_servicio', k.request_type, 'area', k.department, 'peso_kg', k.peso,
       'costo', k.costo_final, 'tarifa', k.tarifa, 'tarifa_destino', round(k.w, 2), 'reparto_tarifario', k.reparto_tarifario, 'referencial', k.referencial, 'estado_costo', k.estado_costo, 'costo_prorrateado', k.prorrateado,
-      'cierre_economico', coalesce(k.econ, 'SIN_CIERRE'), 'sin_evidencia', k.sin_evidencia)
+      'cierre_economico', coalesce(k.econ, 'SIN_CIERRE'), 'sin_evidencia', k.sin_evidencia, 'rige_tarifario', coalesce(ca.uses_freight_tariff, false))
       ORDER BY k.fecha, k.dispatch_number, k.sequence_order NULLS LAST, k.request_number)
     FROM k2 k
     LEFT JOIN public.carriers ca ON ca.id = k.carrier_id

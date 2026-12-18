@@ -8,7 +8,7 @@ import { TablePagination } from '@/components/ui/table-pagination'
 import { usePagination } from '@/lib/use-pagination'
 import { createClient } from '@/lib/supabase/client'
 import {
-  ESTADO_COSTO, FILTROS_VACIOS, MODALIDAD, describirFiltros, enCurso, exportarExcel, fechaPe, filtrar, porTransportista, referencia, resumen, soles,
+  ESTADO_COSTO, FILTROS_VACIOS, MODALIDAD, describirFiltros, enCurso, esPactado, tarifario, exportarExcel, fechaPe, filtrar, porTransportista, referencia, resumen, soles,
   type EstadoCosto, type Filtros, type Modalidad, type ServicioRow,
 } from '@/lib/despacho/servicios-ejecutados'
 
@@ -18,10 +18,6 @@ const TONO_COSTO: Record<EstadoCosto, string> = {
   FINAL: 'bg-emerald-50 text-emerald-800', PROGRAMADO: 'bg-amber-50 text-amber-900', REFERENCIAL: 'bg-slate-100 text-slate-700', SIN_COSTO: 'bg-slate-50 text-slate-500',
 }
 const TONO_MODALIDAD: Record<Modalidad, string> = { PROPIA: 'text-[#002855]', TERCERO: 'text-[#B91C1C]', EXTERNO: 'text-slate-500' }
-
-// Monto de la tabla: el Tarifario de Transporte; un tercero que no se rige por él muestra su flete pactado
-const pactado = (r: ServicioRow) => r.tarifa == null && r.modalidad === 'TERCERO'
-const tarifario = (r: ServicioRow) => r.tarifa ?? (pactado(r) ? r.costo : null)
 
 // Columnas de la tabla: título y valor para ordenar (el mismo texto que se ve)
 const COLS: { h: string; v: (r: ServicioRow) => string | number | null; num?: boolean }[] = [
@@ -118,9 +114,9 @@ export default function ServiciosEjecutadosPage() {
     {loading ? <p role="status" className="flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden /><span className="sr-only">Cargando servicios…</span></p> : <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {tarjeta('Servicios', s.servicios.toLocaleString('es-PE'), `${s.viajes} viajes`, '#002855')}
-        {tarjeta('Flota propia', soles(s.propia.costo), `${s.propia.viajes} viajes · tarifario ${soles(s.propia.tarifa)}`, '#0F766E')}
-        {tarjeta('Terceros', `${s.tercero.viajes} viajes`, `costo ${soles(s.tercero.costo)}`, '#B91C1C')}
-        {tarjeta('Costo final terceros', soles(s.tercero.final), `programado, cierre pendiente ${soles(s.tercero.programado)}`, '#D97706')}
+        {tarjeta('Flota propia · tarifario', soles(s.propia.tarifa), `${s.propia.viajes} viajes${s.propia.sinTarifa ? ` · ${s.propia.sinTarifa} servicios sin tarifa` : ''}`, '#0F766E')}
+        {tarjeta('Terceros · tarifario', soles(s.tercero.tarifa), `${s.tercero.viajes} viajes · de ello pactado ${soles(s.tercero.pactado)}`, '#B91C1C')}
+        {tarjeta('Sin tarifa', `${s.sinTarifa} servicios`, 'falta tarifa para su placa y destino', '#D97706')}
         {tarjeta('Recojo por el cliente', `${s.externo.viajes} viajes`, 'sin costo', '#475569')}
       </div>
 
@@ -128,19 +124,18 @@ export default function ServiciosEjecutadosPage() {
         <h2 className="border-b border-slate-100 px-3 py-2 text-sm font-bold text-slate-800">Por transportista (empresa)</h2>
         <div className="overflow-x-auto"><DataTable dense sortable={false} className="text-xs">
           <thead><tr><th scope="col">Transportista</th><th scope="col">RUC</th><th scope="col">Flota</th><th scope="col" className="text-right">Viajes</th>
-            <th scope="col" className="text-right">Servicios</th><th scope="col" className="text-right">Costo S/</th><th scope="col" className="text-right">De ello final</th></tr></thead>
+            <th scope="col" className="text-right">Servicios</th><th scope="col" className="text-right">Tarifario S/</th><th scope="col" className="text-right">Sin tarifa</th></tr></thead>
           <tbody>{subtotales.map(t => <tr key={`${t.modalidad}-${t.transportista}`} className="border-t border-slate-100">
             <td className="p-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => set('transportista', f.transportista === t.transportista ? '' : t.transportista)}
               aria-pressed={f.transportista === t.transportista}>{t.transportista}</button></td>
             <td className="p-2">{t.ruc || '—'}</td><td className={`p-2 font-semibold ${TONO_MODALIDAD[t.modalidad]}`}>{MODALIDAD[t.modalidad]}</td>
             <td className="p-2 text-right tabular-nums">{t.viajes}</td><td className="p-2 text-right tabular-nums">{t.servicios}</td>
-            <td className="p-2 text-right tabular-nums">{t.modalidad === 'EXTERNO' ? '—' : soles(t.costo)}</td>
-            <td className="p-2 text-right tabular-nums">{t.modalidad === 'EXTERNO' ? '—' : soles(t.final)}</td></tr>)}</tbody>
+            <td className="p-2 text-right tabular-nums">{t.modalidad === 'EXTERNO' ? '—' : soles(t.tarifa)}</td>
+            <td className={`p-2 text-right tabular-nums ${t.sinTarifa ? 'font-semibold text-amber-800' : 'text-slate-500'}`}>{t.modalidad === 'EXTERNO' ? '—' : t.sinTarifa}</td></tr>)}</tbody>
         </DataTable></div></section>}
 
-      {(s.sinEvidencia > 0 || s.prorrateados > 0) && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
-        {s.sinEvidencia > 0 && `${s.sinEvidencia} viajes sin evidencia (sin salida registrada, guía ni conformidad; p. ej. cerrados a mano). `}
-        {s.prorrateados > 0 && `${s.prorrateados} servicios con el costo del viaje repartido entre sus solicitudes (por peso o en partes iguales).`}</p>}
+      {s.sinEvidencia > 0 && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+        {`${s.sinEvidencia} viajes sin evidencia (sin salida registrada, guía ni conformidad; p. ej. cerrados a mano).`}</p>}
 
       {view.length === 0
         ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">{rows.length ? 'Ningún servicio con estos filtros.' : 'Sin servicios ejecutados en el período.'}</p>
@@ -158,12 +153,12 @@ export default function ServiciosEjecutadosPage() {
             <td className="p-2 whitespace-nowrap">{referencia(r) || '—'}</td>
             <td className="p-2 whitespace-nowrap">{r.solicitud || '—'}</td>
             <td className="p-2">{r.tipo_servicio || '—'}</td>
-            <td className="p-2 text-right tabular-nums whitespace-nowrap" title={r.referencial != null ? `Tarifa estimada de la solicitud al crearla: ${soles(r.referencial)}` : undefined}>{pactado(r) ? <>{soles(r.costo)}<span className="block font-normal text-slate-500">pactado</span></> : r.tarifa == null ? <span className="text-slate-400">{r.modalidad === 'EXTERNO' ? '—' : 'sin tarifa'}</span> : soles(r.tarifa)}</td>
+            <td className="p-2 text-right tabular-nums whitespace-nowrap" title={r.referencial != null ? `Tarifa estimada de la solicitud al crearla: ${soles(r.referencial)}` : undefined}>{esPactado(r) ? <>{soles(r.costo)}<span className="block font-normal text-slate-500">pactado</span></> : r.tarifa == null ? <span className="text-slate-400">{r.modalidad === 'EXTERNO' ? '—' : 'sin tarifa'}</span> : soles(r.tarifa)}</td>
             <td className="p-2"><span className={`inline-block rounded px-1.5 py-0.5 font-semibold ${TONO_COSTO[r.estado_costo]}`}>{ESTADO_COSTO[r.estado_costo]}</span></td>
             <td className="p-2">{r.estado_viaje}{enCurso(r) && <span className="block text-amber-700">en curso</span>}{r.sin_evidencia && <span className="block text-rose-700">sin evidencia</span>}</td>
           </tr>)}</tbody></DataTable></div>
           <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="servicios" /></div>}
     </>}
-    <p className="text-xs text-slate-500">Terceros: costo <b>Final</b> cuando el cierre económico del viaje está cerrado; si no, flete <b>Programado</b> (acordado). Flota propia: el mismo cálculo, como en el Registro de Servicios. <b>Tarifario</b> (columna de la tabla): la tarifa del Tarifario de Transporte para la placa y el destino de cada servicio (cada cliente en un distrito paga su tarifa); «sin tarifa» si falta en el tarifario. Los terceros que no se rigen por el tarifario (todos salvo RODTOBER) muestran su flete <b>pactado</b>. Las tarjetas y el cuadro por transportista mantienen el costo programado o final. OC / OS / RQ son las referencias de la solicitud (cliente o área) cuando no hay OT. El Excel separa el costo de la flota propia y de terceros.</p>
+    <p className="text-xs text-slate-500">Terceros: costo <b>Final</b> cuando el cierre económico del viaje está cerrado; si no, flete <b>Programado</b> (acordado). Flota propia: el mismo cálculo, como en el Registro de Servicios. <b>Tarifario</b> (columna de la tabla): la tarifa del Tarifario de Transporte para la placa y el destino de cada servicio (cada cliente en un distrito paga su tarifa); «sin tarifa» si falta en el tarifario. Los terceros que no se rigen por el tarifario (todos salvo RODTOBER) muestran su flete <b>pactado</b>. Tarjetas, cuadro por transportista y Excel suman este mismo monto. OC / OS / RQ son las referencias de la solicitud (cliente o área) cuando no hay OT. El Excel separa el costo de la flota propia y de terceros.</p>
   </div>
 }

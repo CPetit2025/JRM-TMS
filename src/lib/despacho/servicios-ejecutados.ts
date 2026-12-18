@@ -17,6 +17,8 @@ export type ServicioRow = {
   referencial?: number | null
   /** Tarifa del servicio a su propio destino; con reparto_tarifario, el costo y el tarifario de la ruta se repartieron según ella */
   tarifa_destino?: number | null; reparto_tarifario?: boolean
+  /** Tercero que se rige por el Tarifario de Transporte (RODTOBER) */
+  rige_tarifario?: boolean
   estado_costo: EstadoCosto; costo_prorrateado: boolean; cierre_economico: string; sin_evidencia: boolean
 }
 
@@ -62,10 +64,12 @@ export function describirFiltros(f: Filtros) {
     f.terminados && 'solo viajes terminados', f.ocultarSinEvidencia && 'sin los viajes sin evidencia', f.buscar && `«${f.buscar}»`].filter(Boolean) as string[]
 }
 
-const suma = (rows: ServicioRow[]) => Math.round(rows.reduce((s, r) => s + (r.costo ?? 0), 0) * 100) / 100
-const sumaTarifa = (rows: ServicioRow[]) => Math.round(rows.reduce((s, r) => s + (r.tarifa ?? 0), 0) * 100) / 100
-/** Costo menos tarifario (null si la fila no tiene tarifa) */
-export const diferencia = (r: ServicioRow) => r.tarifa == null || r.costo == null ? null : Math.round((r.costo - r.tarifa) * 100) / 100
+/** Tercero que no se rige por el Tarifario de Transporte (todos salvo RODTOBER): se muestra su flete pactado */
+export const esPactado = (r: ServicioRow) => r.modalidad === 'TERCERO' && !r.rige_tarifario
+/** Monto del reporte: la tarifa del Tarifario de Transporte; el flete pactado si es un tercero fuera del tarifario; null si falta tarifa */
+export const tarifario = (r: ServicioRow) => r.tarifa ?? (esPactado(r) ? r.costo : null)
+const sinTarifa = (r: ServicioRow) => r.modalidad !== 'EXTERNO' && tarifario(r) == null
+const suma = (rows: ServicioRow[]) => Math.round(rows.reduce((s, r) => s + (tarifario(r) ?? 0), 0) * 100) / 100
 const viajes = (rows: ServicioRow[]) => new Set(rows.map(r => String(r.viaje))).size
 
 export function resumen(rows: ServicioRow[]) {
@@ -73,30 +77,29 @@ export function resumen(rows: ServicioRow[]) {
   const propia = por('PROPIA'), tercero = por('TERCERO'), externo = por('EXTERNO')
   return {
     servicios: rows.length, viajes: viajes(rows),
-    propia: { viajes: viajes(propia), servicios: propia.length, costo: suma(propia), final: suma(propia.filter(r => r.estado_costo === 'FINAL')),
-      tarifa: sumaTarifa(propia), sinTarifa: propia.filter(r => r.tarifa == null).length },
-    tercero: { viajes: viajes(tercero), servicios: tercero.length, costo: suma(tercero), final: suma(tercero.filter(r => r.estado_costo === 'FINAL')),
-      programado: suma(tercero.filter(r => r.estado_costo === 'PROGRAMADO')) },
+    propia: { viajes: viajes(propia), servicios: propia.length, tarifa: suma(propia), sinTarifa: propia.filter(sinTarifa).length },
+    tercero: { viajes: viajes(tercero), servicios: tercero.length, tarifa: suma(tercero), pactado: suma(tercero.filter(esPactado)),
+      sinTarifa: tercero.filter(sinTarifa).length },
+    sinTarifa: rows.filter(sinTarifa).length,
     externo: { viajes: viajes(externo), servicios: externo.length },
     sinEvidencia: viajes(rows.filter(r => r.sin_evidencia)), prorrateados: rows.filter(r => r.costo_prorrateado).length,
   }
 }
 
-export type SubtotalTransportista = { transportista: string; ruc: string | null; modalidad: Modalidad; viajes: number; servicios: number; costo: number; final: number }
-/** Subtotales por transportista («empresa»), de mayor a menor costo */
+export type SubtotalTransportista = { transportista: string; ruc: string | null; modalidad: Modalidad; viajes: number; servicios: number; tarifa: number; sinTarifa: number }
+/** Subtotales por transportista («empresa»), de mayor a menor tarifario */
 export function porTransportista(rows: ServicioRow[]): SubtotalTransportista[] {
   const g = new Map<string, ServicioRow[]>()
   rows.forEach(r => { const k = `${r.modalidad}|${r.transportista}`; g.set(k, [...(g.get(k) ?? []), r]) })
   return [...g.values()].map(rs => ({ transportista: rs[0].transportista, ruc: rs[0].transportista_ruc, modalidad: rs[0].modalidad,
-    viajes: viajes(rs), servicios: rs.length, costo: suma(rs), final: suma(rs.filter(r => r.estado_costo === 'FINAL')) }))
-    .sort((a, b) => b.costo - a.costo || b.servicios - a.servicios)
+    viajes: viajes(rs), servicios: rs.length, tarifa: suma(rs), sinTarifa: rs.filter(sinTarifa).length }))
+    .sort((a, b) => b.tarifa - a.tarifa || b.servicios - a.servicios)
 }
 
 export const soles = (v: number | null) => v == null ? '—' : `S/ ${v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 export const fechaPe = (v: string) => v.split('-').reverse().join('/')
 
-/** Columnas del Excel. La tarifa referencial de la flota propia va en su propia columna para que los totales no mezclen
- *  costos reales de terceros con montos de tarifario. */
+/** Columnas del Excel: el único monto es el Tarifario (pactado para terceros fuera del tarifario) */
 const COLUMNAS: [ColumnaReporte, (r: ServicioRow) => ValorCelda][] = [
   [{ titulo: 'Fecha del servicio', ancho: 11, formato: 'fecha' }, r => r.fecha],
   [{ titulo: 'Viaje', ancho: 9, formato: 'codigo' }, r => String(r.viaje)],
@@ -112,12 +115,9 @@ const COLUMNAS: [ColumnaReporte, (r: ServicioRow) => ValorCelda][] = [
   [{ titulo: 'N° OC / OS / RQ', ancho: 14, formato: 'texto' }, r => r.ref_numero],
   [{ titulo: 'Solicitud', ancho: 11, formato: 'texto' }, r => r.solicitud],
   [{ titulo: 'Tipo de servicio', ancho: 11, formato: 'texto' }, r => r.tipo_servicio],
-  [{ titulo: 'Costo propia S/ (sin IGV)', ancho: 14, formato: 'moneda', total: true }, r => r.modalidad === 'PROPIA' ? r.costo : null],
-  [{ titulo: 'Costo tercero S/ (sin IGV)', ancho: 14, formato: 'moneda', total: true }, r => r.modalidad === 'TERCERO' ? r.costo : null],
-  [{ titulo: 'Tarifario S/ (sin IGV)', ancho: 13, formato: 'moneda', total: true }, r => r.tarifa ?? null],
-  [{ titulo: 'Costo − tarifario S/', ancho: 13, formato: 'moneda', total: true }, r => diferencia(r)],
-  [{ titulo: 'Tarifa ref. solicitud S/', ancho: 13, formato: 'moneda' }, r => r.referencial ?? null],
-  [{ titulo: 'Estado del costo', ancho: 13, formato: 'texto' }, r => ESTADO_COSTO[r.estado_costo] + (r.reparto_tarifario ? ' · repartido por destino' : r.costo_prorrateado ? ' · repartido' : '')],
+  [{ titulo: 'Tarifario S/ (sin IGV)', ancho: 14, formato: 'moneda', total: true }, r => tarifario(r)],
+  [{ titulo: 'Origen del monto', ancho: 12, formato: 'texto' }, r => r.modalidad === 'EXTERNO' ? null : esPactado(r) ? 'Pactado' : r.tarifa == null ? 'Sin tarifa' : 'Tarifario'],
+  [{ titulo: 'Estado del costo', ancho: 13, formato: 'texto' }, r => ESTADO_COSTO[r.estado_costo]],
   [{ titulo: 'Cierre económico', ancho: 12, formato: 'texto' }, r => r.cierre_economico === 'SIN_CIERRE' ? 'Sin cierre' : r.cierre_economico],
   [{ titulo: 'Estado del viaje', ancho: 15, formato: 'texto' }, r => r.estado_viaje + (r.sin_evidencia ? ' · sin evidencia' : '')],
 ]
@@ -130,18 +130,17 @@ export function reporteExcel(rows: ServicioRow[], meta: { desde: string; hasta: 
     hoja: 'Servicios ejecutados', archivo: `servicios-ejecutados_${meta.desde}_${meta.hasta}`, corte: null, filtros: meta.filtros,
     indicadores: [
       { etiqueta: 'Servicios', valor: s.servicios.toLocaleString('en-US'), detalle: `${s.viajes} viajes` },
-      { etiqueta: 'Flota propia', valor: s.propia.viajes.toLocaleString('en-US'), detalle: `viajes · ${soles(s.propia.costo)} · tarifario ${soles(s.propia.tarifa)}`, tono: 'verde' },
-      { etiqueta: 'Terceros', valor: s.tercero.viajes.toLocaleString('en-US'), detalle: `viajes · ${soles(s.tercero.costo)}`, tono: 'rojo' },
-      { etiqueta: 'Costo final terceros', valor: soles(s.tercero.final), detalle: `programado ${soles(s.tercero.programado)}`, tono: 'ambar' },
+      { etiqueta: 'Flota propia', valor: soles(s.propia.tarifa), detalle: `tarifario · ${s.propia.viajes} viajes`, tono: 'verde' },
+      { etiqueta: 'Terceros', valor: soles(s.tercero.tarifa), detalle: `${s.tercero.viajes} viajes · de ello pactado ${soles(s.tercero.pactado)}`, tono: 'rojo' },
+      { etiqueta: 'Sin tarifa', valor: s.sinTarifa.toLocaleString('en-US'), detalle: 'servicios sin tarifa para su placa y destino', tono: 'ambar' },
       { etiqueta: 'Recojo por el cliente', valor: s.externo.viajes.toLocaleString('en-US'), detalle: 'viajes sin costo', tono: 'gris' },
     ],
     columnas: COLUMNAS.map(([c]) => c), filas: rows.map(r => COLUMNAS.map(([, v]) => v(r))),
     nota: 'Una fila por solicitud dentro de cada viaje que salió (no programado ni cancelado); fecha del servicio = salida del viaje en hora de Lima. '
-      + 'Montos en soles sin IGV. Terceros: costo FINAL si el cierre económico del viaje está CERRADO; si no, flete PROGRAMADO (acordado). '
-      + 'Flota propia: el mismo cálculo (flete programado o final, como el Registro de Servicios). «Tarifario»: lo que da hoy el Tarifario de '
-      + 'Transporte para la placa y paradas del viaje; vacío si falta tarifa o no aplica. «Repartido por destino»: en una ruta con varios servicios, '
-      + 'el costo y el tarifario de la ruta se reparten según la tarifa de cada servicio a su destino (el más caro carga más). «Repartido»: el monto del viaje se dividió entre sus '
-      + 'solicitudes por peso (o en partes iguales). «Sin evidencia»: viaje sin salida registrada, guía ni conformidad.',
+      + 'Montos en soles sin IGV. «Tarifario»: la tarifa del Tarifario de Transporte para la placa y el destino de cada servicio (cada cliente en '
+      + 'un distrito paga su tarifa; servicios del mismo cliente al mismo distrito se la dividen). Terceros que no se rigen por el tarifario (todos '
+      + 'salvo RODTOBER): su flete pactado («Pactado»). «Sin tarifa»: falta la tarifa para esa placa y destino. «Sin evidencia»: viaje sin salida '
+      + 'registrada, guía ni conformidad.',
     pie: 'JRM TMS · Servicios ejecutados',
   }
 }

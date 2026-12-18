@@ -632,6 +632,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   2 clientes = 560 + 560); solo los servicios del mismo cliente al mismo distrito se dividen la tarifa. Cotización, reporte y Armar ruta.
 - 17-dic-2026 · Servicios ejecutados: la tabla muestra solo la columna Tarifario (sin Costo ni Costo − tarifario); terceros
   fuera del tarifario muestran su flete pactado. Tarjetas, cuadro por transportista y Excel siguen con el costo.
+- 17-dic-2026 · Servicios ejecutados: tarjetas, cuadro por transportista y Excel también solo con el tarifario (terceros fuera
+  del tarifario = pactado; RODTOBER sin tarifa cuenta como «sin tarifa»). Nueva tarjeta «Sin tarifa»; campo rige_tarifario en el reporte.
 - 17-dic-2026 · **Guías y retorno documentario** (`/despacho/guias`, reemplaza el Excel DESPACHOS del Asistente
   Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /
