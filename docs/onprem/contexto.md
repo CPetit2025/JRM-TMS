@@ -635,6 +635,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 17-dic-2026 · Servicios ejecutados: tarjetas, cuadro por transportista y Excel también solo con el tarifario (terceros fuera
   del tarifario = pactado; RODTOBER sin tarifa cuenta como «sin tarifa»). Nueva tarjeta «Sin tarifa»; campo rige_tarifario en el reporte.
 - 17-dic-2026 · **Guías y retorno documentario** (`/despacho/guias`, reemplaza el Excel DESPACHOS del Asistente
+- 18-dic-2026 · Tarifa maestra = columna «precio cliente» (sin IGV), no «costo»: tariff_pick/tariff_pick_min devuelven
+  rate = coalesce(client_price, rate) (cost_rate queda como dato). F3R838 a SMP = 880; ruta del supervisor (2 razones sociales) = 1 760.
   Documentario). Parche local `guias-documentarias.sql` (datos en onprem_datos, cron `guias-doc-sincronizar` 15 min,
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /
   Retorno pendiente / Incidencias / Reportes (semanal, quincenal, mensual con vista previa, Excel corporativo y PDF).

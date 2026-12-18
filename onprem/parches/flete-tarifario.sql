@@ -43,7 +43,8 @@ CREATE OR REPLACE FUNCTION public.tariff_pick(p_concept text, p_class text, p_pl
  RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
 AS $function$
   SELECT to_jsonb(x) FROM (
-    SELECT r.id, r.concept, r.rate, r.rate_basis, r.scope, r.client_price, r.vehicle_class, r.plate_number, r.district,
+    -- Tarifa maestra = «precio cliente» (sin IGV); «costo» (rate) queda solo como dato (cost_rate)
+    SELECT r.id, r.concept, COALESCE(r.client_price, r.rate) AS rate, r.rate AS cost_rate, r.rate_basis, r.scope, r.client_price, r.vehicle_class, r.plate_number, r.district,
            to_jsonb(r)->>'zone' AS zone
     FROM public.freight_rates r
     WHERE r.is_active AND r.concept = p_concept
@@ -57,7 +58,7 @@ AS $function$
     ORDER BY CASE r.scope WHEN 'CONTRATO' THEN 3 WHEN 'CLIENTE' THEN 2 ELSE 1 END DESC,
              COALESCE(p_plate IS NOT NULL AND r.plate_number = p_plate, false) DESC,
              (r.district IS NOT NULL) DESC, (r.vehicle_class IS NOT NULL) DESC,
-             r.rate DESC  -- sin unidad definida, la tarifa más alta (conservador para la partida)
+             COALESCE(r.client_price, r.rate) DESC  -- sin unidad definida, la tarifa más alta (conservador para la partida)
     LIMIT 1) x;
 $function$;
 
@@ -65,7 +66,8 @@ CREATE OR REPLACE FUNCTION public.tariff_pick_min(p_concept text, p_district tex
  RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
 AS $function$
   SELECT to_jsonb(x) FROM (
-    SELECT r.id, r.concept, r.rate, r.rate_basis, r.scope, r.client_price, r.vehicle_class, r.plate_number, r.district,
+    -- Tarifa maestra = «precio cliente» (sin IGV); «costo» (rate) queda solo como dato (cost_rate)
+    SELECT r.id, r.concept, COALESCE(r.client_price, r.rate) AS rate, r.rate AS cost_rate, r.rate_basis, r.scope, r.client_price, r.vehicle_class, r.plate_number, r.district,
            to_jsonb(r)->>'zone' AS zone
     FROM public.freight_rates r
     WHERE r.is_active AND r.concept = p_concept
@@ -73,7 +75,7 @@ AS $function$
       AND p_date >= r.valid_from AND (r.valid_to IS NULL OR p_date <= r.valid_to)
       AND (r.scope = 'GENERAL' OR (r.scope = 'CLIENTE' AND r.client_id = p_client) OR (r.scope = 'CONTRATO' AND r.contract_id = p_contract))
       AND public.tariff_district_key(r.district) = public.tariff_district_key(p_district)
-    ORDER BY CASE r.scope WHEN 'CONTRATO' THEN 3 WHEN 'CLIENTE' THEN 2 ELSE 1 END DESC, r.rate ASC
+    ORDER BY CASE r.scope WHEN 'CONTRATO' THEN 3 WHEN 'CLIENTE' THEN 2 ELSE 1 END DESC, COALESCE(r.client_price, r.rate) ASC
     LIMIT 1) x;
 $function$;
 
