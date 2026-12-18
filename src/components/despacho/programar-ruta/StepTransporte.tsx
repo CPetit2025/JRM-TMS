@@ -48,9 +48,13 @@ function FreightPanel({ rb }: { rb: RouteBuilder }) {
           onChange={e => { rb.setTariffException(e.target.checked); if (!e.target.checked) rb.setTariffExceptionReason('') }} />Excepción al tarifario (otro monto o ruta sin tarifa)</label>
         {rb.tariffException && <input value={rb.tariffExceptionReason} onChange={e => rb.setTariffExceptionReason(e.target.value)} maxLength={500} aria-label="Motivo de la excepción al tarifario"
           placeholder="Motivo (mínimo 10 caracteres). Ej.: destino sin tarifa cargada; unidad exclusiva pedida por el cliente" className={`${control} border-slate-300`} />}
-        {rb.tariffException && <p className="text-[11px] text-slate-500">Al programar queda registrada en el historial de la ruta. Solo la aprueba un Administrador o Control presupuestal.</p>}
+        {rb.tariffException && <p className="text-[11px] text-slate-500">Al programar queda registrada en el historial de la ruta y se avisa al Jefe de Distribución y al administrador del sistema.</p>}
       </div>}
       {missing && <p className="text-xs font-semibold text-red-700">{rb.checks.find(c => c.key.startsWith('flete-'))?.label}</p>}
+      {rb.pickupTariff && !rb.loadingRate && <p className="rounded-lg border border-sky-200 bg-sky-50 p-2 text-xs text-sky-900">
+        <strong>Recojos según tarifario (referencia): S/ {rb.pickupTariff.total.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+        {' '}· {rb.pickupTariff.count} {rb.pickupTariff.count === 1 ? 'recojo' : 'recojos'} por distrito y proveedor{rb.pickupTariff.missing > 0 ? `, ${rb.pickupTariff.missing} sin tarifa` : ''}.
+        {' '}Solo para medir: no se suma al flete ni se descuenta de partida.</p>}
       {rb.freightQuote && !rb.loadingRate && <details className="text-xs"><summary className="cursor-pointer font-semibold text-slate-600">Detalle del tarifario</summary><div className="mt-2"><QuoteBreakdown quote={rb.freightQuote} compact /></div></details>}
       {rb.freightNeedsReason && <label id="ruta-flete-motivo" className="block rounded-lg border border-amber-200 bg-amber-50 p-2">
         <span className="mb-0.5 block text-[11px] font-semibold text-amber-800">Motivo de la diferencia con el referencial * <span className="font-normal">(queda en el historial de costos)</span></span>

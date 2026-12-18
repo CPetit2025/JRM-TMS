@@ -126,23 +126,30 @@ BEGIN
     kv AS (SELECT k.*, (k.modalidad <> 'EXTERNO' AND NOT (k.modalidad = 'PROPIA' AND coalesce(k.request_type, '') = 'RECOJO')) valorado FROM k),
     tv AS MATERIALIZED (
       SELECT kv.did, public.report_dispatch_tariff(kv.did, min(kv.fecha)) tarifa_viaje,
-        CASE WHEN count(*) FILTER (WHERE kv.valorado) > 1 THEN public.report_service_tariffs(kv.did, min(kv.fecha)) END st
+        CASE WHEN count(*) FILTER (WHERE kv.valorado) > 1 THEN public.report_service_tariffs(kv.did, min(kv.fecha)) END st,
+        -- Recojos de flota propia: tarifa al distrito de recojo (solo medición; no reparte el costo programado)
+        CASE WHEN bool_or(kv.modalidad = 'PROPIA' AND coalesce(kv.request_type, '') = 'RECOJO')
+             THEN public.route_pickup_tariffs(array_agg(kv.rid) FILTER (WHERE coalesce(kv.request_type, '') = 'RECOJO'), min(kv.placa), min(kv.fecha)) END pk
       FROM kv WHERE kv.modalidad <> 'EXTERNO' GROUP BY kv.did),
     -- Peso de cada servicio: la tarifa de su destino; si varios servicios del mismo cliente van al mismo distrito, se la dividen
     -- (clientes distintos en el mismo distrito pagan cada uno su tarifa)
-    t0 AS (SELECT kv.*, tv.tarifa_viaje, CASE WHEN kv.valorado THEN (tv.st->>kv.rid::text)::numeric END w0 FROM kv LEFT JOIN tv ON tv.did = kv.did),
-    t1 AS (SELECT t0.*, t0.w0 / nullif(count(*) FILTER (WHERE t0.valorado) OVER (PARTITION BY t0.did, t0.dk, coalesce(t0.client_id::text, t0.supplier_id::text, '')), 0) w FROM t0),
+    t0 AS (SELECT kv.*, tv.tarifa_viaje, CASE WHEN kv.valorado THEN (tv.st->>kv.rid::text)::numeric END w0,
+      CASE WHEN kv.modalidad = 'PROPIA' AND coalesce(kv.request_type, '') = 'RECOJO' THEN (tv.pk->>kv.rid::text)::numeric END rec0,
+      kv.modalidad = 'PROPIA' AND coalesce(kv.request_type, '') = 'RECOJO' es_rec FROM kv LEFT JOIN tv ON tv.did = kv.did),
+    t1 AS (SELECT t0.*, t0.w0 / nullif(count(*) FILTER (WHERE t0.valorado) OVER (PARTITION BY t0.did, t0.dk, coalesce(t0.client_id::text, t0.supplier_id::text, '')), 0) w,
+      round(t0.rec0 / nullif(count(*) FILTER (WHERE t0.es_rec) OVER (PARTITION BY t0.did, t0.dk, coalesce(t0.supplier_id::text, t0.client_id::text, '')), 0), 2) rec FROM t0),
     t2 AS (
       SELECT t1.*,
         coalesce(bool_and(NOT t1.valorado OR coalesce(t1.w, 0) > 0) OVER w2, false) AND count(*) FILTER (WHERE t1.valorado) OVER w2 > 1 por_tarifa,
         sum(t1.w) FILTER (WHERE t1.valorado) OVER w2 sw, sum(t1.costo) FILTER (WHERE t1.valorado) OVER w2 pool,
-        sum(t1.costo) OVER w2 costo_viaje, count(*) OVER w2 n,
-        row_number() OVER (PARTITION BY t1.did ORDER BY t1.valorado, t1.sequence_order NULLS LAST, t1.request_number) rn
+        sum(t1.costo) FILTER (WHERE t1.valorado) OVER w2 costo_viaje, count(*) FILTER (WHERE t1.valorado) OVER w2 n,
+        row_number() OVER (PARTITION BY t1.did ORDER BY t1.valorado, t1.sequence_order NULLS LAST, t1.request_number) rn, count(*) OVER w2 cnt
       FROM t1 WINDOW w2 AS (PARTITION BY t1.did)),
     t3 AS (
       SELECT t2.*,
         CASE WHEN t2.por_tarifa AND t2.valorado AND t2.pool IS NOT NULL THEN round(t2.pool * t2.w / t2.sw, 2) ELSE t2.costo END c_parte,
         CASE WHEN t2.tarifa_viaje IS NULL THEN NULL
+             WHEN NOT t2.valorado THEN 0
              WHEN t2.por_tarifa THEN CASE WHEN t2.valorado THEN round(t2.tarifa_viaje * t2.w / t2.sw, 2) ELSE 0 END
              WHEN coalesce(t2.costo_viaje, 0) > 0 THEN round(t2.tarifa_viaje * coalesce(t2.costo, 0) / t2.costo_viaje, 2)
              ELSE round(t2.tarifa_viaje / t2.n, 2) END t_parte
@@ -150,9 +157,10 @@ BEGIN
     -- La última fila de la ruta recibe el residuo de redondeo: la ruta cuadra al céntimo
     k2 AS (
       SELECT t3.*,
-        CASE WHEN t3.por_tarifa AND t3.valorado AND t3.pool IS NOT NULL AND t3.rn = t3.n
+        CASE WHEN t3.por_tarifa AND t3.valorado AND t3.pool IS NOT NULL AND t3.rn = t3.cnt
              THEN t3.pool - coalesce(sum(t3.c_parte) FILTER (WHERE t3.valorado) OVER w3 - t3.c_parte, 0) ELSE t3.c_parte END costo_final,
-        CASE WHEN t3.t_parte IS NULL THEN NULL WHEN t3.rn = t3.n THEN t3.tarifa_viaje - coalesce(sum(t3.t_parte) OVER w3 - t3.t_parte, 0)
+        CASE WHEN t3.es_rec THEN t3.rec
+             WHEN t3.t_parte IS NULL THEN NULL WHEN t3.valorado AND t3.rn = t3.cnt THEN t3.tarifa_viaje - coalesce(sum(t3.t_parte) OVER w3 - t3.t_parte, 0)
              ELSE t3.t_parte END tarifa,
         t3.por_tarifa AND t3.valorado reparto_tarifario
       FROM t3 WINDOW w3 AS (PARTITION BY t3.did))

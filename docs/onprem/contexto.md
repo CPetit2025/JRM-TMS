@@ -649,6 +649,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 18-dic-2026 · Agregar servicio a la ruta: revisión previa (active_route_service_check) con observaciones y cómo corregir,
   flete sugerido del tarifario (route_addition_tariff), saldo de partida en vivo, mensajes concretos del servidor y aviso a jefes
   si el flete difiere (parche adicional-revision.sql; add_active_route_service_base + envoltura).
+- 18-dic-2026 · Recojos de flota propia valorizados con la tarifa del flete al distrito de recojo (route_pickup_tariffs), solo
+  medición: Servicios ejecutados y referencia en Armar ruta; mismo proveedor y distrito cuenta una vez; no entra en flete ni partida.
   respeta sede), importación del Excel (`importar-despachos-excel.ps1`: 419 filas, idempotente), pestañas Guías /
   Retorno pendiente / Incidencias / Reportes (semanal, quincenal, mensual con vista previa, Excel corporativo y PDF).
   Base local: 529 guías, 177 enlazadas a despacho, 247 retornadas, 274 pendientes. tsc, guards, lint, 14 pruebas y

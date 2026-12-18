@@ -409,6 +409,32 @@ BEGIN
  RETURN v_id;
 END $function$;
 
+-- Recojos de flota propia (solo medición): tarifa del flete al distrito de recojo para la placa de la ruta. No entra en el
+-- flete programado ni en la partida (los recojos no tienen OT). Devuelve {solicitud: tarifa|null}; varios recojos del mismo
+-- proveedor al mismo distrito comparten una tarifa (el llamador la divide).
+CREATE OR REPLACE FUNCTION public.route_pickup_tariffs(p_requests uuid[], p_plate text, p_date date DEFAULT CURRENT_DATE)
+ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE t record; q jsonb; v jsonb := '{}'::jsonb;
+BEGIN
+  IF upper(btrim(COALESCE(p_plate, ''))) IN ('', 'EXTERNO') THEN RETURN v; END IF;
+  FOR t IN SELECT r.id, r.pickup_district, r.estimated_weight, r.supplier_id FROM public.transport_requests r
+           WHERE r.id = ANY(p_requests) AND COALESCE(r.request_type, '') = 'RECOJO' AND COALESCE(r.attention_mode, '') <> 'RECOJO_CLIENTE' LOOP
+    IF NULLIF(btrim(COALESCE(t.pickup_district, '')), '') IS NULL THEN v := v || jsonb_build_object(t.id::text, NULL); CONTINUE; END IF;
+    BEGIN
+      q := public.quote_route_freight(NULL, jsonb_build_array(jsonb_build_object('district', t.pickup_district, 'client', t.supplier_id)),
+             NULLIF(t.estimated_weight, 0), upper(btrim(p_plate)), NULL, p_date);
+      v := v || jsonb_build_object(t.id::text, CASE WHEN jsonb_array_length(COALESCE(q->'missing', '[]'::jsonb)) = 0
+             AND COALESCE((q->>'freight_total')::numeric, 0) > 0 THEN (q->>'freight_total')::numeric END);
+    EXCEPTION WHEN others THEN v := v || jsonb_build_object(t.id::text, NULL);
+    END;
+  END LOOP;
+  RETURN v;
+END $function$;
+ALTER FUNCTION public.route_pickup_tariffs(uuid[], text, date) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.route_pickup_tariffs(uuid[], text, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.route_pickup_tariffs(uuid[], text, date) TO authenticated, service_role;
+
 -- Propietario y permisos
 DO $$ DECLARE f text; BEGIN
  FOREACH f IN ARRAY ARRAY['public.tariff_carrier()', 'public.tariff_district_key(text)', 'public.quote_route_freight(uuid,jsonb,numeric,text,uuid,date)',

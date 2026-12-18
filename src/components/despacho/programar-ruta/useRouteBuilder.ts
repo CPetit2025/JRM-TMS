@@ -90,6 +90,8 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   const [manualFreightCost, setManualFreightCost] = useState<string>('')
   // Cotización del tarifario con la placa real y todas las paradas (quote_transport)
   const [freightQuote, setFreightQuote] = useState<Record<string, unknown> | null>(null)
+  // Recojos de flota propia: tarifa al distrito de recojo, solo como referencia (no entra en el flete ni en la partida)
+  const [pickupTariff, setPickupTariff] = useState<{ total: number; count: number; missing: number } | null>(null)
   // Tarifa de cada servicio a su propio destino (route_service_tariffs): reparte el flete de una ruta con varios servicios
   const [serviceTariffs, setServiceTariffs] = useState<Record<string, number | null>>({})
   // Unidad propia o de un transportista tercero que no usa el app
@@ -303,6 +305,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   const lookupFreightRate = async (plate: string, selectedReqIds: string[], opts: { tercero?: boolean; carrierId?: string | null; departure?: string } = {}) => {
     const lookupId = ++freightLookupId.current
     setServiceTariffs({})
+    setPickupTariff(null)
     const isTercero = opts.tercero ?? modalidad === 'TERCERO'
     const carrierId = isTercero ? (opts.carrierId ?? tercero.carrier_id) || null : null
     const departure = opts.departure ?? newDispatch.scheduled_departure
@@ -310,6 +313,24 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     if (!plate || selectedReqIds.length === 0 || (isTercero && !carrierId)) { setDetectedFreightRate(null); setFreightQuote(null); setLoadingRate(false); return }
     setLoadingRate(true)
     try {
+      const pickups = isTercero ? [] : selectedReqIds.map(id => pendingRequests.find(r => r.id === id)).filter((r): r is TransportRequest => !!r && r.request_type === 'RECOJO')
+      if (pickups.length && plate !== 'EXTERNO') {
+        const { data: pk } = await supabase.rpc('route_pickup_tariffs', {
+          p_requests: pickups.map(r => r.id), p_plate: plate.toUpperCase(),
+          p_date: departure ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(departure)) : undefined,
+        })
+        if (lookupId !== freightLookupId.current) return
+        // Varios recojos del mismo proveedor en el mismo distrito cuentan una vez
+        const seen = new Set<string>(); let total = 0; let missing = 0
+        for (const r of pickups) {
+          const key = `${tariffDistrict(r).trim().toUpperCase()}|${r.supplier_id || r.client_id || ''}`
+          if (seen.has(key)) continue
+          seen.add(key)
+          const v = (pk as Record<string, number | null> | null)?.[r.id]
+          if (v != null && Number(v) > 0) total += Number(v); else missing++
+        }
+        setPickupTariff({ total, count: seen.size, missing })
+      }
       const selectedReqs = selectedReqIds.map(id => pendingRequests.find(r => r.id === id)).filter((r): r is TransportRequest => !!r && (isTercero || r.request_type !== 'RECOJO'))
       if (!selectedReqs.length) { setDetectedFreightRate(null); setFreightQuote(null); return }
       const contractId = new Set(selectedReqs.map(r => r.contract_id)).size === 1 ? selectedReqs[0]?.contract_id : null
@@ -752,7 +773,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   return {
     outsourcingResources,outsourcingAssignment,outsourcingSupports,setOutsourcingSupports,outsourcingError,selectOutsourcingResource,
     isModalOpen, setIsModalOpen, addServiceId, setAddServiceId, step, setStep, isSubmitting, calculatingDistance, autoDeparture,
-    detectedFreightRate, loadingRate, manualFreightCost, setManualFreightCost, freightQuote, modalidad, changeModalidad, tercero, setTercero,
+    detectedFreightRate, loadingRate, manualFreightCost, setManualFreightCost, freightQuote, pickupTariff, modalidad, changeModalidad, tercero, setTercero,
     assistants, assistantsLoading, assistantsError, fetchAssistants, auxiliares, setAuxiliares, forklift, setForklift, routeForklift, forkliftStops,
     specialServices, setSpecialServices, shareByTariff, serviceTariffs, inheritedLines, newDispatch, setNewDispatch, freightShares, setFreightShares, occupancy, setOccupancy, freightReason, setFreightReason,
     notes, setNotes, cubicaje, setCubicaje, stockCorte, currentEligibility, selectedServices, selectedDates, customerPickup, selectedDriver, selectedVehicle,
