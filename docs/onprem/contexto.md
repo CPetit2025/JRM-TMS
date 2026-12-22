@@ -740,5 +740,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   la confirmación (quién, fecha y correo adjunto obligatorios). Parche zz-tercerizaciones-confirmacion.sql APLICADO (función, columna y
   permiso del rol); pantalla publicada KM4nj-se0IBJlOiBf2r56. Decisión del usuario: el correo de Compras vale como aprobación.
 - 22-dic-2026 · Tercerizaciones: el gasto del transporte de un tercero sin tarifario se confirma al armar la ruta (correo de Compras o urgencia
-  con motivo y aviso); grúa y montacargas pasan a «Por hora, se liquida al cierre» y no cuentan como sin cotización. SIN PUBLICAR: el parche
-  zz-tercerizaciones-ruta.sql NO está aplicado, va junto con la pantalla. Ensayado en la base local con ROLLBACK (10 casos y permisos).
+  con motivo y aviso); grúa y montacargas pasan a «Por hora, se liquida al cierre» y no cuentan como sin cotización. PUBLICADO 22-dic 16:58
+  (afwgPbFWnNyOpP-w4hZ1e) con el parche zz-tercerizaciones-ruta.sql APLICADO; robots sin cambios. Falta ver la primera subida real de un correo. Ensayado en la base local con ROLLBACK (10 casos y permisos).
