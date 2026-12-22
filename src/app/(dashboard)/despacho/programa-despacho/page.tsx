@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FileSpreadsheet, FileText, Loader2, RefreshCw } from 'lucide-react'
+import { FileSpreadsheet, FileText, Loader2, Mail, RefreshCw } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { DataTable } from '@/components/ui/data-table'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { usePagination } from '@/lib/use-pagination'
 import { createClient } from '@/lib/supabase/client'
+import { usePermissions } from '@/hooks/usePermissions'
+import { ProgramaCorreoModal, type FiltroPrograma } from '@/components/despacho/ProgramaCorreoModal'
 import { COLS, estimated, exportExcel, exportPdf, type FrRow as Row } from '@/lib/despacho/fr-dt-004'
 
 const lima = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
@@ -19,6 +21,8 @@ export default function ProgramaDespachoPage() {
   const [from, setFrom] = useState(() => lima(new Date(Date.now() - 6 * 864e5))), [to, setTo] = useState(today)
   const [plate, setPlate] = useState(''), [driver, setDriver] = useState(''), [mode, setMode] = useState<'' | 'PROPIA' | 'TERCERO'>('')
   const [rows, setRows] = useState<Row[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [exporting, setExporting] = useState<'' | 'xlsx' | 'pdf'>('')
+  const { canWrite } = usePermissions()
+  const [correo, setCorreo] = useState<FiltroPrograma | null>(null)
   const load = useCallback(async () => {
     setLoading(true)
     const { data, error: e } = await createClient().rpc('fr_dt_004_report', { p_from: from, p_to: to, p_plate: plate.trim() || null, p_driver: driver.trim() || null })
@@ -49,10 +53,12 @@ export default function ProgramaDespachoPage() {
         <button type="button" onClick={() => void load()} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold"><RefreshCw className="h-4 w-4" aria-hidden />Actualizar</button>
         <button type="button" disabled={!!exporting || !view.length} onClick={() => void exportar('xlsx')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-sm font-semibold text-white disabled:opacity-50"><FileSpreadsheet className="h-4 w-4" aria-hidden />{exporting === 'xlsx' ? 'Generando…' : 'Descargar Excel'}</button>
         <button type="button" disabled={!!exporting || !view.length} onClick={() => void exportar('pdf')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white disabled:opacity-50"><FileText className="h-4 w-4" aria-hidden />{exporting === 'pdf' ? 'Generando…' : 'Descargar PDF'}</button>
+        {canWrite('despacho') && <button type="button" disabled={loading || !view.length} onClick={() => setCorreo({ p_from: from, p_to: to, p_plate: plate.trim() || null, p_driver: driver.trim() || null, p_modalidad: mode || null })}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold disabled:opacity-50"><Mail className="h-4 w-4" aria-hidden />Enviar por correo</button>}
       </>} />
     <section className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm">
       <label className="font-semibold">Desde<input type="date" value={from} max={to} onChange={e => setFrom(e.target.value)} className={`mt-1 block ${field}`} /></label>
-      <label className="font-semibold">Hasta<input type="date" value={to} min={from} max={today} onChange={e => setTo(e.target.value)} className={`mt-1 block ${field}`} /></label>
+      <label className="font-semibold">Hasta<input type="date" value={to} min={from} onChange={e => setTo(e.target.value)} className={`mt-1 block ${field}`} /></label>
       <label className="font-semibold">Placa<input value={plate} onChange={e => setPlate(e.target.value)} placeholder="BCW838" className={`mt-1 block w-32 ${field}`} /></label>
       <label className="font-semibold">Conductor<input value={driver} onChange={e => setDriver(e.target.value)} placeholder="Apellido" className={`mt-1 block w-40 ${field}`} /></label>
       <label className="font-semibold">Flota<select value={mode} onChange={e => setMode(e.target.value as typeof mode)} className={`mt-1 block ${field}`}>
@@ -74,5 +80,6 @@ export default function ProgramaDespachoPage() {
         </tr>)}</tbody></DataTable></div>
         <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="paradas" /></div>}
     <p className="text-xs text-slate-500">Las horas de salida, llegada, salida del cliente y llegada a planta salen del GPS (geocercas) y, si no hay señal, de lo que registró el conductor. Celdas en ámbar: dato estimado (km por GPS, peso del packing list o descarga sin marca) o corregido por el conductor (m³ %). Pase el cursor o el lector de pantalla para ver la fuente.</p>
+    {correo && <ProgramaCorreoModal filtro={correo} descripcion={filters} onClose={() => setCorreo(null)} />}
   </div>
 }

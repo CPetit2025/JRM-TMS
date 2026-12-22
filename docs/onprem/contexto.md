@@ -694,3 +694,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Prueba de entrega: el grupo de distribución rebota (550 5.7.133, no admite remitentes externos; 2 intentos). Las cuatro
   personas de la lista del usuario, por separado: entregadas. Copia fija = esas cuatro personas en lugar del grupo. Sigue en PILOTO.
   Para volver al grupo, el administrador de Microsoft 365 debe permitir despachos@jrmlogistica.com.
+- 22-dic-2026 · Correos: por decisión del usuario quedan solo dos casos, documentos completos (automático) y Programa de despacho
+  FR-DT.004 (al confirmarlo), y van solo al administrador de contrato registrado por OT. Sin administrador no se envía: espera.
+  Se retiran copia fija, correos por defecto, reglas por cliente y resumen diario. Configuran Administrador y Supervisor de
+  Transporte. Revisión independiente: 9 hallazgos corregidos; 45 comprobaciones con ROLLBACK. Parche aplicado, sigue en PILOTO.

@@ -44,7 +44,8 @@ const extract = () => new Date().toLocaleString('es-PE', { timeZone: 'America/Li
 const logoBytes = async () => new Uint8Array(await (await fetch('/logo-jrm-sia.png')).arrayBuffer())
 const download = (blob: Blob, name: string) => { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url) }
 
-export async function exportExcel(rows: FrRow[], meta: FrMeta) {
+/** Excel del formato. Lo usan la pantalla y el correo (onprem/correo): recibe el logo para no depender del navegador. */
+export async function excelFr(rows: FrRow[], meta: FrMeta, logoPng: Uint8Array) {
   const ExcelJS = (await import('exceljs')).default
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('FR-DT.004', { pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } })
   COLS.forEach((c, i) => { ws.getColumn(i + 1).width = c.w })
@@ -65,7 +66,7 @@ export async function exportExcel(rows: FrRow[], meta: FrMeta) {
   put('AA2:AB2', 'VERSIÓN Nº: 02', { size: 10, align: 'left' })
   put('AA3:AB3', 'FECHA: 19.10.16', { size: 10, align: 'left' })
   put('AA4:AB4', 'PÁGINA: 1 de 1', { size: 10, align: 'left' })
-  const logo = wb.addImage({ buffer: (await logoBytes()).buffer as ArrayBuffer, extension: 'png' })
+  const logo = wb.addImage({ buffer: logoPng.buffer as ArrayBuffer, extension: 'png' })
   // Logo centrado en A1:B4 respetando su proporción (267 × 124 px)
   const wPx = (COLS[0].w + COLS[1].w) * 7, hPx = 4 * 21 * 4 / 3, scale = Math.min((wPx - 8) / 267, (hPx - 8) / 124)
   ws.addImage(logo, { tl: { col: ((wPx - 267 * scale) / 2) / (7 * COLS[0].w), row: ((hPx - 124 * scale) / 2) / (21 * 4 / 3) }, ext: { width: 267 * scale, height: 124 * scale }, editAs: 'oneCell' })
@@ -84,15 +85,19 @@ export async function exportExcel(rows: FrRow[], meta: FrMeta) {
     ws.getCell(8 + i, noteCol).value = nota(r); ws.getCell(8 + i, noteCol).font = { size: 8, color: { argb: 'FF555555' } }
   })
   ws.views = [{ state: 'frozen', ySplit: 7 }]
-  download(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `FR-DT.004_${meta.from}_${meta.to}.xlsx`)
+  return wb.xlsx.writeBuffer()
+}
+export async function exportExcel(rows: FrRow[], meta: FrMeta) {
+  download(new Blob([await excelFr(rows, meta, await logoBytes())], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `FR-DT.004_${meta.from}_${meta.to}.xlsx`)
 }
 
-export async function exportPdf(rows: FrRow[], meta: FrMeta) {
+/** PDF del formato (jsPDF), también para la pantalla y el correo. */
+export async function pdfFr(rows: FrRow[], meta: FrMeta, logoPng: Uint8Array) {
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' })
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 8
   const total = COLS.reduce((s, c) => s + c.pdf, 0), k = (W - 2 * M) / total, widths = COLS.map(c => c.pdf * k)
-  const bytes = await logoBytes(); let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b) })
+  let bin = ''; logoPng.forEach(b => { bin += String.fromCharCode(b) })
   const logo = 'data:image/png;base64,' + btoa(bin)
   const HDR = 24, rowH = HDR / 4, logoW = widths[0] + widths[1], ctlW = 46, midW = W - 2 * M - logoW - ctlW
   const header = (page: number, pages: number) => {
@@ -134,5 +139,8 @@ export async function exportPdf(rows: FrRow[], meta: FrMeta) {
       yy += heights[i] })
     if (!idx.length) { doc.setFont('helvetica', 'italic'); doc.text('Sin paradas en el período.', M, yy + 5) }
   })
-  doc.save(`FR-DT.004_${meta.from}_${meta.to}.pdf`)
+  return doc
+}
+export async function exportPdf(rows: FrRow[], meta: FrMeta) {
+  (await pdfFr(rows, meta, await logoBytes())).save(`FR-DT.004_${meta.from}_${meta.to}.pdf`)
 }

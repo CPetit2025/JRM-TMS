@@ -52,7 +52,7 @@ function Write-Log([string]$m) {
 try {
   $e = Invoke-Psql 'select public.correo_doc_encolar();' | ConvertFrom-Json
   if ($e.modo -eq 'APAGADO') { return }
-  if ($e.nuevos -or $e.resumen) { Write-Log "En cola: $($e.nuevos) despacho(s), $($e.resumen) resumen ($($e.modo))" }
+  if ($e.nuevos) { Write-Log "En cola: $($e.nuevos) despacho(s) ($($e.modo))" }
   # Sin clave no se toma nada: queda en cola y sale cuando se guarde
   if ($e.modo -ne 'SIMULACION' -and -not (Test-Path $archivoClave)) { Write-Host 'Falta la clave de Resend (correo.ps1 -Clave).'; return }
   $cola = Invoke-Psql "set client_encoding='UTF8'; select replace(encode(convert_to(public.correo_doc_tomar(10)::text, 'UTF8'), 'base64'), chr(10), '');"
