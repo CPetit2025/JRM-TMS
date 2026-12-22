@@ -21,6 +21,8 @@ export type AssignedResource = {
   request_id?: string;
   request_number?: string;
   carrier_id?: string;
+  /** Respuesta de Compras por correo, registrada por el supervisor (outsourcing_assignment_confirm_mail). */
+  purchase_confirmation?: { by: string; at: string; evidence: string; note: string | null } | null;
 };
 export const RESOURCE_STATES = {
   DRAFT: "En gestión",

@@ -17,9 +17,9 @@ const EMPTY = { search: '', control: '', service: '', from: '', to: '', supplier
 const limaDay = (v: string | null) => v ? new Date(Date.parse(v) - 5 * 3600000).toISOString().slice(0, 10) : ''
 const STEPS: [string, string, boolean][] = [
   ['1. Solicitud', 'Transporte describe la carga y las condiciones', false],
-  ['2. Cotización y aprobación', 'Compras fija proveedor y costo antes de la salida', true],
-  ['3. Ruta', 'Se programa con el proveedor y el costo aprobados', false],
-  ['4. Cierre económico', 'Se compara la factura con lo aprobado', false],
+  ['2. Confirmación de Compras', 'Compras confirma por correo y el supervisor asigna al proveedor', true],
+  ['3. Ruta', 'Se programa con el proveedor y el costo confirmados', false],
+  ['4. Cierre económico', 'Se compara la factura con lo confirmado', false],
 ]
 
 export function ManagementTable({ refresh, onSelect }: { refresh: number; onSelect: (row: ControlRow) => void }) {
@@ -98,7 +98,7 @@ export function ManagementTable({ refresh, onSelect }: { refresh: number; onSele
       <KpiStatCard label="Por gestionar" value={count('GESTIONAR')} loading={loading} tone="amber" icon={<Hourglass className="h-5 w-5" />} active={group === 'GESTIONAR'} onClick={() => toggle('GESTIONAR')} />
       <KpiStatCard label="Vencidas sin proveedor" value={count('VENCIDA')} loading={loading} tone="rose" icon={<Clock3 className="h-5 w-5" />} active={group === 'VENCIDA'} onClick={() => toggle('VENCIDA')} />
       <KpiStatCard label="Con ruta y sin cotización" value={count('SIN')} loading={loading} tone="rose" icon={<AlertTriangle className="h-5 w-5" />} active={group === 'SIN'} onClick={() => toggle('SIN')} />
-      <KpiStatCard label="Con precio aprobado" value={count('CONFIRMADA')} loading={loading} tone="emerald" icon={<BadgeCheck className="h-5 w-5" />} active={group === 'CONFIRMADA'} onClick={() => toggle('CONFIRMADA')} />
+      <KpiStatCard label="Con precio confirmado" value={count('CONFIRMADA')} loading={loading} tone="emerald" icon={<BadgeCheck className="h-5 w-5" />} active={group === 'CONFIRMADA'} onClick={() => toggle('CONFIRMADA')} />
     </div>
     <FilterToolbar label="Filtros de tercerizaciones" onClear={() => { setFilters(EMPTY); setGroup(''); setPage(1) }}>
       <FilterField label="Buscar" className="w-full sm:w-60"><input type="search" className={filterControl} placeholder="ST, RT, OT, cliente, proveedor, placa…" value={filters.search} onChange={e => change('search', e.target.value)} /></FilterField>

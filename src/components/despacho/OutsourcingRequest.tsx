@@ -189,7 +189,7 @@ export function OutsourcingRequest({request:initialRequest,outsourcingId,onClose
    const {data,error}=await db.rpc('outsourcing_submit',{p_request:request.id,p_spec:serializeSpec(next),p_version:record.version,p_note:`Confirmación manual declarada por el usuario; sin verificación técnica de entrega. Fecha declarada: ${isoLima(at)}. Referencia: ${reference.trim()}`})
    if(error)throw error
    setRecord(data as Outsourcing);setSpec(next);setBaseline(JSON.stringify(next));setPreparedView(null)
-   setReceipt('Confirmación manual registrada en el historial. No acredita entrega ni lectura del correo. La solicitud está disponible en la bandeja de Compras.');onChanged?.()
+   setReceipt('Confirmación manual registrada en el historial. No acredita entrega ni lectura del correo. Cuando Compras responda, asigne al proveedor en Tercerizaciones y adjunte su correo.');onChanged?.()
   } catch(e){toast.error(errorMessage(e))}finally{actionRef.current=false;setBusy(false)}
  }
  async function view(path:string) {
@@ -223,7 +223,7 @@ export function OutsourcingRequest({request:initialRequest,outsourcingId,onClose
      <section className="ow-card" aria-labelledby="out-services-title"><h3 id="out-services-title"><Wrench/>Servicios complementarios</h3><ServicesSection {...common}/></section>
      <section className="ow-card" aria-labelledby="out-operations-title"><h3 id="out-operations-title"><ClipboardList/>Condiciones operativas</h3><OperationsSection {...common} files={files} onFiles={selectFiles} onRemoveAttachment={path=>updateSpec(p=>({...p,attachments:p.attachments.filter(a=>a.path!==path)}))} onView={path=>void view(path)}/></section>
     </div>
-    <div className="ow-important"><Info/><p><strong>Importante:</strong> Complete los requisitos para Lima o provincias. Use “No aplica” cuando corresponda. Al preparar el correo se validan todos los campos obligatorios. La solicitud llega a la bandeja de Compras recién cuando se registra el envío.</p></div>
+    <div className="ow-important"><Info/><p><strong>Importante:</strong> Complete los requisitos para Lima o provincias. Use “No aplica” cuando corresponda. Al preparar el correo se validan todos los campos obligatorios. El proveedor se puede asignar recién cuando se registra el envío a Compras.</p></div>
    </>}
   </div>
   {!preparedView&&<footer className="ow-footer"><button type="button" className="ow-button ow-cancel" onClick={requestClose} disabled={busy}><X/>Cancelar</button><div className="ow-footer-right"><button type="button" className="ow-button ow-save" disabled={busy||!editable||loading||!!loadError} onClick={()=>void persist()}><Save/>{busy?'Procesando…':'Guardar borrador'}</button><button type="button" className="ow-button ow-primary" disabled={busy||!editable||loading||!!loadError} onClick={()=>void persist(true)}><Send/>Preparar correo a Compras</button></div></footer>}

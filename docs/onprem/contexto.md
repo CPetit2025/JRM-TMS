@@ -736,3 +736,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   Parche zz-tercerizaciones-control.sql (solo lectura). Publicado WKbZz-c36ZHtXt-9uaRic.
 - 22-dic-2026 · Tercerizaciones: «Asignar proveedor» marca lo obligatorio y avisa qué falta para aprobar y confirmar, con las mismas
   reglas de outsourcing_assignment_validate (test-outsourcing-approval-gaps.cjs, 77 casos). Publicado WKbZz-c36ZHtXt-9uaRic.
+- 22-dic-2026 · Tercerizaciones: Compras no opera el TMS; responde por correo y el Supervisor de Transporte asigna al proveedor y registra
+  la confirmación (quién, fecha y correo adjunto obligatorios). Parche zz-tercerizaciones-confirmacion.sql APLICADO (función, columna y
+  permiso del rol); pantalla en local 3099, SIN PUBLICAR. Decisión del usuario: el correo de Compras vale como aprobación.

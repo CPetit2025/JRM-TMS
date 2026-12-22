@@ -158,6 +158,9 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
 - `zz-tercerizaciones-control.sql`: función nueva de solo lectura `outsourcing_control()`. Cruza cada solicitud de
   tercerización con la ruta que la atendió y lista los viajes de tercero sin solicitud (sin contar transportistas con
   tarifario). La bandeja deriva de ahí el estado real (`src/lib/outsourcing-control.ts`). No bloquea la programación.
+- `zz-tercerizaciones-confirmacion.sql`: Compras responde **por correo** y el Supervisor de Transporte asigna al proveedor y registra
+  esa respuesta (`outsourcing_assignment_confirm_mail`: quién, fecha y correo adjunto obligatorios; valida y confirma en un paso).
+  Da `compras-tercerizaciones:write` al rol. Aprobar sin correo (`outsourcing_assignment_action`) sigue siendo del Administrador.
 - `flete-tarifario.sql`: el **Tarifario de Transporte** es la base del flete de la flota propia. Al programar
   (`schedule_route_resources`) una ruta propia con servicios de OT debe llevar el costo del tarifario para su placa y
   paradas (`route_tariff_quote` / `quote_route_freight`); otro monto o sin tarifa solo con motivo y un jefe

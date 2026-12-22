@@ -13,7 +13,7 @@ export function EmailPreparation({view,draft,onChange,onClose,onConfirm,busy,can
   catch {toast.error('El navegador no permitió copiar. Seleccione el texto y use Ctrl+C.');setCopied('')}
  }
  return <section className="ow-preparation" aria-label="Preparar correo para Compras">
-  <p className="ow-notice">{canConfirm?<><strong>Falta un paso.</strong> 1) Descargue los PDF y envíe el correo desde Outlook. 2) Registre el envío al final de esta pantalla: recién entonces la solicitud llega a la bandeja de Compras.</>:'Copia para consulta. El TMS no envía este correo.'}</p>
+  <p className="ow-notice">{canConfirm?<><strong>Falta un paso.</strong> 1) Descargue los PDF y envíe el correo desde Outlook. 2) Registre el envío al final de esta pantalla: recién entonces podrá asignar al proveedor. 3) Cuando Compras responda, regístrelo en Tercerizaciones y adjunte su correo.</>:'Copia para consulta. El TMS no envía este correo.'}</p>
   <div className="ow-mail-addresses"><label>Destinatario<input className="ow-control" value={draft.to} onChange={e=>onChange({...draft,to:e.target.value})}/></label><label>Con copia a<input className="ow-control" value={draft.cc} onChange={e=>onChange({...draft,cc:e.target.value})}/></label></div>
   <label className="ow-mail-field">Asunto<input className="ow-control" value={draft.subject} onChange={e=>onChange({...draft,subject:e.target.value})}/></label>
   <label className="ow-mail-field">Cuerpo del correo<textarea aria-label="Cuerpo del correo" className="ow-control ow-mail-body" value={draft.text} onChange={e=>onChange({...draft,text:e.target.value})}/></label>

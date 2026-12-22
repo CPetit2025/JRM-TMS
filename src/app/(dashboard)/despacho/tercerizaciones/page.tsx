@@ -20,7 +20,7 @@ type Supplier = { id: string; business_name: string }
 type Event = { id: string; stage: number; actor_name: string; created_at: string; note: string; evidence: string | null; snapshot?: { action?: string; preparation?:Preparation; assignment_id?:string; dispatch_id?:string } }
 const control = 'w-full rounded-md border border-[#C9C4BE] bg-white p-2 text-sm text-[#1F1D1B]'
 const button = 'inline-flex min-h-10 items-center rounded-md bg-[#1F1D1B] px-4 text-sm font-semibold text-white hover:bg-[#45413D] disabled:opacity-50'
-const RESOURCE_EVENTS: Record<string,string> = {RESOURCE_SAVED:'Recurso registrado / actualizado',RESOURCE_APPROVE:'Costo y recurso aprobados',RESOURCE_CONFIRM:'Proveedor confirmado',RESOURCE_CANCEL:'Asignación cancelada',RESOURCE_COMPLETE:'Servicio finalizado',RESOURCE_SCHEDULED:'Recurso programado',RESOURCE_RECTIFIED:'Recurso programado rectificado',RESOURCE_INVALIDATED:'Recurso invalidado por revisión'}
+const RESOURCE_EVENTS: Record<string,string> = {RESOURCE_SAVED:'Recurso registrado / actualizado',RESOURCE_APPROVE:'Costo y recurso aprobados',RESOURCE_CONFIRM:'Proveedor confirmado',RESOURCE_CONFIRM_MAIL:'Confirmación de Compras registrada',RESOURCE_CANCEL:'Asignación cancelada',RESOURCE_COMPLETE:'Servicio finalizado',RESOURCE_SCHEDULED:'Recurso programado',RESOURCE_RECTIFIED:'Recurso programado rectificado',RESOURCE_INVALIDATED:'Recurso invalidado por revisión'}
 export default function OutsourcingPage() {
  const db = useMemo(() => createClient(), [])
  const { canWrite } = usePermissions()
@@ -99,7 +99,7 @@ export default function OutsourcingPage() {
  }
  const services: OutsourcingService[] = ['FLETE',...(row?.specification.services || []).map(s => s.kind)]
  return <div className="space-y-4">
-  <PageHeader showTitle title="Solicitudes de tercerización" description="Proveedor y costo se aprueban antes de la salida de la unidad" actions={<><button className={button} onClick={() => { void load(); void detail() }}>Actualizar</button><Link className="inline-flex min-h-10 items-center rounded-md border border-[#C9C4BE] bg-white px-3 text-sm font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]" href="/despacho">Programación y ruteo</Link></>} />
+  <PageHeader showTitle title="Solicitudes de tercerización" description="Compras confirma proveedor y costo antes de la salida de la unidad" actions={<><button className={button} onClick={() => { void load(); void detail() }}>Actualizar</button><Link className="inline-flex min-h-10 items-center rounded-md border border-[#C9C4BE] bg-white px-3 text-sm font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]" href="/despacho">Programación y ruteo</Link></>} />
   <ManagementTable refresh={refresh} onSelect={next=>{setPicked(next);setId(next.id);setService(next.service);setNote('')}}/>
   {/* El panel lateral se oculta mientras la ficha completa está abierta encima. */}
   <Modal side isOpen={!!row && !modalId} onClose={closeDrawer} maxWidth="max-w-3xl" title={row ? `ST-${row.number} · ${OUTSOURCING_SERVICES[service]} · ${workflowLabel(row)}` : ''}>
@@ -108,7 +108,7 @@ export default function OutsourcingPage() {
     {picked?.id===row.id && picked.service===service && <section aria-label="Situación real del servicio" className="rounded-jrm border border-jrm-line bg-[#F5F4F2] p-3 text-sm">
      <p className="flex flex-wrap items-center gap-2"><strong>Situación real</strong><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${CONTROL[picked.control].tone}`}>{CONTROL[picked.control].label}</span></p>
      {picked.route ? <p className="mt-1">Viaje <Link className="font-semibold text-[#1F5C99] hover:underline" href={`/despacho/documentos/economico?despacho=${picked.route.dispatch_id}`}>{picked.route.dispatch_number}</Link>{picked.route.scheduled_at ? ` · salida ${cellDateTime(picked.route.scheduled_at)}` : ''}{picked.provider ? ` · ${picked.provider}` : ''}{service==='FLETE' && picked.route.plate ? ` · placa ${picked.route.plate}` : ''}{picked.amount!==null ? ` · ${money(picked.amount)} sin IGV (${picked.amountKind.toLowerCase()})` : ' · sin costo registrado'}</p> : <p className="mt-1">Todavía no tiene ruta.</p>}
-     {['EJECUTADA_SIN','PROGRAMADA_SIN'].includes(picked.control) && <p className="mt-1 text-xs text-[#5E5954]">El costo se pactó al programar la ruta, sin cotización ni aprobación registrada de Compras.</p>}
+     {['EJECUTADA_SIN','PROGRAMADA_SIN'].includes(picked.control) && <p className="mt-1 text-xs text-[#5E5954]">El costo se pactó al programar la ruta, sin confirmación registrada de Compras.</p>}
     </section>}
     <button type="button" className={button} onClick={()=>setModalId(row.id)}>{row.stage===0 && row.review_status!=='CANCELLED' && canWrite('despacho') ? 'Abrir / corregir ficha' : 'Consultar ficha completa'}</button>
     <ResourceManager onManaged={setHasResources} parent={row.id} service={service} onChanged={()=>{void load();void detail()}}/>

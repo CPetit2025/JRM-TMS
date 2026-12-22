@@ -14,8 +14,8 @@ import {
 } from "@/lib/outsourcing";
 const NEXT_ACTION = [
   "Complete la ficha y envíela a Compras con «Abrir / corregir ficha».",
-  "Compras registra proveedor, recurso y costo con «Asignar proveedor / recurso».",
-  "Apruebe el costo y confirme al proveedor de cada recurso.",
+  "Con la respuesta de Compras, registre proveedor, recurso y costo con «Asignar proveedor / recurso».",
+  "Adjunte el correo de Compras con «Registrar confirmación de Compras».",
   "Arme la ruta con el recurso confirmado y, tras el cierre económico, finalice el servicio.",
   "Servicio ejecutado y cerrado.",
 ];
@@ -30,7 +30,8 @@ import {
 import { localDate, isoLima } from "@/lib/outsourcing-form";
 import { cellDateTime } from "@/lib/table-format";
 import { Modal } from "@/components/ui/modal";
-const star = <span className="text-red-700" title="Obligatorio para aprobar"> *</span>;
+import { PurchaseConfirmation } from "./PurchaseConfirmation";
+const star = <span className="text-red-700" title="Obligatorio para confirmar"> *</span>;
 const input = "w-full rounded-lg border border-slate-300 bg-white p-2 text-sm";
 const button =
   "rounded-lg bg-[#1F1D1B] hover:bg-[#45413D] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50";
@@ -119,6 +120,7 @@ export function ResourceManager({
       undefined,
     ),
     [form, setForm] = useState(empty),
+    [confirming, setConfirming] = useState<AssignedResource | null>(null),
     [reason, setReason] = useState(""),
     [ack, setAck] = useState(false),
     [quick, setQuick] = useState<{ kind: "supplier" | "person"; data: Record<string, string> } | null>(null),
@@ -315,7 +317,7 @@ export function ResourceManager({
       setEditing(undefined);
       await load();
       onChanged();
-      toast.success("Asignación guardada; requiere aprobación y confirmación");
+      toast.success("Asignación guardada; falta registrar la confirmación de Compras");
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -342,6 +344,11 @@ export function ResourceManager({
     } finally {
       setBusy(false);
     }
+  }
+  async function viewMail(path: string) {
+    const { data, error } = await db.storage.from("outsourcing").createSignedUrl(path, 120);
+    if (error) { toast.error(errorMessage(error)); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
   if (error)
     return (
@@ -395,7 +402,7 @@ export function ResourceManager({
         )}
       </div>
       <p className="text-xs text-slate-600">
-        La aprobación económica no reserva presupuesto. El compromiso se
+        La confirmación de Compras no reserva presupuesto. El compromiso se
         registra al programar la ruta. Cada unidad o equipo tiene su propia
         ficha.
       </p>
@@ -443,11 +450,19 @@ export function ResourceManager({
           </details>
           {["DRAFT", "APPROVED"].includes(a.state) && gapsFor(a.resource, localDate(a.starts_at), a.id).length > 0 && (
             <p className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
-              Para aprobar o confirmar, revise: {gapText(gapsFor(a.resource, localDate(a.starts_at), a.id))}.
+              Antes de registrar la confirmación de Compras, revise: {gapText(gapsFor(a.resource, localDate(a.starts_at), a.id))}.
             </p>
           )}
           {["DRAFT", "APPROVED"].includes(a.state) && a.confirmed_amount == null && (
-            <p className="text-sm text-amber-800">Falta el monto total confirmado para confirmar al proveedor.</p>
+            <p className="text-sm text-amber-800">Falta el monto total confirmado por Compras.</p>
+          )}
+          {["CONFIRMED", "COMPLETED"].includes(a.state) && a.purchase_confirmation && (
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-sm text-emerald-900">
+              Compras confirmó por correo: {a.purchase_confirmation.by} · {cellDateTime(a.purchase_confirmation.at)}{" "}
+              <button type="button" className="font-semibold text-[#1F5C99] hover:underline" onClick={() => void viewMail(a.purchase_confirmation!.evidence)}>
+                Ver correo
+              </button>
+            </p>
           )}
           {a.dispatch_id && (
             <Link
@@ -469,22 +484,13 @@ export function ResourceManager({
                   {a.dispatch_id ? "Rectificar recurso programado" : "Editar"}
                 </button>
               )}
-            {a.state === "DRAFT" && canWrite("compras-aprobar") && (
+            {["DRAFT", "APPROVED"].includes(a.state) && canWrite("compras-tercerizaciones") && (
               <button
-                disabled={busy}
+                disabled={busy || a.confirmed_amount == null || gapsFor(a.resource, localDate(a.starts_at), a.id).length > 0}
                 className={button}
-                onClick={() => void act(a, "APPROVE")}
+                onClick={() => setConfirming(a)}
               >
-                Aprobar costo y recurso
-              </button>
-            )}
-            {a.state === "APPROVED" && canWrite("compras-tercerizaciones") && (
-              <button
-                disabled={busy}
-                className={button}
-                onClick={() => void act(a, "CONFIRM")}
-              >
-                Confirmar proveedor
+                Registrar confirmación de Compras
               </button>
             )}
             {a.state === "CONFIRMED" &&
@@ -518,6 +524,13 @@ export function ResourceManager({
           </div>
         </article>
       ))}
+      {confirming && (
+        <PurchaseConfirmation
+          assignment={confirming}
+          onClose={() => setConfirming(null)}
+          onSaved={() => { setConfirming(null); void load(); onChanged(); }}
+        />
+      )}
       {editing !== undefined && (
         <Modal
           isOpen
@@ -547,7 +560,7 @@ export function ResourceManager({
                   ))}
               </dl>
               <p className="mt-2 flex items-center gap-1 text-xs text-slate-600">
-                <Info className="h-4 w-4" aria-hidden /> Registre abajo las características ofrecidas por el proveedor. La aprobación verifica los mínimos técnicos.
+                <Info className="h-4 w-4" aria-hidden /> Registre abajo las características ofrecidas por el proveedor. Al confirmar se verifican los mínimos técnicos.
               </p>
             </div>
             {quick && (
@@ -823,18 +836,18 @@ export function ResourceManager({
               {gaps.length || !form.confirmed_amount ? (
                 <>
                   <strong>Puede guardar la cotización, pero todavía faltan datos.</strong>
-                  {gaps.length > 0 && <p>Para aprobar, revise {gaps.length === 1 ? "1 dato" : `${gaps.length} datos`}: {gapText(gaps)}.</p>}
-                  {!form.confirmed_amount && <p>Para confirmar al proveedor: Monto total confirmado.</p>}
+                  {gaps.length > 0 && <p>Revise {gaps.length === 1 ? "1 dato" : `${gaps.length} datos`}: {gapText(gaps)}.</p>}
+                  {!form.confirmed_amount && <p>Falta el monto total confirmado por Compras.</p>}
                 </>
               ) : (
-                <strong>Datos completos para aprobar y confirmar.</strong>
+                <strong>Datos completos: ya puede registrar la confirmación de Compras.</strong>
               )}
-              <p className="mt-1 text-xs">* Dato obligatorio. Al aprobar, el sistema también comprueba que la unidad y el conductor no estén ocupados.</p>
+              <p className="mt-1 text-xs">* Dato obligatorio. Al confirmar, el sistema también comprueba que la unidad y el conductor no estén ocupados.</p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="flex flex-1 items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
                 <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
-                Editar un recurso aprobado reinicia su aprobación. Los recursos ya programados deben rectificarse desde su despacho.
+                Editar un recurso confirmado obliga a registrar otra vez la confirmación de Compras. Los recursos ya programados deben rectificarse desde su despacho.
               </p>
               <div className="flex gap-2">
                 <button type="button" disabled={busy} className="rounded-lg border px-4 py-2 text-sm" onClick={() => setEditing(undefined)}>
