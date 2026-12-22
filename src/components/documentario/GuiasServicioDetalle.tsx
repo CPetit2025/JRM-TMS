@@ -7,7 +7,7 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { createClient } from '@/lib/supabase/client'
 import type { GuiaEvidencia, ServicioDoc, ServicioGuia } from '@/lib/documentario/guias-types'
 import {
-  DOC_ESTADO_LABEL, DOC_ESTADO_TONO, EVIDENCIA_LABEL, EVIDENCIA_TONO, asignarGuias, diasTexto, documentosHref, fechaPe, fmtTn, puntoRetorno, retornoChip,
+  DOC_ESTADO_LABEL, DOC_ESTADO_TONO, EVIDENCIA_LABEL, EVIDENCIA_TONO, EXTERNA_LABEL, asignarGuias, diasTexto, documentosHref, fechaPe, fmtTn, puntoRetorno, retornoChip,
   rpcEscritura, separarGuias, tn, urlCargo, urlEvidencia,
 } from '@/lib/documentario/guias-ui'
 import { pendientesHref } from '@/lib/documentario/pendientes'
@@ -73,7 +73,8 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
           const chip = retornoChip(g), ev = g.evidencia
           return <li key={g.guia_key} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
             <span className="flex min-w-40 items-center gap-2 font-semibold text-[#1F1D1B]"><span aria-hidden className={`h-2.5 w-2.5 rounded-full ${puntoRetorno(g)}`} />{g.guia}
-              <span className="rounded bg-[#EFECE8] px-1 text-[10px] font-semibold text-[#45413D]">{g.tipo}</span></span>
+              <span className="rounded bg-[#EFECE8] px-1 text-[10px] font-semibold text-[#45413D]">{g.tipo}</span>
+              {g.externa && <span className="rounded bg-[#E3ECF5] px-1 text-[10px] font-semibold text-[#1F4A73]" title="JRM no controla el retorno de esta guía">{EXTERNA_LABEL[g.externa]}</span>}</span>
             <span className="text-[#5E5954]">{fechaPe(g.fecha)}{g.peso_kg != null && ` · ${fmtTn(tn(g.peso_kg))} t`}</span>
             <span className="flex items-center gap-1.5" title="Evidencia de entrega: foto o PDF de la guía firmada (Documentos de Despacho)">
               <span className="text-[#6B655F]">Evidencia</span><StatusBadge tone={EVIDENCIA_TONO[ev.estado]}>{EVIDENCIA_LABEL[ev.estado]}</StatusBadge>
@@ -95,11 +96,11 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
                 {ev.archivos.map((a, i) => <button key={a.path} type="button" onClick={() => void verEvidencia(a)} className={boton}
                   aria-label={`Ver la evidencia de ${g.guia}${ev.archivos.length > 1 ? ` (archivo ${i + 1} de ${ev.archivos.length})` : ''}`}>
                   <Eye aria-hidden className="h-3.5 w-3.5" />{ev.archivos.length > 1 ? `Evidencia ${i + 1}` : 'Ver evidencia'}</button>)}
-                {canWrite && g.retorno_estado !== 'RETORNADA' && <button type="button" onClick={() => onRetorno(g)} className={boton}><Undo2 aria-hidden className="h-3.5 w-3.5" />Marcar retornada</button>}
-                {canWrite && <button type="button" onClick={() => onIncidencia(g)} className={boton}><Plus aria-hidden className="h-3.5 w-3.5" />Incidencia</button>}
+                {canWrite && !g.externa && g.retorno_estado !== 'RETORNADA' && <button type="button" onClick={() => onRetorno(g)} className={boton}><Undo2 aria-hidden className="h-3.5 w-3.5" />Marcar retornada</button>}
+                {canWrite && !g.externa && <button type="button" onClick={() => onIncidencia(g)} className={boton}><Plus aria-hidden className="h-3.5 w-3.5" />Incidencia</button>}
                 {g.retorno_archivo && <button type="button" onClick={() => void verCargo(g.retorno_archivo!)} className={boton}><FileText aria-hidden className="h-3.5 w-3.5" />Ver cargo</button>}
-                <button type="button" onClick={() => onEditar(g)} className={boton} aria-label={`${canWrite ? 'Editar' : 'Ver'} la guía ${g.guia}`}><Pencil aria-hidden className="h-3.5 w-3.5" />{canWrite ? 'Editar' : 'Ver'}</button>
-                {canWrite && <button type="button" onClick={() => setQuitar(g.guia_key)} className={boton} aria-label={`Quitar la guía ${g.guia} del servicio`}><Unlink aria-hidden className="h-3.5 w-3.5" />Quitar</button>}
+                {!g.externa && <button type="button" onClick={() => onEditar(g)} className={boton} aria-label={`${canWrite ? 'Editar' : 'Ver'} la guía ${g.guia}`}><Pencil aria-hidden className="h-3.5 w-3.5" />{canWrite ? 'Editar' : 'Ver'}</button>}
+                {canWrite && !g.externa && <button type="button" onClick={() => setQuitar(g.guia_key)} className={boton} aria-label={`Quitar la guía ${g.guia} del servicio`}><Unlink aria-hidden className="h-3.5 w-3.5" />Quitar</button>}
               </>}
             </span>
             {canWrite && !ev.subir.permitido && ev.subir.motivo && ev.estado !== 'VALIDADA' && ev.estado !== 'NO_APLICA' &&
@@ -132,7 +133,7 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
     <section aria-label="Documentación del servicio" className="min-w-0 space-y-2">
       <h3 className="text-sm font-bold text-[#1F1D1B]">Documentación</h3>
       <p className="flex flex-wrap items-center gap-2"><StatusBadge tone={DOC_ESTADO_TONO[s.doc_estado]}>{DOC_ESTADO_LABEL[s.doc_estado]}</StatusBadge>
-        <span className="text-[#5E5954]">Retorno {s.retorno.retornadas}/{s.retorno.total}{s.retorno.vencidas ? ` · ${s.retorno.vencidas} vencida(s)` : ''}</span></p>
+        <span className="text-[#5E5954]">Retorno {s.retorno.retornadas + s.retorno.pendientes ? `${s.retorno.retornadas}/${s.retorno.retornadas + s.retorno.pendientes}` : s.retorno.total ? 'no aplica' : '—'}{s.retorno.vencidas ? ` · ${s.retorno.vencidas} vencida(s)` : ''}</span></p>
       {s.faltantes_items.length > 0
         ? <div><p className="mb-1 text-[#5E5954]">Falta{s.dispatch_status === 'PROGRAMADO' ? ' antes de la salida' : ' para el cierre documentario'} (igual que en Documentos de Despacho):</p>
           <ul className="flex flex-wrap gap-1" aria-label="Documentos faltantes">{s.faltantes_items.map(m => <li key={m.codigo}

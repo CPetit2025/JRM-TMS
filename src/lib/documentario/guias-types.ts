@@ -140,9 +140,12 @@ export type GuiaEvidencia = {
 }
 
 /** Guía dentro de la fila del servicio (resumen; el detalle completo sigue siendo GuiaDoc). */
+/** Guía visible que JRM no controla (sin retorno, edición ni incidencias): del proveedor, de otra serie o de otro servicio. */
+export type GuiaExterna = 'PROVEEDOR' | 'OTRA_SERIE' | 'OTRO_SERVICIO'
+
 export type ServicioGuia = Pick<GuiaDoc,
   'guia_key' | 'guia' | 'tipo' | 'fecha' | 'retorno_estado' | 'retorno_fecha' | 'retorno_fuente' | 'retorno_archivo'
-  | 'dias_sin_retorno' | 'incidencias_abiertas' | 'confirmada_at' | 'peso_kg'> & { evidencia: GuiaEvidencia }
+  | 'dias_sin_retorno' | 'incidencias_abiertas' | 'confirmada_at' | 'peso_kg'> & { evidencia: GuiaEvidencia; externa?: GuiaExterna | null }
 
 /** Faltante del cierre documentario: GUIAS = se resuelve en esta pantalla (número o evidencia); DOCUMENTOS = en
  *  Documentos de Despacho (Packing List, decisión del rechazo, reapertura, reemisión…). */

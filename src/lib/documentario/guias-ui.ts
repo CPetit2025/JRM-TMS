@@ -6,7 +6,7 @@ import { DOCS_BUCKET, errorMessage } from '@/lib/caja'
 import { descargarReporteCorporativo, type ColumnaReporte, type ValorCelda } from '@/lib/excel/reporte-corporativo'
 import {
   INCIDENCIA_LABEL, MODALIDAD_LABEL, RETORNO_DIAS_LIMITE, RETORNO_LABEL,
-  type EvidenciaEstado, type GuiaDoc, type GuiaDocEditable, type GuiasListado, type RetornoFuente, type ServicioDocEstado, type GuiaIncidencia, type GuiaOrigen, type GuiasFiltros, type GuiasResumen, type IncidenciaTipo,
+  type EvidenciaEstado, type GuiaDoc, type GuiaDocEditable, type GuiaExterna, type GuiasListado, type RetornoFuente, type ServicioDocEstado, type GuiaIncidencia, type GuiaOrigen, type GuiasFiltros, type GuiasResumen, type IncidenciaTipo,
 } from '@/lib/documentario/guias-types'
 import type { StatusTone } from '@/components/ui/status-badge'
 
@@ -203,6 +203,8 @@ export async function urlEvidencia(supabase: SupabaseClient, a: { bucket: string
 }
 /** Enlace a esta pantalla con un servicio abierto (lo usa Documentos de Despacho para asignar números). */
 export const guiasServicioHref = (requestId: string) => `/despacho/guias?servicio=${encodeURIComponent(requestId)}`
+/** Etiqueta de las guías que JRM no controla. */
+export const EXTERNA_LABEL: Record<GuiaExterna, string> = { PROVEEDOR: 'Proveedor', OTRA_SERIE: 'Otra serie', OTRO_SERVICIO: 'De otro servicio' }
 /** Color del punto de retorno de cada guía: verde retornada, ámbar pendiente, rojo vencida, gris no aplica. */
 export const puntoRetorno = (g: Pick<GuiaDoc, 'retorno_estado' | 'dias_sin_retorno'>) =>
   g.retorno_estado === 'RETORNADA' ? 'bg-[#3F7D3A]' : g.retorno_estado === 'NO_APLICA' ? 'bg-[#A8A29C]' : vencida(g) ? 'bg-[#B3261E]' : 'bg-[#D08A2E]'

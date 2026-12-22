@@ -723,3 +723,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Falso flete como costo adicional (parche zz-falso-flete-adicional.sql): se registra en Costos por ruta o al cancelar/anular una ruta,
   siempre lo aprueba Cierre económico y va en columna aparte en Servicios ejecutados; retirada la rebaja automática del 50 %. Ningún falso
   flete registrado aún. Escenarios probados con ROLLBACK; prueba scripts/test-falso-flete.cjs.
+- 22-dic-2026 · Guías y retorno muestra también las guías de proveedor, de otra serie y las escritas al registrar la entrega, igual que
+  la Torre (caso RT-006206, EG07-5373), sin exigirles retorno del cargo. «Sin guía» baja de 90 a 33 (sep–dic); 0 diferencias con la
+  Torre. Solo consulta: guia_doc no cambia. Publicado UPxWvJtaolqW4Dt6_2h02.

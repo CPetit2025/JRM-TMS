@@ -16,7 +16,7 @@ import {
   MODALIDAD_LABEL, RETORNO_DIAS_LIMITE, type GuiaDoc, type GuiaModalidad, type ServicioDoc, type ServicioDocEstado, type ServicioGuia,
   type ServiciosFiltros, type ServiciosListado,
 } from '@/lib/documentario/guias-types'
-import { DOC_ESTADO_LABEL, DOC_ESTADO_TONO, cargarGuia, fechaPe, fmtEntero, fmtTn, inicioMes, limaHoy, puntoRetorno, retornoChip } from '@/lib/documentario/guias-ui'
+import { DOC_ESTADO_LABEL, DOC_ESTADO_TONO, EXTERNA_LABEL, cargarGuia, fechaPe, fmtEntero, fmtTn, inicioMes, limaHoy, puntoRetorno, retornoChip } from '@/lib/documentario/guias-ui'
 import { GuiasServicioDetalle } from './GuiasServicioDetalle'
 import { GuiasRetornoModal, type GuiaRetornable } from './GuiasRetornoModal'
 import { GuiasIncidenciaModal } from './GuiasIncidenciaModal'
@@ -32,7 +32,7 @@ const COLS: { h: string; v: (s: ServicioDoc) => string | number | null; num?: bo
   { h: 'Fecha', v: s => s.fecha }, { h: 'N° servicio', v: s => s.request_number }, { h: 'OT', v: s => Number(s.ot) || s.ot }, { h: 'Cliente', v: s => s.cliente },
   { h: 'Tipo de servicio', v: s => s.tipo_servicio }, { h: 'Transportista / modalidad', v: s => s.transportista }, { h: 'Placa', v: s => s.placa },
   { h: 'Conductor', v: s => s.conductor }, { h: 'Peso TN', v: s => s.peso_tn, num: true }, { h: 'Distrito / región', v: s => s.distrito || s.region },
-  { h: 'Guías', v: s => s.guias.length }, { h: 'Estado documentario', v: s => DOC_ESTADO_LABEL[s.doc_estado] }, { h: 'Retorno', v: s => s.retorno.total ? s.retorno.retornadas / s.retorno.total : -1 },
+  { h: 'Guías', v: s => s.guias.length }, { h: 'Estado documentario', v: s => DOC_ESTADO_LABEL[s.doc_estado] }, { h: 'Retorno', v: s => s.retorno.retornadas + s.retorno.pendientes ? s.retorno.retornadas / (s.retorno.retornadas + s.retorno.pendientes) : -1 },
 ]
 
 /** Pestaña «Servicios» (principal): una fila por servicio registrado; al pulsarla se despliega debajo el panel para
@@ -165,11 +165,11 @@ export function GuiasServicios({ canWrite, onVerIncidencias, servicio, onQuitarS
                   <td className="p-2">{r.distrito || '—'}{r.region && <span className="block text-[#6B655F]">{r.region}</span>}</td>
                   <td className="max-w-64 p-2">{r.guias.length
                     ? <ul className="flex flex-wrap gap-1" aria-label="Guías">{r.guias.map(g => <li key={g.guia_key} title={retornoChip(g).label}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#EFECE8] px-2 py-0.5 font-semibold text-[#1F1D1B]"><span aria-hidden className={`h-2 w-2 rounded-full ${puntoRetorno(g)}`} />{g.guia}<span className="sr-only"> ({retornoChip(g).label})</span></li>)}</ul>
+                        className="inline-flex items-center gap-1 rounded-full bg-[#EFECE8] px-2 py-0.5 font-semibold text-[#1F1D1B]"><span aria-hidden className={`h-2 w-2 rounded-full ${puntoRetorno(g)}`} />{g.guia}{g.externa && <span className="font-normal text-[#5E5954]">· {EXTERNA_LABEL[g.externa]}</span>}<span className="sr-only"> ({retornoChip(g).label})</span></li>)}</ul>
                     : <span className="text-[#8C1D18]">Sin guía{r.sugeridas.length ? <span className="block text-[#1F4A73]">{r.sugeridas.length} sugerida(s)</span> : null}</span>}</td>
                   <td className="whitespace-nowrap p-2"><StatusBadge tone={DOC_ESTADO_TONO[r.doc_estado]}>{DOC_ESTADO_LABEL[r.doc_estado]}</StatusBadge>
                     {r.faltantes.length > 0 && <span className="block pt-0.5 text-[#7A3F0D]">falta{r.faltantes.length === 1 ? '' : 'n'} {r.faltantes.length}</span>}</td>
-                  <td className="whitespace-nowrap p-2 tabular-nums">{r.retorno.total ? <span className={r.retorno.vencidas ? 'font-semibold text-[#8C1D18]' : r.retorno.pendientes ? 'text-[#7A3F0D]' : 'text-[#2D5229]'}>{r.retorno.retornadas}/{r.retorno.total}</span> : '—'}
+                  <td className="whitespace-nowrap p-2 tabular-nums">{r.retorno.retornadas + r.retorno.pendientes ? <span className={r.retorno.vencidas ? 'font-semibold text-[#8C1D18]' : r.retorno.pendientes ? 'text-[#7A3F0D]' : 'text-[#2D5229]'}>{r.retorno.retornadas}/{r.retorno.retornadas + r.retorno.pendientes}</span> : r.retorno.total ? <span className="text-[#6B655F]">No aplica</span> : '—'}
                     {r.retorno.vencidas > 0 && <span className="block text-[#8C1D18]">{r.retorno.vencidas} vencida(s)</span>}</td>
                 </tr>
                 {abierta && <tr className="border-t border-jrm-line"><td colSpan={nCols} id={panel} className="p-0">

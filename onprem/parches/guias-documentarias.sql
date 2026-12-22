@@ -1129,31 +1129,48 @@ BEGIN
     WHERE (CASE WHEN v_rid IS NOT NULL THEN s0.rid = v_rid ELSE s0.fecha BETWEEN v_desde AND v_hasta END)
       AND public.guia_doc_servicio_ok(s0.site_id, s0.did)),
   s AS (SELECT s1.*, coalesce(s1.ed->>'kind', s1.tipo_base) tipo_servicio FROM s1),
-  -- Guías del servicio: las de guia_doc + referencias/documentos del TMS aún no cargados
+  -- Guías del servicio: las de guia_doc + números del TMS que no están ahí (referencias, documentos, entrega registrada y parada:
+  -- los mismos que muestra la Torre de Control). «externa»: guía que JRM no controla, visible pero sin retorno del cargo:
+  -- PROVEEDOR (recojo), OTRA_SERIE (ni T001 ni ND99) u OTRO_SERVICIO (ya asignada a otro servicio).
   gs AS (
     SELECT s.rid, s.did, s.tipo_servicio kind_ev, x.* FROM s CROSS JOIN LATERAL (
       SELECT g.guia_key, g.guia, g.tipo, g.fecha, g.retorno_estado, g.retorno_fecha, g.retorno_fuente, g.retorno_archivo,
         CASE WHEN g.retorno_estado = 'PENDIENTE' AND g.fecha IS NOT NULL THEN greatest(v_hoy - g.fecha, 0) END dias,
         (SELECT count(*) FROM onprem_datos.guia_doc_incidencia i WHERE i.guia_key = g.guia_key AND i.estado = 'ABIERTA') inc,
-        g.confirmada_at, g.peso_kg
+        g.confirmada_at, g.peso_kg, NULL::text externa
       FROM onprem_datos.guia_doc g WHERE g.request_id = s.rid
       UNION ALL
-      SELECT DISTINCT ON (public.guia_doc_key(n.num)) public.guia_doc_key(n.num), upper(btrim(n.num)), n.tipo, NULL::date, 'PENDIENTE', NULL::date, NULL, NULL,
-        NULL::int, 0::bigint, NULL::timestamptz, NULL::numeric
-      FROM (SELECT ref.document_number num, CASE ref.doc_type WHEN 'NOTA_DESPACHO' THEN 'ND' ELSE 'GR' END tipo
+      (SELECT DISTINCT ON (n.k) n.k, upper(btrim(n.num)), coalesce(n.tipo, CASE WHEN n.k LIKE 'ND%' THEN 'ND' ELSE 'GR' END), NULL::date,
+        CASE WHEN n.externa IS NULL THEN 'PENDIENTE' ELSE 'NO_APLICA' END, NULL::date, NULL, NULL,
+        NULL::int, 0::bigint, NULL::timestamptz, NULL::numeric, n.externa
+      FROM (SELECT n0.*, kk.k, CASE WHEN s.request_type = 'RECOJO' THEN 'PROVEEDOR' WHEN public.guia_doc_norm(n0.num) IS NULL THEN 'OTRA_SERIE'
+              WHEN EXISTS (SELECT 1 FROM onprem_datos.guia_doc o WHERE o.guia_key = kk.k AND o.request_id <> s.rid) THEN 'OTRO_SERVICIO' END externa
+       FROM (SELECT ref.document_number num, CASE ref.doc_type WHEN 'NOTA_DESPACHO' THEN 'ND' ELSE 'GR' END tipo, 1 prio
             FROM public.dispatch_document_references ref WHERE ref.request_id = s.rid AND ref.dispatch_id = s.did
             UNION ALL
-            SELECT dd.document_number, CASE dd.doc_type WHEN 'NOTA_DESPACHO' THEN 'ND' ELSE 'GR' END
+            SELECT dd.document_number, CASE dd.doc_type WHEN 'NOTA_DESPACHO' THEN 'ND' ELSE 'GR' END, 2
             FROM public.dispatch_documents dd WHERE dd.dispatch_id = s.did AND dd.transport_request_id = s.rid AND dd.voided_at IS NULL
-              AND dd.doc_type IN ('GUIA_REMISION', 'NOTA_DESPACHO') AND nullif(btrim(dd.document_number), '') IS NOT NULL) n
-      WHERE s.did IS NOT NULL AND btrim(n.num) ~ '^[A-Za-z0-9]+-[0-9]+$'
-        AND NOT EXISTS (SELECT 1 FROM onprem_datos.guia_doc g2 WHERE g2.guia_key = public.guia_doc_key(n.num) AND g2.request_id = s.rid)) x),
+              AND dd.doc_type IN ('GUIA_REMISION', 'NOTA_DESPACHO') AND nullif(btrim(dd.document_number), '') IS NOT NULL
+            UNION ALL
+            SELECT btrim(p.p), NULL, 3
+            FROM (SELECT coalesce(
+                (SELECT sb.guide_number FROM public.delivery_submissions sb WHERE sb.dispatch_id = s.did AND sb.request_id = s.rid
+                 AND nullif(btrim(sb.guide_number), '') IS NOT NULL ORDER BY sb.submitted_at DESC LIMIT 1),
+                (SELECT q.document_number FROM public.dispatch_requests q WHERE q.dispatch_id = s.did AND q.transport_request_id = s.rid LIMIT 1)) t) e
+            CROSS JOIN LATERAL regexp_split_to_table(coalesce(e.t, ''), '[,;/]+|\s+') p(p)) n0
+       CROSS JOIN LATERAL (SELECT coalesce(public.guia_doc_norm(n0.num), public.guia_doc_key(n0.num)) k) kk
+       WHERE btrim(n0.num) ~ '^[A-Za-z0-9]+-[0-9]+$') n
+      WHERE s.did IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM onprem_datos.guia_doc g2 WHERE g2.guia_key = n.k AND g2.request_id = s.rid)
+        -- Escrita solo en la entrega y quitada del servicio a mano: no reaparece
+        AND NOT (n.prio = 3 AND n.externa IS NULL AND EXISTS (SELECT 1 FROM onprem_datos.guia_doc g3 WHERE g3.guia_key = n.k AND g3.request_id IS NULL))
+      ORDER BY n.k, n.prio)) x),
   ga AS (
     SELECT gs.rid,
       jsonb_agg(jsonb_build_object('guia_key', gs.guia_key, 'guia', gs.guia, 'tipo', gs.tipo, 'fecha', gs.fecha,
         'retorno_estado', gs.retorno_estado, 'retorno_fecha', gs.retorno_fecha, 'retorno_fuente', gs.retorno_fuente,
         'retorno_archivo', gs.retorno_archivo, 'dias_sin_retorno', gs.dias, 'incidencias_abiertas', gs.inc,
-        'confirmada_at', gs.confirmada_at, 'peso_kg', gs.peso_kg,
+        'confirmada_at', gs.confirmada_at, 'peso_kg', gs.peso_kg, 'externa', gs.externa,
         'evidencia', public.guia_doc_evidencia(gs.did, gs.rid, gs.kind_ev, gs.guia_key, gs.tipo)) ORDER BY gs.guia_key) guias,
       count(*) total, count(*) FILTER (WHERE gs.retorno_estado = 'RETORNADA') ret, count(*) FILTER (WHERE gs.retorno_estado = 'PENDIENTE') pend,
       count(*) FILTER (WHERE gs.retorno_estado = 'PENDIENTE' AND gs.dias > 3) venc, sum(gs.inc) inc, sum(gs.peso_kg) kg,
