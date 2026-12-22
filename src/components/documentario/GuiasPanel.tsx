@@ -1,10 +1,12 @@
 'use client'
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { BarChart3, FileQuestionMark, Loader2, Lock, Mail, ShieldAlert, Truck, Undo2 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useNotifications } from '@/components/NotificationProvider'
+import { createClient } from '@/lib/supabase/client'
 import { RETORNO_DIAS_LIMITE } from '@/lib/documentario/guias-types'
 import { GuiasServicios } from './GuiasServicios'
 import { GuiasTabla } from './GuiasTabla'
@@ -39,6 +41,18 @@ function Contenido() {
   const [enlace, setEnlace] = useState(servicio)
   if (servicio && servicio !== enlace) setEnlace(servicio)
   const [eleccion, setEleccion] = useState<Pestana | null>(null)
+  // ?ot=<código> (aviso «OT sin administrador»): pestaña Envíos con esa OT buscada, aunque ya se esté en otra pestaña
+  const ot = params.get('ot')
+  const [otPrevia, setOtPrevia] = useState(ot)
+  if (ot !== otPrevia) { setOtPrevia(ot); if (ot) setEleccion(null) }
+  // OT con aviso abierto; se vuelve a contar cuando cambia la campana
+  const { feed } = useNotifications()
+  const [sinAdmin, setSinAdmin] = useState(0)
+  useEffect(() => {
+    let vigente = true
+    void createClient().rpc('correo_doc_avisos_ot').then(({ data }) => { if (vigente && typeof data === 'number') setSinAdmin(data) })
+    return () => { vigente = false }
+  }, [feed])
   const pestana: Pestana = eleccion ?? (servicio ? 'servicios' : PESTANAS.some(p => p.id === pedida) ? pedida! : 'servicios')
   const ir = (p: Pestana) => { setEleccion(p); router.replace(p === 'servicios' ? '/despacho/guias' : `/despacho/guias?vista=${p}`, { scroll: false }) }
   const escritura = canWrite('documentario')
@@ -58,7 +72,7 @@ function Contenido() {
           ir(n.id); document.getElementById(`tab-${n.id}`)?.focus()
         }}
         className={`inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-semibold transition-colors ${pestana === p.id ? 'bg-[#1F1D1B] text-white' : 'text-[#5E5954] hover:bg-[#F5F4F2] hover:text-[#1F1D1B]'}`}>
-        <p.icon aria-hidden className="h-4 w-4" />{p.label}</button>)}
+        <p.icon aria-hidden className="h-4 w-4" />{p.label}{p.id === 'envios' && sinAdmin > 0 && <span className="rounded-full bg-[#A85A1E] px-1.5 text-xs font-bold text-white">{sinAdmin}<span className="sr-only"> OT en despacho sin administrador</span></span>}</button>)}
     </div>
     <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`tab-${pestana}`} className="min-w-0">
       {pestana === 'servicios' && <GuiasServicios key={enlace ?? 'todos'} canWrite={escritura} onVerIncidencias={() => ir('incidencias')}
@@ -66,7 +80,7 @@ function Contenido() {
       {pestana === 'guias' && <GuiasTabla canWrite={escritura} />}
       {pestana === 'retorno' && <GuiasRetornoPendiente canWrite={escritura} />}
       {pestana === 'incidencias' && <GuiasIncidencias canWrite={escritura} />}
-      {pestana === 'envios' && <GuiasEnvios />}
+      {pestana === 'envios' && <GuiasEnvios key={ot ?? ''} ot={ot} />}
       {pestana === 'reportes' && <ReporteGuias />}
     </div>
   </div>

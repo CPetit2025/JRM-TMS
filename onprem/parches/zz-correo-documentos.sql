@@ -198,6 +198,39 @@ INSERT INTO public.notif_reglas (evento, categoria, descripcion, severidad, perm
 VALUES ('DOCUMENTOS_COMPLETOS', 'DESPACHO', 'Guía y Packing List completos de una OT a su cargo', 'info', '{}', true, true)
 ON CONFLICT (evento) DO NOTHING;
 
+-- ── Campana (no correo): OT en despacho sin administrador, solo para el Supervisor de Transporte ──
+-- Un aviso por OT y supervisor. Entra cuando la OT tiene un despacho reciente o por salir y se reemplaza si ya hay correos en
+-- espera. Se borra al registrar al administrador, aquí o en Contratos.
+INSERT INTO public.notif_reglas (evento, categoria, descripcion, severidad, permisos, al_solicitante, activo)
+VALUES ('OT_SIN_ADMINISTRADOR', 'DESPACHO', 'OT en despacho sin administrador de contrato: sus correos no se envían (solo al Supervisor de Transporte)', 'warn', '{}', true, true)
+ON CONFLICT (evento) DO NOTHING;
+CREATE OR REPLACE FUNCTION public.correo_doc_avisar_ot()
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE r record; u uuid; n int := 0; v_base text := '/despacho/guias?vista=envios&ot='; v_us uuid[];
+BEGIN
+  DELETE FROM public.notifications x WHERE x.evento = 'OT_SIN_ADMINISTRADOR' AND cardinality(public.correo_doc_destinos(substr(x.link, length(v_base) + 1))) > 0;
+  v_us := ARRAY(SELECT p.id FROM public.profiles p JOIN public.roles o ON o.id = p.role_id WHERE p.is_active AND o.name = 'Supervisor de Transporte');
+  FOR r IN
+    WITH e AS (SELECT datos->>'ot' ot, count(*) n FROM onprem_datos.correo_doc_envio WHERE estado = 'SIN_DESTINATARIO' AND datos->>'ot' IS NOT NULL GROUP BY 1),
+    d AS (SELECT DISTINCT k.code ot FROM public.dispatches d JOIN public.dispatch_requests q ON q.dispatch_id = d.id
+      JOIN public.transport_requests t ON t.id = q.transport_request_id JOIN public.contracts k ON k.id = t.contract_id
+      WHERE d.status <> 'CANCELADO' AND (d.created_at > now() - interval '3 days' OR COALESCE(d.departure_time, d.scheduled_departure) > now() - interval '1 day'))
+    SELECT z.ot, COALESCE(e.n, 0) espera, (SELECT cl.business_name FROM public.contracts k LEFT JOIN public.clients cl ON cl.id = k.client_id WHERE k.code = z.ot LIMIT 1) cliente
+    FROM (SELECT ot FROM d UNION SELECT ot FROM e) z LEFT JOIN e ON e.ot = z.ot WHERE cardinality(public.correo_doc_destinos(z.ot)) = 0
+  LOOP
+    FOREACH u IN ARRAY v_us LOOP
+      IF r.espera > 0 THEN
+        DELETE FROM public.notifications WHERE dedupe_key = 'ot-sin-admin-' || r.ot || '-despacho-' || u;
+      ELSIF EXISTS (SELECT 1 FROM public.notifications WHERE dedupe_key = 'ot-sin-admin-' || r.ot || '-espera-' || u) THEN CONTINUE; END IF;
+      IF public.notif_emit('OT_SIN_ADMINISTRADOR', 'ot-sin-admin-' || r.ot || CASE WHEN r.espera > 0 THEN '-espera-' ELSE '-despacho-' END || u,
+        'OT ' || r.ot || ' sin administrador de contrato',
+        concat_ws(' · ', r.cliente, CASE WHEN r.espera > 0 THEN 'Hay correos de documentos en espera' ELSE 'Está en despacho y sus correos no se enviarán' END || ': registre al administrador'),
+        v_base || r.ot, u) IS NOT NULL THEN n := n + 1; END IF;
+    END LOOP;
+  END LOOP;
+  RETURN n;
+END $$;
+
 -- ── Campana de un envío de documentos: a quien le llega el correo (en PILOTO, solo al usuario del piloto) ──
 CREATE OR REPLACE FUNCTION public.correo_doc_avisar(p_id uuid)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -245,7 +278,10 @@ DECLARE c onprem_datos.correo_doc_config%ROWTYPE; r record; v jsonb; n int := 0;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('correo_doc'));
   SELECT * INTO c FROM onprem_datos.correo_doc_config;
-  IF c.modo = 'APAGADO' OR NOT c.docs_activo THEN RETURN jsonb_build_object('modo', c.modo, 'nuevos', 0); END IF;
+  IF c.modo = 'APAGADO' THEN RETURN jsonb_build_object('modo', c.modo, 'nuevos', 0); END IF;
+  IF NOT c.docs_activo THEN
+    IF c.programa_activo THEN PERFORM public.correo_doc_avisar_ot(); END IF;
+    RETURN jsonb_build_object('modo', c.modo, 'nuevos', 0); END IF;
 
   FOR r IN
     SELECT q.dispatch_id, q.transport_request_id request_id FROM public.dispatch_requests q JOIN public.dispatches d ON d.id = q.dispatch_id
@@ -272,6 +308,7 @@ BEGIN
       PERFORM public.correo_doc_avisar(r.id); n := n + 1;
     END IF;
   END LOOP;
+  PERFORM public.correo_doc_avisar_ot();
   RETURN jsonb_build_object('modo', c.modo, 'nuevos', n);
 END $$;
 
@@ -349,6 +386,12 @@ BEGIN
       WHERE p.is_active AND split_part(lower(u.email), '@', 2) = ANY (c.dominios)), '[]') END);
 END $$;
 
+-- Cuántas OT tienen aviso abierto: número en la pestaña Envíos (0 para quien no administra)
+CREATE OR REPLACE FUNCTION public.correo_doc_avisos_ot()
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT CASE WHEN public.correo_doc_gestor() THEN (SELECT count(DISTINCT link)::int FROM public.notifications WHERE evento = 'OT_SIN_ADMINISTRADOR') ELSE 0 END;
+$$;
+
 -- OT para registrar administrador: con servicios en 60 días, ya registradas o con correos en espera. Al buscar, cualquier OT
 CREATE OR REPLACE FUNCTION public.correo_doc_ots(p_buscar text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -420,7 +463,9 @@ BEGIN
   IF cardinality(v_ok) > 3 THEN RETURN jsonb_build_object('success', false, 'error', 'Máximo 3 correos por OT'); END IF;
   IF cardinality(v_ok) = 0 THEN DELETE FROM onprem_datos.correo_doc_regla WHERE clave = ANY (v_ots);
   ELSE INSERT INTO onprem_datos.correo_doc_regla (clave, correos, updated_by) SELECT x, v_ok, auth.uid() FROM unnest(v_ots) x
-    ON CONFLICT (clave) DO UPDATE SET correos = EXCLUDED.correos, updated_at = now(), updated_by = EXCLUDED.updated_by; END IF;
+    ON CONFLICT (clave) DO UPDATE SET correos = EXCLUDED.correos, updated_at = now(), updated_by = EXCLUDED.updated_by;
+    DELETE FROM public.notifications WHERE evento = 'OT_SIN_ADMINISTRADOR' AND link IN (SELECT '/despacho/guias?vista=envios&ot=' || x FROM unnest(v_ots) x);
+  END IF;
   RETURN jsonb_build_object('success', true);
 END $$;
 
@@ -509,13 +554,13 @@ BEGIN
     EXECUTE format('ALTER TABLE onprem_datos.%I OWNER TO postgres', f);
     EXECUTE format('REVOKE ALL ON onprem_datos.%I FROM PUBLIC, anon, authenticated', f);
   END LOOP;
-  FOREACH f IN ARRAY ARRAY['correo_doc_validos(text[])', 'correo_doc_regla_de(text)', 'correo_doc_usuarios(text[])', 'correo_doc_destinos(text)', 'correo_doc_gestor()', 'correo_doc_avisar(uuid)', 'correo_prog_armar(date, date, text, text, text)', 'correo_doc_servicio(uuid, uuid)',
+  FOREACH f IN ARRAY ARRAY['correo_doc_validos(text[])', 'correo_doc_regla_de(text)', 'correo_doc_usuarios(text[])', 'correo_doc_destinos(text)', 'correo_doc_gestor()', 'correo_doc_avisar(uuid)', 'correo_doc_avisar_ot()', 'correo_prog_armar(date, date, text, text, text)', 'correo_doc_servicio(uuid, uuid)',
     'correo_doc_poner(jsonb, boolean, uuid)', 'correo_doc_encolar()', 'correo_doc_tomar(integer)', 'correo_doc_resultado(uuid, boolean, text, text, boolean)'] LOOP
     EXECUTE 'ALTER FUNCTION public.' || f || ' OWNER TO postgres';
     EXECUTE 'REVOKE ALL ON FUNCTION public.' || f || ' FROM PUBLIC, anon, authenticated';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.' || f || ' TO service_role';
   END LOOP;
-  FOREACH f IN ARRAY ARRAY['correo_doc_panel(integer)', 'correo_doc_configurar(jsonb)', 'correo_doc_asignar(text[], text[])', 'correo_doc_ots(text)', 'correo_prog_previa(date, date, text, text, text)', 'correo_prog_enviar(date, date, text, text, text, text[])', 'correo_doc_enviar(uuid)'] LOOP
+  FOREACH f IN ARRAY ARRAY['correo_doc_panel(integer)', 'correo_doc_configurar(jsonb)', 'correo_doc_asignar(text[], text[])', 'correo_doc_ots(text)', 'correo_doc_avisos_ot()', 'correo_prog_previa(date, date, text, text, text)', 'correo_prog_enviar(date, date, text, text, text, text[])', 'correo_doc_enviar(uuid)'] LOOP
     EXECUTE 'ALTER FUNCTION public.' || f || ' OWNER TO postgres';
     EXECUTE 'REVOKE ALL ON FUNCTION public.' || f || ' FROM PUBLIC, anon';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.' || f || ' TO authenticated';

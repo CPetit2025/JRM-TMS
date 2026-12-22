@@ -43,6 +43,9 @@ Al cambiar de modo se empieza desde ese momento y se anula la cola: no hay enví
   titular (`ADMIN_CONTRATO`) de Contratos. Una sub-OT usa el de su OT. Solo dominios de `dominios` (`jrmsac.com.pe`).
   Se vuelve a mirar justo antes de salir. `grupo_distribucion@` rechaza remitentes externos (550 5.7.133): probar un grupo antes de ACTIVO y mirar *Resend → Emails* (el TMS no se entera de un rebote posterior).
 - **Diseño:** colores del logo (`#283880`, `#f8a000`) y logo incrustado por `cid`.
+- **Aviso en pantalla** (`OT_SIN_ADMINISTRADOR`, nunca por correo): solo a los Supervisores de Transporte, uno por OT, cuando tiene un
+  despacho de los últimos 3 días o por salir, o correos en espera. El enlace abre Envíos con esa OT; se borra al registrarla. La
+  pestaña Envíos muestra cuántas hay abiertas.
 - **En espera:** si la documentación se reabre mientras espera administrador, se anula y vuelve a entrar al completarse. Al
   cambiar de modo la espera también se anula.
 - **Programa:** el mismo período y destinatario no entra dos veces mientras está en cola. Se puede reenviar después.

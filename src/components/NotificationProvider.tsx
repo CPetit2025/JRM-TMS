@@ -167,7 +167,8 @@ export default function NotificationProvider({ role, children }: NotificationPro
           if (n.severidad === 'crit' || n.severidad === 'warn') {
             playNotification('admin')
             const show = n.severidad === 'crit' ? toast.error : toast.info
-            show(n.titulo || 'Nuevo aviso', { description: n.cuerpo || undefined, duration: n.severidad === 'crit' ? 10000 : 6000 })
+            show(n.titulo || 'Nuevo aviso', { description: n.cuerpo || undefined, duration: n.severidad === 'crit' ? 10000 : 6000,
+              action: n.evento === 'OT_SIN_ADMINISTRADOR' && n.link ? { label: 'Registrar', onClick: () => { window.location.href = n.link! } } : undefined })
           }
         }
       )

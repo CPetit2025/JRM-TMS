@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui/modal'
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
 import { usePagination } from '@/lib/use-pagination'
 import { createClient } from '@/lib/supabase/client'
+import { useNotifications } from '@/components/NotificationProvider'
 import { fechaHoraPe, rpcEscritura } from '@/lib/documentario/guias-ui'
 
 // Correos del TMS: documentos completos y Programa de despacho (docs/onprem/correo-documentos.md)
@@ -44,7 +45,8 @@ const campo = 'mt-1 block h-10 w-full rounded-md border border-[#C9C4BE] bg-whit
 const dia = (v: string | null) => v?.split('-').reverse().join('/') ?? '—'
 const norm = (v: string | null | undefined) => (v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-export function GuiasEnvios() {
+export function GuiasEnvios({ ot = null }: { ot?: string | null }) {
+  const { reload: recargarCampana } = useNotifications()
   const supabase = useMemo(() => createClient(), [])
   const [panel, setPanel] = useState<Panel | null>(null)
   const [error, setError] = useState('')
@@ -120,10 +122,10 @@ export function GuiasEnvios() {
       </>}
     </section>
 
-    {panel.gestor && <Administradores key={version} onEditar={setAsignar} />}
+    {panel.gestor && <Administradores key={version} inicial={version ? '' : ot ?? ''} onEditar={setAsignar} />}
 
     {configurar && panel.config && <ConfigModal modo={panel.modo} config={panel.config} onClose={() => setConfigurar(false)} onDone={() => { setConfigurar(false); void cargar() }} />}
-    {asignar && <AsignarModal ots={asignar} usuarios={panel.usuarios ?? []} onClose={() => setAsignar(null)} onDone={() => { setAsignar(null); setVersion(n => n + 1); void cargar() }} />}
+    {asignar && <AsignarModal ots={asignar} usuarios={panel.usuarios ?? []} onClose={() => setAsignar(null)} onDone={() => { setAsignar(null); setVersion(n => n + 1); void cargar(); recargarCampana() }} />}
   </div>
 }
 
@@ -167,10 +169,12 @@ function ConfigModal({ modo: inicial, config: c, onClose, onDone }: { modo: Modo
   </Modal>
 }
 
-function Administradores({ onEditar }: { onEditar: (ots: OtFila[]) => void }) {
+function Administradores({ inicial, onEditar }: { inicial: string; onEditar: (ots: OtFila[]) => void }) {
   const [ots, setOts] = useState<OtFila[] | null>(null)
   const [error, setError] = useState('')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(inicial)
+  const seccion = useRef<HTMLElement>(null)
+  useEffect(() => { if (inicial) seccion.current?.scrollIntoView({ block: 'start' }) }, [inicial])
   const [soloSin, setSoloSin] = useState(false)
   const [marcadas, setMarcadas] = useState<string[]>([])
   useEffect(() => {
@@ -185,7 +189,7 @@ function Administradores({ onEditar }: { onEditar: (ots: OtFila[]) => void }) {
   }, [q])
   const sin = (ots ?? []).filter(o => !o.correos.length).length
   const filas = (ots ?? []).filter(o => !soloSin || !o.correos.length), sel = filas.filter(o => marcadas.includes(o.ot))
-  return <section aria-label="Administradores por OT" className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
+  return <section ref={seccion} aria-label="Administradores por OT" className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
     <div className="flex flex-wrap items-end gap-3 p-3">
       <div className="min-w-60 flex-1"><h2 className="text-sm font-bold text-[#1F1D1B]">Administrador de contrato por OT</h2>
         <p className="text-sm text-[#5E5954]">Solo él recibe los correos de la OT. Si no hay uno registrado, no se envía: el correo espera y sale al registrarlo. {ots && !q && (sin ? `Faltan ${sin} de ${ots.length} OT.` : 'Todas las OT recientes tienen administrador.')}</p></div>
