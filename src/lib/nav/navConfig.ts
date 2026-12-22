@@ -28,6 +28,8 @@ export interface NavItem {
   tab?: string
   subpages?: NavSubpage[]
   clase?: NavClase
+  /** Retirada del menú y del buscador; la dirección conserva su permiso (canOpenPath) por si hay que volver atrás. */
+  hidden?: boolean
 }
 export interface NavGroup { title?: string; items: NavItem[] }
 export interface NavSection { id: string; title: string; icon: LucideIcon; groups: NavGroup[] }
@@ -82,11 +84,12 @@ export const NAV_SECTIONS: NavSection[] = [
     { href: '/despacho/servicios-ejecutados', label: 'Servicios ejecutados', icon: Receipt, show: any('despacho', 'cierre-economico', 'contratos-servicios', 'control-presupuestal'), keywords: 'servicios ejecutados reporte flota propia tercero transportista proveedor empresa placa conductor cliente ot oc os rq costo flete excel' },
     { href: '/despacho/documentos', label: 'Documentos de Despacho', icon: FileText, show: any('documentario', 'packing-list', 'planificacion'), keywords: 'planificacion auditor guia packing nota documentario conformidad' },
     { href: '/despacho/guias', label: 'Guías y retorno', icon: FileCheck2, show: any('documentario'), keywords: 'guia retorno cargo documentario despachos excel gr nota despacho vendedor transportista parihuelas tacos incidencia' },
-    { href: '/torre-control', label: 'Torre de Control', icon: Radar, show: any('monitoreo', 'despacho', 'torre-control'), keywords: 'torre control vista' },
+    { href: '/torre-control', label: 'Torre de Control', icon: Radar, show: any('monitoreo', 'despacho', 'torre-control'), keywords: 'torre control vista', tab: 'Viajes',
+      subpages: [{ href: '/despacho/incidencias', label: 'Incidencias en ruta', show: any('despacho', 'entregas-validacion'), keywords: 'incidencia ruta retraso espera averia accidente dano rechazo causa confirmada accion responsable conductor' }] },
     { href: '/monitoreo', label: 'Monitoreo GPS', icon: MapIcon, show: any('monitoreo'), keywords: 'gps mapa seguimiento' },
-    { href: '/despacho/incidencias', label: 'Incidencias en ruta', icon: TriangleAlert, show: any('despacho', 'entregas-validacion'), keywords: 'incidencia ruta retraso espera averia accidente dano rechazo causa confirmada accion responsable conductor' },
     { href: '/despacho/revision-cierres', label: 'Revisión de cierres', icon: ClipboardList, show: any('despacho', 'entregas-validacion'), keywords: 'revision cierre viaje solicitud pendiente entregada reprogramada anulada sin entrega' },
-    { href: '/despacho/hallazgos', label: 'Hallazgos de auditoría', icon: ShieldAlert, show: any('hallazgos'), keywords: 'hallazgo auditoria despacho observacion no conformidad foto antes despues correccion validacion' },
+    // Los hallazgos de auditoría se registran solo en el WMS (Almacén → Hallazgos), decisión del 22-dic-2026
+    { hidden: true, href: '/despacho/hallazgos', label: 'Hallazgos de auditoría', icon: ShieldAlert, show: any('hallazgos'), keywords: 'hallazgo auditoria despacho observacion no conformidad foto antes despues correccion validacion' },
     { href: '/despacho/control-presupuestal', label: 'Control presupuestal', icon: Gauge, show: any('control-presupuestal', 'control-presupuestal-recomendar', 'control-presupuestal-autorizar', 'cierre-economico', 'despacho', 'contratos-servicios', 'caja', 'ot'), keywords: 'control presupuestal partida ot presupuesto tope 80 alerta 70 comprometido ejecutado margen desvio autorizacion cierre economico costo final flete grua montacarga estiba' },
     { href: '/despacho/puntos-entrega', label: 'Puntos de entrega (geocercas)', icon: MapIcon, show: any('despacho', 'monitoreo', 'torre-control'), keywords: 'geocerca punto entrega destino planta radio gps ubicacion llegada salida mapa' },
   ] }] },
@@ -158,7 +161,7 @@ export const NAV_SECTIONS: NavSection[] = [
 
 // Sección e ítem visibles para el usuario (sin grupos ni secciones vacías)
 export function visibleSections(has: Has, denied: (href: string) => boolean = () => false): NavSection[] {
-  const ok = (x: { show: (has: Has) => boolean; href: string }) => x.show(has) && !denied(x.href)
+  const ok = (x: { show: (has: Has) => boolean; href: string; hidden?: boolean }) => !x.hidden && x.show(has) && !denied(x.href)
   return NAV_SECTIONS.map(s => ({ ...s, groups: s.groups.map(g => ({ ...g, items: g.items.filter(ok).map(i => i.subpages ? { ...i, subpages: i.subpages.filter(ok) } : i) }))
     .filter(g => g.items.length) }))
     .filter(s => s.groups.length)

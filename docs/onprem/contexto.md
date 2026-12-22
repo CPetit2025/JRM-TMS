@@ -705,3 +705,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   publicado (emjcDM-oL8xuwFhDUJ8g8), robots sin cambios. Primeros avisos: 6 OT. El registro será progresivo.
 - 22-dic-2026 · Correos en ACTIVO por orden del usuario, con `desde` = 23-dic-2026 00:00 (Lima): solo lo que se complete desde
   entonces. Con administrador hoy: OT 16339, 16528 y 16601; las demás esperan hasta registrarse. El Programa sigue a confirmación.
+- 22-dic-2026 · Operación sin duplicados (1.ª parte): Incidencias en ruta pasa a pestaña de Torre de Control y Hallazgos de auditoría se retira
+  del menú y de Documentos (se registran solo en el WMS; `hidden` en navConfig, tablas y funciones intactas). Comprobado con ROLLBACK:
+  un hallazgo abierto en el WMS impide liberar el Packing List. Pendiente: acceso de los Supervisores de Despacho al WMS.

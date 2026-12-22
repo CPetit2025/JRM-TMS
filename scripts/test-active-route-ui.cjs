@@ -45,6 +45,7 @@ for (const ownPickup of [false, true]) test(`route form protects stops and retry
  const { AddRouteService } = load('src/components/despacho/AddRouteService.tsx', name => {
    if (name === '@/lib/supabase/client') return { createClient: () => ({ rpc: async (name, args) => {
      if (name === 'active_route_context') return { data: { ...context, dispatch: { ...context.dispatch, modalidad: ownPickup ? 'PROPIA' : 'TERCERO' } }, error: null }
+     if (name === 'active_route_service_check') return { data: { checks: [], ot: 'OT-2', tariff: null, budget_balance: null }, error: null }
      calls.push(args); return calls.length === 1 ? { error: { message: 'Saldo insuficiente' } } : { error: null }
    } }) }
    if (name === '@/lib/request-service') return { fetchServiceTypes: async () => new Map() }
