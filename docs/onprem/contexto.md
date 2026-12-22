@@ -677,3 +677,9 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   ya no marca retornada por la foto del conductor: 107 guías CONDUCTOR volvieron a PENDIENTE y se reimportó el Excel
   (58 retornos recuperados): 197 retornadas, 253 pendientes, 359 no aplica. Faltantes del panel = checklist del cierre de
   Documentos. tsc/guards/lint de lo cambiado/build OK, publicado (robots sin cambios), probado en el navegador.
+- 22-dic-2026 · Envío automático de Guía + Packing List (docs/onprem/correo-documentos.md). Decisión del usuario: gratis, desde
+  jrmlogistica.com y sin Microsoft 365 → Resend. Parche zz-correo-documentos.sql (cola, responsables por OT, topes 90/día y
+  2,900/31 días, solo @jrmsac.com.pe, aviso en la campana, resumen diario), servicio onprem/correo (PDF + Resend), tarea
+  «OnPrem Correo documentos» (S4U, 5 min) y pestaña Guías y retorno → Envíos. Modo SIMULACION: 6 despachos y 1 resumen de
+  diciembre armados en C:\JRM-OnPrem\correo-simulacion, nada enviado. 20 comprobaciones SQL con ROLLBACK, tsc/guards/lint/build
+  OK, publicado, robots sin cambios. ⛔ Usuario: cuenta Resend, DNS en Cloudflare y `correo.ps1 -Clave`; luego PILOTO.

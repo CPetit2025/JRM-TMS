@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { ExternalLink, Eye, FileText, Info, Link2, Loader2, Pencil, Plus, TriangleAlert, Undo2, Unlink, Upload } from 'lucide-react'
+import { ExternalLink, Eye, FileText, Info, Link2, Loader2, Mail, Pencil, Plus, TriangleAlert, Undo2, Unlink, Upload } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -25,6 +25,7 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
   const [errores, setErrores] = useState<string[]>([])
   const [quitar, setQuitar] = useState<string | null>(null)
   const [quitando, setQuitando] = useState(false)
+  const [enviando, setEnviando] = useState(false)
   const sinProgramar = s.doc_estado === 'SIN_PROGRAMAR' || !s.dispatch_id
 
   const asignar = async (guias: string[], clave: string) => {
@@ -41,6 +42,15 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
     setQuitando(true)
     try { await rpcEscritura(createClient(), 'guias_doc_desasignar', { p_request: s.request_id, p_guia_key: g.guia_key }); toast.success(`Guía ${g.guia} quitada del servicio`); setQuitar(null); onChanged() }
     catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo quitar la guía') } finally { setQuitando(false) }
+  }
+
+  // Mismo correo que sale solo al completarse (Guías y retorno → Envíos); sirve también para reenviar
+  const enviarCorreo = async () => {
+    setEnviando(true)
+    try {
+      const r = await rpcEscritura<{ modo?: string; para?: string[] }>(createClient(), 'correo_doc_enviar', { p_request: s.request_id })
+      toast.success(r.modo === 'SIMULACION' ? 'En cola en modo simulación: no saldrá ningún correo' : `En cola: saldrá en unos minutos a ${(r.para ?? []).join(', ')}`)
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo enviar') } finally { setEnviando(false) }
   }
 
   const verCargo = async (ref: string) => {
@@ -131,6 +141,8 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
       {s.dispatch_id
         ? <Link href={documentosHref(s.dispatch_id, s.dispatch_status, s.fecha)} className="inline-flex items-center gap-1 font-semibold text-[#1F5C99] hover:underline">Abrir en Documentos de Despacho<ExternalLink aria-hidden className="h-3.5 w-3.5" /></Link>
         : <p className="text-[#6B655F]">Sin despacho programado: el Packing List y demás documentos se cargan cuando el servicio tenga ruta.</p>}
+      {canWrite && s.dispatch_id && s.dispatch_status !== 'PROGRAMADO' && <p><button type="button" disabled={enviando} onClick={() => void enviarCorreo()} className={boton}>
+        {enviando ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : <Mail aria-hidden className="h-3.5 w-3.5" />}Enviar guía y Packing List por correo</button></p>}
     </section>
   </div>
 }

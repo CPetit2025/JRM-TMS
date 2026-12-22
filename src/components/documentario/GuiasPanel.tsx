@@ -2,7 +2,7 @@
 import { Suspense, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BarChart3, FileQuestionMark, Loader2, Lock, ShieldAlert, Truck, Undo2 } from 'lucide-react'
+import { BarChart3, FileQuestionMark, Loader2, Lock, Mail, ShieldAlert, Truck, Undo2 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { usePermissions } from '@/hooks/usePermissions'
 import { RETORNO_DIAS_LIMITE } from '@/lib/documentario/guias-types'
@@ -10,17 +10,18 @@ import { GuiasServicios } from './GuiasServicios'
 import { GuiasTabla } from './GuiasTabla'
 import { GuiasRetornoPendiente } from './GuiasRetornoPendiente'
 import { GuiasIncidencias } from './GuiasIncidencias'
+import { GuiasEnvios } from './GuiasEnvios'
 
 // Reportes (semanal, quincenal, mensual): componente propio, se carga solo al abrir la pestaña (jsPDF, exceljs)
 const ReporteGuias = dynamic(() => import('@/components/documentario/ReporteGuias'), {
   ssr: false, loading: () => <p role="status" className="flex justify-center p-10"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-[#8A847E]" /><span className="sr-only">Cargando reportes…</span></p>,
 })
 
-// ?vista=: servicios (por defecto), guias (sin servicio), retorno, incidencias, reportes
-type Pestana = 'servicios' | 'guias' | 'retorno' | 'incidencias' | 'reportes'
+// ?vista=: servicios (por defecto), guias (sin servicio), retorno, incidencias, envios, reportes
+type Pestana = 'servicios' | 'guias' | 'retorno' | 'incidencias' | 'envios' | 'reportes'
 const PESTANAS: { id: Pestana; label: string; icon: typeof Truck }[] = [
   { id: 'servicios', label: 'Servicios', icon: Truck }, { id: 'guias', label: 'Guías sin servicio', icon: FileQuestionMark }, { id: 'retorno', label: 'Retorno pendiente', icon: Undo2 },
-  { id: 'incidencias', label: 'Incidencias', icon: ShieldAlert }, { id: 'reportes', label: 'Reportes', icon: BarChart3 },
+  { id: 'incidencias', label: 'Incidencias', icon: ShieldAlert }, { id: 'envios', label: 'Envíos', icon: Mail }, { id: 'reportes', label: 'Reportes', icon: BarChart3 },
 ]
 
 export function GuiasPanel() {
@@ -65,6 +66,7 @@ function Contenido() {
       {pestana === 'guias' && <GuiasTabla canWrite={escritura} />}
       {pestana === 'retorno' && <GuiasRetornoPendiente canWrite={escritura} />}
       {pestana === 'incidencias' && <GuiasIncidencias canWrite={escritura} />}
+      {pestana === 'envios' && <GuiasEnvios />}
       {pestana === 'reportes' && <ReporteGuias />}
     </div>
   </div>
