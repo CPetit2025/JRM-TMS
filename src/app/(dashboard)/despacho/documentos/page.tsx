@@ -30,6 +30,7 @@ import { fetchServiceTypes, serviceKind, type ServiceKind } from '@/lib/request-
 import { ServiceTypeBadge } from '@/components/ui/service-type-badge'
 import { DocumentaryBadge, type DocumentaryClosure } from '@/components/despacho/DocumentaryClosure'
 import { dispatchStatusLabel } from '@/lib/dispatch-status'
+import { pendientesHref } from '@/lib/documentario/pendientes'
 import { GuidesClosureTab, NOT_SETTLEABLE, knownNumbers, settlementKind } from '@/components/documentos/GuidesClosureTab'
 import { CostHistoryModal, FILE_CATEGORY, FilesSection, LiquidationDetail, MAX_FILE_MB, MAX_FILES, OtFilesModal, PendingDot, ServicesOverview, useEconomicDetail, useModalContext, type FileRow, type GuideRow } from '@/components/documentos/DispatchModalSections'
 import { usePagination } from '@/lib/use-pagination'
@@ -84,7 +85,6 @@ function KindTag({ kind }: { kind: FileKind }) {
 const limaDay = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
 const thirtyDaysAgo = () => limaDay(new Date(Date.now() - 30 * 864e5))
 // La liquidación pendiente no depende del período elegido: revisa el último año
-const yearAgo = () => limaDay(new Date(Date.now() - 365 * 864e5))
 
 const hoursLeft = (d: string | null) => (d ? (new Date(d).getTime() - Date.now()) / 36e5 : null)
 
@@ -107,16 +107,19 @@ function DocumentaryQueue() {
   const params = useSearchParams()
   const requestedPhase = params.get('vista')
   const [phaseChoice, setPhaseChoice] = useState<DocumentPhase | null>(null)
-  const chosenPhase = phaseChoice || (['salida', 'liquidacion', 'conformidad', 'observados', 'historial'].includes(requestedPhase || '') ? requestedPhase as DocumentPhase : 'salida')
+  const chosenPhase = phaseChoice || (['salida', 'conformidad', 'observados', 'historial'].includes(requestedPhase || '') ? requestedPhase as DocumentPhase : 'salida')
   const phase: DocumentPhase = packingOnly && !['salida', 'historial'].includes(chosenPhase) ? 'salida' : chosenPhase
   const showDeparted = phase !== 'salida'
   const [dateFrom, setDateFrom] = useState(() => /^\d{4}-\d{2}-\d{2}$/.test(params.get('desde') || '') ? params.get('desde')! : thirtyDaysAgo())
   const [dateUntil, setDateUntil] = useState(limaDay)
   const [search, setSearch] = useState('')
   const dispatchParam = params.get('despacho')
-  // Dirección anterior de la liquidación de un viaje: ahora se trabaja en Torre de Control; la bandeja sigue como lista
+  // Direcciones anteriores de «Documentación pendiente»: la de un viaje se trabaja en Torre de Control y la lista, en Pendientes
   const router = useRouter()
-  useEffect(() => { if (requestedPhase === 'liquidacion' && dispatchParam && /^[0-9a-f-]{36}$/i.test(dispatchParam)) router.replace(`/torre-control?despacho=${dispatchParam}&liquidar=documentaria`) }, [requestedPhase, dispatchParam, router])
+  useEffect(() => {
+    if (requestedPhase !== 'liquidacion' || packingOnly) return
+    router.replace(dispatchParam && /^[0-9a-f-]{36}$/i.test(dispatchParam) ? `/torre-control?despacho=${dispatchParam}&liquidar=documentaria` : '/despacho/revision-cierres')
+  }, [requestedPhase, dispatchParam, packingOnly, router])
   const [selection, setSelection] = useState<{ query: string | null; id: string | null } | null>(null)
   const selectedId = selection?.query === dispatchParam ? selection.id : dispatchParam
   const setSelectedId = (id: string | null) => setSelection({ query: dispatchParam, id })
@@ -131,7 +134,7 @@ function DocumentaryQueue() {
   const [reload, setReload] = useState(0)
   const [anulando, setAnulando] = useState<Doc | null>(null)
   const [deliveries, setDeliveries] = useState<DeliveryRow[]>([])
-  // Documentación pendiente: estado documentario por servicio según su tipo (regla de la base)
+  // Estado documentario por servicio según su tipo (regla de la base), de la ruta abierta
   const [checklists, setChecklists] = useState<Map<string, SettlementChecklist>>(new Map())
   const [serviceTypes, setServiceTypes] = useState<Awaited<ReturnType<typeof fetchServiceTypes>>>(new Map())
   const [review, setReview] = useState<DeliveryReviewTarget | null>(null)
@@ -145,15 +148,13 @@ function DocumentaryQueue() {
       if (fetching) return
       fetching = true
       try {
-      if (showDeparted && phase !== 'liquidacion' && (!dateFrom || !dateUntil || dateUntil < dateFrom || (Date.parse(dateUntil) - Date.parse(dateFrom)) / 864e5 > 365)) {
+      if (showDeparted && (!dateFrom || !dateUntil || dateUntil < dateFrom || (Date.parse(dateUntil) - Date.parse(dateFrom)) / 864e5 > 365)) {
         setQueueError('Selecciona un período válido de hasta 366 días.'); return
       }
-      const pending = phase === 'liquidacion'
-      // Documentación pendiente: la base filtra rutas con cierre operativo y documentación incompleta
-      const { data, error } = await supabase.rpc(pending ? 'get_documentary_pending_settlement' : 'get_documentary_queue_period', {
+      const { data, error } = await supabase.rpc('get_documentary_queue_period', {
         p_include_departed: showDeparted,
-        p_from: showDeparted ? `${pending ? yearAgo() : dateFrom}T00:00:00-05:00` : null,
-        p_until: showDeparted ? `${pending ? limaDay() : dateUntil}T23:59:59.999-05:00` : null,
+        p_from: showDeparted ? `${dateFrom}T00:00:00-05:00` : null,
+        p_until: showDeparted ? `${dateUntil}T23:59:59.999-05:00` : null,
       })
       if (cancel) return
       if (error) { setQueueError(errorMessage(error)); return }
@@ -172,16 +173,6 @@ function DocumentaryQueue() {
         rows.push(...((result || []) as DeliveryRow[]))
       }
       if (!cancel) setDeliveries(rows)
-      if (phase === 'liquidacion') {
-        const found = new Map<string, SettlementChecklist>()
-        for (let offset = 0; offset < list.length; offset += 200) {
-          const { data: result, error } = await supabase.rpc('get_settlement_checklists', { p_dispatches: list.slice(offset, offset + 200).map(i => i.id) })
-          if (cancel) return
-          if (error) { toast.error('No se pudo consultar los documentos de liquidación: ' + errorMessage(error)); break }
-          ;((result || []) as SettlementChecklist[]).forEach(c => found.set(`${c.dispatch_id}/${c.request_id}`, c))
-        }
-        if (!cancel) setChecklists(found)
-      }
       } catch (e) { if (!cancel) setQueueError(errorMessage(e)) }
       finally { fetching = false }
     }
@@ -213,10 +204,10 @@ function DocumentaryQueue() {
       () => stopNumbers(item, stop, delivery()).text, () => documentState(item, stop, delivery(), packingOnly).label][c]?.()
   })
   const selectedRoute = items?.find(item => item.id === selectedId)
-  // Lista de liquidación de la ruta abierta (en cualquier pestaña; «Documentación pendiente» ya la trae para toda la bandeja)
+  // Lista de liquidación de la ruta abierta (en cualquier pestaña)
   const selectedRouteId = selectedRoute && !NOT_SETTLEABLE.includes(selectedRoute.status) ? selectedRoute.id : null
   useEffect(() => {
-    if (!selectedRouteId || phase === 'liquidacion') return
+    if (!selectedRouteId) return
     let stopped = false
     void supabase.rpc('get_settlement_checklists', { p_dispatches: [selectedRouteId] }).then(({ data, error }) => {
       if (stopped || error) return
@@ -263,10 +254,10 @@ function DocumentaryQueue() {
 
       <FilterToolbar compact label="Etapa, búsqueda y período">
         <div role="tablist" aria-label="Etapas documentarias" className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
-          {([['salida', packingOnly ? 'Planificación · Packing List' : 'Previos a salida'], ...(!packingOnly ? [['liquidacion', 'Documentación pendiente'], ['conformidad', 'Conformidad'], ['observados', 'Observados / reemisión'], ['historial', 'Historial']] : [['historial', 'Historial de Packing List']])] as [DocumentPhase, string][]).map(([value, title]) => <button key={value} type="button" role="tab" aria-selected={phase === value} onClick={() => { setPhaseChoice(value); setFilter('TODOS') }} className={`min-h-11 rounded-md px-3 text-sm font-semibold lg:min-h-9 ${phase === value ? 'bg-white text-jrm-navy shadow-sm' : 'text-slate-600 hover:text-jrm-navy'}`}>{title}</button>)}
+          {([['salida', packingOnly ? 'Planificación · Packing List' : 'Previos a salida'], ...(!packingOnly ? [['conformidad', 'Conformidad'], ['observados', 'Observados / reemisión'], ['historial', 'Historial']] : [['historial', 'Historial de Packing List']])] as [DocumentPhase, string][]).map(([value, title]) => <button key={value} type="button" role="tab" aria-selected={phase === value} onClick={() => { setPhaseChoice(value); setFilter('TODOS') }} className={`min-h-11 rounded-md px-3 text-sm font-semibold lg:min-h-9 ${phase === value ? 'bg-white text-jrm-navy shadow-sm' : 'text-slate-600 hover:text-jrm-navy'}`}>{title}</button>)}
         </div>
         <label className="relative min-w-0 flex-1 basis-56"><span className="sr-only">Buscar OT, solicitud, cliente, GR o despacho</span><Search aria-hidden className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="OT, solicitud, cliente, GR o despacho" className={`${filterControl} pl-9`} /></label>
-        {showDeparted && phase !== 'liquidacion' && <>
+        {showDeparted && <>
           <label className="flex items-center gap-2 text-xs font-medium text-slate-500">Desde<input type="date" aria-label="Desde · salida programada" value={dateFrom} max={dateUntil} onChange={e => setDateFrom(e.target.value)} className={`${filterControl} w-40`} /></label>
           <label className="flex items-center gap-2 text-xs font-medium text-slate-500">Hasta<input type="date" aria-label="Hasta · Lima" value={dateUntil} min={dateFrom} onChange={e => setDateUntil(e.target.value)} className={`${filterControl} w-40`} /></label>
         </>}
@@ -289,7 +280,7 @@ function DocumentaryQueue() {
 
       {queueError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">No se pudo actualizar la bandeja: {queueError}. {items ? 'Se conserva la última consulta.' : 'Pulsa Actualizar para reintentar.'}</p>}
       {items === null && !queueError ? <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div>
-        : !visible.length ? <p className="text-slate-500 text-sm p-6 text-center border border-slate-200 rounded-xl bg-white">{queueError && !items ? 'La bandeja no está disponible.' : phase === 'salida' && !packingOnly ? 'No hay servicios por salir. Los servicios ya cerrados con documentación pendiente están en «Documentación pendiente».' : phase === 'liquidacion' ? 'No hay servicios cerrados con documentación pendiente.' : 'No hay solicitudes para estos filtros.'}</p>
+        : !visible.length ? <p className="text-slate-500 text-sm p-6 text-center border border-slate-200 rounded-xl bg-white">{queueError && !items ? 'La bandeja no está disponible.' : phase === 'salida' && !packingOnly ? 'No hay servicios por salir. Los servicios ya cerrados con documentación pendiente están en «Pendientes».' : 'No hay solicitudes para estos filtros.'}</p>
         : <section aria-label="Control documentario por OT" className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
           <div className="overflow-x-auto"><DataTable dense className="block w-full text-left text-sm lg:table" onSortChange={docsPg.onSortChange}><caption className="sr-only">Solicitudes y OT asociadas, Packing List, guía de entrega y conformidad</caption><thead className="hidden bg-slate-50 text-xs text-slate-500 lg:table-header-group"><tr>{['Salida', 'Servicio', 'OT / OC / OS / RQ', 'Placa', 'Empresa', 'Destino', 'GR / Nota', 'Estado', 'Acciones'].map((label, i) => <th key={label} scope="col" className={`whitespace-nowrap px-3 py-2.5 font-semibold ${i === 8 ? 'text-right' : ''}`}>{label}</th>)}</tr></thead><tbody className="block divide-y divide-slate-200 lg:table-row-group">{docsPg.pageRows.map(({ item, stop }) => <DocumentRow key={`${item.id}/${stop?.request_id || 'empty'}`} item={item} stop={stop} kind={stop && serviceTypes.has(stop.request_id) ? serviceKind(serviceTypes.get(stop.request_id)) : item.is_pickup ? 'RECOJO_CLIENTE' : null} info={stop ? serviceTypes.get(stop.request_id) : undefined} delivery={deliveries.find(row => row.dispatch_id === item.id && row.request_id === stop?.request_id)} canEdit={canNumbers || canPacking} packingOnly={packingOnly} onManage={() => openService(item.id, stop?.request_id || null)} onStatus={() => setStatusOf({ item, stop, delivery: deliveries.find(row => row.dispatch_id === item.id && row.request_id === stop?.request_id) })} />)}</tbody></DataTable></div>
           <TablePagination total={docsPg.total} page={docsPg.page} pageSize={docsPg.pageSize} onPageChange={docsPg.setPage} onPageSizeChange={docsPg.setPageSize} itemLabel="servicios" compact />
@@ -636,7 +627,7 @@ function DispatchCard({ item, onClose, footerConfirm, canEdit, canPacking, canAt
     </section>}
 
     {tab === 'guias' && <section id="dispatch-doc-panel-guias" role="tabpanel" aria-labelledby="dispatch-doc-tab-guias">
-      <GuidesClosureTab dispatchId={item.id} ownUnit={!item.is_pickup && item.modalidad !== 'TERCERO' && !!item.vehicle_plate && item.vehicle_plate !== 'EXTERNO'} executed={!['PROGRAMADO', 'CANCELADO'].includes(item.status)} canUpload={canUpload && canSettle} canManual={canManual && canSettle} canVoid={canEdit}
+      <GuidesClosureTab guiaHref={ONPREM_GUIAS ? pendientesHref : undefined} dispatchId={item.id} ownUnit={!item.is_pickup && item.modalidad !== 'TERCERO' && !!item.vehicle_plate && item.vehicle_plate !== 'EXTERNO'} executed={!['PROGRAMADO', 'CANCELADO'].includes(item.status)} canUpload={canUpload && canSettle} canManual={canManual && canSettle} canVoid={canEdit}
         stops={item.stops.map(s => ({ request_id: s.request_id, ot: stopLabel(s.request_id).ot, request_number: s.request_number, client: s.client,
           kind: checklists?.get(`${item.id}/${s.request_id}`)?.kind || settlementKind(serviceTypes.get(s.request_id), item.is_pickup), checklist: checklists?.get(`${item.id}/${s.request_id}`) }))}
         documents={item.documents.map(d => ({ ...d, category: docMeta.get(d.id)?.category ?? null, size: docMeta.get(d.id)?.size_bytes ?? null }))}

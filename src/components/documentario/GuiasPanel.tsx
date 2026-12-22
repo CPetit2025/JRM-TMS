@@ -61,7 +61,7 @@ function Contenido() {
   if (!canRead('documentario')) return <p className="rounded-jrm border border-jrm-line bg-jrm-surface p-6 text-center text-sm text-[#5E5954] shadow-jrm-card">Su rol no tiene acceso al módulo documentario.</p>
 
   return <div className="min-w-0 space-y-3">
-    <PageHeader showTitle title="Guías y retorno" description={`Una fila por servicio: asigne sus guías (GR y Notas de Despacho), suba la guía firmada como evidencia de entrega, registre el retorno del cargo físico a la oficina (vencido a los ${RETORNO_DIAS_LIMITE} días) y vea lo que falta.`} />
+    <PageHeader showTitle title="Guías y retorno" description={`Una fila por servicio: asigne sus guías (GR y Notas de Despacho), registre el retorno del cargo físico a la oficina (vencido a los ${RETORNO_DIAS_LIMITE} días) y vea lo que falta.`} />
     {!escritura && <p className="flex items-center gap-2 rounded-jrm border border-jrm-line bg-[#F5F4F2] px-3 py-2 text-sm text-[#5E5954]"><Lock aria-hidden className="h-4 w-4" />Vista de consulta: su rol no tiene escritura en el módulo documentario.</p>}
     <div role="tablist" aria-label="Secciones de guías y retorno" className="flex flex-wrap gap-1 rounded-jrm border border-jrm-line bg-jrm-surface p-1 shadow-jrm-card">
       {PESTANAS.map(p => <button key={p.id} id={`tab-${p.id}`} type="button" role="tab" aria-selected={pestana === p.id} aria-controls={`panel-${p.id}`} tabIndex={pestana === p.id ? 0 : -1}

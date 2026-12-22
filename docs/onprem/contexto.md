@@ -712,3 +712,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   (Salida y conformidad, Guías y retorno, Pendientes de cierre), Control presupuestal (Cartera, Costos por ruta, Registro de Servicios) y
   Reportes de despacho; Puntos de entrega pasa a Proveedores logísticos. Direcciones y permisos iguales; quien no ve la principal conserva
   sus pantallas (visibleSections). Monitoreo ya no finaliza rutas: solo Torre de Control. Comparado por rol: nadie pierde ventanas.
+- 22-dic-2026 · Lista única de documentos pendientes (parche documentos-pendientes.sql, pantalla en /despacho/revision-cierres): cada servicio una
+  vez, en su paso (1 número, 2 guía firmada, 3 validar, 4 otro documento, 5 resolver cierre, 6 cargo). Reemplaza Pendientes de cierre y
+  Documentación pendiente; la guía firmada ya no se sube desde Guías ni Documentos (Torre conserva su cierre documentario). El Packing List sigue
+  obligatorio siempre (decisión del usuario). Quedan 10 recojos/traslados con importe aprobado en 0 que request_ot_funding_guard no deja validar.

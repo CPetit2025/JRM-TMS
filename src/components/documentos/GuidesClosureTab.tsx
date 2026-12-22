@@ -51,6 +51,8 @@ type Props = {
   dispatchId: string; stops: StopInfo[]; documents: DocInfo[]; numberRefs: { request_id: string; doc_type: string; document_number: string }[]
   deliveries: DeliveryRow[]; executed: boolean; canUpload: boolean; canManual: boolean; canVoid: boolean; linking: React.ReactNode
   showLinking: boolean; onToggleLinking: () => void
+  /** Si se indica, la guía o nota firmada no se sube aquí: lleva a la lista de Pendientes. */
+  guiaHref?: (requestId: string) => string
   // Solo unidades propias o alquiladas registran odómetro; si no se indica, no se pide (terceros, EXTERNO, recojo)
   ownUnit?: boolean
   onOpen: (path: string) => void; onEvidence: (row: DeliveryRow) => void; onVoid: (docId: string) => void; onChanged: () => Promise<void>
@@ -102,6 +104,8 @@ export function GuidesClosureTab(p: Props) {
   const supabase = useMemo(() => createClient(), [])
   const multi = p.stops.length > 1
   const [upload, setUpload] = useState<{ kind: UploadKind; requestId: string; number?: string } | null>(null)
+  // Con guiaHref (Documentos de Despacho) la guía o nota firmada se sube solo desde la lista de Pendientes
+  const pedirCarga = (u: NonNullable<typeof upload>) => { if (p.guiaHref && (u.kind === 'GUIA' || u.kind === 'NOTA')) window.location.assign(p.guiaHref(u.requestId)); else setUpload(u) }
   const [reasonFor, setReasonFor] = useState<null | { action: 'manual' | 'undo' | 'reopen'; requestId: string }>(null)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -215,7 +219,7 @@ export function GuidesClosureTab(p: Props) {
   const canAct = p.canUpload && p.executed
   const vincular: TableAction[] = [
     { id: 'vincular', label: 'Vincular número de GR o Nota', onSelect: p.onToggleLinking },
-    ...(canAct ? p.stops.flatMap(s => (['GUIA', 'NOTA', 'PACKING'] as UploadKind[]).map(k => ({ id: `${k}-${s.request_id}`, label: `Subir ${UPLOAD_LABEL[k]}${multi ? ` · ${s.ot} ${s.request_number}` : ''}`, onSelect: () => setUpload({ kind: k, requestId: s.request_id }) }))) : []),
+    ...(canAct ? p.stops.flatMap(s => (['GUIA', 'NOTA', 'PACKING'] as UploadKind[]).map(k => ({ id: `${k}-${s.request_id}`, label: `Subir ${UPLOAD_LABEL[k]}${multi ? ` · ${s.ot} ${s.request_number}` : ''}`, onSelect: () => pedirCarga({ kind: k, requestId: s.request_id }) }))) : []),
   ]
 
   return <div className="space-y-5">
@@ -226,7 +230,7 @@ export function GuidesClosureTab(p: Props) {
           <h3 className="text-base font-bold text-[#1F1D1B]">1. Guías de remisión y notas de despacho</h3>
           <p className="text-sm text-slate-500">Documentos registrados para el cierre documentario de la ruta y cada servicio.</p></div></div>
         <div className="flex items-stretch overflow-hidden rounded-lg bg-blue-600 text-white">
-          <button type="button" onClick={() => (canAct ? setUpload({ kind: p.stops[0]?.kind === 'RECOJO_CLIENTE' ? 'NOTA' : 'GUIA', requestId: p.stops[0]?.request_id }) : p.onToggleLinking())} disabled={!p.stops.length}
+          <button type="button" onClick={() => (canAct ? pedirCarga({ kind: p.stops[0]?.kind === 'RECOJO_CLIENTE' ? 'NOTA' : 'GUIA', requestId: p.stops[0]?.request_id }) : p.onToggleLinking())} disabled={!p.stops.length}
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold hover:bg-blue-700 disabled:opacity-50"><Plus className="h-4 w-4" />Vincular documento</button>
           <span className="border-l border-blue-400 [&_button]:h-full [&_button]:rounded-none [&_button]:border-0 [&_button]:bg-blue-600 [&_button]:text-white hover:[&_button]:bg-blue-700"><TableActions label="Más opciones de vinculación" actions={vincular} compact /></span>
         </div>
@@ -245,7 +249,7 @@ export function GuidesClosureTab(p: Props) {
               const view = r.doc ? () => p.onOpen(r.doc!.file_path) : r.delivery ? () => p.onEvidence(r.delivery!) : null
               const more: TableAction[] = [
                 ...(r.delivery ? [{ id: 'conf', label: 'Ver guía y conformidad', onSelect: () => p.onEvidence(r.delivery!) }] : []),
-                ...(canAct ? [{ id: 'up', label: r.doc ? 'Subir nueva versión' : 'Subir archivo', onSelect: () => setUpload({ kind: r.type, requestId: r.stop.request_id, number: r.number || undefined }) }] : []),
+                ...(canAct ? [{ id: 'up', label: r.doc ? 'Subir nueva versión' : 'Subir archivo', onSelect: () => pedirCarga({ kind: r.type, requestId: r.stop.request_id, number: r.number || undefined }) }] : []),
                 ...(r.doc && p.canVoid ? [{ id: 'void', label: 'Anular documento', tone: 'danger' as const, onSelect: () => p.onVoid(r.doc!.id) }] : []),
               ]
               return <tr key={r.key} className={r.status === 'FALTA' ? 'bg-red-50/30' : ''}>
@@ -261,7 +265,7 @@ export function GuidesClosureTab(p: Props) {
                 <td className="px-3 py-3"><div className="flex items-center gap-2">
                   {view ? <><button type="button" onClick={view} className={btn}><Eye className="h-4 w-4" />{r.status === 'EN_VALIDACION' ? 'Validar' : 'Ver'}</button>
                     {r.doc && <button type="button" onClick={() => p.onOpen(r.doc!.file_path)} aria-label="Descargar" className={iconBtn}><Download className="h-4 w-4" /></button>}</>
-                    : canAct ? <button type="button" onClick={() => setUpload({ kind: r.type, requestId: r.stop.request_id, number: r.number || undefined })} className={btn}><Upload className="h-4 w-4" />Subir archivo</button> : null}
+                    : canAct ? <button type="button" onClick={() => pedirCarga({ kind: r.type, requestId: r.stop.request_id, number: r.number || undefined })} className={btn}><Upload className="h-4 w-4" />Subir archivo</button> : null}
                   {more.length > 0 && <TableActions label={`Más acciones de ${r.number || 'documento'}`} actions={more} compact />}
                 </div></td>
               </tr>
@@ -314,7 +318,7 @@ export function GuidesClosureTab(p: Props) {
                   <td className="px-3 py-3"><div className="flex items-center gap-2">
                     {r.file ? <><button type="button" onClick={() => p.onOpen(r.file!.file_path)} className={btn}><Eye className="h-4 w-4" />Ver</button><button type="button" onClick={() => p.onOpen(r.file!.file_path)} aria-label="Descargar" className={iconBtn}><Download className="h-4 w-4" /></button></>
                       : r.view ? <button type="button" onClick={r.view} className={btn}><Eye className="h-4 w-4" />Ver</button>
-                      : r.upload && canAct ? <button type="button" onClick={() => setUpload({ kind: r.upload!, requestId: s.request_id })} className={btn}><Upload className="h-4 w-4" />Subir archivo</button> : <span className="text-slate-400">—</span>}
+                      : r.upload && canAct ? <button type="button" onClick={() => pedirCarga({ kind: r.upload!, requestId: s.request_id })} className={btn}><Upload className="h-4 w-4" />Subir archivo</button> : <span className="text-slate-400">—</span>}
                   </div></td>
                   <td className="px-3 py-3 text-slate-600">{r.note}</td>
                 </tr>)}

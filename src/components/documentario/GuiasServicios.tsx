@@ -19,7 +19,6 @@ import {
 import { DOC_ESTADO_LABEL, DOC_ESTADO_TONO, cargarGuia, fechaPe, fmtEntero, fmtTn, inicioMes, limaHoy, puntoRetorno, retornoChip } from '@/lib/documentario/guias-ui'
 import { GuiasServicioDetalle } from './GuiasServicioDetalle'
 import { GuiasRetornoModal, type GuiaRetornable } from './GuiasRetornoModal'
-import { GuiasEvidenciaModal } from './GuiasEvidenciaModal'
 import { GuiasIncidenciaModal } from './GuiasIncidenciaModal'
 import { GuiasEditor } from './GuiasEditor'
 
@@ -52,7 +51,6 @@ export function GuiasServicios({ canWrite, onVerIncidencias, servicio, onQuitarS
   const [error, setError] = useState('')
   const [abierto, setAbierto] = useState<string | null>(servicio ?? null)
   const [retorno, setRetorno] = useState<GuiaRetornable[] | null>(null)
-  const [evidencia, setEvidencia] = useState<{ servicio: ServicioDoc; guia: ServicioGuia } | null>(null)
   const [incidencia, setIncidencia] = useState<ServicioGuia | null>(null)
   const [editar, setEditar] = useState<GuiaDoc | null>(null)
   const [abriendo, setAbriendo] = useState<string | null>(null)
@@ -176,8 +174,7 @@ export function GuiasServicios({ canWrite, onVerIncidencias, servicio, onQuitarS
                 </tr>
                 {abierta && <tr className="border-t border-jrm-line"><td colSpan={nCols} id={panel} className="p-0">
                   <GuiasServicioDetalle servicio={r} canWrite={canWrite} onChanged={() => void cargar()}
-                    onRetorno={g => setRetorno([retornable(r, g)])} onIncidencia={setIncidencia} onEditar={g => void abrirEditor(g)}
-                    onEvidencia={g => setEvidencia({ servicio: r, guia: g })} />
+                    onRetorno={g => setRetorno([retornable(r, g)])} onIncidencia={setIncidencia} onEditar={g => void abrirEditor(g)} />
                   {abriendo && <p role="status" className="px-3 pb-2 text-xs text-[#6B655F]"><Loader2 aria-hidden className="mr-1 inline h-3.5 w-3.5 animate-spin" />Abriendo guía…</p>}
                 </td></tr>}
               </Fragment>
@@ -188,7 +185,6 @@ export function GuiasServicios({ canWrite, onVerIncidencias, servicio, onQuitarS
     </section>
 
     {retorno && <GuiasRetornoModal guias={retorno} onClose={() => setRetorno(null)} onDone={() => { setRetorno(null); setEditar(null); void cargar() }} />}
-    {evidencia && <GuiasEvidenciaModal servicio={evidencia.servicio} guia={evidencia.guia} onClose={() => setEvidencia(null)} onDone={() => { setEvidencia(null); void cargar() }} />}
     {incidencia && <GuiasIncidenciaModal guia={incidencia} onClose={() => setIncidencia(null)} onDone={() => { setIncidencia(null); void cargar() }} />}
     {editar && <GuiasEditor guia={editar} opciones={opciones} canWrite={canWrite} existe={() => false} onClose={() => setEditar(null)}
       onSaved={() => { setEditar(null); void cargar() }} onChanged={() => void cargar()} onRetorno={g => setRetorno([g])} />}

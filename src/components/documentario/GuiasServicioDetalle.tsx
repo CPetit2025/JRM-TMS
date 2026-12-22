@@ -10,6 +10,7 @@ import {
   DOC_ESTADO_LABEL, DOC_ESTADO_TONO, EVIDENCIA_LABEL, EVIDENCIA_TONO, asignarGuias, diasTexto, documentosHref, fechaPe, fmtTn, puntoRetorno, retornoChip,
   rpcEscritura, separarGuias, tn, urlCargo, urlEvidencia,
 } from '@/lib/documentario/guias-ui'
+import { pendientesHref } from '@/lib/documentario/pendientes'
 
 const boton = 'inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-[#C9C4BE] bg-white px-2.5 text-xs font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2] disabled:opacity-50'
 
@@ -18,7 +19,8 @@ const boton = 'inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md b
 export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetorno, onIncidencia, onEditar, onEvidencia }: {
   servicio: ServicioDoc; canWrite: boolean; onChanged: () => void
   onRetorno: (g: ServicioGuia) => void; onIncidencia: (g: ServicioGuia) => void; onEditar: (g: ServicioGuia) => void
-  onEvidencia: (g: ServicioGuia) => void
+  /** Sin él (Guías y retorno), la guía firmada se sube desde la lista de Pendientes. */
+  onEvidencia?: (g: ServicioGuia) => void
 }) {
   const [texto, setTexto] = useState('')
   const [asignando, setAsignando] = useState<string | null>(null)
@@ -87,7 +89,9 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
                 <button type="button" disabled={quitando} onClick={() => void desasignar(g)} aria-describedby={`quitar-${g.guia_key}`} className={`${boton} border-[#B3261E] text-[#8C1D18]`}>{quitando && <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />}Sí, quitar</button>
                 <button type="button" disabled={quitando} onClick={() => setQuitar(null)} className={boton}>No</button>
               </> : <>
-                {canWrite && ev.subir.permitido && <button type="button" onClick={() => onEvidencia(g)} className={boton}><Upload aria-hidden className="h-3.5 w-3.5" />Subir guía firmada</button>}
+                {canWrite && ev.subir.permitido && (onEvidencia
+                  ? <button type="button" onClick={() => onEvidencia(g)} className={boton}><Upload aria-hidden className="h-3.5 w-3.5" />Subir guía firmada</button>
+                  : <Link href={pendientesHref(s.request_id)} className={boton}><Upload aria-hidden className="h-3.5 w-3.5" />Subir en Pendientes</Link>)}
                 {ev.archivos.map((a, i) => <button key={a.path} type="button" onClick={() => void verEvidencia(a)} className={boton}
                   aria-label={`Ver la evidencia de ${g.guia}${ev.archivos.length > 1 ? ` (archivo ${i + 1} de ${ev.archivos.length})` : ''}`}>
                   <Eye aria-hidden className="h-3.5 w-3.5" />{ev.archivos.length > 1 ? `Evidencia ${i + 1}` : 'Ver evidencia'}</button>)}
