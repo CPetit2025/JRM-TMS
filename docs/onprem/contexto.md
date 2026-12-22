@@ -748,3 +748,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Documentos pendientes: una línea por servicio y columnas separadas; Packing List en su propia columna. PUBLICADA JPMyd5-xuVhcio7PlCywy; robots sin cambios.
 - 22-dic-2026 · Tablas de una línea, bloque 1 (Operación, 12 pantallas): un dato por columna, textos largos cortados con el texto completo al pasar el cursor
   (components/ui/cut.tsx). Medido en vista previa: 0 celdas con más de una línea. PUBLICADA 3vrcMKNchYd00CSE4msiJ; robots sin cambios. Siguen WMS, flota, APT, caja y maestros.
+- 22-dic-2026 · Tablas de una línea, bloque 2 (WMS, 13 archivos propios de onprem/wms). Medido en vista previa (3098): 0 celdas con más de una línea. Nuevo
+  onprem/admin-publicar-wms.ps1 (compila en .next-nuevo, cambia, comprueba y revierte solo). SIN PUBLICAR (build IJ56m21Ao2xj4B4ESmLbo). Siguen flota, APT, caja y maestros.
