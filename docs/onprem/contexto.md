@@ -718,3 +718,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   obligatorio siempre (decisión del usuario). Quedan 10 recojos/traslados con importe aprobado en 0 que request_ot_funding_guard no deja validar.
 - 22-dic-2026 · Corrección de datos autorizada (onprem/correcciones/2026-12-22-aprobaciones-referencia.sql): repuesto el importe aprobado de 7
   traslados y copiada la OC de 3 recojos; ya se pueden validar. Copia previa en onprem_datos.correccion_20261222_aprobaciones.
+- 22-dic-2026 · Revisión (sin cambios de datos): falso flete solo nace del rechazo total registrado en la app del conductor; los terceros
+  no tienen app y «No se entregó» no lo genera. Guías de los 7 traslados cotejadas: 3 conformes, 4 por aclarar; validan solo Supervisores.
