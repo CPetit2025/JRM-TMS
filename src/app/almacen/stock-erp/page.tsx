@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Cut } from '@/components/ui/cut'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { TablePagination } from '@/components/ui/table-pagination'
@@ -11,15 +12,15 @@ import { usePermissions } from '@/hooks/usePermissions'
 
 type StockRow = { bodega: string; cod_producto: string; producto: string | null; lote: string | null; lote_raw: string | null; ot: string | null; cliente: string | null; unidad: string | null; stock: number; stock_falla: number; stock_comprometido: number | null; kg: number | null }
 type StockResult = { import_id: string | null; cut_at: string | null; file_name?: string; bodegas: string[]; rows: StockRow[] }
-type SortKey = 'bodega' | 'ot' | 'cliente' | 'lote' | 'cod_producto' | 'stock' | 'stock_falla' | 'stock_comprometido' | 'kg'
+type SortKey = 'bodega' | 'ot' | 'cliente' | 'lote' | 'lote_raw' | 'cod_producto' | 'producto' | 'stock' | 'stock_falla' | 'stock_comprometido' | 'kg'
 
 const LIMIT = 2000 // erp_stock_query devuelve hasta 2.000 lotes; por encima, la búsqueda vuelve al servidor
 const fmt = (n: number | null | undefined, d = 2) => n == null ? '—' : Number(n).toLocaleString('es-PE', { maximumFractionDigits: d })
 const fmtDate = (v: string | null | undefined) => v ? new Date(v).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' }) : '—'
 const norm = (v: unknown) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const COLUMNS: Array<{ key: SortKey; label: string; num?: boolean }> = [
-  { key: 'bodega', label: 'Bodega' }, { key: 'ot', label: 'OT' }, { key: 'cliente', label: 'Cliente' }, { key: 'lote', label: 'Lote' },
-  { key: 'cod_producto', label: 'Producto' }, { key: 'stock', label: 'Stock', num: true }, { key: 'stock_falla', label: 'Falla', num: true },
+  { key: 'bodega', label: 'Bodega' }, { key: 'ot', label: 'OT' }, { key: 'cliente', label: 'Cliente' }, { key: 'lote', label: 'Lote' }, { key: 'lote_raw', label: 'Lote ERP' },
+  { key: 'cod_producto', label: 'Código' }, { key: 'producto', label: 'Producto' }, { key: 'stock', label: 'Stock', num: true }, { key: 'stock_falla', label: 'Falla', num: true },
   { key: 'stock_comprometido', label: 'Comprometido', num: true }, { key: 'kg', label: 'kg', num: true },
 ]
 
@@ -119,7 +120,7 @@ export default function WarehouseErpStockPage() {
       {loading ? <p className="p-8 text-center text-sm text-slate-500">Cargando stock…</p>
         : !data?.import_id ? <p className="p-8 text-center text-sm text-slate-500">Todavía no hay una carga del Stock Bodega Despacho.</p>
         : rows.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">Ningún lote coincide con los filtros.</p>
-        : <div className="overflow-x-auto"><table className="min-w-[860px] lg:min-w-0 w-full text-left text-sm">
+        : <div className="overflow-x-auto"><table className="min-w-[860px] lg:min-w-0 w-full whitespace-nowrap text-left text-sm">
           <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-600"><tr>
             {COLUMNS.map(c => {
               const active = sort.key === c.key
@@ -136,9 +137,9 @@ export default function WarehouseErpStockPage() {
             <td className="px-3 py-1.5 font-semibold">{r.ot
               ? <Link href={`/almacen/apt/contratos?ot=${encodeURIComponent(r.ot)}`} className="text-blue-800 underline-offset-2 hover:underline" title="Ver ficha de la OT">{r.ot}</Link>
               : '—'}</td>
-            <td className="px-3 py-1.5">{r.cliente || '—'}</td>
-            <td className="px-3 py-1.5">{r.lote || '—'}{r.lote_raw && r.lote_raw !== r.lote && <small className="block text-slate-400">{r.lote_raw}</small>}</td>
-            <td className="px-3 py-1.5"><b>{r.cod_producto}</b> <span className="text-slate-600">{r.producto}</span></td>
+            <td className="px-3 py-1.5"><Cut>{r.cliente || '—'}</Cut></td>
+            <td className="px-3 py-1.5">{r.lote || '—'}</td><td className="px-3 py-1.5 text-slate-500">{r.lote_raw && r.lote_raw !== r.lote ? r.lote_raw : '—'}</td>
+            <td className="px-3 py-1.5 font-bold">{r.cod_producto}</td><td className="px-3 py-1.5"><Cut max="max-w-80">{r.producto || '—'}</Cut></td>
             <td className="whitespace-nowrap px-3 py-1.5 text-right font-semibold">{fmt(r.stock, 3)} {r.unidad || ''}</td>
             <td className="px-3 py-1.5 text-right">{fmt(r.stock_falla, 3)}</td>
             <td className="px-3 py-1.5 text-right">{fmt(r.stock_comprometido, 3)}</td>

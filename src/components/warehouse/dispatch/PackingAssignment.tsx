@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
 import { buildPackingListPdf, fmt, unitLabel, type BoardRow, type LoadUnit, type PackingSnapshot, type TaskLpns } from '@/lib/warehouse/packing-list'
@@ -109,13 +110,14 @@ export function PackingAssignment({ task, data, onChanged }: { task: BoardRow; d
       </>}
     </div>
     <p className="text-sm font-semibold">Seleccionados: {chosen.length} LPN · {chosen.reduce((n,l) => n+l.package_count,0)} paquetes · {fmt(chosen.reduce((n,l) => n+Number(l.weight_kg),0))} kg</p>
-    <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-      <thead className="bg-slate-50"><tr><th className="p-2">{canManage && <input type="checkbox" aria-label="Seleccionar todos los LPN disponibles" checked={allChecked} disabled={busy || !selectable.length} onChange={e => setSelected(e.target.checked ? selectable.map(l => l.id) : [])}/>}</th><th className="p-2">LPN / etiquetas existentes</th><th className="p-2">Paquetes</th><th className="p-2">Peso</th><th className="p-2">Unidad</th></tr></thead>
+    <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-sm">
+      <thead className="bg-slate-50"><tr><th className="p-2">{canManage && <input type="checkbox" aria-label="Seleccionar todos los LPN disponibles" checked={allChecked} disabled={busy || !selectable.length} onChange={e => setSelected(e.target.checked ? selectable.map(l => l.id) : [])}/>}</th><th className="p-2">LPN</th><th className="p-2">Etiquetas</th><th className="p-2">Estado</th><th className="p-2">Paquetes</th><th className="p-2">Peso</th><th className="p-2">Unidad</th></tr></thead>
       <tbody>{visible.map(l => <tr key={l.id} className="border-t border-slate-100">
         <td className="p-2">{canManage && <input type="checkbox" aria-label={`Seleccionar ${l.lpn_code}`} checked={chosen.some(c => c.id === l.id)} disabled={busy || l.status !== 'CLOSED'} onChange={e => setSelected(prev => e.target.checked ? [...prev,l.id] : prev.filter(id => id !== l.id))}/>}</td>
-        <td className="p-2"><b className="font-mono text-[#002855]">{l.lpn_code}</b><p className="text-xs text-slate-500">{l.packages.map(p => p.package_code).join(' · ')}</p><small className="text-emerald-800">Liberado por Auditoría{l.status === 'LOADED' ? ' · cargado' : ''}</small></td>
+        <td className="p-2"><b className="font-mono text-[#002855]">{l.lpn_code}</b></td><td className="p-2 text-xs text-slate-500"><Cut max="max-w-80">{l.packages.map(p => p.package_code).join(' · ')}</Cut></td>
+        <td className="p-2 text-emerald-800" title="Liberado por Auditoría">{l.status === 'LOADED' ? 'Cargado' : 'Liberado'}</td>
         <td className="p-2">{l.package_count}</td><td className="p-2">{fmt(l.weight_kg)} kg</td><td className="p-2">{assigned(l.id) ? unitLabel(assigned(l.id)!) : 'Sin unidad'}</td>
-      </tr>)}{!visible.length && <tr><td colSpan={5} className="p-5 text-center text-slate-500">No hay LPN liberados en esta vista.</td></tr>}</tbody>
+      </tr>)}{!visible.length && <tr><td colSpan={7} className="p-5 text-center text-slate-500">No hay LPN liberados en esta vista.</td></tr>}</tbody>
     </table></div>
     <h3 className="font-bold text-[#002855]">Reparto por unidad</h3>
     <div className="grid gap-2 sm:grid-cols-2">{units.map(u => <article key={u.id} className="space-y-2 rounded-lg border border-slate-200 p-3 text-sm">

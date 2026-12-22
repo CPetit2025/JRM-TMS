@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { createPortal } from 'react-dom'
 import { createClient } from '@/lib/supabase/client'
 import { Printer, RotateCcw, ScanLine, ClipboardCheck, X, RefreshCw, UserRound, Weight, Package, PackagePlus, Download, Undo2, CheckCheck } from 'lucide-react'
@@ -365,20 +366,24 @@ export default function WarehouseLabelingPage() {
             className={`rounded-lg border px-3 py-1.5 font-semibold ${origin === value ? on : 'border-slate-300 text-[#002855] hover:bg-slate-50'}`}>{label} ({originCount[value]})</button>)}
       </div>
       <div className="mt-3 overflow-x-auto rounded-lg border">
-        <DataTable dense className="min-w-[900px] lg:min-w-0 w-full text-left text-sm">
+        <DataTable dense className="min-w-[900px] w-full whitespace-nowrap text-left text-sm">
           <thead className="sticky top-0 bg-slate-50 text-xs text-slate-600"><tr>
-            <th className="p-3">IPT · Fecha</th><th className="p-3">OT · Contrato</th><th className="p-3">Producto</th><th className="p-3">Lote</th>
-            <th className="p-3 text-right">Cantidad ERP</th><th className="p-3">Cliente</th><th className="p-3">Estado</th><th className="p-3"></th>
+            <th className="p-3">Origen</th><th className="p-3">IPT</th><th className="p-3">Fecha</th><th className="p-3">Bodega</th><th className="p-3">OT / Contrato</th><th className="p-3">Código</th><th className="p-3">Descripción</th><th className="p-3">Lote</th>
+            <th className="p-3 text-right">Cantidad ERP</th><th className="p-3">Cliente</th><th className="p-3">Validación</th><th className="p-3">Etiqueta</th><th className="p-3">Documento</th><th className="p-3">Color</th><th className="p-3">Actualizado</th><th className="sticky right-0 z-10 bg-slate-50 p-3"><span className="sr-only">Acción</span></th>
           </tr></thead>
           <tbody className="divide-y">{pager.pageRows.map(receipt => <tr key={receipt.receipt_key} className={`border-l-4 ${isTraspaso(receipt) ? 'border-l-amber-500 bg-amber-50/40 hover:bg-amber-50' : 'border-l-blue-600 hover:bg-blue-50'}`}>
-            <td className="p-3 font-semibold text-[#002855]"><span className={`mr-2 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${isTraspaso(receipt) ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-900'}`}>{isTraspaso(receipt) ? 'Pernería' : 'APT'}</span>{receipt.document_no}<small className="block font-normal text-slate-500">{receipt.fecha} · {receipt.bodega}</small><small className="block font-normal text-slate-500">{receipt.document_type || '—'} · {receipt.color || '—'} · Actualizado {receipt.source_updated_at ? new Date(receipt.source_updated_at).toLocaleString('es-PE') : '—'}</small></td>
-            <td className="p-3">{receipt.contract_code || '—'}</td><td className="p-3">{receipt.product_code}<small className="block text-slate-500">{receipt.description || '—'}</small></td>
+            <td className="p-3"><span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${isTraspaso(receipt) ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-900'}`}>{isTraspaso(receipt) ? 'Pernería' : 'APT'}</span></td>
+            <td className="p-3 font-semibold text-[#002855]">{receipt.document_no}</td><td className="p-3">{receipt.fecha}</td><td className="p-3">{receipt.bodega}</td>
+            <td className="p-3">{receipt.contract_code || '—'}</td><td className="p-3 font-semibold">{receipt.product_code}</td><td className="p-3"><Cut max="max-w-52">{receipt.description || '—'}</Cut></td>
             <td className="p-3">{receipt.lote || '—'}</td><td className="p-3 text-right tabular-nums">{receipt.quantity} {receipt.unit || ''}</td>
-            <td className="p-3">{receipt.customer_name || 'Por ingresar'}</td><td className="p-3 text-xs">{receipt.validation_status === 'VALIDATED' ? 'Validado' : 'Pendiente'} · {receipt.label_status === 'NOT_LABELED' ? 'Sin etiqueta' : receipt.label_status === 'PENDING_PRINT' ? `${receipt.unprinted_count} por imprimir` : receipt.label_status}</td>
-            <td className="p-3"><button type="button" onClick={() => select(receipt)} className="rounded-lg bg-[#002855] px-3 py-2 text-xs font-bold text-white">{receipt.label_status === 'PENDING_PRINT' ? 'Imprimir pendientes' : 'Recibir'}</button></td>
+            <td className="p-3"><Cut max="max-w-40">{receipt.customer_name || 'Por ingresar'}</Cut></td><td className="p-3">{receipt.validation_status === 'VALIDATED' ? 'Validado' : 'Pendiente'}</td>
+            <td className="p-3">{receipt.label_status === 'NOT_LABELED' ? 'Sin etiqueta' : receipt.label_status === 'PENDING_PRINT' ? `${receipt.unprinted_count} por imprimir` : receipt.label_status}</td>
+            <td className="p-3"><Cut max="max-w-40">{receipt.document_type || '—'}</Cut></td><td className="p-3">{receipt.color || '—'}</td>
+            <td className="p-3">{receipt.source_updated_at ? new Date(receipt.source_updated_at).toLocaleString('es-PE') : '—'}</td>
+            <td className={`sticky right-0 p-3 ${isTraspaso(receipt) ? 'bg-amber-50' : 'bg-white'}`}><button type="button" onClick={() => select(receipt)} className="rounded-lg bg-[#002855] px-3 py-1.5 text-xs font-bold text-white">{receipt.label_status === 'PENDING_PRINT' ? 'Imprimir pendientes' : 'Recibir'}</button></td>
           </tr>)}
-          {!searching && visible.length===0 && <tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">{query.trim()?'No hay ingresos pendientes de etiqueta para ese criterio. Las recepciones ya etiquetadas se consultan en «03 · Control de recepción».':'No hay ingresos pendientes de etiqueta en el período elegido. Prueba con Semana, Mes o Personalizado.'}</td></tr>}
-          {searching && <tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">Cargando ingresos…</td></tr>}
+          {!searching && visible.length===0 && <tr><td colSpan={16} className="p-8 text-center text-sm text-slate-500">{query.trim()?'No hay ingresos pendientes de etiqueta para ese criterio. Las recepciones ya etiquetadas se consultan en «03 · Control de recepción».':'No hay ingresos pendientes de etiqueta en el período elegido. Prueba con Semana, Mes o Personalizado.'}</td></tr>}
+          {searching && <tr><td colSpan={16} className="p-8 text-center text-sm text-slate-500">Cargando ingresos…</td></tr>}
           </tbody>
         </DataTable>
       </div>
@@ -421,20 +426,20 @@ export default function WarehouseLabelingPage() {
               </div>
             </div>
             <div className="max-h-56 overflow-auto rounded-lg border border-slate-200">
-              <table className="min-w-[900px] lg:min-w-0 w-full text-left text-xs">
+              <table className="min-w-[900px] lg:min-w-0 w-full whitespace-nowrap text-left text-xs">
                 <thead className="sticky top-0 bg-slate-50 text-slate-600"><tr><th className="w-10 p-2"></th><th className="w-12 p-2"><label className="flex items-center gap-1">LPN<input type="checkbox" className="h-4 w-4" aria-label="Marcar todas las líneas que se pueden consolidar"
                   checked={lpnCandidates.length > 1 && lpnCandidates.every(r => checked.includes(r.receipt_key))} disabled={lpnCandidates.length < 2}
-                  onChange={event => setChecked(event.target.checked ? lpnCandidates.map(r => r.receipt_key) : [])}/></label></th><th className="p-2">#</th><th className="p-2">IPT / Código</th><th className="p-2">Descripción</th><th className="p-2">Lote</th><th className="p-2">Cliente</th><th className="p-2 text-right">ERP</th><th className="p-2">Estado</th></tr></thead>
+                  onChange={event => setChecked(event.target.checked ? lpnCandidates.map(r => r.receipt_key) : [])}/></label></th><th className="p-2">#</th><th className="p-2">IPT</th><th className="p-2">Código</th><th className="p-2">OT / Contrato</th><th className="p-2">Descripción</th><th className="p-2">Lote</th><th className="p-2">Cliente</th><th className="p-2 text-right">ERP</th><th className="p-2">Estado</th></tr></thead>
                 <tbody>{selectedIptReceipts.map((receipt, index) => <tr key={receipt.receipt_key} className={receipt.receipt_key === selected.receipt_key ? 'border-t border-blue-200 bg-blue-50' : 'border-t border-slate-200'}>
                   <td className="p-2"><button type="button" onClick={() => select(receipt)} aria-label={'Seleccionar ' + receipt.product_code} aria-pressed={receipt.receipt_key === selected.receipt_key} className={receipt.receipt_key === selected.receipt_key ? 'grid h-6 w-6 place-items-center rounded-full border border-blue-700 bg-blue-700 text-white' : 'grid h-6 w-6 place-items-center rounded-full border border-slate-400 bg-white text-transparent'}>●</button></td>
                   <td className="p-2"><input type="checkbox" className="h-4 w-4" aria-label={'Consolidar ' + receipt.product_code + ' en el LPN'} checked={checked.includes(receipt.receipt_key)} disabled={busy || (!checked.includes(receipt.receipt_key) && !canCheck(receipt))}
                     title={canCheck(receipt) || checked.includes(receipt.receipt_key) ? 'Incluir en el LPN' : 'Solo líneas validadas sin etiqueta, del mismo cliente y OT que la primera marcada'}
                     onChange={event => { const key = receipt.receipt_key; setChecked(current => event.target.checked ? [...current, key] : current.filter(k => k !== key)) }}/></td>
                   <td className="p-2">{index + 1}</td>
-                  <td className="p-2 font-semibold text-[#002855]">{receipt.document_no}<span className="block font-normal">{receipt.product_code} · {receipt.contract_code || '—'}</span></td>
-                  <td className="max-w-72 p-2">{receipt.description || receipt.product_code}</td>
+                  <td className="p-2 font-semibold text-[#002855]">{receipt.document_no}</td><td className="p-2 text-[#002855]">{receipt.product_code}</td><td className="p-2">{receipt.contract_code || '—'}</td>
+                  <td className="p-2"><Cut max="max-w-72">{receipt.description || receipt.product_code}</Cut></td>
                   <td className="p-2">{receipt.lote || '—'}</td>
-                  <td className="max-w-52 p-2">{receipt.customer_name || 'Por ingresar'}</td>
+                  <td className="p-2"><Cut max="max-w-52">{receipt.customer_name || 'Por ingresar'}</Cut></td>
                   <td className="p-2 text-right font-bold text-blue-800">{receipt.quantity} {receipt.unit || ''}</td>
                   <td className="p-2"><span className={receipt.validation_status === 'VALIDATED' ? 'whitespace-nowrap rounded-full bg-emerald-100 px-2 py-1 text-emerald-900' : 'whitespace-nowrap rounded-full bg-amber-100 px-2 py-1 text-amber-950'}>{receipt.validation_status === 'VALIDATED' ? 'Validado' : 'Pendiente'}</span>{lpnOf(receipt) && <span className="ml-1 whitespace-nowrap rounded-full bg-blue-100 px-2 py-1 text-blue-900">LPN {lpnOf(receipt)}</span>}</td>
                 </tr>)}</tbody>

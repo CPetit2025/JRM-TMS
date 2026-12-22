@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Cut } from '@/components/ui/cut'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -125,13 +126,13 @@ export function DispatchBoard({ stage }: { stage: TaskStage }) {
 
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="overflow-x-auto">
-        <table className="min-w-[860px] lg:min-w-0 w-full text-left text-sm">
+        <table className="min-w-[860px] w-full whitespace-nowrap text-left text-xs [&_td]:px-2 [&_td]:py-1.5 [&_th]:px-2">
           <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-600">
-            <tr><th className="px-3 py-2.5">Fecha</th><th className="px-3 py-2.5">Solicitud</th><th className="px-3 py-2.5">OT / Lote</th><th className="px-3 py-2.5">Cliente</th><th className="px-3 py-2.5">Estado</th><th className="px-3 py-2.5">Responsable</th><th className="px-3 py-2.5 text-right">Acciones</th></tr>
+            <tr><th className="px-3 py-2.5">Fecha</th><th className="px-3 py-2.5">Solicitud</th><th className="px-3 py-2.5">OT</th><th className="px-3 py-2.5">Lote / componentes</th><th className="px-3 py-2.5">Cliente</th><th className="px-3 py-2.5">Estado</th><th className="px-3 py-2.5">LPN</th><th className="px-3 py-2.5">Observación</th><th className="px-3 py-2.5">Ruta</th><th className="px-3 py-2.5">Placa</th><th className="px-3 py-2.5">Prioridad</th><th className="px-3 py-2.5">Responsable</th><th className="px-3 py-2.5">Asignó</th><th className="px-3 py-2.5">Compromiso</th><th className="sticky right-0 z-10 bg-slate-50 px-3 py-2.5 text-right">Acciones</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading ? <tr><td colSpan={7} className="p-10 text-center text-slate-500">Cargando tareas…</td></tr>
-              : filtered.length === 0 ? <tr><td colSpan={7} className="p-10 text-center">
+            {loading ? <tr><td colSpan={15} className="p-10 text-center text-slate-500">Cargando tareas…</td></tr>
+              : filtered.length === 0 ? <tr><td colSpan={15} className="p-10 text-center">
                 <ClipboardList className="mx-auto h-8 w-8 text-slate-300"/>
                 <p className="mt-2 font-semibold text-slate-700">No hay tareas para mostrar</p>
               </td></tr>
@@ -145,28 +146,33 @@ export function DispatchBoard({ stage }: { stage: TaskStage }) {
                 const idle = r.last_activity_at ? Math.floor((now - Date.parse(r.last_activity_at)) / 60000) : 0
                 const canTakeOver = picking && otherOwner && ['PENDING', 'PICKING', 'PACKING'].includes(r.status) && (hasAccess('almacen-picking') || hasAccess('almacen-supervisor'))
                   && (idle >= IDLE_MIN || hasAccess('almacen-supervisor'))
-                return <tr key={r.id} className="hover:bg-blue-50/40">
+                const late = Boolean(r.committed_at && !r.closed_at && now > Date.parse(r.committed_at))
+                const note = [r.wait_reason && `En espera: ${WAIT_REASONS[r.wait_reason] || r.wait_reason}`,
+                  r.closed_at && `${r.status === 'CANCELLED' ? 'Cerrada' : 'Cargada'} ${fmtDate(r.closed_at)}${r.closed_by_name ? ` · ${r.closed_by_name}` : ''}`,
+                  r.status === 'CANCELLED' && !attendedInTms(r) && r.cancelled_reason].filter(Boolean).join(' · ')
+                return <tr key={r.id} className="group hover:bg-blue-50">
                   <td className="whitespace-nowrap px-3 py-2.5 text-slate-700">{dateLabel(r)}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-[#002855]">{r.request_number || r.task_code}
-                    {(r.tms_dispatch_number || r.tms_vehicle_plate) && <small className="block font-normal text-slate-500" title={r.tms_driver_name ? `Conductor: ${r.tms_driver_name}` : 'Unidad asignada en el TMS'}>
-                      Ruta {r.tms_dispatch_number || '—'}{r.tms_vehicle_plate ? ` · ${r.tms_vehicle_plate}` : ''}</small>}</td>
-                  <td className="px-3 py-2.5"><b>{r.contract_code || '—'}</b>{(r.components || r.lots) && <small className="block text-slate-500">{[r.components, r.lots].filter(Boolean).join(' · ')}</small>}</td>
-                  <td className="px-3 py-2.5 text-slate-700">{r.client_name || '—'}</td>
-                  <td className="px-3 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${state.style}`}>{state.label}</span>
-                    {r.wait_reason && <small className="block font-semibold text-amber-700">En espera: {WAIT_REASONS[r.wait_reason] || r.wait_reason}</small>}
-                    {r.lpn_total > 0 && <small className="block text-slate-500">{r.lpn_approved}/{r.lpn_total} LPN aprobados</small>}
-                    {r.closed_at && <small className="block text-slate-500">{r.status === 'CANCELLED' ? 'Cerrada' : 'Cargada'} {fmtDate(r.closed_at)}{r.closed_by_name ? ` · ${r.closed_by_name}` : ''}</small>}
-                    {r.status === 'CANCELLED' && !attendedInTms(r) && r.cancelled_reason && <small className="block text-rose-700">{r.cancelled_reason}</small>}</td>
-                  <td className="px-3 py-2.5 text-slate-700">{r.priority && r.priority !== 'NORMAL' && <span className={`mr-1 rounded-full px-2 py-0.5 text-xs font-bold ${PRIORITY_STYLE[r.priority] || ''}`}>{PRIORITIES[r.priority] || r.priority}</span>}{r.picker_name || '—'}{otherOwner && idle >= IDLE_MIN && <small className="block font-semibold text-amber-700">Sin actividad hace {idle} min</small>}
-                    {r.assigned_by_name && r.assigned_by_name !== r.picker_name && <small className="block text-slate-500">Asignó {r.assigned_by_name}</small>}
-                    {r.committed_at && <small className={`block ${!r.closed_at && now > Date.parse(r.committed_at) ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>Compromiso {fmtDate(r.committed_at)}{!r.closed_at && now > Date.parse(r.committed_at) ? ' · vencido' : ''}</small>}
-                    {picking && !readOnly && hasAccess('almacen-supervisor') && <button type="button" onClick={() => setPlanning(r)} className="mt-1 block text-xs font-semibold text-blue-800 underline">Planificar</button>}</td>
-                  <td className="px-3 py-2.5 text-right">
+                  </td>
+                  <td className="px-3 py-2.5 font-bold">{r.contract_code || '—'}</td>
+                  <td className="px-3 py-2.5"><Cut max="max-w-40">{[r.components, r.lots].filter(Boolean).join(' · ') || '—'}</Cut></td>
+                  <td className="px-3 py-2.5 text-slate-700"><Cut max="max-w-48">{r.client_name || '—'}</Cut></td>
+                  <td className="px-3 py-2.5"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${state.style}`}>{state.label}</span></td>
+                  <td className="px-3 py-2.5 tabular-nums" title="LPN aprobados / total">{r.lpn_total > 0 ? `${r.lpn_approved}/${r.lpn_total}` : '—'}</td>
+                  <td className={`px-3 py-2.5 ${r.wait_reason ? 'font-semibold text-amber-700' : 'text-slate-600'}`}><Cut>{note || '—'}</Cut></td>
+                  <td className="px-3 py-2.5 tabular-nums">{r.tms_dispatch_number || '—'}</td>
+                  <td className="px-3 py-2.5" title={r.tms_driver_name ? `Conductor: ${r.tms_driver_name}` : undefined}>{r.tms_vehicle_plate || '—'}</td>
+                  <td className="px-3 py-2.5">{r.priority && r.priority !== 'NORMAL' ? <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${PRIORITY_STYLE[r.priority] || ''}`}>{PRIORITIES[r.priority] || r.priority}</span> : 'Normal'}</td>
+                  <td className="px-3 py-2.5 text-slate-700"><span className="flex items-center gap-1"><Cut max="max-w-40">{r.picker_name || '—'}</Cut>{otherOwner && idle >= IDLE_MIN && <span className="font-semibold text-amber-700" title={`Sin actividad hace ${idle} min`}>· {idle} min</span>}</span></td>
+                  <td className="px-3 py-2.5 text-slate-600"><Cut max="max-w-36">{r.assigned_by_name && r.assigned_by_name !== r.picker_name ? r.assigned_by_name : '—'}</Cut></td>
+                  <td className={`px-3 py-2.5 ${late ? 'font-semibold text-rose-700' : 'text-slate-600'}`}>{r.committed_at ? `${fmtDate(r.committed_at)}${late ? ' · vencido' : ''}` : '—'}</td>
+                  <td className="sticky right-0 bg-white px-3 py-2.5 text-right group-hover:bg-blue-50">
+                    {picking && !readOnly && hasAccess('almacen-supervisor') && <button type="button" onClick={() => setPlanning(r)} className="mr-2 text-xs font-semibold text-blue-800 underline">Planificar</button>}
                     {readOnly ? <Link href={`${stageConfig.path}/${r.id}`} className="text-xs font-semibold text-blue-800 underline">Ver detalle</Link>
                       : !picking ? <Link href={`${stageConfig.path}/${r.id}`} className="inline-block rounded-lg bg-[#002855] px-3 py-2 text-xs font-bold text-white">Abrir {stageConfig.title.toLowerCase()}</Link> : canTake ? <button type="button" disabled={busyId === r.id} onClick={() => void take(r)} className="whitespace-nowrap rounded-lg bg-[#002855] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{busyId === r.id ? 'Tomando…' : 'Tomar tarea'}</button>
                       : mine && r.status === 'PENDING' ? <button type="button" disabled={busyId === r.id} onClick={() => void take(r)} className="whitespace-nowrap rounded-lg bg-[#002855] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{busyId === r.id ? 'Iniciando…' : 'Iniciar'}</button>
                       : mine ? <Link href={`${stageConfig.path}/${r.id}`} className="inline-block whitespace-nowrap rounded-lg bg-[#002855] px-3 py-2 text-xs font-bold text-white">Continuar</Link>
-                      : canTakeOver ? <span className="inline-flex flex-wrap items-center justify-end gap-2"><button type="button" disabled={busyId === r.id} onClick={() => void take(r, true)} className="whitespace-nowrap rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-50">{busyId === r.id ? 'Tomando…' : 'Tomar tarea'}</button><Link href={`${stageConfig.path}/${r.id}`} className="text-xs font-semibold text-blue-800 underline">Ver</Link></span>
+                      : canTakeOver ? <span className="inline-flex items-center justify-end gap-2"><button type="button" disabled={busyId === r.id} onClick={() => void take(r, true)} className="whitespace-nowrap rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-50">{busyId === r.id ? 'Tomando…' : 'Tomar tarea'}</button><Link href={`${stageConfig.path}/${r.id}`} className="text-xs font-semibold text-blue-800 underline">Ver</Link></span>
                       : otherOwner ? <Link href={`${stageConfig.path}/${r.id}`} className="text-xs font-semibold text-blue-800 underline">Ver tarea</Link>
                       : <span className="text-xs text-slate-500" title="La solicitud debe estar aprobada en TMS">Por aprobar en TMS</span>}
                   </td>

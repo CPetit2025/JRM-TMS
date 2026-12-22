@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Cut } from '@/components/ui/cut'
 import { FormEvent, use, useCallback, useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { TablePagination } from '@/components/ui/table-pagination'
@@ -320,18 +321,19 @@ export default function WarehouseInventoryCampaignPage({ params }: { params: Pro
         <input value={bulkReason} onChange={e => setBulkReason(e.target.value)} placeholder="Motivo común para las diferencias sin motivo" className="min-w-64 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
         <button type="button" disabled={!bulkReason.trim()} onClick={applyBulk} className={`${btn} border border-slate-300`}>Aplicar a todas</button>
       </div>}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="min-w-[820px] lg:min-w-0 w-full text-left text-sm">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="min-w-[820px] lg:min-w-0 w-full whitespace-nowrap text-left text-sm">
         <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-600"><tr>
-          {isSupervisor && open && <th className="px-3 py-2"/>}<th className="px-3 py-2">OT</th><th className="px-3 py-2">Lote</th><th className="px-3 py-2">Producto</th>
-          <th className="px-3 py-2 text-right">ERP</th><th className="px-3 py-2 text-right">Contado</th><th className="px-3 py-2 text-right">Diferencia</th><th className="px-3 py-2">Resultado</th>{open && isSupervisor && <th className="px-3 py-2">Motivo</th>}
+          {isSupervisor && open && <th className="px-3 py-2"/>}<th className="px-3 py-2">OT</th><th className="px-3 py-2">Lote</th><th className="px-3 py-2">Reconteo</th><th className="px-3 py-2">Código</th><th className="px-3 py-2">Producto</th>
+          <th className="px-3 py-2 text-right">ERP</th><th className="px-3 py-2 text-right">Contado</th><th className="px-3 py-2 text-right">Bultos</th><th className="px-3 py-2 text-right">Diferencia</th><th className="px-3 py-2">Resultado</th>{open && isSupervisor && <th className="px-3 py-2">Motivo</th>}
         </tr></thead>
         <tbody className="divide-y divide-slate-100">{summaryPager.pageRows.map(r => <tr key={lotKey(r)}>
           {isSupervisor && open && <td className="px-3 py-1.5">{r.result !== 'CUADRA' && <input type="checkbox" aria-label="Recontar" checked={selected.has(lotKey(r))} onChange={e => setSelected(s => { const n = new Set(s); if (e.target.checked) n.add(lotKey(r)); else n.delete(lotKey(r)); return n })}/>}</td>}
           <td className="px-3 py-1.5 font-semibold">{r.ot || '—'}</td>
-          <td className="px-3 py-1.5">{r.lote_key || '—'}{r.round > 1 && <small className="block text-amber-800">reconteo {r.round}</small>}</td>
-          <td className="px-3 py-1.5"><b>{r.cod_producto}</b> <span className="text-slate-600">{r.producto}</span></td>
+          <td className="px-3 py-1.5">{r.lote_key || '—'}</td>
+          <td className="px-3 py-1.5">{r.round > 1 ? <span className="font-semibold text-amber-800">{r.round}</span> : '—'}</td>
+          <td className="px-3 py-1.5 font-bold">{r.cod_producto}</td><td className="px-3 py-1.5"><Cut max="max-w-80">{r.producto || '—'}</Cut></td>
           <td className="px-3 py-1.5 text-right">{r.expected == null ? '—' : fmtN(r.expected)}</td>
-          <td className="px-3 py-1.5 text-right">{fmtN(r.counted)} <small className="text-slate-500">({r.bultos})</small></td>
+          <td className="px-3 py-1.5 text-right">{fmtN(r.counted)}</td><td className="px-3 py-1.5 text-right">{r.bultos}</td>
           <td className={`px-3 py-1.5 text-right font-semibold ${(r.diff ?? 0) < 0 ? 'text-rose-700' : (r.diff ?? 0) > 0 ? 'text-amber-800' : ''}`}>{r.diff == null ? '—' : fmtN(r.diff)}</td>
           <td className="px-3 py-1.5"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${RESULT_STYLE[r.result]}`}>{r.result.replace('_', ' ')}</span></td>
           {open && isSupervisor && <td className="px-3 py-1.5">{r.result !== 'CUADRA' && <input value={reasons[lotKey(r)] || ''} onChange={e => setReasons({ ...reasons, [lotKey(r)]: e.target.value })} placeholder="Motivo" className="w-48 rounded border border-slate-300 px-2 py-1 text-xs"/>}</td>}

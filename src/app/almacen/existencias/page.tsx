@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { RefreshCw, Search } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -72,17 +73,19 @@ export default function StockPage() {
         <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} className={`rounded-full px-3 py-1 text-xs font-semibold ${view === k ? 'bg-[#002855] text-white' : 'ring-1 ring-slate-200'}`}>{v}</button>)}
     </section>
     <p className="text-sm text-slate-600">Totales de la vista (unidades del mismo tipo por fila; no se suman unidades distintas entre filas): físico {fmtQ(total.f)} · reservado {fmtQ(total.r)} · bloqueado {fmtQ(total.b)} · disponible {fmtQ(total.d)}</p>
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[980px] text-left text-sm">
-      <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2">Producto · lote</th><th className="p-2">Bodega · ubicación</th><th className="p-2 text-right">Físico</th><th className="p-2 text-right">Reservado</th>
-        <th className="p-2 text-right">Bloqueado</th><th className="p-2 text-right">Disponible</th><th className="p-2 text-right">Peso</th><th className="p-2">Actualizado</th></tr></thead>
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[980px] whitespace-nowrap text-left text-xs">
+      <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2">Código</th><th className="p-2">Descripción</th><th className="p-2">Lote</th><th className="p-2">OT</th><th className="p-2 text-right">Paquetes</th><th className="p-2 text-right">Retornos</th><th className="p-2">Bodega</th><th className="p-2">Ubicación</th><th className="p-2 text-right">Físico</th><th className="p-2 text-right">Reservado</th>
+        <th className="p-2 text-right">Bloqueado</th><th className="p-2 text-right">Disponible</th><th className="p-2 text-right">Peso</th><th className="p-2 text-right">Sin peso</th><th className="p-2">Actualizado</th></tr></thead>
       <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-slate-100">
-        <td className="p-2"><b className="text-[#002855]">{r.producto}</b> <span className="text-slate-600">{r.descripcion}</span><small className="block text-slate-500">lote {r.lote || '—'}{r.ot ? ` · OT ${r.ot}` : ''} · {r.paquetes} paq.{r.retorno ? ` · ${r.retorno} retorno(s)` : ''}</small></td>
-        <td className="p-2">{r.bodega}<small className="block font-semibold">{r.ubicacion}</small></td>
+        <td className="p-2 font-bold text-[#002855]">{r.producto}</td><td className="p-2"><Cut max="max-w-72">{r.descripcion || '—'}</Cut></td>
+        <td className="p-2">{r.lote || '—'}</td><td className="p-2">{r.ot || '—'}</td><td className="p-2 text-right">{r.paquetes}</td><td className="p-2 text-right">{r.retorno || '—'}</td>
+        <td className="p-2">{r.bodega}</td><td className="p-2 font-semibold">{r.ubicacion || '—'}</td>
         <td className="p-2 text-right">{fmtQ(r.fisico)} {r.unidad}</td><td className="p-2 text-right">{fmtQ(r.reservado)}</td>
         <td className="p-2 text-right">{Number(r.bloqueado) > 0 ? <span className="font-semibold text-amber-800">{fmtQ(r.bloqueado)}{r.cuarentena ? ' · cuarentena' : ''}</span> : '0'}</td>
         <td className="p-2 text-right font-bold text-emerald-800">{fmtQ(r.disponible)}</td>
-        <td className="p-2 text-right">{r.kg == null ? 'sin dato' : `${fmtQ(r.kg, 1)} kg`}{r.sin_peso > 0 && <small className="block text-amber-800">{r.sin_peso} sin peso</small>}</td>
+        <td className="p-2 text-right">{r.kg == null ? 'sin dato' : `${fmtQ(r.kg, 1)} kg`}</td>
+        <td className="p-2 text-right">{r.sin_peso > 0 ? <span className="text-amber-800">{r.sin_peso}</span> : '—'}</td>
         <td className="p-2 text-xs text-slate-500">{fmtD(r.actualizado)}</td></tr>)}
-        {!rows.length && <tr><td colSpan={8} className="p-6 text-center text-slate-500">No hay existencias en esta vista.</td></tr>}</tbody></table></div>
+        {!rows.length && <tr><td colSpan={15} className="p-6 text-center text-slate-500">No hay existencias en esta vista.</td></tr>}</tbody></table></div>
   </div>
 }

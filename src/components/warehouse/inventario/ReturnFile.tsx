@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Cut } from '@/components/ui/cut'
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -98,15 +99,17 @@ export function ReturnFile({ id }: { id: string }) {
         <div className="flex gap-2"><button onClick={() => setInsp({ ...insp, [l.id]: [...fr, { qty: '', condition: 'REQUIERE_REPROCESO', finding: '' }] })} className={`${btn} border border-slate-300`}>+ fracción</button>
           <button disabled={busy} onClick={() => void call(rpc('wh_return_inspect', { p_line: l.id, p_fractions: fr.filter(y => Number(y.qty) > 0).map(y => ({ qty: Number(y.qty), condition: y.condition, finding: y.finding })), p_evidence_paths: [] }), 'Inspección registrada.')} className={`${btn} bg-amber-800 text-white`}>Registrar inspección</button></div></div>}
       {/* Fracciones y disposición */}
-      {l.fractions.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-xs">
-        <thead className="bg-slate-50 text-slate-600"><tr><th className="p-1.5 text-left">Fracción</th><th className="p-1.5 text-left">Condición</th><th className="p-1.5 text-left">Disposición</th><th className="p-1.5 text-left">Responsables</th><th className="p-1.5 text-left">Acción</th></tr></thead>
+      {l.fractions.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[760px] whitespace-nowrap text-xs">
+        <thead className="bg-slate-50 text-slate-600"><tr><th className="p-1.5 text-left">Cantidad</th><th className="p-1.5 text-left">Peso</th><th className="p-1.5 text-left">Condición</th><th className="p-1.5 text-left">Hallazgo</th><th className="p-1.5 text-left">Disposición</th><th className="p-1.5 text-left">Estado</th><th className="p-1.5 text-left">Motivo</th><th className="p-1.5 text-left">Reproceso</th><th className="p-1.5 text-left">Responsables</th><th className="p-1.5 text-left">Acción</th></tr></thead>
         <tbody>{l.fractions.map(f => { const pv = prop[f.id] || { disp: f.condition === 'UTILIZABLE' ? 'REINCORPORAR' : f.condition === 'REQUIERE_REPROCESO' ? 'REPROCESAR' : f.condition === 'DANADO' ? 'BAJA' : 'MANTENER_BLOQUEADO', reason: '' }
           return <tr key={f.id} className="border-t align-top">
-          <td className="p-1.5">{fmtQ(f.qty)} {l.unidad}{f.kg != null && <small className="block text-slate-500">{fmtQ(f.kg, 1)} kg</small>}</td>
-          <td className="p-1.5">{CONDICIONES[f.condition]}{f.finding && <small className="block text-slate-500">{f.finding}</small>}</td>
-          <td className="p-1.5">{f.disposition ? <><b>{DISPOSICIONES[f.disposition]}</b> <span className="rounded bg-slate-100 px-1">{DISP_ESTADO[f.disposition_status || ''] || f.disposition_status}</span>{f.disposition_reason && <small className="block text-slate-500">{f.disposition_reason}</small>}{f.reproceso && <small className="block font-mono">{f.reproceso}</small>}</> : <span className="text-amber-800">sin decidir</span>}</td>
-          <td className="p-1.5 text-slate-600">Inspeccionó {f.inspecciono}{f.propuso && <> · propuso {f.propuso}</>}{f.autorizo && <> · autorizó {f.autorizo}</>}{f.ejecuto && <> · ejecutó {f.ejecuto}</>}{f.verifico && <> · verificó {f.verifico}</>}</td>
-          <td className="p-1.5">{!closed && <div className="flex flex-wrap gap-1">
+          <td className="p-1.5">{fmtQ(f.qty)} {l.unidad}</td><td className="p-1.5">{f.kg == null ? '—' : `${fmtQ(f.kg, 1)} kg`}</td>
+          <td className="p-1.5">{CONDICIONES[f.condition]}</td><td className="p-1.5"><Cut max="max-w-48">{f.finding || '—'}</Cut></td>
+          <td className="p-1.5">{f.disposition ? <b>{DISPOSICIONES[f.disposition]}</b> : <span className="text-amber-800">sin decidir</span>}</td>
+          <td className="p-1.5">{f.disposition ? <span className="rounded bg-slate-100 px-1">{DISP_ESTADO[f.disposition_status || ''] || f.disposition_status}</span> : '—'}</td>
+          <td className="p-1.5"><Cut max="max-w-48">{f.disposition_reason || '—'}</Cut></td><td className="p-1.5 font-mono">{f.reproceso || '—'}</td>
+          <td className="p-1.5 text-slate-600"><Cut max="max-w-56">{[`Inspeccionó ${f.inspecciono}`, f.propuso && `propuso ${f.propuso}`, f.autorizo && `autorizó ${f.autorizo}`, f.ejecuto && `ejecutó ${f.ejecuto}`, f.verifico && `verificó ${f.verifico}`].filter(Boolean).join(' · ')}</Cut></td>
+          <td className="p-1.5">{!closed && <div className="flex items-center gap-1">
             {inv && (!f.disposition_status || f.disposition_status === 'PROPUESTA' || f.disposition_status === 'RECHAZADA') && <>
               <select value={pv.disp} onChange={e => setProp({ ...prop, [f.id]: { ...pv, disp: e.target.value } })} aria-label="Disposición" className={field}>{Object.entries(DISPOSICIONES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
               <input value={pv.reason} onChange={e => setProp({ ...prop, [f.id]: { ...pv, reason: e.target.value } })} placeholder="Motivo" className={`w-28 ${field}`}/>

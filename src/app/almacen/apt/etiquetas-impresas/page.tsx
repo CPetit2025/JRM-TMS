@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { DataTable } from '@/components/ui/data-table'
@@ -259,27 +260,27 @@ export default function AptReceiptControlPage() {
       </label>
 
       <div className="w-full overflow-x-auto rounded-lg border border-slate-200">
-        <DataTable dense className="min-w-[980px] lg:min-w-0 w-full table-fixed text-left text-sm">
-          <colgroup><col style={{ width: "9%" }}/><col style={{ width: "10%" }}/><col style={{ width: "6%" }}/><col style={{ width: "16%" }}/><col style={{ width: "24%" }}/><col style={{ width: "7%" }}/><col style={{ width: "10%" }}/><col style={{ width: "8%" }}/><col style={{ width: "10%" }}/></colgroup>
+        <DataTable dense className="min-w-[980px] w-full table-fixed whitespace-nowrap text-left text-sm">
+          <colgroup><col style={{ width: "9%" }}/><col style={{ width: "8%" }}/><col style={{ width: "5%" }}/><col style={{ width: "15%" }}/><col style={{ width: "11%" }}/><col style={{ width: "19%" }}/><col style={{ width: "6%" }}/><col style={{ width: "9%" }}/><col style={{ width: "7%" }}/><col style={{ width: "11%" }}/></colgroup>
           <thead className="bg-slate-50 text-xs font-semibold text-slate-600"><tr>
-            <th className="p-2">Lote</th><th className="p-2">IPT</th><th className="p-2">Ítem</th><th className="p-2">Cliente</th><th className="p-2">Descripción</th>
+            <th className="p-2">Lote</th><th className="p-2">IPT</th><th className="p-2">Ítem</th><th className="p-2">Cliente</th><th className="p-2">Código</th><th className="p-2">Descripción</th>
             <th className="p-2 text-right">UND</th><th className="p-2 text-right">Kg / TN</th><th className="p-2 text-right">Bultos</th>
             <th className="p-2">Acciones</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-200">
             {pager.pageRows.map(group => <tr key={group.sourceMovementKey} className="hover:bg-blue-50/60">
-              <td className="break-words p-2">{group.lot || '—'}</td>
+              <td className="p-2"><Cut max="max-w-full">{group.lot || '—'}</Cut></td>
               <td className="whitespace-nowrap p-2 font-semibold text-[#002855]">{group.documentNo}</td>
               <td className="whitespace-nowrap p-2 font-semibold tabular-nums" title={group.contractCode || undefined}>{itemOf(group.contractCode) || '—'}</td>
-              <td className="break-words p-2">{group.customerName || 'Por registrar'}</td>
-              <td className="break-words p-2"><b className="block break-all text-[#002855]">{group.productCode}</b><span className="block text-xs text-slate-500">{group.description || '—'}</span></td>
+              <td className="p-2"><Cut max="max-w-full">{group.customerName || 'Por registrar'}</Cut></td>
+              <td className="p-2 font-bold text-[#002855]"><Cut max="max-w-full">{group.productCode}</Cut></td><td className="p-2"><Cut max="max-w-full">{group.description || '—'}</Cut></td>
               <td className="whitespace-nowrap p-2 text-right tabular-nums">{group.units ? numberFmt.format(group.units) : '—'}</td>
               <td className="whitespace-nowrap p-2 text-right tabular-nums">{group.weightKg ? weightText(group.weightKg) : '—'}</td>
               <td className="whitespace-nowrap p-2 text-right tabular-nums">{group.packages.length}</td>
               <td className="p-2"><button type="button" onClick={() => setDetail(group)} className="inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-[#002855] px-3 py-2 text-xs font-bold text-[#002855] hover:bg-blue-50"><ClipboardList size={14}/>Ver detalle</button></td>
             </tr>)}
-            {!loading && filtered.length === 0 && <tr><td colSpan={9} className="p-10 text-center text-sm text-slate-500">{query ? 'No hay líneas recepcionadas que coincidan con la búsqueda.' : 'Todavía no hay ingresos recepcionados en el APT.'}</td></tr>}
-            {loading && <tr><td colSpan={9} className="p-10 text-center text-sm text-slate-500">Cargando recepciones…</td></tr>}
+            {!loading && filtered.length === 0 && <tr><td colSpan={10} className="p-10 text-center text-sm text-slate-500">{query ? 'No hay líneas recepcionadas que coincidan con la búsqueda.' : 'Todavía no hay ingresos recepcionados en el APT.'}</td></tr>}
+            {loading && <tr><td colSpan={10} className="p-10 text-center text-sm text-slate-500">Cargando recepciones…</td></tr>}
           </tbody>
         </DataTable>
       </div>

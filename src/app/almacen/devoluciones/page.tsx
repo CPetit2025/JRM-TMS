@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Cut } from '@/components/ui/cut'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { Plus, RefreshCw, Search } from 'lucide-react'
@@ -47,17 +48,20 @@ export default function ReturnsPage() {
       {[['ABIERTOS', 'Abiertos'], ...Object.entries(ESTADOS).map(([k, v]) => [k, v.label]), ['TODOS', 'Todos']].map(([k, v]) =>
         <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={`rounded-full px-3 py-1 text-xs font-semibold ${status === k ? 'bg-[#002855] text-white' : 'ring-1 ring-slate-200'}`}>{v}</button>)}
     </section>
-    {loading ? <p className="p-8 text-center text-slate-500">Cargando expedientes…</p> : <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[900px] text-left text-sm">
-      <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2">Expediente</th><th className="p-2">Guía · fecha</th><th className="p-2">Procedencia</th><th className="p-2">Motivo</th><th className="p-2">Estado</th><th className="p-2 text-right">Líneas</th><th className="p-2 text-right">Peso declarado</th><th className="p-2">Responsable</th></tr></thead>
+    {loading ? <p className="p-8 text-center text-slate-500">Cargando expedientes…</p> : <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[900px] whitespace-nowrap text-left text-xs">
+      <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2">Expediente</th><th className="p-2">Origen</th><th className="p-2">Guía</th><th className="p-2">Fecha</th><th className="p-2">Cliente</th><th className="p-2">OT</th><th className="p-2">Solicitud TMS</th><th className="p-2">Motivo</th><th className="p-2">Estado</th><th className="p-2">Anuladas ERP</th><th className="p-2 text-right">Líneas</th><th className="p-2 text-right">Peso declarado</th><th className="p-2 text-right">Sin peso</th><th className="p-2">Responsable</th><th className="p-2">Compromiso</th></tr></thead>
       <tbody>{rows.map(r => <tr key={r.id} className="border-t border-slate-100 hover:bg-blue-50/40">
-        <td className="p-2"><Link href={`/almacen/devoluciones/${r.id}`} className="font-mono font-bold text-blue-800 underline">{r.code}</Link>{r.source === 'NO_ANUNCIADO' && <small className="block text-violet-800">no anunciado</small>}</td>
-        <td className="p-2">{r.numero || '—'}<small className="block text-slate-500">{r.fecha || '—'}</small></td>
-        <td className="p-2">{r.cliente || '—'}<small className="block text-slate-500">{r.ot ? `OT ${r.ot}` : 'sin OT'}{r.tms ? ` · ${r.tms}` : ''}</small></td>
-        <td className="p-2">{r.motivo ? MOTIVOS[r.motivo] : <span className="text-amber-800">por definir</span>}</td>
-        <td className="p-2"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ESTADOS[r.status]?.style}`}>{ESTADOS[r.status]?.label || r.status}</span>{r.bajas_erp > 0 && <small className="block text-rose-700">{r.bajas_erp} línea(s) anulada(s) en ERP</small>}</td>
+        <td className="p-2"><Link href={`/almacen/devoluciones/${r.id}`} className="font-mono font-bold text-blue-800 underline">{r.code}</Link></td>
+        <td className="p-2">{r.source === 'NO_ANUNCIADO' ? <span className="text-violet-800">No anunciado</span> : r.source || '—'}</td>
+        <td className="p-2">{r.numero || '—'}</td><td className="p-2">{r.fecha || '—'}</td>
+        <td className="p-2"><Cut>{r.cliente || '—'}</Cut></td><td className="p-2">{r.ot || '—'}</td><td className="p-2">{r.tms || '—'}</td>
+        <td className="p-2">{r.motivo ? <Cut max="max-w-48">{MOTIVOS[r.motivo]}</Cut> : <span className="text-amber-800">por definir</span>}</td>
+        <td className="p-2"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ESTADOS[r.status]?.style}`}>{ESTADOS[r.status]?.label || r.status}</span></td>
+        <td className="p-2">{r.bajas_erp > 0 ? <span className="text-rose-700" title="Líneas anuladas en el ERP">{r.bajas_erp}</span> : '—'}</td>
         <td className="p-2 text-right">{r.lineas}</td>
-        <td className="p-2 text-right">{r.kg_declarado == null ? 'sin dato' : `${fmtQ(r.kg_declarado, 1)} kg`}{r.sin_peso > 0 && <small className="block text-amber-800">{r.sin_peso} sin peso</small>}</td>
-        <td className="p-2">{r.responsable || '—'}{r.due_at && <small className="block text-slate-500">compromiso {fmtD(r.due_at)}</small>}</td></tr>)}
-        {!rows.length && <tr><td colSpan={8} className="p-6 text-center text-slate-500">No hay expedientes en esta vista.</td></tr>}</tbody></table></div>}
+        <td className="p-2 text-right">{r.kg_declarado == null ? 'sin dato' : `${fmtQ(r.kg_declarado, 1)} kg`}</td>
+        <td className="p-2 text-right">{r.sin_peso > 0 ? <span className="text-amber-800">{r.sin_peso}</span> : '—'}</td>
+        <td className="p-2"><Cut max="max-w-44">{r.responsable || '—'}</Cut></td><td className="p-2">{r.due_at ? fmtD(r.due_at) : '—'}</td></tr>)}
+        {!rows.length && <tr><td colSpan={15} className="p-6 text-center text-slate-500">No hay expedientes en esta vista.</td></tr>}</tbody></table></div>}
   </div>
 }

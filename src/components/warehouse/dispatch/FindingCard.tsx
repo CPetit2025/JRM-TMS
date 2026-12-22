@@ -81,13 +81,13 @@ export function FindingCard({ f, userId, onChanged }: { f: Finding; userId: stri
         {f.due_at && <span className={overdue ? 'font-semibold text-rose-700' : ''}> · Compromiso {fmtDate(f.due_at)}{overdue ? ' (vencido)' : ''}</span>}
         {f.audit_rev !== f.lpn_rev && <span className="font-semibold text-amber-800"> · registrado sobre la revisión {f.audit_rev} (vigente: {f.lpn_rev})</span>}
         {f.exceptionable && (f.excepted ? ' · con excepción vigente' : ' · admite excepción de Jefatura')}{f.reopen_count > 0 && ` · reabierto ${f.reopen_count} vez/veces`}{f.cause && ` · Causa: ${f.cause}`}</p>
-      <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-xs">
-        <thead className="bg-slate-50 text-slate-600"><tr><th className="p-1.5 text-left">Paquete</th><th className="p-1.5 text-left">SKU · componente</th><th className="p-1.5 text-right">Afectado</th><th className="p-1.5 text-right">Masa</th><th className="p-1.5 text-right">Corregido</th><th className="p-1.5 text-right">Verificado</th>{withLines && <th className="p-1.5 text-right">{action === 'CORRECTED' ? 'Corregido ahora' : 'Verificado ahora'}</th>}</tr></thead>
+      <div className="overflow-x-auto"><table className="w-full min-w-[640px] whitespace-nowrap text-xs">
+        <thead className="bg-slate-50 text-slate-600"><tr><th className="p-1.5 text-left">Paquete</th><th className="p-1.5 text-left">SKU · componente</th><th className="p-1.5 text-right">Afectado</th><th className="p-1.5 text-right">Masa</th><th className="p-1.5 text-left">Tipo de peso</th><th className="p-1.5 text-right">Corregido</th><th className="p-1.5 text-right">Verificado</th>{withLines && <th className="p-1.5 text-right">{action === 'CORRECTED' ? 'Corregido ahora' : 'Verificado ahora'}</th>}</tr></thead>
         <tbody>{f.lines.map(l => <tr key={l.id} className="border-t">
           <td className="p-1.5 font-mono">{l.package_code}{!l.declared && <small className="ml-1 rounded bg-amber-100 px-1 text-amber-900">no declarado</small>}</td>
           <td className="p-1.5">{l.product_code} · {l.contract_code}</td>
           <td className="p-1.5 text-right">{fmt(l.quantity, 3)} {l.unit}</td>
-          <td className="p-1.5 text-right">{l.kg == null ? 'sin peso' : `${fmt(l.kg)} kg`}<small className="block text-slate-500">{l.weight_state.toLowerCase()}</small></td>
+          <td className="p-1.5 text-right">{l.kg == null ? 'sin peso' : `${fmt(l.kg)} kg`}</td><td className="p-1.5 text-slate-500">{l.weight_state.toLowerCase()}</td>
           <td className="p-1.5 text-right">{fmt(l.corrected_qty, 3)}</td><td className="p-1.5 text-right">{fmt(l.verified_qty, 3)}</td>
           {withLines && <td className="p-1.5 text-right"><input type="number" min="0" max={l.quantity} step="any" placeholder={String(action === 'CORRECTED' ? l.quantity : l.corrected_qty)} value={qty[l.id] ?? ''} onChange={e => setQty({ ...qty, [l.id]: e.target.value })} aria-label={`Cantidad ${l.package_code}`} className="w-20 rounded border px-1 py-0.5 text-right"/></td>}
         </tr>)}</tbody></table></div>

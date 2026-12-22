@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { RefreshCw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -36,20 +37,21 @@ export default function AdjustmentsPage() {
     {error && <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">{error}</p>}
     {msg && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">{msg}</p>}
     <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-3"><h2 className="font-bold text-[#002855]">Diferencias de campañas en revisión o cerradas</h2>
-      <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2">Campaña</th><th className="p-2">Producto · lote</th><th className="p-2 text-right">Esperado</th><th className="p-2 text-right">Contado</th><th className="p-2 text-right">Diferencia</th><th className="p-2">Ajuste</th></tr></thead>
+      <div className="overflow-x-auto"><table className="w-full min-w-[820px] whitespace-nowrap text-left text-xs">
+        <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2">Campaña</th><th className="p-2">Bodega</th><th className="p-2">Código</th><th className="p-2">Descripción</th><th className="p-2">Lote</th><th className="p-2">OT</th><th className="p-2 text-right">Esperado</th><th className="p-2 text-right">Contado</th><th className="p-2 text-right">Diferencia</th><th className="p-2">Ajuste</th></tr></thead>
         <tbody>{diffs.map(d => { const key = `${d.campaign_id}|${d.producto}|${d.lote}`; return <tr key={key} className="border-t border-slate-100 align-top">
-          <td className="p-2"><b>{d.campaign}</b><small className="block text-slate-500">{d.bodega}</small></td>
-          <td className="p-2"><b className="text-[#002855]">{d.producto}</b> <span className="text-slate-600">{d.descripcion}</span><small className="block text-slate-500">lote {d.lote}{d.ot ? ` · OT ${d.ot}` : ''}</small></td>
+          <td className="p-2 font-bold"><Cut>{d.campaign}</Cut></td><td className="p-2">{d.bodega || '—'}</td>
+          <td className="p-2 font-bold text-[#002855]">{d.producto}</td><td className="p-2"><Cut max="max-w-72">{d.descripcion || '—'}</Cut></td>
+          <td className="p-2">{d.lote || '—'}</td><td className="p-2">{d.ot || '—'}</td>
           <td className="p-2 text-right">{fmtQ(d.esperado)}</td><td className="p-2 text-right">{fmtQ(d.contado)}</td>
           <td className={`p-2 text-right font-bold ${d.diferencia < 0 ? 'text-rose-700' : 'text-amber-800'}`}>{d.diferencia > 0 ? '+' : ''}{fmtQ(d.diferencia)}</td>
           <td className="p-2">{d.ajuste ? <span className="font-mono text-xs">{d.ajuste}</span> : inv && (form?.key === key
-            ? <div className="space-y-1"><input value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} placeholder="Motivo (mín. 10 caracteres)" className="w-56 rounded border px-2 py-1 text-xs"/>
+            ? <div className="flex items-center gap-1"><input value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} placeholder="Motivo (mín. 10 caracteres)" className="w-56 rounded border px-2 py-1 text-xs"/>
                 <input value={form.cause} onChange={e => setForm({ ...form, cause: e.target.value })} placeholder="Causa confirmada (opcional)" className="w-56 rounded border px-2 py-1 text-xs"/>
                 <div className="flex gap-1"><button disabled={busy || form.reason.trim().length < 10} onClick={() => void call(() => createClient().rpc('wh_adjustment_request', { p_campaign: d.campaign_id, p_product: d.producto, p_lote_key: d.lote, p_reason: form.reason, p_cause: form.cause || null, p_evidence_paths: [] }), 'Ajuste solicitado.')} className={`${btn} bg-[#002855] text-white`}>Solicitar</button>
                 <button onClick={() => setForm(null)} className={`${btn} border`}>Cancelar</button></div></div>
             : <button onClick={() => setForm({ key, reason: '', cause: '' })} className={`${btn} border border-slate-300`}>Solicitar ajuste</button>)}</td></tr> })}
-          {!diffs.length && <tr><td colSpan={6} className="p-6 text-center text-slate-500">No hay diferencias en campañas recientes.</td></tr>}</tbody></table></div></section>
+          {!diffs.length && <tr><td colSpan={10} className="p-6 text-center text-slate-500">No hay diferencias en campañas recientes.</td></tr>}</tbody></table></div></section>
     <section className="space-y-2"><h2 className="font-bold text-[#002855]">Ajustes</h2>
       {adjs.length === 0 ? <p className="rounded-xl border bg-white p-6 text-center text-sm text-slate-500">Sin ajustes registrados.</p> : adjs.map(a => <article key={a.id} className="space-y-1 rounded-xl border border-slate-200 bg-white p-3 text-sm">
         <div className="flex flex-wrap items-center gap-2"><b className="font-mono text-[#002855]">{a.code}</b><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STYLE[a.estado]}`}>{a.estado.replace('_', ' ')}</span>

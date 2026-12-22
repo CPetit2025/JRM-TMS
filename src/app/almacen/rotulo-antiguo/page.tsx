@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { ArrowDown, ArrowUp, ArrowUpDown, Printer, Search, SlidersHorizontal, Tag } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -16,7 +17,7 @@ type Row = { lote: string; cod_producto: string; producto: string | null; unidad
 
 const n = (v: number) => Number(v).toLocaleString('es-PE', { maximumFractionDigits: 3 })
 type SortKey = 'lote' | 'cod_producto' | 'producto' | 'bodegas' | 'stock_erp' | 'etiquetado' | 'saldo'
-const COLS: [SortKey, string, boolean][] = [['lote', 'Lote', false], ['cod_producto', 'Código / producto', false], ['bodegas', 'Bodega', false],
+const COLS: [SortKey, string, boolean][] = [['lote', 'Lote', false], ['cod_producto', 'Código', false], ['producto', 'Producto', false], ['bodegas', 'Bodega', false],
   ['stock_erp', 'Stock ERP', true], ['etiquetado', 'Ya etiquetado', true], ['saldo', 'Sin etiqueta', true]]
 
 export default function RotuloAntiguoPage() {
@@ -42,7 +43,7 @@ export default function RotuloAntiguoPage() {
       && (!f.bodega || r.bodegas.split(', ').includes(f.bodega)) && (!f.unidad || r.unidad === f.unidad) && (!f.soloSaldo || r.saldo > 0))
       .sort((a, b) => { const x = a[sort.key] ?? '', y = b[sort.key] ?? ''; return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'es', { numeric: true })) * sort.dir })
   }, [rows, f, sort])
-  const sortBy = (key: SortKey) => setSort(s => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : (key === 'lote' || key === 'cod_producto' || key === 'bodegas' ? 1 : -1) }))
+  const sortBy = (key: SortKey) => setSort(s => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : (key === 'lote' || key === 'cod_producto' || key === 'producto' || key === 'bodegas' ? 1 : -1) }))
   const activeFilters = [f.text, f.bodega, f.unidad, f.soloSaldo].filter(Boolean).length
 
   const search = async (e: React.FormEvent) => {
@@ -136,15 +137,15 @@ export default function RotuloAntiguoPage() {
 
       {/* Tablet horizontal y escritorio: tabla con orden por columna */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-sm">
+        <table className="w-full whitespace-nowrap text-sm">
           <thead><tr className="border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-500">
             {COLS.map(([key, label, num]) => <th key={key} className={`p-2 ${num ? 'text-right' : ''}`} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
               <button type="button" onClick={() => sortBy(key)} className={`inline-flex items-center gap-1 font-semibold hover:text-[#002855] ${sort.key === key ? 'text-[#002855]' : ''}`}>
                 {label}{sort.key === key ? (sort.dir === 1 ? <ArrowUp size={12} /> : <ArrowDown size={12} />) : <ArrowUpDown size={12} className="opacity-40" />}</button></th>)}
             <th className="p-2" /></tr></thead>
           <tbody>{view.map(r => <tr key={r.lote + r.cod_producto} className={`border-b border-slate-100 hover:bg-slate-50 ${sel === r ? 'bg-blue-50' : ''}`}>
-            <td className="p-2 font-semibold">{r.lote}</td><td className="p-2"><span className="font-mono text-xs text-slate-500">{r.cod_producto}</span><p>{r.producto}</p></td>
-            <td className="p-2 text-xs">{r.bodegas}</td><td className="p-2 text-right">{n(r.stock_erp)} {r.unidad ?? ''}</td><td className="p-2 text-right">{n(r.etiquetado)}</td>
+            <td className="p-2 font-semibold">{r.lote}</td><td className="p-2 font-mono text-xs text-slate-500">{r.cod_producto}</td><td className="p-2"><Cut max="max-w-96">{r.producto || '—'}</Cut></td>
+            <td className="p-2 text-xs"><Cut max="max-w-48">{r.bodegas}</Cut></td><td className="p-2 text-right">{n(r.stock_erp)} {r.unidad ?? ''}</td><td className="p-2 text-right">{n(r.etiquetado)}</td>
             <td className={`p-2 text-right font-bold ${r.saldo > 0 ? 'text-emerald-700' : 'text-slate-400'}`}>{n(r.saldo)}</td>
             <td className="p-2 text-right"><button type="button" onClick={() => pick(r)} className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-[#002855]">Etiquetar</button></td>
           </tr>)}</tbody>

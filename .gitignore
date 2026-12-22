@@ -15,6 +15,8 @@
 
 # next.js
 /.next/
+/.next-nuevo/
+/.next-anterior/
 /out/
 
 # production
