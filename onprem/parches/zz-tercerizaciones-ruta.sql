@@ -116,6 +116,13 @@ BEGIN
   IF n=def THEN RAISE EXCEPTION 'outsourcing_control cambió (4)'; END IF;
   EXECUTE n;
  END IF;
+ -- Salida real del viaje (mismo criterio que guias-documentarias.sql); sin registro, la pantalla usa la programada
+ def:=pg_get_functiondef('public.outsourcing_control()'::regprocedure);
+ IF position('departed_at' IN def)=0 THEN
+  n:=replace(def,$a$'registered_at',d.created_at$a$,$b$'registered_at',d.created_at,'departed_at',coalesce(d.departure_time,d.start_odometer_at,d.tercero_salida_at)$b$);
+  IF n=def THEN RAISE EXCEPTION 'outsourcing_control cambió (5)'; END IF;
+  EXECUTE n;
+ END IF;
 END $do$;
 NOTIFY pgrst, 'reload schema';
 COMMIT;

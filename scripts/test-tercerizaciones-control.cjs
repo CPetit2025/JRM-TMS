@@ -27,6 +27,9 @@ const pg=load('src/lib/route-purchase.ts'),F={...pg.EMPTY_PURCHASE,by:'Compras Q
 assert.equal(pg.purchaseGap(F,now),'');assert.match(pg.purchaseGap({...F,by:''},now),/quién/);assert.match(pg.purchaseGap({...F,at:'2026-12-23T10:00'},now),/futura/)
 assert.match(pg.purchaseGap({...F,file:null},now),/adjunte/);assert.match(pg.purchaseGap({...F,file:{type:'text/plain',size:1}},now),/PDF/)
 assert.match(pg.purchaseGap({...pg.EMPTY_PURCHASE,exception:true,reason:'corto'},now),/urgencia/);assert.equal(pg.purchaseGap({...pg.EMPTY_PURCHASE,exception:true,reason:'Cliente adelantó la carga'},now),'')
+// Fecha ejecutada: salida real; sin registro, la programada; antes de salir, vacía
+const at=x=>controlRow(e,{...r,scheduled_at:'P',...x},now).executedAt
+assert.equal(at({departed_at:'S'}),'S');assert.equal(at({}),'P');assert.equal(at({status:'PROGRAMADO'}),null)
 const full=controlRow(e,r,now);assert.equal(full.amount,9000);assert.equal(full.provider,'X')
 const fork=controlRow({...e,service:'MONTACARGAS'},{...r,resources:[{service:'MONTACARGAS',status:'PLANIFICADO',amount:600,provider:null}]},now);assert.equal(fork.amount,600);assert.equal(fork.provider,null)
 const ok={...spec,delivery_contact:'Ana Ruiz',delivery_phone:'987 654 321'}

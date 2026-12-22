@@ -742,3 +742,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Tercerizaciones: el gasto del transporte de un tercero sin tarifario se confirma al armar la ruta (correo de Compras o urgencia
   con motivo y aviso); grúa y montacargas pasan a «Por hora, se liquida al cierre» y no cuentan como sin cotización. PUBLICADO 22-dic 16:58
   (afwgPbFWnNyOpP-w4hZ1e) con el parche zz-tercerizaciones-ruta.sql APLICADO; robots sin cambios. Falta ver la primera subida real de un correo. Ensayado en la base local con ROLLBACK (10 casos y permisos).
+- 22-dic-2026 · Bandeja de Tercerizaciones: una línea por servicio y columnas separadas (fecha requerida, fecha ejecutada, solicitud, cliente,
+  destino, servicio, proveedor, placa, viaje, costo, control). Fecha ejecutada = salida real o, si falta, la programada: campo departed_at
+  en outsourcing_control() APLICADO (solo lectura). Pantalla SIN PUBLICAR.

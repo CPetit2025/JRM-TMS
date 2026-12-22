@@ -12,7 +12,7 @@ export type QueueEntry = {
 export type ControlRoute = {
   request_id: string; reference_freight: number | null; dispatch_id: string | null; dispatch_number: string | number | null; status: string | null
   modalidad: string | null; carrier: string | null; tariff: boolean; plate: string | null; driver: string | null; freight: number | null
-  scheduled_at: string | null; registered_at: string | null; stops: number
+  scheduled_at: string | null; registered_at: string | null; departed_at?: string | null; stops: number
   resources: { service: string; provider: string | null; status: string; amount: number | null; unit?: string | null; final?: boolean }[]
   purchase?: RoutePurchase | null
 }
@@ -42,7 +42,9 @@ export const CONTROL = {
 export type ControlState = keyof typeof CONTROL
 
 const EXECUTED = ['EN_CURSO', 'EN_RUTA', 'ENTREGADO', 'CIERRE_OPERATIVO', 'LIQUIDADO']
-export type ControlRow = QueueEntry & { control: ControlState; route: ControlRoute | null; provider: string | null; amount: number | null; amountKind: string }
+export type ControlRow = QueueEntry & { control: ControlState; route: ControlRoute | null; provider: string | null; amount: number | null; amountKind: string
+  /** Salida del viaje ya ejecutado: la real o, si no se registró, la programada. */
+  executedAt: string | null }
 
 export function controlRow(entry: QueueEntry, route: ControlRoute | undefined, now = Date.now()): ControlRow {
   const r = route?.dispatch_id ? route : null
@@ -70,7 +72,7 @@ export function controlRow(entry: QueueEntry, route: ControlRoute | undefined, n
     : Number(entry.assigned) > 0 || entry.stage > 1 ? 'EN_COTIZACION'
     : entry.stage === 0 ? 'BORRADOR' : 'POR_COTIZAR'
   return {
-    ...entry, control, route: r,
+    ...entry, control, route: r, executedAt: executed ? r!.departed_at || r!.scheduled_at : null,
     provider: entry.suppliers || (entry.service === 'FLETE' ? r?.modalidad === 'TERCERO' ? r.carrier : null : resource?.provider || null),
     amount: pen ? Number(pen.amount) : agreed === null || agreed === undefined ? null : Number(agreed),
     amountKind: pen ? pen.confirmed ? 'Confirmado por Compras' : 'Cotizado' : agreed === null || agreed === undefined ? '' : r?.tariff && !support ? 'Según tarifario' : support ? resource?.final ? 'Costo final' : resource?.unit === 'HORA' ? 'Por hora, estimado' : 'Estimado' : r?.purchase?.evidence ? 'Confirmado por Compras' : 'Pactado en la ruta',
