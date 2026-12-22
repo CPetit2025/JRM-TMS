@@ -708,3 +708,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Operación sin duplicados (1.ª parte): Incidencias en ruta pasa a pestaña de Torre de Control y Hallazgos de auditoría se retira
   del menú y de Documentos (se registran solo en el WMS; `hidden` en navConfig, tablas y funciones intactas). Comprobado con ROLLBACK:
   un hallazgo abierto en el WMS impide liberar el Packing List. Pendiente: acceso de los Supervisores de Despacho al WMS.
+- 22-dic-2026 · Operación de 12 a 6 opciones (navConfig, pestañas de ModuleBar): Torre (Viajes, Mapa GPS, Incidencias), Documentos y guías
+  (Salida y conformidad, Guías y retorno, Pendientes de cierre), Control presupuestal (Cartera, Costos por ruta, Registro de Servicios) y
+  Reportes de despacho; Puntos de entrega pasa a Proveedores logísticos. Direcciones y permisos iguales; quien no ve la principal conserva
+  sus pantallas (visibleSections). Monitoreo ya no finaliza rutas: solo Torre de Control. Comparado por rol: nadie pierde ventanas.

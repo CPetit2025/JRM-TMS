@@ -2,8 +2,8 @@ import {
   Boxes,
   ArchiveRestore, BadgeCheck, BadgeDollarSign, Banknote, BarChart3, Briefcase, Building2, Calculator, CalendarClock, CalendarRange,
   ChartColumn, CircleCheckBig, CircleDot, ClipboardCheck, ClipboardList, Database, Factory, FileSignature,
-  FileText, FileUp, FileCheck2, Fuel, Gauge, HardHat, Home, KeyRound, Map as MapIcon, MapPin, PackageCheck,
-  Radar, Receipt, ReceiptText, Route, Scale, Settings, Settings2, ShieldAlert, ShieldCheck, TriangleAlert,
+  FileText, FileUp, Fuel, Gauge, HardHat, Home, KeyRound, Map as MapIcon, MapPin, PackageCheck,
+  Radar, ReceiptText, Route, Scale, Settings, Settings2, ShieldAlert, ShieldCheck, TriangleAlert,
   Timer, Truck, UserRound, Users, Wallet, Warehouse, Wrench, Forklift, History, LayoutDashboard, Hammer, CalendarCog, type LucideIcon,
 } from 'lucide-react'
 
@@ -77,21 +77,23 @@ export const NAV_SECTIONS: NavSection[] = [
     { href: '/proveedores', label: 'Proveedores', icon: Factory, show: any('proveedores', 'clientes', 'solicitudes', 'despacho'), keywords: 'proveedor materia prima mp insumos produccion proyectos ruc recojo' },
   ] }] },
   { id: 'operacion', title: 'Operación', icon: Truck, groups: [{ items: [
-    { href: '/contratos/servicios', label: 'Registro de Servicios', icon: Receipt, show: any('contratos-servicios', 'clientes'), keywords: 'servicio realizado comprometido gasto montacarga grua estiba' },
+    // 6 entradas (informe del 22-dic-2026): cada etapa del viaje en una sola opción, con sus pantallas como pestañas.
+    // Las pantallas unidas conservan su dirección y su permiso.
     { href: '/despacho', label: 'Programación y Ruteo', icon: PackageCheck, show: any('despacho'), keywords: 'despacho programacion ruta viaje unidad' },
     { href: '/despacho/tercerizaciones', label: 'Tercerizaciones · Compras', icon: FileText, show: any('despacho', 'compras-tercerizaciones', 'compras-aprobar', 'control-presupuestal', 'cierre-economico'), keywords: 'compras tercerizacion transporte cotizacion proveedor servicios' },
-    { href: '/despacho/programa-despacho', label: 'Programa de despacho (FR-DT.004)', icon: FileText, show: any('despacho', 'flota', 'monitoreo', 'torre-control'), keywords: 'fr-dt.004 programa despacho control unidades km odometro vuelta espera descarga excel reporte' },
-    { href: '/despacho/servicios-ejecutados', label: 'Servicios ejecutados', icon: Receipt, show: any('despacho', 'cierre-economico', 'contratos-servicios', 'control-presupuestal'), keywords: 'servicios ejecutados reporte flota propia tercero transportista proveedor empresa placa conductor cliente ot oc os rq costo flete excel' },
-    { href: '/despacho/documentos', label: 'Documentos de Despacho', icon: FileText, show: any('documentario', 'packing-list', 'planificacion'), keywords: 'planificacion auditor guia packing nota documentario conformidad' },
-    { href: '/despacho/guias', label: 'Guías y retorno', icon: FileCheck2, show: any('documentario'), keywords: 'guia retorno cargo documentario despachos excel gr nota despacho vendedor transportista parihuelas tacos incidencia' },
-    { href: '/torre-control', label: 'Torre de Control', icon: Radar, show: any('monitoreo', 'despacho', 'torre-control'), keywords: 'torre control vista', tab: 'Viajes',
-      subpages: [{ href: '/despacho/incidencias', label: 'Incidencias en ruta', show: any('despacho', 'entregas-validacion'), keywords: 'incidencia ruta retraso espera averia accidente dano rechazo causa confirmada accion responsable conductor' }] },
-    { href: '/monitoreo', label: 'Monitoreo GPS', icon: MapIcon, show: any('monitoreo'), keywords: 'gps mapa seguimiento' },
-    { href: '/despacho/revision-cierres', label: 'Revisión de cierres', icon: ClipboardList, show: any('despacho', 'entregas-validacion'), keywords: 'revision cierre viaje solicitud pendiente entregada reprogramada anulada sin entrega' },
+    { href: '/torre-control', label: 'Torre de Control', tab: 'Viajes', icon: Radar, show: any('monitoreo', 'despacho', 'torre-control'), keywords: 'torre control vista',
+      subpages: [{ href: '/monitoreo', label: 'Mapa GPS', show: any('monitoreo'), keywords: 'monitoreo gps mapa seguimiento' },
+        { href: '/despacho/incidencias', label: 'Incidencias en ruta', show: any('despacho', 'entregas-validacion'), keywords: 'incidencia ruta retraso espera averia accidente dano rechazo causa confirmada accion responsable conductor' }] },
+    { href: '/despacho/documentos', label: 'Documentos y guías', tab: 'Salida y conformidad', icon: FileText, show: any('documentario', 'packing-list', 'planificacion'), keywords: 'documentos de despacho planificacion auditor guia packing nota documentario conformidad',
+      subpages: [{ href: '/despacho/guias', label: 'Guías y retorno', show: any('documentario'), keywords: 'guia retorno cargo documentario despachos excel gr nota despacho vendedor transportista parihuelas tacos incidencia' },
+        { href: '/despacho/revision-cierres', label: 'Pendientes de cierre', show: any('despacho', 'entregas-validacion'), keywords: 'revision cierre viaje solicitud pendiente entregada reprogramada anulada sin entrega' }] },
+    { href: '/despacho/control-presupuestal', label: 'Control presupuestal', tab: 'Cartera por OT', icon: Gauge, show: any('control-presupuestal', 'control-presupuestal-recomendar', 'control-presupuestal-autorizar', 'cierre-economico', 'despacho', 'contratos-servicios', 'caja', 'ot'), keywords: 'control presupuestal partida ot presupuesto tope 80 alerta 70 comprometido ejecutado margen desvio autorizacion cierre economico costo final flete grua montacarga estiba',
+      subpages: [{ href: '/despacho/documentos/economico', label: 'Costos por ruta', show: any('cierre-economico', 'despacho', 'documentario'), keywords: 'costos por ruta cierre economico costo final flete' },
+        { href: '/contratos/servicios', label: 'Registro de Servicios', show: any('contratos-servicios', 'clientes'), keywords: 'servicio realizado comprometido gasto montacarga grua estiba' }] },
+    { href: '/despacho/servicios-ejecutados', label: 'Reportes de despacho', tab: 'Servicios ejecutados', icon: BarChart3, show: any('despacho', 'cierre-economico', 'contratos-servicios', 'control-presupuestal'), keywords: 'servicios ejecutados reporte flota propia tercero transportista proveedor empresa placa conductor cliente ot oc os rq costo flete excel',
+      subpages: [{ href: '/despacho/programa-despacho', label: 'Programa de despacho (FR-DT.004)', show: any('despacho', 'flota', 'monitoreo', 'torre-control'), keywords: 'fr-dt.004 programa despacho control unidades km odometro vuelta espera descarga excel reporte' }] },
     // Los hallazgos de auditoría se registran solo en el WMS (Almacén → Hallazgos), decisión del 22-dic-2026
     { hidden: true, href: '/despacho/hallazgos', label: 'Hallazgos de auditoría', icon: ShieldAlert, show: any('hallazgos'), keywords: 'hallazgo auditoria despacho observacion no conformidad foto antes despues correccion validacion' },
-    { href: '/despacho/control-presupuestal', label: 'Control presupuestal', icon: Gauge, show: any('control-presupuestal', 'control-presupuestal-recomendar', 'control-presupuestal-autorizar', 'cierre-economico', 'despacho', 'contratos-servicios', 'caja', 'ot'), keywords: 'control presupuestal partida ot presupuesto tope 80 alerta 70 comprometido ejecutado margen desvio autorizacion cierre economico costo final flete grua montacarga estiba' },
-    { href: '/despacho/puntos-entrega', label: 'Puntos de entrega (geocercas)', icon: MapIcon, show: any('despacho', 'monitoreo', 'torre-control'), keywords: 'geocerca punto entrega destino planta radio gps ubicacion llegada salida mapa' },
   ] }] },
   { id: 'apt', title: 'Almacén APT', icon: Warehouse, groups: [{ items: [
     { href: '/apt/datos', label: 'Cargar datos del ERP', icon: FileUp, show: any('apt-carga'), keywords: 'carga erp excel actualizable despacho stock bodega despacho subir archivos movimientos verificacion cuadre catalogo' },
@@ -150,6 +152,7 @@ export const NAV_SECTIONS: NavSection[] = [
     { href: '/maestros/proveedores', label: 'Proveedores logísticos', icon: Factory, show: any('proveedores-logisticos', 'despacho', 'torre-control', 'tarifas'), keywords: 'proveedor transportista montacarga conductor placa licencia empresa' },
     { href: '/maestros/tarifas', label: 'Tarifario de Transporte', icon: BadgeDollarSign, show: any('tarifas'), keywords: 'tarifa flete precio' },
     { href: '/maestros/trabajadores', label: 'Personal interno', icon: HardHat, show: any('maestros-trabajadores'), keywords: 'trabajador interno conductor ayudante' },
+    { href: '/despacho/puntos-entrega', label: 'Puntos de entrega (geocercas)', icon: MapIcon, show: any('despacho', 'monitoreo', 'torre-control'), keywords: 'geocerca punto entrega destino planta radio gps ubicacion llegada salida mapa' },
   ] }] },
   { id: 'admin', title: 'Administración', icon: Settings, groups: [{ items: [
     { href: '/configuracion', label: 'Configuración General', icon: Settings2, show: any('configuracion'), keywords: 'configuracion ajustes' },
@@ -162,7 +165,14 @@ export const NAV_SECTIONS: NavSection[] = [
 // Sección e ítem visibles para el usuario (sin grupos ni secciones vacías)
 export function visibleSections(has: Has, denied: (href: string) => boolean = () => false): NavSection[] {
   const ok = (x: { show: (has: Has) => boolean; href: string; hidden?: boolean }) => !x.hidden && x.show(has) && !denied(x.href)
-  return NAV_SECTIONS.map(s => ({ ...s, groups: s.groups.map(g => ({ ...g, items: g.items.filter(ok).map(i => i.subpages ? { ...i, subpages: i.subpages.filter(ok) } : i) }))
+  // Quien no ve la pantalla principal pero sí alguna unida a ella conserva su acceso: la primera ocupa el lugar en el menú
+  const visible = (i: NavItem): NavItem[] => {
+    const subs = (i.subpages || []).filter(ok)
+    if (ok(i)) return [i.subpages ? { ...i, subpages: subs } : i]
+    if (i.hidden || !subs.length) return []
+    return [{ ...subs[0], icon: i.icon, subpages: subs.slice(1) }]
+  }
+  return NAV_SECTIONS.map(s => ({ ...s, groups: s.groups.map(g => ({ ...g, items: g.items.flatMap(visible) }))
     .filter(g => g.items.length) }))
     .filter(s => s.groups.length)
 }
