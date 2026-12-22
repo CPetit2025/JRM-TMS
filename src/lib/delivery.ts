@@ -71,15 +71,26 @@ export function deliveryStatus(state: string) {
 export const deliveryTime = (value: string | null) => value ? new Date(value).toLocaleString('es-PE', {
   timeZone: 'America/Lima', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
 }) : '—'
+/** Número de guía en el formato único del TMS: serie-número sin ceros a la izquierda (T001-00007111 y TOO1-7111 → T001-7111).
+ *  Misma regla que guia_doc_norm / guia_doc_key en la base. Acepta varios números en un texto. */
+export function numeroGuia(texto: string | null | undefined): string {
+  return (texto ?? '').toUpperCase().replace(/(?<![A-Z0-9-])([A-Z0-9]{1,6})-(\d{1,10})(?![A-Z0-9-])/g, (_, serie: string, num: string) => {
+    const s = serie.replaceAll('O', '0')
+    return `${/^T?0*1$/.test(s) ? 'T001' : /^ND?0*99$/.test(s) ? 'ND99' : serie}-${num.replace(/^0+(?=\d)/, '')}`
+  }).trim()
+}
 export function filterDeliveries(rows: DeliveryRow[], search: string, state: string, conformity: string) {
-  const needle = search.trim().toLocaleLowerCase('es-PE')
+  const needle = numeroGuia(search).toLocaleLowerCase('es-PE')
   return rows.filter(row => (!state || row.state === state) && (!conformity || row.conformity === conformity) &&
     (!needle || [row.ot_code, row.request_number, row.dispatch_number, row.guide_number, row.note_number, row.client_name,
       row.plate, row.driver_name, row.carrier_name, row.pickup_address, row.delivery_address].join(' ').toLocaleLowerCase('es-PE').includes(needle)))
 }
 /** Número visible de la GR (o de la Nota de Despacho en un recojo) para las tablas de Torre y Documentos. */
 export function documentNumberLabel(guide: string | null | undefined, note: string | null | undefined): { text: string; title: string; pending: boolean } {
-  const parts = [guide && `GR ${guide}`, note && `ND ${note}`].filter(Boolean) as string[]
+  // Sin prefijo «GR»: el número se lee igual que en Guías y retorno; el tipo va en el título
+  const unico = (t: string | null | undefined) => [...new Set(numeroGuia(t).split(' · '))].join(' · ')
+  guide = unico(guide); note = unico(note)
+  const parts = [guide, note && (/^ND/.test(note) ? note : `ND ${note}`)].filter(Boolean) as string[]
   return parts.length ? { text: parts.join(' · '), title: [guide && `Guía de remisión ${guide}`, note && `Nota de Despacho ${note}`].filter(Boolean).join(' · '), pending: false }
     : { text: 'Pendiente', title: 'Aún sin número de guía ni Nota de Despacho', pending: true }
 }
@@ -91,8 +102,9 @@ export function documentNumbersByStop(docs: { dispatch_id: string; transport_req
     const request = d.transport_request_id || d.request_id
     if (!d.document_number || !request) continue
     const key = `${d.dispatch_id}/${request}`, entry = lists.get(key) || { guides: [], notes: [] }
+    const numero = numeroGuia(d.document_number)
     const list = d.doc_type === 'GUIA_REMISION' ? entry.guides : d.doc_type === 'NOTA_DESPACHO' ? entry.notes : null
-    if (list && !list.includes(d.document_number)) list.push(d.document_number)
+    if (list && !list.includes(numero)) list.push(numero)
     lists.set(key, entry)
   }
   return new Map([...lists].map(([key, entry]) => [key, { guide: entry.guides.join(' · ') || undefined, note: entry.notes.join(' · ') || undefined }]))

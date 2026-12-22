@@ -728,3 +728,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   Torre. Solo consulta: guia_doc no cambia. Publicado UPxWvJtaolqW4Dt6_2h02.
 - 22-dic-2026 · Guías y retorno: la tabla ya no muestra «Proveedor», «Flota propia» ni «Tercero» (pedido del usuario); siguen el filtro
   Modalidad y la etiqueta en el detalle. Publicado tag4QwXpP2Wy9WgkwnsIU.
+- 22-dic-2026 · Formato único del número de guía: T001-7111 (sin ceros ni prefijo «GR») en Guías y retorno, Torre de Control y
+  Documentos. Disparador guia_doc_formato en guia_doc (799 guías unificadas; clave y enlaces iguales) y numeroGuia() en
+  src/lib/delivery.ts. Los datos del ERP no se tocan. Publicado h4WSkIhRe7MN308OM2aft.

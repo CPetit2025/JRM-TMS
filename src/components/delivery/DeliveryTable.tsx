@@ -12,7 +12,7 @@ import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
 import { partyName, referenceLabel, requiresSupplier } from '@/lib/suppliers'
 import { toast } from 'sonner'
 import { Modal } from '@/components/ui/modal'
-import { conformityLabels, deliveryServiceKind, deliveryStatus, deliveryTime, documentNumberLabel, filterDeliveries, type DeliveryRow } from '@/lib/delivery'
+import { conformityLabels, deliveryServiceKind, deliveryStatus, deliveryTime, documentNumberLabel, filterDeliveries, numeroGuia, type DeliveryRow } from '@/lib/delivery'
 import { ServiceTypeBadge } from '@/components/ui/service-type-badge'
 import { SERVICE_KINDS, type ServiceKind } from '@/lib/request-service'
 import { canAddRouteService } from '@/lib/route-assignment'
@@ -175,7 +175,7 @@ export function DeliveryTable({ rows, loading, error, refreshedAt, onRefresh, on
                 ...(history.modalidad !== 'TERCERO' && history.modalidad !== 'RECOJO_CLIENTE' ? [['GPS', history.gps_at ? `${refreshedAt && Date.parse(refreshedAt) - Date.parse(history.gps_at) > 180000 ? 'Desactualizado · ' : ''}${deliveryTime(history.gps_at)}` : 'Sin señal registrada']] : []),
               ]],
               ['Documentos y conformidad', [
-                ['Guía de entrega', history.guide_number || 'Pendiente'],
+                ['Guía de entrega', numeroGuia(history.guide_number) || 'Pendiente'],
                 ['Documentos de salida', !history.documents_state || history.documents_state === 'NO_REQUERIDO' ? 'No requeridos' : history.documents_state === 'LISTO' ? 'Listos' : history.documents_state === 'REEMISION' ? 'Por reemitir' : 'Pendientes'],
                 ['Conformidad', conformityLabels[history.conformity]], ['Fotos de entrega', `${history.photos_count}`],
               ]],

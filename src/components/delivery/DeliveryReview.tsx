@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Modal } from '@/components/ui/modal'
 import { createClient } from '@/lib/supabase/client'
-import { arrivalSourceLabel, conformityLabels, deliveryTime, type DeliveryDetail, type DeliveryRow } from '@/lib/delivery'
+import { arrivalSourceLabel, conformityLabels, deliveryTime, numeroGuia, type DeliveryDetail, type DeliveryRow } from '@/lib/delivery'
 
 export type DeliveryReviewTarget = Pick<DeliveryRow, 'dispatch_id' | 'request_id' | 'ot_code' | 'request_number' | 'plate' | 'delivery_address'>
 
@@ -93,7 +93,7 @@ export function DeliveryReview({ row, onClose, onChanged }: { row: DeliveryRevie
       {!detail.submissions.length && !['NO_APLICA', 'RECHAZO_DESTINO'].includes(detail.state) && <p className="text-sm text-slate-500">Todavía no se ha recibido la guía de entrega.</p>}
       {detail.submissions.map((submission, i) => <article key={submission.id} className="space-y-2 rounded-xl border p-4">
         <p className="font-semibold">{i === 0 ? 'Sustento actual' : 'Versión anterior'} · {deliveryTime(submission.submitted_at)}</p>
-        <p className="text-sm">Guía: {submission.guide_number || 'Sin número vinculado'} · Recibió: {submission.received_by || 'Sin nombre registrado'} · {submission.source === 'APP' ? 'App del conductor' : submission.source === 'WEB' && submission.note?.startsWith('Cargada por Documentos') ? 'Documentos (liquidación)' : submission.source === 'ENLACE' ? 'Portal del proveedor' : 'Registro anterior'}</p>
+        <p className="text-sm">Guía: {numeroGuia(submission.guide_number) || 'Sin número vinculado'} · Recibió: {submission.received_by || 'Sin nombre registrado'} · {submission.source === 'APP' ? 'App del conductor' : submission.source === 'WEB' && submission.note?.startsWith('Cargada por Documentos') ? 'Documentos (liquidación)' : submission.source === 'ENLACE' ? 'Portal del proveedor' : 'Registro anterior'}</p>
         {submission.note && <p className="whitespace-pre-wrap text-sm">{submission.note}</p>}
         <div className="flex flex-wrap gap-2">{submission.photos.map(photo => urls[photo] && /\.pdf$/i.test(photo) ? <a key={photo} href={urls[photo]} target="_blank" rel="noreferrer" className="grid h-28 w-40 place-items-center rounded-lg border bg-red-50 text-sm font-semibold text-red-800">Abrir guía (PDF)</a> : urls[photo] ? <a key={photo} href={urls[photo]} target="_blank" rel="noreferrer" className="block h-28 w-40 overflow-hidden rounded-lg border">
           {/* eslint-disable-next-line @next/next/no-img-element */}

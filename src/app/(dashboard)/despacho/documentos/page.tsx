@@ -19,7 +19,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
 import { DeliveryReview, type DeliveryReviewTarget } from '@/components/delivery/DeliveryReview'
 import { documentPhaseMatches, type DocumentPhase } from '@/lib/document-flow'
-import { conformityLabels, documentNumberLabel, type DeliveryRow } from '@/lib/delivery'
+import { conformityLabels, documentNumberLabel, numeroGuia, type DeliveryRow } from '@/lib/delivery'
 import { PACKING_ACCEPT, packingMime } from '@/lib/packing-list'
 import { DOCS_BUCKET, errorMessage, fmtDate, receiptUrl } from '@/lib/caja'
 import { districtOf } from '@/lib/address'
@@ -317,8 +317,8 @@ function noteLinked(item: QueueItem, stop: Stop | null) {
 function stopGuides(item: QueueItem, stop: Stop | null, delivery: DeliveryRow | undefined) {
   const own = item.documents.filter(doc => doc.request_id === stop?.request_id && doc.document_number)
   const refs = (item.number_references || []).filter(ref => ref.request_id === stop?.request_id)
-  const guides = [...new Set([delivery?.guide_number, ...own.filter(doc => doc.doc_type === 'GUIA_REMISION').map(doc => doc.document_number), ...refs.filter(ref => ref.doc_type === 'GUIA_REMISION').map(ref => ref.document_number)].filter(Boolean))]
-  return guides as string[]
+  const guides = [...new Set([delivery?.guide_number, ...own.filter(doc => doc.doc_type === 'GUIA_REMISION').map(doc => doc.document_number), ...refs.filter(ref => ref.doc_type === 'GUIA_REMISION').map(ref => ref.document_number)].map(numeroGuia).filter(Boolean))]
+  return guides
 }
 
 /** GR (guía de entrega o registrada por Documentos) y Nota de Despacho del servicio. */
@@ -343,7 +343,7 @@ function documentState(item: QueueItem, stop: Stop | null, delivery: DeliveryRow
     { label: '1. Packing List', detail: packing ? `Firmado${packing.request_id ? '' : ' · consolidado'}${packing.auditor_name ? ` · ${packing.auditor_name}` : ''}` : 'Firma pendiente del Auditor de Despacho', done: !!packing, tone: packing ? 'ok' : 'pending' },
     item.is_pickup
       ? { label: '2. Nota de Despacho', detail: note ? 'Número vinculado' : 'Número pendiente', done: !!note, tone: note ? 'ok' : 'pending' }
-      : { label: '2. Guía de entrega', detail: delivery?.guide_number ? `${delivery.guide_number}${delivery.photos_count ? ` · ${delivery.photos_count} foto(s)` : ''}` : item.status === 'PROGRAMADO' ? 'Se recibe del conductor o proveedor al entregar' : 'Aún no recibida', done: !!delivery?.guide_number, tone: delivery?.guide_number ? 'ok' : 'pending' },
+      : { label: '2. Guía de entrega', detail: delivery?.guide_number ? `${numeroGuia(delivery.guide_number)}${delivery.photos_count ? ` · ${delivery.photos_count} foto(s)` : ''}` : item.status === 'PROGRAMADO' ? 'Se recibe del conductor o proveedor al entregar' : 'Aún no recibida', done: !!delivery?.guide_number, tone: delivery?.guide_number ? 'ok' : 'pending' },
     item.is_pickup
       ? { label: '3. Conformidad', detail: 'No aplica · recojo del cliente', done: true, tone: 'na' }
       : item.status === 'PROGRAMADO' && !conformity

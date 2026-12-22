@@ -14,7 +14,7 @@ import { DeliveryTable } from '@/components/delivery/DeliveryTable'
 import { DeliveryReview } from '@/components/delivery/DeliveryReview'
 import { AddRouteService } from '@/components/despacho/AddRouteService'
 import { TerceroAvanceModal } from '@/components/despacho/Tercero'
-import { documentNumbersByStop, filterDeliveries, type DeliveryRow } from '@/lib/delivery'
+import { documentNumbersByStop, filterDeliveries, numeroGuia, type DeliveryRow } from '@/lib/delivery'
 import { ReportarFallaButton } from '@/components/mantenimiento/ReportarFalla'
 import { TrackingPortalManager } from '@/components/tracking/TrackingPortalManager'
 import { TransportWorkflow } from '@/components/transport/TransportWorkflow'
@@ -179,7 +179,7 @@ export default function TorreControlPage() {
       const numbers = documentNumbersByStop([...(docs || []), ...((refs || []) as { dispatch_id: string; request_id: string; doc_type: string; document_number: string }[])])
       if (version !== fetchVersion.current) return
       setClosure(closureData?.success ? closureData.rows : {})
-      setDispatches(list); setSelectedDispatch(current => current ? list.find(item => item.id === current.id) || null : null); setRows(((deliveries || []) as DeliveryRow[]).map(r => { const n = numbers.get(`${r.dispatch_id}/${r.request_id}`); return { ...r, ...types.get(r.request_id), guide_number: [...new Set([r.guide_number, ...(n?.guide || '').split(' · ')].filter(Boolean))].join(' · ') || null, note_number: n?.note || null } })); setRefreshedAt(new Date().toISOString()); setLoadError('')
+      setDispatches(list); setSelectedDispatch(current => current ? list.find(item => item.id === current.id) || null : null); setRows(((deliveries || []) as DeliveryRow[]).map(r => { const n = numbers.get(`${r.dispatch_id}/${r.request_id}`); return { ...r, ...types.get(r.request_id), guide_number: [...new Set([numeroGuia(r.guide_number), ...(n?.guide || '').split(' · ')].filter(Boolean))].join(' · ') || null, note_number: n?.note || null } })); setRefreshedAt(new Date().toISOString()); setLoadError('')
       if (requestedDispatch.current) {
         const selected = list.find(item => item.id === requestedDispatch.current)
         if (selected) {

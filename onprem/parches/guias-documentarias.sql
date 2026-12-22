@@ -87,6 +87,16 @@ END $fuente$;
 UPDATE onprem_datos.guia_doc SET retorno_fuente = 'AUTO' WHERE retorno_estado = 'NO_APLICA' AND retorno_fuente IS NULL AND dispatch_id IS NOT NULL;
 UPDATE onprem_datos.guia_doc SET retorno_fuente = 'EXCEL' WHERE retorno_estado = 'NO_APLICA' AND retorno_fuente IS NULL;
 
+-- Formato único del número (22-dic-2026): se muestra igual en todo el TMS, serie y número sin ceros a la izquierda (T001-7111). El ERP
+-- y el Excel lo traen como T001-00007111; el disparador lo unifica venga de donde venga. La clave (guia_key) no cambia.
+CREATE OR REPLACE FUNCTION onprem_datos.guia_doc_formato() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_temp AS $$
+BEGIN NEW.guia := NEW.guia_key; RETURN NEW; END $$;
+DROP TRIGGER IF EXISTS guia_doc_formato ON onprem_datos.guia_doc;
+CREATE TRIGGER guia_doc_formato BEFORE INSERT OR UPDATE OF guia, guia_key ON onprem_datos.guia_doc
+  FOR EACH ROW EXECUTE FUNCTION onprem_datos.guia_doc_formato();
+UPDATE onprem_datos.guia_doc SET guia = guia_key WHERE guia IS DISTINCT FROM guia_key;
+-- (fin del formato único)
+
 -- Inicio del control documentario (primer mes del Excel DESPACHOS): las guías anteriores sin retorno registrado
 -- pasan a NO_APLICA (fuente AUTO) para no inflar pendientes y vencidas. Solo toca PENDIENTE sin fuente: no pisa lo
 -- que fijó el asistente. La llama guias_doc_sincronizar y este parche al aplicarse.
@@ -1140,7 +1150,7 @@ BEGIN
         g.confirmada_at, g.peso_kg, NULL::text externa
       FROM onprem_datos.guia_doc g WHERE g.request_id = s.rid
       UNION ALL
-      (SELECT DISTINCT ON (n.k) n.k, upper(btrim(n.num)), coalesce(n.tipo, CASE WHEN n.k LIKE 'ND%' THEN 'ND' ELSE 'GR' END), NULL::date,
+      (SELECT DISTINCT ON (n.k) n.k, n.k, coalesce(n.tipo, CASE WHEN n.k LIKE 'ND%' THEN 'ND' ELSE 'GR' END), NULL::date,
         CASE WHEN n.externa IS NULL THEN 'PENDIENTE' ELSE 'NO_APLICA' END, NULL::date, NULL, NULL,
         NULL::int, 0::bigint, NULL::timestamptz, NULL::numeric, n.externa
       FROM (SELECT n0.*, kk.k, CASE WHEN s.request_type = 'RECOJO' THEN 'PROVEEDOR' WHEN public.guia_doc_norm(n0.num) IS NULL THEN 'OTRA_SERIE'
@@ -1189,7 +1199,7 @@ BEGIN
     LEFT JOIN onprem_datos.guia_doc gd ON gd.guia_key = ef.k
     WHERE ef.k ~ '^(T001|ND99)-[0-9]+$' AND gd.request_id IS NULL AND ef.k NOT IN (SELECT k FROM refk WHERE k IS NOT NULL)),
   su AS (
-    SELECT z.rid, jsonb_agg(jsonb_build_object('guia', z.guia, 'guia_key', z.k, 'fecha', z.fecha, 'peso_kg', z.peso_kg) ORDER BY z.dif, z.k) sug
+    SELECT z.rid, jsonb_agg(jsonb_build_object('guia', z.k, 'guia_key', z.k, 'fecha', z.fecha, 'peso_kg', z.peso_kg) ORDER BY z.dif, z.k) sug
     FROM (
       SELECT s.rid, l.k, min(l.guia) guia, min(l.fecha) fecha, max(l.peso_kg) peso_kg, min(abs(l.fecha - s.fecha)) dif,
         row_number() OVER (PARTITION BY s.rid ORDER BY min(abs(l.fecha - s.fecha)), l.k) n
