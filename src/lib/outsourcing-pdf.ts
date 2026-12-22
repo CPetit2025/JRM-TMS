@@ -77,11 +77,11 @@ export function renderOutsourcingPdf(d:OutsourcingDocument,logo?:string):jsPDF {
   while(last&&doc.getTextWidth(last+'… [ver anexo]')>w)last=last.slice(0,-1)
   out[maxLines-1]=last+'… [ver anexo]';return out
  }
- const title=(s:string,x:number,y:number,w=133)=>{doc.setFillColor(0,40,85);doc.rect(x,y-4,w,6.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(255,255,255);doc.text(clean(s),x+2,y+.6)}
+ const title=(s:string,x:number,y:number,w=132)=>{doc.setFillColor(0,40,85);doc.rect(x,y-4,w,6.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(255,255,255);doc.text(clean(s),x+2,y+.6)}
  const fields=(rs:[string,string][],x:number,y:number,rowHeight:number,maxLines=1)=>rs.forEach(([k,v],i)=>{
   const top=y+i*rowHeight
   fit(k,32,2,8).forEach((line,n)=>text(line,x,top+n*3.3,8,true))
-  fit(v,98,maxLines,9).forEach((line,n)=>text(line,x+35,top+n*3.5,9))
+  fit(v,95,maxLines,9).forEach((line,n)=>text(line,x+35,top+n*3.5,9))
  })
  letterhead(doc,'SOLICITUD DE TERCERIZACIÓN','Transporte y Distribución · Requerimiento para cotización',[`${d.number} · R${d.revision}`,`Emitida: ${documentDate(d.issuedAt)}`],297,logo)
  text(`${d.number} · ${d.identity.request} · OT ${d.identity.ot} · R${d.revision}`,12,32,10,true)
@@ -93,17 +93,19 @@ export function renderOutsourcingPdf(d:OutsourcingDocument,logo?:string):jsPDF {
  title('02. Características de carga',12,101)
  fields(d.executive.cargo,12,111,7.5,2)
  title('03. Recursos complementarios',153,50)
- const widths=[29,10,47,25,22],xs=[153,182,192,239,264]
- doc.setFillColor(245,248,252);doc.rect(153,57,133,7,'F')
+ const widths=[29,10,46,22,25],xs=[153,182,192,238,260]
+ doc.setFillColor(245,248,252);doc.rect(153,57,132,7,'F')
  ;['Recurso','Cant.','Especificaciones','Lugar / uso','Horario'].forEach((v,i)=>text(v,xs[i]+1,61.5,8,true))
  if(!d.executive.resources.length)text('No se requieren recursos complementarios.',155,71,9)
  d.executive.resources.forEach((r,row)=>{
   r.forEach((v,col)=>fit(v,widths[col]-2,2,8).forEach((line,n)=>text(line,xs[col]+1,68+row*9+n*3.3,8)))
-  doc.setDrawColor(222,230,241);doc.line(153,73+row*9,286,73+row*9)
+  doc.setDrawColor(222,230,241);doc.line(153,73+row*9,285,73+row*9)
  })
  if(d.executive.resources.some(r=>r[0]==='Grúa'))text('Capacidad nominal no valida maniobras; verificar condiciones en el anexo.',155,113,8)
- title('04. Condiciones operativas',153,120)
- fields(d.executive.operations,153,128,5.5,1)
+ // Con pocos recursos, las condiciones suben y usan el espacio libre para mostrar el texto completo.
+ const top=Math.min(120,80+9*Math.max(1,d.executive.resources.length)),step=(165-(top+8.5))/d.executive.operations.length
+ title('04. Condiciones operativas',153,top)
+ fields(d.executive.operations,153,top+8.5,step,Math.max(1,Math.floor((step-1)/3.5)))
  title('05. Condiciones para cotización',153,169)
  const quotation='Solicitar precio por servicio, recursos y operadores incluidos, duración, espera y horas adicionales, exclusiones y disponibilidad. Son requisitos para cotizar; no constituyen condiciones comerciales acordadas.'
  fit(quotation,129,5,9).forEach((line,i)=>text(line,155,179+i*3.8,9))

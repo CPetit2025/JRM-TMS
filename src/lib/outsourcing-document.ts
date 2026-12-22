@@ -34,12 +34,21 @@ export function buildOutsourcingDocument(identity: DocumentIdentity, spec: Wizar
  const draft = status==='Borrador'||status==='Observada'
  const number = record ? `ST-${record.number}` : 'Sin número · borrador'
  const revision = record?.revision || 1
- const joined=(keys:string[])=>keys.map(k=>String(spec[k]||'').trim()).filter(Boolean).join(' · ')
+ // «No aplica» solo se muestra si ninguno de los campos agrupados tiene contenido.
+ const joined=(keys:string[])=>{const all=keys.map(k=>String(spec[k]||'').trim()).filter(Boolean),real=all.filter(v=>!/^no aplica\.?$/i.test(v));return real.length?real.join(' · '):all.length?'No aplica':''}
+ // Un «Sí» suelto no dice nada al proveedor: se traduce a de quién se exigen los documentos.
+ const documentation=()=>{
+  const owners:[string,string][]=[['documents_supplier','proveedor'],['documents_vehicle','unidad'],['documents_driver','conductor'],['documents_operators','operadores'],['documents_personnel','personal complementario']]
+  const yes=(k:string)=>/^s[ií]\.?$/i.test(String(spec[k]||'').trim())
+  const required=owners.filter(([k])=>yes(k)).map(([,l])=>l)
+  const rest=joined(['documents',...owners.map(([k])=>k)].filter(k=>!yes(k)))
+  return [rest==='No aplica'&&required.length?'':rest,required.length?`Se exigen documentos de: ${required.join(', ')}`:''].filter(Boolean).join(' · ')
+ }
  const executive={
   service:[['Transporte',`${value(spec.unit_count)} × ${value(spec.unit_type==='Otros'?spec.unit_other:spec.unit_type)}`],['Fecha requerida',documentDate(spec.required_at)],['Origen',value(spec.pickup)],['Destino',value(spec.delivery)],...(spec.delivery_contact?[['Contacto en destino',[spec.delivery_contact,spec.delivery_phone].filter(Boolean).join(' · ')]]:[]),['Puntos intermedios',spec.intermediate_stops.length?spec.intermediate_stops.map(s=>s.address).join(' > '):value(spec.intermediate_points)]] as [string,string][],
   cargo:[['Mercancía',value(spec.cargo)],['Peso / volumen',`${value(spec.cargo_weight_kg)} kg / ${value(spec.volume_m3)} m³`],['Bultos / embalaje',`${value(spec.cargo_quantity)} / ${value(spec.packaging)}`],['Dimensiones útiles',`${value(spec.length_m)} × ${value(spec.width_m)} × ${value(spec.height_m)} m`],['Capacidad / unidad',`${value(spec.capacity_t)} t`],['Restricciones',joined(['special_conditions','traffic_restrictions','technical_notes'])||'No aplica'],['Justificación unidades',value(spec.unit_justification)]] as [string,string][],
   resources:spec.services.map(s=>{const t=s.details||{};const capacity=t.capacity?`${t.capacity} t`:'';return [OUTSOURCING_SERVICES[s.kind],t.quantity||t.workers||'Por definir',[t.type,t.resource,capacity,t.reach?`Alcance ${t.reach} m`:'',t.height?`Elevación ${t.height} m`:'',t.operator?`Operador: ${t.operator}`:'',t.activities,s.requirements].filter(Boolean).join(' · '),t.operation_place||t.location||'Por definir',[resourceTime(t.at),t.schedule,t.hours?`${t.hours} h`:''].filter(Boolean).join(' · ')||'Por definir']}),
-  operations:[['Carga',compactRange(spec.loading_start,spec.loading_end)],['Descarga',compactRange(spec.unloading_start,spec.unloading_end)],['Duración / ámbito',`${value(spec.duration_hours)} h · ${value(spec.destination_zone)}`],['Acceso / ingreso',joined(['entry_requirements','access','destination_conditions','max_access_height','dimension_restrictions','maneuver_conditions','delivery_conditions'])],['Documentación',joined(['documents','documents_supplier','documents_vehicle','documents_driver','documents_operators','documents_personnel'])],['Seguridad',joined(['safety','inductions'])],['Observaciones',joined(['notes','schedule_restrictions'])||'No aplica']] as [string,string][],
+  operations:[['Carga',compactRange(spec.loading_start,spec.loading_end)],['Descarga',compactRange(spec.unloading_start,spec.unloading_end)],['Duración / ámbito',`${value(spec.duration_hours)} h · ${value(spec.destination_zone)}`],['Acceso / ingreso',joined(['entry_requirements','access','destination_conditions','max_access_height','dimension_restrictions','maneuver_conditions','delivery_conditions'])],['Documentación',documentation()],['Seguridad',joined(['safety','inductions'])],['Observaciones',joined(['notes','schedule_restrictions'])||'No aplica']] as [string,string][],
   attachments:spec.attachments.map(a=>a.name),pending:pendingFiles,
  }
  if(!String(spec.unit_justification||'').trim())executive.cargo=executive.cargo.filter(r=>r[0]!=='Justificación unidades')
