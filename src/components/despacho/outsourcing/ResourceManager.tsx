@@ -20,6 +20,9 @@ const NEXT_ACTION = [
   "Servicio ejecutado y cerrado.",
 ];
 import {
+  approvalGaps,
+  gapLabel,
+  mandatoryFields,
   RESOURCE_FIELDS,
   RESOURCE_STATES,
   type AssignedResource,
@@ -27,6 +30,7 @@ import {
 import { localDate, isoLima } from "@/lib/outsourcing-form";
 import { cellDateTime } from "@/lib/table-format";
 import { Modal } from "@/components/ui/modal";
+const star = <span className="text-red-700" title="Obligatorio para aprobar"> *</span>;
 const input = "w-full rounded-lg border border-slate-300 bg-white p-2 text-sm";
 const button =
   "rounded-lg bg-[#1F1D1B] hover:bg-[#45413D] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50";
@@ -184,20 +188,41 @@ export function ResourceManager({
       {body}
     </section>
   );
+  const requested = service==='FLETE' ? context?.outsourcing.specification : (context?.outsourcing.specification.services as {kind:string;details?:Record<string,string>}[]|undefined)?.find(s=>s.kind===service)?.details;
+  // Lo que impediría aprobar: del formulario abierto o de una asignación ya guardada.
+  const gapsFor = (resource: Record<string, string>, startsAt: string, id?: string) =>
+    approvalGaps(service, resource, requested, {
+      startsAt,
+      otherWeightKg: assignments
+        .filter((a) => a.id !== id && a.state !== "CANCELLED")
+        .reduce((sum, a) => sum + (Number(a.resource.cargo_weight_kg) || 0), 0),
+    });
+  const gaps = editing === undefined ? [] : gapsFor(form.resource, form.starts_at, editing?.id),
+    // Los vacíos ya llevan asterisco; en el campo solo se explica el valor que no cumple.
+    wrongValue = (key: string) => gaps.find((g) => g.key === key && g.message !== "Falta completar")?.message,
+    mandatory = new Set(mandatoryFields(service, requested));
+  const gapText = (list: ReturnType<typeof gapsFor>) => list.map((g) => gapLabel(service, g.key)).join(", ");
   // Números en dos columnas; textos largos ocupan el ancho de la tarjeta.
   const fieldGrid = (list: [string, string, string?][], wide = false) => (
     <div className="grid grid-cols-2 gap-2">
       {list.map(([key, label, type]) => (
         <label key={key} className={`text-sm ${wide || !["number", "date"].includes(type || "") ? "col-span-2" : ""}`}>
           {label}
+          {mandatory.has(key) && star}
           <input
-            className={input}
+            className={`${input} ${wrongValue(key) ? "!border-amber-500 !bg-amber-50" : ""}`}
+            aria-required={mandatory.has(key)}
+            aria-invalid={!!wrongValue(key)}
+            aria-describedby={wrongValue(key) ? `gap-${key}` : undefined}
             type={type || "text"}
             min={type === "number" ? "0" : undefined}
             step={type === "number" ? "any" : undefined}
             value={form.resource[key] || ""}
             onChange={(e) => setForm({ ...form, resource: { ...form.resource, [key]: e.target.value } })}
           />
+          {wrongValue(key) && (
+            <span id={`gap-${key}`} className="block text-xs text-amber-800">{wrongValue(key)}</span>
+          )}
         </label>
       ))}
     </div>
@@ -227,7 +252,6 @@ export function ResourceManager({
   }
   const required =
     context?.requirements.find((r) => r.service === service)?.quantity || 0;
-  const requested = service==='FLETE' ? context?.outsourcing.specification : (context?.outsourcing.specification.services as {kind:string;details?:Record<string,string>}[]|undefined)?.find(s=>s.kind===service)?.details;
   const assignable=context?.outsourcing.review_status==='ACTIVE'&&context.outsourcing.stage>0&&context.outsourcing.stage<6;
   const assigned = assignments
     .filter((a) => a.state !== "CANCELLED")
@@ -417,6 +441,14 @@ export function ResourceManager({
             </dl>
             <p className="whitespace-pre-wrap text-sm">{a.terms}</p>
           </details>
+          {["DRAFT", "APPROVED"].includes(a.state) && gapsFor(a.resource, localDate(a.starts_at), a.id).length > 0 && (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+              Para aprobar o confirmar, revise: {gapText(gapsFor(a.resource, localDate(a.starts_at), a.id))}.
+            </p>
+          )}
+          {["DRAFT", "APPROVED"].includes(a.state) && a.confirmed_amount == null && (
+            <p className="text-sm text-amber-800">Falta el monto total confirmado para confirmar al proveedor.</p>
+          )}
           {a.dispatch_id && (
             <Link
               className="text-sm font-semibold text-[#1F5C99] hover:underline"
@@ -549,7 +581,7 @@ export function ResourceManager({
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {card(Truck, "Proveedor y disponibilidad", <>
                 <label className="block text-sm">
-                  Proveedor de {OUTSOURCING_SERVICES[service].toLowerCase()}
+                  Proveedor de {OUTSOURCING_SERVICES[service].toLowerCase()}{star}
                   <select
                     aria-label="Proveedor"
                     disabled={!!editing?.dispatch_id}
@@ -581,7 +613,7 @@ export function ResourceManager({
                 )}
                 <div className="grid grid-cols-[5rem_1fr] gap-2">
                   <label className="text-sm">
-                    Cantidad
+                    Cantidad{star}
                     <input
                       disabled={!!editing?.dispatch_id}
                       required
@@ -595,7 +627,7 @@ export function ResourceManager({
                     />
                   </label>
                   <label className="text-sm">
-                    Inicio de disponibilidad (Lima)
+                    Inicio de disponibilidad (Lima){star}
                     <input
                       disabled={!!editing?.dispatch_id}
                       required
@@ -607,7 +639,7 @@ export function ResourceManager({
                   </label>
                 </div>
                 <label className="block text-sm">
-                  Fin de disponibilidad (Lima)
+                  Fin de disponibilidad (Lima){star}
                   <input
                     disabled={!!editing?.dispatch_id}
                     required
@@ -701,7 +733,7 @@ export function ResourceManager({
                   })
                 }
               />
-              Documentación revisada internamente y vigente para la atención. No implica consulta a una entidad externa.
+              <span>Documentación revisada internamente y vigente para la atención. No implica consulta a una entidad externa.{star}</span>
             </label>
             <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
               <fieldset disabled={!!editing?.dispatch_id} className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -720,7 +752,7 @@ export function ResourceManager({
                   </select>
                 </label>
                 <label className="text-sm">
-                  Tipo de cambio a PEN
+                  Tipo de cambio a PEN{star}
                   <input
                     required
                     disabled={form.currency === "PEN"}
@@ -733,7 +765,7 @@ export function ResourceManager({
                   />
                 </label>
                 <label className="text-sm">
-                  Monto total cotizado
+                  Monto total cotizado{star}
                   <input
                     required
                     className={input}
@@ -745,7 +777,7 @@ export function ResourceManager({
                   />
                 </label>
                 <label className="text-sm">
-                  Monto total confirmado
+                  Monto total confirmado{star}
                   <input
                     className={input}
                     type="number"
@@ -756,7 +788,7 @@ export function ResourceManager({
                   />
                 </label>
                 <label className="text-sm sm:col-span-2 lg:col-span-4">
-                  Unidad de cobro, alcance, impuestos, inclusiones y exclusiones
+                  Unidad de cobro, alcance, impuestos, inclusiones y exclusiones{star}
                   <textarea
                     required
                     minLength={5}
@@ -769,7 +801,7 @@ export function ResourceManager({
               </fieldset>
               <label className="flex flex-col rounded-xl border p-3 text-sm">
                 <span className="flex items-center gap-2 font-semibold text-jrm-navy">
-                  <MessageSquare className="h-5 w-5" aria-hidden /> Motivo de registro / cambio
+                  <MessageSquare className="h-5 w-5" aria-hidden /> Motivo de registro / cambio{star}
                 </span>
                 <textarea
                   required
@@ -787,6 +819,18 @@ export function ResourceManager({
                 Autorizo actualizar los datos operativos del despacho {editing.dispatch_id}. El cambio y su motivo quedarán en ambos historiales; no altera el costo aprobado.
               </label>
             )}
+            <div role="status" className={`rounded-lg border p-3 text-sm ${gaps.length || !form.confirmed_amount ? "border-amber-300 bg-amber-50 text-amber-900" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
+              {gaps.length || !form.confirmed_amount ? (
+                <>
+                  <strong>Puede guardar la cotización, pero todavía faltan datos.</strong>
+                  {gaps.length > 0 && <p>Para aprobar, revise {gaps.length === 1 ? "1 dato" : `${gaps.length} datos`}: {gapText(gaps)}.</p>}
+                  {!form.confirmed_amount && <p>Para confirmar al proveedor: Monto total confirmado.</p>}
+                </>
+              ) : (
+                <strong>Datos completos para aprobar y confirmar.</strong>
+              )}
+              <p className="mt-1 text-xs">* Dato obligatorio. Al aprobar, el sistema también comprueba que la unidad y el conductor no estén ocupados.</p>
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="flex flex-1 items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
                 <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />

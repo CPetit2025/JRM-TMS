@@ -734,3 +734,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Tercerizaciones: bandeja con estado real (ruta, placa, proveedor, costo), formato corporativo en bandeja, ficha y PDF,
   y ficha sin vacíos (contacto en destino, bultos que no entran en la unidad, tipo de montacargas, registro del envío visible).
   Parche zz-tercerizaciones-control.sql (solo lectura). EN REVISIÓN en local 3099; SIN PUBLICAR hasta el visto bueno del usuario.
+- 22-dic-2026 · Tercerizaciones: «Asignar proveedor» marca lo obligatorio y avisa qué falta para aprobar y confirmar, con las mismas
+  reglas de outsourcing_assignment_validate (test-outsourcing-approval-gaps.cjs, 77 casos). Local 3099; SIN PUBLICAR.
