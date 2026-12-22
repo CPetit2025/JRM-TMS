@@ -744,4 +744,4 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   (afwgPbFWnNyOpP-w4hZ1e) con el parche zz-tercerizaciones-ruta.sql APLICADO; robots sin cambios. Falta ver la primera subida real de un correo. Ensayado en la base local con ROLLBACK (10 casos y permisos).
 - 22-dic-2026 · Bandeja de Tercerizaciones: una línea por servicio y columnas separadas (fecha requerida, fecha ejecutada, solicitud, cliente,
   destino, servicio, proveedor, placa, viaje, costo, control). Fecha ejecutada = salida real o, si falta, la programada: campo departed_at
-  en outsourcing_control() APLICADO (solo lectura). Pantalla SIN PUBLICAR.
+  en outsourcing_control() APLICADO (solo lectura). Pantalla PUBLICADA rE8FKd-JbWlAf5b5zjDWI; robots sin cambios.
