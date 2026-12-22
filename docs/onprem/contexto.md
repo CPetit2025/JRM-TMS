@@ -691,3 +691,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   libres @jrmsac.com.pe, tabla correo_doc_regla en lugar de correo_doc_responsable); la copia fija va también en el resumen. Configurado:
   CIFARMA → administrador de contrato, copia fija = grupo de distribución. Sigue en PILOTO. 20 comprobaciones con safeupdate y ROLLBACK,
   publicado, robots sin cambios. ⛔ Usuario: probar que el grupo acepte remitentes externos y asignar los demás clientes.
+- 22-dic-2026 · Prueba de entrega: el grupo de distribución rebota (550 5.7.133, no admite remitentes externos; 2 intentos). Las cuatro
+  personas de la lista del usuario, por separado: entregadas. Copia fija = esas cuatro personas en lugar del grupo. Sigue en PILOTO.
+  Para volver al grupo, el administrador de Microsoft 365 debe permitir despachos@jrmlogistica.com.
