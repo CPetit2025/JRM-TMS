@@ -1,7 +1,7 @@
 // Cierre económico: tipos de la bandeja y del panel, etiquetas de negocio y cálculos compartidos (variación,
 // desviación según el umbral configurable de economic_settings, pendientes y proveedor principal).
 
-export type EconSettings = { deviation_pct: number; deviation_pen: number; max_pending_days?: number; false_freight_pct?: number }
+export type EconSettings = { deviation_pct: number; deviation_pen: number; max_pending_days?: number }
 export type EconItem = {
   key: string; kind: 'FLETE' | 'SERVICIO'; id: string | null; concept: string; request_number: string | null
   contract_id: string | null; contract_code: string | null; origin: string | null; supplier: string | null
@@ -9,8 +9,8 @@ export type EconItem = {
   billing_unit: string | null; executed_qty: number | null; billable_qty: number | null; reason: string | null
   validated_at: string | null; validated_by: string | null; status: string
   applied_pen?: number | null; caja_pen?: number | null; observation?: string | null; approved_at?: string | null; approved_by?: string | null
-  /** Falso flete (rechazo total por causa del cliente): porcentaje aplicado y parada(s) */
-  false_freight_pct?: number | null; false_freight_note?: string | null
+  /** Falso flete (costo adicional): causa y documento de sustento */
+  cause?: string | null; support_document?: string | null
   /** Flete de flota propia en S/ 0: aprobado automáticamente, no se valoriza */
   auto?: boolean
 }
@@ -25,7 +25,7 @@ export type EconRoute = {
 }
 
 export const DEFAULT_SETTINGS: EconSettings = { deviation_pct: 10, deviation_pen: 100, max_pending_days: 7 }
-export const ITEM_LABEL: Record<string, string> = { FLETE: 'Transporte', MONTACARGAS: 'Montacarga', GRUA: 'Grúa', ESTIBA: 'Estiba', OTROS: 'Otros' }
+export const ITEM_LABEL: Record<string, string> = { FLETE: 'Transporte', MONTACARGAS: 'Montacarga', GRUA: 'Grúa', ESTIBA: 'Estiba', OTROS: 'Otros', FALSO_FLETE: 'Falso flete' }
 export const ECON_STATUS: Record<string, { label: string; cls: string }> = {
   // Estados de la bandeja (cierre simplificado)
   POR_CERRAR: { label: 'Por cerrar', cls: 'bg-amber-100 text-amber-800' },
@@ -56,8 +56,8 @@ export const ORIGIN_TEXT: Record<string, string> = { SOLICITUD: 'Solicitud', PRO
 
 /** Estados de la bandeja (cierre simplificado), calculados desde los ítems. */
 export const ECON_VIEW = ['POR_CERRAR', 'POR_APROBAR', 'CERRADO', 'NO_APLICA'] as const
-/** El cierre económico empieza al liberar la unidad; no espera la liquidación en Torre de Control. */
-export const LIBERATED = ['RETORNO_COMPLETADO', 'CIERRE_OPERATIVO', 'LIQUIDADO', 'CERRADO']
+/** El cierre económico empieza al liberar la unidad; no espera la liquidación en Torre. Una ruta suspendida solo lleva su falso flete. */
+export const LIBERATED = ['RETORNO_COMPLETADO', 'CIERRE_OPERATIVO', 'LIQUIDADO', 'CERRADO', 'CANCELADO']
 export const isLiberated = (status: string) => LIBERATED.includes(status)
 
 /** Estado económico mostrado: Por cerrar, Por aprobar (solo lo que supera el umbral), Cerrado o No aplica. */
@@ -71,7 +71,7 @@ export function econKey(r: { status: string; state: EconState; items?: EconItem[
 }
 
 /** Aviso de Torre de Control: informativo, no bloquea el cierre salvo que la unidad no esté liberada. */
-export const torreNote = (status: string) => (!isLiberated(status) ? 'Unidad no liberada' : ['RETORNO_COMPLETADO', 'CIERRE_OPERATIVO'].includes(status) ? 'Sin liquidar en Torre' : '')
+export const torreNote = (status: string) => (!isLiberated(status) ? 'Unidad no liberada' : ['RETORNO_COMPLETADO', 'CIERRE_OPERATIVO'].includes(status) ? 'Sin liquidar en Torre' : status === 'CANCELADO' ? 'Servicio suspendido' : '')
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -129,7 +129,7 @@ export const pendingText =(pending: EconItem[]) => pending.length
 
 /** Estado de la ruta en Torre de Control, en corto para la bandeja. */
 export const ROUTE_STATUS: Record<string, string> = {
-  LIQUIDADO: 'Ruta cerrada', CERRADO: 'Ruta cerrada', RETORNO_COMPLETADO: 'Unidad liberada', ENTREGADO: 'Entregada', CIERRE_OPERATIVO: 'Cierre operativo',
+  LIQUIDADO: 'Ruta cerrada', CERRADO: 'Ruta cerrada', RETORNO_COMPLETADO: 'Unidad liberada', ENTREGADO: 'Entregada', CIERRE_OPERATIVO: 'Cierre operativo', CANCELADO: 'Suspendida',
 }
 
 /** Servicios de la ruta: Entrega, Recojo, Traslado o Recojo por cliente (sin repetir). */

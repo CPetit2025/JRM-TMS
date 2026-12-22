@@ -7,6 +7,7 @@ import { money } from '@/lib/caja'
 import { Modal } from '@/components/ui/modal'
 import { TableActions } from '@/components/ui/table-actions'
 import { BILLING_LABEL, CONCEPT_LABEL } from '@/components/despacho/InheritedSpecialServices'
+import { ITEM_LABEL } from '@/lib/economic-closure'
 
 // Secciones del modal de Documentos de Despacho (bosquejo aprobado: Servicios, Guías y notas, Liquidación, Archivos).
 // La información económica es de solo consulta y sale de la misma fuente que el Cierre económico (economic_closure_detail);
@@ -49,7 +50,7 @@ function StateChip({ state }: { state: string }) {
   return <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${s.cls}`}><Icon className="h-3 w-3" />{s.label}</span>
 }
 const pendingItem = (i: EconomicItem) => ['POR_VALIDAR', 'OBSERVADO', 'SIN_ACUERDO'].includes(stateOf(i))
-const itemLabel = (i: EconomicItem) => (i.kind === 'FLETE' ? 'Transporte' : CONCEPT_LABEL[i.concept] || i.concept)
+const itemLabel = (i: EconomicItem) => (i.kind === 'FLETE' ? 'Transporte' : CONCEPT_LABEL[i.concept] || ITEM_LABEL[i.concept] || i.concept)
 const observationOf = (i: EconomicItem) => i.status === 'SIN_ACUERDO' ? 'La ruta se programó con flete S/ 0: no hay costo cargado a la partida' : i.observation || i.reason || (stateOf(i) === 'POR_VALIDAR' ? (i.billing_unit === 'HORA' ? 'Por validar horas' : 'Por validar') : stateOf(i) === 'NO_APLICA' ? 'No se requirió' : '—')
 
 /** Ítems del cierre; si la ruta tiene flete referencial pero se programó sin flete, se muestra el transporte «sin flete acordado». */
@@ -333,7 +334,7 @@ export function CostHistoryModal({ dispatchId, onClose }: { dispatchId: string; 
     {error ? <p className="text-sm text-red-700">{error}</p> : !events ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-400" />
       : events.length === 0 ? <p className="text-sm text-slate-500">Sin cambios de costo registrados.</p>
       : <ul className="space-y-2 text-sm">{events.map(e => <li key={e.id} className="border-l-2 border-slate-200 pl-3">
-        <p><b className="text-slate-800">{STAGE[e.stage] || e.stage} · {e.concept === 'FLETE' ? 'Transporte' : CONCEPT_LABEL[e.concept || ''] || e.concept}</b>
+        <p><b className="text-slate-800">{STAGE[e.stage] || e.stage} · {e.concept === 'FLETE' ? 'Transporte' : (CONCEPT_LABEL[e.concept || ''] || ITEM_LABEL[e.concept || '']) || e.concept}</b>
           <span className="text-slate-700"> {e.old_amount != null ? `${money(Number(e.old_amount))} → ` : ''}{e.new_amount != null ? `${money(Number(e.new_amount))}` : e.new_status}</span>
           {e.supplier && <span className="text-slate-500"> · {e.supplier}</span>}</p>
         <p className="text-xs text-slate-500">{new Date(e.created_at).toLocaleString('es-PE', { timeZone: 'America/Lima' })}{e.user ? ` · ${e.user}` : ''}{e.reason ? ` · Motivo: ${e.reason}` : ''}</p>

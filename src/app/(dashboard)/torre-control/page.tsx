@@ -22,7 +22,6 @@ import { DispatchExecutionActions } from '@/components/transport/DispatchExecuti
 import { DispatchCrewUnloading } from '@/components/despacho/DispatchCrewUnloading'
 import { DispatchFreightStages } from '@/components/despacho/DispatchFreightStages'
 import { EvidenceGallery } from '@/components/evidence/EvidenceGallery'
-import { toast } from 'sonner'
 import { RouteShareModal } from '@/components/despacho/RouteShareModal'
 import { RouteForkliftInfo } from '@/components/despacho/RouteForkliftInfo'
 import { RouteCrewDetails } from '@/components/despacho/RouteCrewDetails'
@@ -33,6 +32,7 @@ import { DispatchDetailModal } from '@/components/despacho/detalle/DispatchDetai
 import { EconomicClosurePanel } from '@/components/despacho/EconomicClosurePanel'
 import { DispatchDocumentarySettlement } from '@/components/documentos/DispatchDocumentarySettlement'
 import { closureStage, ServiceClosure, type ClosureChecks } from '@/components/despacho/ServiceClosure'
+import { SuspendDispatchDialog } from '@/components/despacho/FalseFreight'
 import { canAddRouteService } from '@/lib/route-assignment'
 
 interface DispatchRequest {
@@ -92,6 +92,7 @@ export default function TorreControlPage() {
   const [rows, setRows] = useState<DeliveryRow[]>([])
   const [review, setReview] = useState<DeliveryRow | null>(null)
   const [thirdId, setThirdId] = useState<string | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<Dispatch | null>(null)
   const [addServiceId, setAddServiceId] = useState<string | null>(null)
   const canAddService = canWrite('despacho') && ['admin', 'supervisor de transporte'].includes(role)
   const [refreshedAt, setRefreshedAt] = useState<string | null>(null)
@@ -127,7 +128,6 @@ export default function TorreControlPage() {
 
   const [portalOpen, setPortalOpen] = useState(false)
   const [shareRoutes, setShareRoutes] = useState<string[]>([])
-  const canceling = useRef(false)
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search)
@@ -197,21 +197,6 @@ export default function TorreControlPage() {
       if (version === fetchVersion.current) setLoading(false)
     }
   }, [dateFilter, responsibleFilter, statusFilter, supabase, canWrite])
-
-  // Solo un despacho PROGRAMADO se cancela: libera la partida, anula el flete y devuelve las solicitudes a Por asignar
-  const cancelDispatch = async (dispatch: Dispatch) => {
-    if (canceling.current) return
-    const reason = prompt(`Motivo de la cancelación del despacho ${dispatch.dispatch_number}:`)
-    if (!reason?.trim()) return
-    canceling.current = true
-    try {
-    const { data, error } = await supabase.rpc('cancel_dispatch', { p_dispatch_id: dispatch.id, p_reason: reason.trim() })
-    if (error || (data && !data.success)) { toast.error('Error al cancelar: ' + (error?.message || data?.error || 'No se pudo cancelar')); return }
-    toast.success('Despacho cancelado: se liberó la partida y las solicitudes volvieron a Por asignar.')
-    setSelectedDispatch(null)
-    await fetchDispatches()
-    } catch { toast.error('No se pudo cancelar la ruta. Intente nuevamente.') } finally { canceling.current = false }
-  }
 
   useEffect(() => {
     if (!isLoaded) return
@@ -336,7 +321,7 @@ export default function TorreControlPage() {
               {canWrite('despacho') && (dispatch.modalidad === 'TERCERO' || rows.some(row => row.dispatch_id === dispatch.id && row.modalidad === 'TERCERO')) && <button onClick={() => setThirdId(dispatch.id)} className="min-h-11 rounded-lg border border-violet-200 px-4 text-sm font-semibold text-violet-700">Compartir acceso GR · tercero</button>}
               {['documentario', 'packing-list', 'planificacion'].some(module => canRead(module)) && dispatch.status !== 'PROGRAMADO' && <button type="button" onClick={() => setRoutePanel({ id: dispatch.id, what: 'documentos' })} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-[#1F1D1B]">Documentos del servicio</button>}
               {['documentario', 'packing-list', 'planificacion'].some(module => canRead(module)) && dispatch.status === 'PROGRAMADO' && <Link href={`/despacho/documentos?despacho=${dispatch.id}&vista=${dispatch.status === 'PROGRAMADO' ? 'salida' : 'historial'}&desde=${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(dispatch.scheduled_departure))}`} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-[#1F1D1B]">Documentos del servicio</Link>}
-              {canWrite('despacho') && dispatch.status === 'PROGRAMADO' && <button type="button" onClick={() => void cancelDispatch(dispatch)} className="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700 hover:bg-red-50">Cancelar despacho</button>}
+              {canWrite('despacho') && dispatch.status === 'PROGRAMADO' && <button type="button" onClick={() => setCancelTarget(dispatch)} className="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700 hover:bg-red-50">Cancelar despacho</button>}
               </div>
             </div>
 
@@ -586,10 +571,11 @@ export default function TorreControlPage() {
           {canAddService && canAddRouteService({ status: row.state, plate: row.plate, scheduled_departure: row.scheduled_departure }) && <button type="button" onClick={() => setAddServiceId(row.dispatch_id)} className="min-h-10 rounded-lg border border-slate-300 px-3 text-left text-sm font-semibold text-jrm-navy">Agregar servicio a la ruta</button>}
           {canWrite('despacho') && row.modalidad === 'TERCERO' && <button type="button" onClick={() => setThirdId(row.dispatch_id)} className="min-h-10 rounded-lg border border-slate-300 px-3 text-left text-sm font-semibold text-violet-700">Compartir acceso GR · tercero</button>}
         </>} />
-      }} renderManualClose={(row, closeDetail) => <ManualOperationalCloseButton dispatchId={row.dispatch_id} dispatchNumber={row.dispatch_number} status={dispatches.find(item => item.id === row.dispatch_id)?.status || row.state} thirdParty={isThirdParty(row.dispatch_id)} onClosed={() => { closeDetail(); setSelectedDispatch(null); void fetchDispatches() }} />} onShareRoutes={setShareRoutes} cancelableRoutes={dispatches.filter(d => d.status === 'PROGRAMADO').map(d => d.id)} onCancelRoute={canWrite('despacho') ? id => { const d = dispatches.find(x => x.id === id); if (d) void cancelDispatch(d) } : undefined} rows={rows.filter(row => filteredDispatches.some(d => d.id === row.dispatch_id))} loading={loading} error={loadError} refreshedAt={refreshedAt} onRefresh={() => void fetchDispatches()} onEvidence={setReview} onDispatch={row => setSelectedDispatch(dispatches.find(d => d.id === row.dispatch_id) || null)} onAddService={canAddService ? row => setAddServiceId(row.dispatch_id) : undefined} onProvider={canWrite('despacho') ? row => setThirdId(row.dispatch_id) : undefined} />
+      }} renderManualClose={(row, closeDetail) => <ManualOperationalCloseButton dispatchId={row.dispatch_id} dispatchNumber={row.dispatch_number} status={dispatches.find(item => item.id === row.dispatch_id)?.status || row.state} thirdParty={isThirdParty(row.dispatch_id)} onClosed={() => { closeDetail(); setSelectedDispatch(null); void fetchDispatches() }} />} onShareRoutes={setShareRoutes} cancelableRoutes={dispatches.filter(d => d.status === 'PROGRAMADO').map(d => d.id)} onCancelRoute={canWrite('despacho') ? id => { const d = dispatches.find(x => x.id === id); if (d) setCancelTarget(d) } : undefined} rows={rows.filter(row => filteredDispatches.some(d => d.id === row.dispatch_id))} loading={loading} error={loadError} refreshedAt={refreshedAt} onRefresh={() => void fetchDispatches()} onEvidence={setReview} onDispatch={row => setSelectedDispatch(dispatches.find(d => d.id === row.dispatch_id) || null)} onAddService={canAddService ? row => setAddServiceId(row.dispatch_id) : undefined} onProvider={canWrite('despacho') ? row => setThirdId(row.dispatch_id) : undefined} />
       {routePanel?.what === 'economico' && <EconomicClosurePanel dispatchId={routePanel.id} initialTab="servicios" onClose={() => setRoutePanel(null)} onChanged={() => void fetchDispatches()} />}
       {routePanel?.what === 'documentos' && <Modal isOpen onClose={() => setRoutePanel(null)} title="Liquidación documentaria del viaje" maxWidth="max-w-6xl">
         <DispatchDocumentarySettlement dispatchId={routePanel.id} onChanged={() => void fetchDispatches()} /></Modal>}
+      {cancelTarget && <SuspendDispatchDialog dispatch={cancelTarget} onClose={() => setCancelTarget(null)} onDone={async () => { setCancelTarget(null); setSelectedDispatch(null); await fetchDispatches() }} />}
       <AddRouteService dispatchId={addServiceId} onClose={() => setAddServiceId(null)} onChanged={() => { setSelectedDispatch(null); void fetchDispatches() }} />
       <DeliveryReview row={review} onClose={() => setReview(null)} onChanged={() => void fetchDispatches()} />
       <TerceroAvanceModal dispatchId={thirdId} onClose={() => setThirdId(null)} onChanged={() => void fetchDispatches()} />

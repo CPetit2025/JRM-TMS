@@ -8,12 +8,13 @@
 import { useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
+import { FalseFreightQuestion, falseFreightError, type FalseFreightValue } from '@/components/despacho/FalseFreight'
 
 export type RouteClosePreview = {
-  success: boolean; error?: string; dispatch_number: string; status: string
+  success: boolean; error?: string; dispatch_id: string; dispatch_number: string; status: string
   stops: { request_id: string; request_number: string; client: string | null; conformity: string; state: 'ENTREGADA' | 'RECHAZADA' | 'PENDIENTE'; rejection: string | null; false_freight: boolean }[]
   pending: number; backed: number; departed: boolean; can_close: boolean; needs_reason: boolean; needs_chief: boolean; is_chief: boolean
-  can_void: boolean; false_freight_pct: number
+  can_void: boolean
 }
 
 const STATE_LABEL: Record<string, { label: string; cls: string }> = {
@@ -27,10 +28,11 @@ export function RouteCloseDialog({ preview, onClose, onConfirm, onVoid }: {
   preview: RouteClosePreview
   onClose: () => void
   onConfirm: (reason: string) => Promise<void>
-  onVoid: (reason: string) => Promise<void>
+  onVoid: (reason: string, falseFreight: FalseFreightValue | null) => Promise<void>
 }) {
   const [reason, setReason] = useState('')
   const [mode, setMode] = useState<'close' | 'void'>(preview.departed || !preview.can_void ? 'close' : 'void')
+  const [charge, setCharge] = useState<FalseFreightValue | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const running = useRef(false)
@@ -42,8 +44,10 @@ export function RouteCloseDialog({ preview, onClose, onConfirm, onVoid }: {
   const close = () => { if (!running.current) onClose() }
   const submit = async () => {
     if (running.current || !valid) return
+    const missing = mode === 'void' && charge ? falseFreightError(charge) : null
+    if (missing) { setError(missing); return }
     running.current = true; setBusy(true); setError('')
-    try { await (mode === 'void' ? onVoid(trimmed) : onConfirm(trimmed)) } catch (failure) {
+    try { await (mode === 'void' ? onVoid(trimmed, charge) : onConfirm(trimmed)) } catch (failure) {
       setError((failure as { message?: string }).message || 'No se pudo completar la acción.')
     } finally { running.current = false; setBusy(false) }
   }
@@ -72,7 +76,7 @@ export function RouteCloseDialog({ preview, onClose, onConfirm, onVoid }: {
             <td className="px-2 py-1.5 text-slate-600">{s.client || '—'}</td>
             <td className="px-2 py-1.5"><span className={`rounded px-1.5 py-0.5 font-semibold ${STATE_LABEL[s.state]?.cls}`}>{STATE_LABEL[s.state]?.label || s.state}</span>
               <span className="ml-1 text-slate-500">{s.state === 'RECHAZADA' ? s.rejection : s.state === 'PENDIENTE' ? CONFORMITY_LABEL[s.conformity] || s.conformity : ''}</span>
-              {s.false_freight && <span className="ml-1 rounded bg-orange-100 px-1.5 py-0.5 font-semibold text-orange-800">Falso flete {preview.false_freight_pct}%</span>}</td>
+              {s.false_freight && <span className="ml-1 rounded bg-orange-100 px-1.5 py-0.5 font-semibold text-orange-800">Posible falso flete</span>}</td>
           </tr>)}</tbody>
         </table>
       </div>
@@ -81,7 +85,7 @@ export function RouteCloseDialog({ preview, onClose, onConfirm, onVoid }: {
         <p className="text-slate-700">Se cierra la ruta y se <b>consume toda su reserva</b> en la partida de la OT. {preview.pending > 0
           ? <>Las <b>{preview.pending}</b> parada(s) sin conformidad quedan <b>pendientes de sustento</b>: no se marcan como entregadas hasta que el Supervisor valide su guía, y el cierre final del servicio las seguirá exigiendo.</>
           : null}</p>
-        {falseFreight.length > 0 && <p className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-orange-900">Falso flete: {falseFreight.map(s => s.request_number).join(', ')} se liquidará al {preview.false_freight_pct}% de su flete al registrar el flete final en Costos por ruta (lo aprueba Cierre económico).</p>}
+        {falseFreight.length > 0 && <p className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-orange-900">El cliente rechazó {falseFreight.map(s => s.request_number).join(', ')}. El flete del servicio no cambia; si además hay un cobro por falso flete, regístrelo en Costos por ruta (lo aprueba Cierre económico).</p>}
         {blockedDeparture && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800">La ruta no registra salida ni recorrido GPS. Registre la salida si el servicio se hizo{preview.can_void ? ', o elija «La ruta no salió»' : ''}.</p>}
         {blockedChief && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800">Ninguna parada tiene conformidad validada: solo el Jefe de Distribución puede cerrar esta ruta.</p>}
       </> : <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-900">La ruta no registra salida, guías ni rechazos. Al anularla <b>se libera la reserva sin consumirla</b>, el flete programado se anula y las solicitudes vuelven a «aprobadas» para programarse de nuevo.</p>}
@@ -90,6 +94,7 @@ export function RouteCloseDialog({ preview, onClose, onConfirm, onVoid }: {
         <textarea aria-label="Motivo" value={reason} onChange={e => setReason(e.target.value)} disabled={busy} maxLength={500} rows={3}
           className="w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder={mode === 'void' ? 'Ej.: la unidad no salió por falta de carga.' : 'Ej.: el conductor enviará la guía firmada mañana.'} />
         <span className="block text-xs font-normal text-slate-500">De 10 a 500 caracteres. Queda en el historial de la ruta.</span></label>
+      {mode === 'void' && <FalseFreightQuestion dispatchId={preview.dispatch_id} value={charge} onChange={setCharge} disabled={busy} />}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
     </div>
   </Modal>

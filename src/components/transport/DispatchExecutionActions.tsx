@@ -9,6 +9,7 @@ import { errorMessage } from '@/lib/caja'
 import { dispatchClosureMessage, dispatchExecutionAction } from '@/lib/dispatch-execution'
 import { AuditFindingReleaseBadge } from '@/components/despacho/AuditFindingReleaseBadge'
 import { WmsDepartureNotice } from '@/components/despacho/WmsRelease'
+import { falseFreightPayload, type FalseFreightValue } from '@/components/despacho/FalseFreight'
 import { RouteCloseDialog, type RouteClosePreview } from '@/components/transport/RouteCloseDialog'
 
 export function DispatchExecutionActions({ dispatch, onChanged }: {
@@ -33,10 +34,11 @@ export function DispatchExecutionActions({ dispatch, onChanged }: {
     setPreview(null)
     await onChanged()
   }
-  const voidRoute = async (reason: string) => {
-    const result = await db.rpc('dispatch_void_not_executed', { p_dispatch_id: dispatch.id, p_reason: reason })
+  const voidRoute = async (reason: string, falseFreight: FalseFreightValue | null) => {
+    const result = await db.rpc('dispatch_suspend', { p_dispatch_id: dispatch.id, p_reason: reason, p_false_freight: falseFreight && falseFreightPayload(falseFreight) })
     if (result.error) throw result.error
-    toast.success('Ruta anulada por no ejecución: se liberó la reserva y las solicitudes volvieron a programación.')
+    if (!result.data?.success) throw new Error(result.data?.error || 'No se pudo anular la ruta')
+    toast.success('Ruta anulada por no ejecución: se liberó la reserva y las solicitudes volvieron a programación.' + (falseFreight ? ' El falso flete quedó por aprobar.' : ''))
     setPreview(null)
     await onChanged()
   }
@@ -52,8 +54,12 @@ export function DispatchExecutionActions({ dispatch, onChanged }: {
         if (error) throw error
         const p = data as RouteClosePreview
         if (!p?.success) throw new Error(p?.error || 'No se pudo revisar la ruta')
-        if (p.pending > 0 || !p.can_close) setPreview(p)
-        else await closeRoute()
+        if (p.pending > 0 || !p.can_close) setPreview({ ...p, dispatch_id: dispatch.id })
+        else {
+          await closeRoute()
+          const rejected = p.stops.filter(s => s.false_freight).map(s => s.request_number)
+          if (rejected.length) toast.info(`El cliente rechazó ${rejected.join(', ')}. Si hay un cobro por falso flete, regístrelo en Costos por ruta.`)
+        }
         return
       }
       // The server owns Packing List/Nota, driver readiness and destination conformity gates.
@@ -85,5 +91,5 @@ export function DispatchExecutionActions({ dispatch, onChanged }: {
     {action.label}
   </button>
   {preview && <RouteCloseDialog preview={preview} onClose={() => setPreview(null)}
-    onConfirm={reason => closeRoute(reason)} onVoid={reason => voidRoute(reason)} />}</>
+    onConfirm={reason => closeRoute(reason)} onVoid={voidRoute} />}</>
 }

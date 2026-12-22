@@ -145,11 +145,16 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   de sustento con motivo obligatorio (si ninguna tiene sustento, solo el Jefe de Distribución); consume toda la reserva
   y solo marca entregadas las validadas. `dispatch_void_not_executed` anula una ruta en cierre operativo sin salida ni
   guías: libera la reserva y devuelve las solicitudes. El corte automático (`close_daily_dispatch_operations`) cierra
-  solo las rutas en cierre operativo con todas sus paradas entregadas o rechazadas. Falso flete: rechazo total por causa
-  del cliente (ausente, fuera de horario, no reconoce el pedido, dirección errada) en una ruta que salió → «Conforme»
-  liquida esa parada al `economic_settings.false_freight_pct` % (50) y lo aprueba Cierre económico. Torre de Control
+  solo las rutas en cierre operativo con todas sus paradas entregadas o rechazadas. La rebaja automática del flete al 50 % por
+  rechazo del cliente quedó **sin efecto** (ver `zz-falso-flete-adicional.sql`); el rechazo solo se avisa. Torre de Control
   muestra «Ruta cerrada · sustento pendiente (n)» (`dispatch_closure_checks`); si después se rechaza la conformidad de
   una parada no entregada, la solicitud vuelve a «aprobada» para reprogramarse y el costo se ajusta en Costos por ruta.
+- `zz-falso-flete-adicional.sql` (va al final: ajusta funciones de otros parches y falla si su texto cambió): **falso
+  flete como costo adicional** (`transport_unloading_costs`, concepto `FALSO_FLETE`, con causa, motivo y sustento opcional).
+  Se suma a un servicio ejecutado o es el único costo de uno suspendido; nunca se aplica solo. Lo registra Despacho
+  (`false_freight_add`, o al cancelar/anular con `dispatch_suspend`) y siempre lo aprueba Cierre económico, que recién ahí
+  descuenta la partida de la OT; sin OT queda en su OC/OS/RQ y no resta del importe aprobado para el flete. Se anula con
+  `false_freight_void`. Servicios ejecutados lo muestra en columna aparte, incluidos los suspendidos (no cuentan como servicio).
 - `flete-tarifario.sql`: el **Tarifario de Transporte** es la base del flete de la flota propia. Al programar
   (`schedule_route_resources`) una ruta propia con servicios de OT debe llevar el costo del tarifario para su placa y
   paradas (`route_tariff_quote` / `quote_route_freight`); otro monto o sin tarifa solo con motivo y un jefe

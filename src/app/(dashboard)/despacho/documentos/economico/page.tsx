@@ -16,6 +16,7 @@ import {
   type EconRoute, type EconSettings,
 } from '@/lib/economic-closure'
 import { EconomicClosurePanel, Variation } from '@/components/despacho/EconomicClosurePanel'
+import { SuspendedFalseFreightDialog } from '@/components/despacho/FalseFreight'
 import { ServiceCostIndicators } from '@/components/despacho/ServiceCostIndicators'
 
 // Cierre económico por ruta, separado del cierre documentario: bandeja con indicadores, estado documentario y económico,
@@ -59,6 +60,7 @@ function CierreEconomico() {
   const [pageSize, setPageSize] = useState(25)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulk, setBulk] = useState(false)
+  const [suspended, setSuspended] = useState(false)
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('economic_closure_queue', { p_from: from, p_to: to })
@@ -159,11 +161,12 @@ function CierreEconomico() {
   return (
     <div className="min-w-0 space-y-3">
       <PageHeader showTitle title="Control presupuestal · Costos por ruta" description="Costo final por servicio: referencial, acordado y final. Lo que supera el umbral se resuelve en Desvíos."
-        actions={<><button type="button" onClick={() => void load()} className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm hover:bg-slate-50"><RefreshCw className="h-4 w-4" />Actualizar</button>
+        actions={<>{(perm.validate || perm.approve) && <button type="button" onClick={() => setSuspended(true)} className="flex h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Falso flete de ruta suspendida</button>}
+          <button type="button" onClick={() => void load()} className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm hover:bg-slate-50"><RefreshCw className="h-4 w-4" />Actualizar</button>
           <Link href="/despacho/documentos" className="flex h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cierre documentario</Link></>} />
       <TransportWorkflow current="economico" />
       <p className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-[#1F1D1B]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-        Solo se trabaja lo que se sale de lo acordado: «Conforme» cierra la ruta en un paso; dentro del umbral ({settings.deviation_pct}% o {money(Number(settings.deviation_pen))}) se cierra sin motivo ni aprobación; sobre el umbral pasa a «Por aprobar». Rechazo total por causa del cliente: «Conforme» liquida esa parada como falso flete ({settings.false_freight_pct ?? 50}%) y lo aprueba Cierre económico. Empieza al liberar la unidad.</p>
+        Solo se trabaja lo que se sale de lo acordado: «Conforme» cierra la ruta en un paso; dentro del umbral ({settings.deviation_pct}% o {money(Number(settings.deviation_pen))}) se cierra sin motivo ni aprobación; sobre el umbral pasa a «Por aprobar». El falso flete es un costo adicional: se registra en la ruta y siempre lo aprueba Cierre económico. Empieza al liberar la unidad.</p>
 
       <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <KpiStatCard label="Por cerrar" value={kpis.toClose} tone="amber" icon={<Hourglass className="h-5 w-5" />} loading={!routes} active={f.econ === 'POR_CERRAR'} onClick={() => setFilter({ econ: f.econ === 'POR_CERRAR' ? '' : 'POR_CERRAR' })} />
@@ -258,7 +261,7 @@ function CierreEconomico() {
                       <td className="px-3 py-2 text-right tabular-nums">{s.final == null ? '—' : money(s.final)}{s.final != null && s.validated < s.total && <span className="block text-[11px] text-slate-500">{s.validated}/{s.total} ítems</span>}</td>
                       <td className="px-3 py-2 text-right text-xs">{s.final == null ? '—' : <Variation base={s.agreedWithFinal} value={s.final} settings={settings} />}</td>
                       <td className="px-3 py-2 text-xs text-slate-600">{!isLiberated(r.status) ? <span className="font-semibold text-orange-800">Liberar unidad en Torre</span>
-                        : key === 'POR_APROBAR' ? <span className="font-semibold text-blue-800">Aprobar desviación</span>
+                        : key === 'POR_APROBAR' ? <span className="font-semibold text-blue-800">{r.items.some(i => i.concept === 'FALSO_FLETE' && i.status === 'EN_REVISION') ? 'Aprobar falso flete' : 'Aprobar desviación'}</span>
                         : key === 'POR_CERRAR' ? (pendingText(s.pending) || 'Confirmar conforme') : '—'}</td>
                       <td className={`px-3 py-2 text-right tabular-nums ${late ? 'font-semibold text-red-700' : ''}`} title={`Días desde que la ruta quedó lista para el cierre (atrasada desde ${settings.max_pending_days ?? 7})`}>{days ?? '—'}</td>
                       <td className="px-3 py-2 text-right" onClick={e => e.stopPropagation()}><TableActions label={`Acciones de la ruta ${r.dispatch_number}`} actions={rowActions(r, key)} /></td>
@@ -272,6 +275,7 @@ function CierreEconomico() {
         <p className="text-[11px] text-slate-500">Variación en rojo: supera el {settings.deviation_pct}% o {money(Number(settings.deviation_pen))} sobre lo acordado (umbral configurable). Monto pendiente de validar: acordado de los ítems sin costo final. Días: desde el cierre operativo o el retorno de la unidad (en rojo, más de 7). Por cerrar incluye lo observado y lo cerrado en parte.</p>
       </>}
 
+      {suspended && <SuspendedFalseFreightDialog from={from} to={to} onClose={() => setSuspended(false)} onSaved={() => { setSuspended(false); void load() }} />}
       {open && <EconomicClosurePanel key={open.id} dispatchId={open.id} initialTab={open.tab} onClose={() => setOpen(null)} onChanged={() => void load()} />}
     </div>
   )

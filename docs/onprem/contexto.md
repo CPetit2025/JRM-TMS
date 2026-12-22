@@ -720,3 +720,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   traslados y copiada la OC de 3 recojos; ya se pueden validar. Copia previa en onprem_datos.correccion_20261222_aprobaciones.
 - 22-dic-2026 · Revisión (sin cambios de datos): falso flete solo nace del rechazo total registrado en la app del conductor; los terceros
   no tienen app y «No se entregó» no lo genera. Guías de los 7 traslados cotejadas: 3 conformes, 4 por aclarar; validan solo Supervisores.
+- 22-dic-2026 · Falso flete como costo adicional (parche zz-falso-flete-adicional.sql): se registra en Costos por ruta o al cancelar/anular una ruta,
+  siempre lo aprueba Cierre económico y va en columna aparte en Servicios ejecutados; retirada la rebaja automática del 50 %. Ningún falso
+  flete registrado aún. Escenarios probados con ROLLBACK; prueba scripts/test-falso-flete.cjs.

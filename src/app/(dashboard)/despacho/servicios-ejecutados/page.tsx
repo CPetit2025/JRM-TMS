@@ -25,7 +25,7 @@ const COLS: { h: string; v: (r: ServicioRow) => string | number | null; num?: bo
   { h: 'Transportista', v: r => r.transportista }, { h: 'Placa', v: r => r.placa }, { h: 'Conductor', v: r => r.conductor },
   { h: 'Cliente', v: r => r.cliente }, { h: 'OT', v: r => r.ot }, { h: 'OC / OS / RQ', v: r => referencia(r) },
   { h: 'Solicitud', v: r => r.solicitud }, { h: 'Servicio', v: r => r.tipo_servicio },
-  { h: 'Tarifario S/ (sin IGV)', v: r => tarifario(r), num: true }, { h: 'Estado del costo', v: r => ESTADO_COSTO[r.estado_costo] }, { h: 'Estado del viaje', v: r => r.estado_viaje },
+  { h: 'Tarifario S/ (sin IGV)', v: r => tarifario(r), num: true }, { h: 'Falso flete S/', v: r => r.falso_flete ?? r.falso_flete_pendiente ?? null, num: true }, { h: 'Estado del costo', v: r => ESTADO_COSTO[r.estado_costo] }, { h: 'Estado del viaje', v: r => r.suspendido ? 'SUSPENDIDO' : r.estado_viaje },
 ]
 
 /** Servicios ejecutados por transportista (flota propia y terceros): una fila por solicitud de cada viaje que salió. */
@@ -106,17 +106,19 @@ export default function ServiciosEjecutadosPage() {
       <div className="flex flex-wrap items-center gap-4">
         <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" checked={f.terminados} onChange={e => set('terminados', e.target.checked)} className="h-4 w-4" />Solo viajes terminados</label>
         <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" checked={f.ocultarSinEvidencia} onChange={e => set('ocultarSinEvidencia', e.target.checked)} className="h-4 w-4" />Ocultar viajes sin evidencia</label>
+        <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" checked={f.conFalsoFlete} onChange={e => set('conFalsoFlete', e.target.checked)} className="h-4 w-4" />Solo con falso flete</label>
         {activos.length > 0 && <button type="button" onClick={() => setF(FILTROS_VACIOS)} className="min-h-11 rounded-lg border px-3 font-semibold">Limpiar filtros</button>}
       </div>
     </section>
 
     {error && <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">{error}</p>}
     {loading ? <p role="status" className="flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden /><span className="sr-only">Cargando servicios…</span></p> : <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {tarjeta('Servicios', s.servicios.toLocaleString('es-PE'), `${s.viajes} viajes`, '#002855')}
         {tarjeta('Flota propia · tarifario', soles(s.propia.tarifa), `${s.propia.viajes} viajes${s.propia.sinTarifa ? ` · ${s.propia.sinTarifa} servicios sin tarifa` : ''}`, '#0F766E')}
         {tarjeta('Terceros · tarifario', soles(s.tercero.tarifa), `${s.tercero.viajes} viajes · de ello pactado ${soles(s.tercero.pactado)}`, '#B91C1C')}
         {tarjeta('Sin tarifa', `${s.sinTarifa} servicios`, 'falta tarifa para su placa y destino', '#D97706')}
+        {tarjeta('Falso flete', soles(s.falso.total), s.falso.pendiente ? `por aprobar ${soles(s.falso.pendiente)}` : 'costo adicional aprobado', '#7C2D12')}
         {tarjeta('Recojo por el cliente', `${s.externo.viajes} viajes`, 'sin costo', '#475569')}
       </div>
 
@@ -124,13 +126,14 @@ export default function ServiciosEjecutadosPage() {
         <h2 className="border-b border-slate-100 px-3 py-2 text-sm font-bold text-slate-800">Por transportista (empresa)</h2>
         <div className="overflow-x-auto"><DataTable dense sortable={false} className="text-xs">
           <thead><tr><th scope="col">Transportista</th><th scope="col">RUC</th><th scope="col">Flota</th><th scope="col" className="text-right">Viajes</th>
-            <th scope="col" className="text-right">Servicios</th><th scope="col" className="text-right">Tarifario S/</th><th scope="col" className="text-right">Sin tarifa</th></tr></thead>
+            <th scope="col" className="text-right">Servicios</th><th scope="col" className="text-right">Tarifario S/</th><th scope="col" className="text-right">Falso flete S/</th><th scope="col" className="text-right">Sin tarifa</th></tr></thead>
           <tbody>{subtotales.map(t => <tr key={`${t.modalidad}-${t.transportista}`} className="border-t border-slate-100">
             <td className="p-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => set('transportista', f.transportista === t.transportista ? '' : t.transportista)}
               aria-pressed={f.transportista === t.transportista}>{t.transportista}</button></td>
             <td className="p-2">{t.ruc || '—'}</td><td className={`p-2 font-semibold ${TONO_MODALIDAD[t.modalidad]}`}>{MODALIDAD[t.modalidad]}</td>
             <td className="p-2 text-right tabular-nums">{t.viajes}</td><td className="p-2 text-right tabular-nums">{t.servicios}</td>
             <td className="p-2 text-right tabular-nums">{t.modalidad === 'EXTERNO' ? '—' : soles(t.tarifa)}</td>
+            <td className="p-2 text-right tabular-nums">{t.falsoFlete ? soles(t.falsoFlete) : '—'}</td>
             <td className={`p-2 text-right tabular-nums ${t.sinTarifa ? 'font-semibold text-amber-800' : 'text-slate-500'}`}>{t.modalidad === 'EXTERNO' ? '—' : t.sinTarifa}</td></tr>)}</tbody>
         </DataTable></div></section>}
 
@@ -153,12 +156,13 @@ export default function ServiciosEjecutadosPage() {
             <td className="p-2 whitespace-nowrap">{referencia(r) || '—'}</td>
             <td className="p-2 whitespace-nowrap">{r.solicitud || '—'}</td>
             <td className="p-2">{r.tipo_servicio || '—'}</td>
-            <td className="p-2 text-right tabular-nums whitespace-nowrap" title={r.referencial != null ? `Tarifa estimada de la solicitud al crearla: ${soles(r.referencial)}` : undefined}>{esPactado(r) ? <>{soles(r.costo)}<span className="block font-normal text-slate-500">pactado</span></> : r.tarifa == null ? <span className="text-slate-400">{r.modalidad === 'EXTERNO' ? '—' : 'sin tarifa'}</span> : soles(r.tarifa)}</td>
+            <td className="p-2 text-right tabular-nums whitespace-nowrap" title={r.referencial != null ? `Tarifa estimada de la solicitud al crearla: ${soles(r.referencial)}` : undefined}>{r.suspendido ? <span className="text-slate-400">—</span> : esPactado(r) ? <>{soles(r.costo)}<span className="block font-normal text-slate-500">pactado</span></> : r.tarifa == null ? <span className="text-slate-400">{r.modalidad === 'EXTERNO' ? '—' : 'sin tarifa'}</span> : soles(r.tarifa)}</td>
+            <td className="p-2 text-right tabular-nums whitespace-nowrap">{r.falso_flete != null && soles(r.falso_flete)}{r.falso_flete_pendiente != null && <span className="block text-amber-800">{soles(r.falso_flete_pendiente)} por aprobar</span>}{r.falso_flete == null && r.falso_flete_pendiente == null && <span className="text-slate-400">—</span>}</td>
             <td className="p-2"><span className={`inline-block rounded px-1.5 py-0.5 font-semibold ${TONO_COSTO[r.estado_costo]}`}>{ESTADO_COSTO[r.estado_costo]}</span></td>
-            <td className="p-2">{r.estado_viaje}{enCurso(r) && <span className="block text-amber-700">en curso</span>}{r.sin_evidencia && <span className="block text-rose-700">sin evidencia</span>}</td>
+            <td className="p-2">{r.suspendido ? 'SUSPENDIDO' : r.estado_viaje}{enCurso(r) && <span className="block text-amber-700">en curso</span>}{r.sin_evidencia && <span className="block text-rose-700">sin evidencia</span>}</td>
           </tr>)}</tbody></DataTable></div>
           <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="servicios" /></div>}
     </>}
-    <p className="text-xs text-slate-500">Terceros: costo <b>Final</b> cuando el cierre económico del viaje está cerrado; si no, flete <b>Programado</b> (acordado). Flota propia: el mismo cálculo, como en el Registro de Servicios. <b>Tarifario</b> (columna de la tabla): la tarifa del Tarifario de Transporte para la placa y el destino de cada servicio (cada cliente en un distrito paga su tarifa); «sin tarifa» si falta en el tarifario. Los terceros que no se rigen por el tarifario (todos salvo RODTOBER) muestran su flete <b>pactado</b>. Tarjetas, cuadro por transportista y Excel suman este mismo monto. OC / OS / RQ son las referencias de la solicitud (cliente o área) cuando no hay OT. El Excel separa el costo de la flota propia y de terceros.</p>
+    <p className="text-xs text-slate-500">Terceros: costo <b>Final</b> cuando el cierre económico del viaje está cerrado; si no, flete <b>Programado</b> (acordado). Flota propia: el mismo cálculo, como en el Registro de Servicios. <b>Tarifario</b> (columna de la tabla): la tarifa del Tarifario de Transporte para la placa y el destino de cada servicio (cada cliente en un distrito paga su tarifa); «sin tarifa» si falta en el tarifario. Los terceros que no se rigen por el tarifario (todos salvo RODTOBER) muestran su flete <b>pactado</b>. Tarjetas, cuadro por transportista y Excel suman este mismo monto. <b>Falso flete</b>: costo adicional, aparte del tarifario; se suma recién aprobado e incluye servicios suspendidos, que no cuentan como servicio ni viaje. OC / OS / RQ son las referencias de la solicitud (cliente o área) cuando no hay OT. El Excel separa el costo de la flota propia y de terceros.</p>
   </div>
 }

@@ -13,6 +13,7 @@ import {
 } from '@/lib/economic-closure'
 import { DispatchFreightStages } from '@/components/despacho/DispatchFreightStages'
 import { FreightInvoices } from '@/components/despacho/FreightInvoices'
+import { AddFalseFreight } from '@/components/despacho/FalseFreight'
 import { BILLING_LABEL, CONCEPT_LABEL } from '@/components/despacho/InheritedSpecialServices'
 
 // Detalle del cierre económico de una ruta en panel lateral: cabecera, estado documentario y económico, pestañas
@@ -43,7 +44,7 @@ type Detail = {
 type Tab = 'resumen' | 'servicios' | 'historial' | 'archivos'
 
 const supabase = createClient()
-const ACTION_LABEL: Record<string, string> = { CONFORME: 'Conforme', AUTOMATICO: 'Automático', ENVIAR: 'Enviado a aprobación', APROBAR: 'Aprobado', OBSERVAR: 'Observado', REABRIR: 'Reabierto', NOTA: 'Observación interna', AGREGAR: 'Servicio agregado en el cierre' }
+const ACTION_LABEL: Record<string, string> = { CONFORME: 'Conforme', AUTOMATICO: 'Automático', ENVIAR: 'Enviado a aprobación', APROBAR: 'Aprobado', OBSERVAR: 'Observado', REABRIR: 'Reabierto', NOTA: 'Observación interna', ANULAR: 'Anulado', AGREGAR: 'Servicio agregado en el cierre' }
 const STAGE_LABEL: Record<string, string> = { REFERENCIAL: 'Referencial', ACORDADO: 'Acordado', AJUSTE: 'Ajuste', FINAL: 'Final', ESTADO: 'Estado' }
 const fmtDate = (v: string | null) => (v ? new Date(v).toLocaleDateString('es-PE', { timeZone: 'America/Lima' }) : '—')
 const fmtDateTime = (v: string | null) => (v ? new Date(v).toLocaleString('es-PE', { timeZone: 'America/Lima' }) : '—')
@@ -90,7 +91,7 @@ function ServiceEditor({ s, onSaved, settings }: { s: Service; onSaved: () => vo
       } })
       if (error) throw error
       if (!data?.success) throw new Error(data?.error)
-      toast.success(`${CONCEPT_LABEL[s.concept] || s.concept}: costo final validado`)
+      toast.success(`${CONCEPT_LABEL[s.concept] || ITEM_LABEL[s.concept] || s.concept}: costo final validado`)
       onSaved()
     } catch (e) { toast.error(errorMessage(e)) } finally { setSaving(false) }
   }
@@ -251,6 +252,17 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
       setEditing(item.key); setReload(n => n + 1)
     } catch (e) { toast.error(errorMessage(e)) } finally { setBusy(false) }
   }
+  const voidFalseFreight = async (item: EconItem) => {
+    const reason = window.prompt('Motivo para anular este falso flete (mínimo 10 caracteres)')
+    if (reason === null) return
+    setBusy(true)
+    try {
+      const { data: out, error } = await supabase.rpc('false_freight_void', { p_id: item.id, p_reason: reason })
+      if (error) throw error
+      if (!out?.success) throw new Error(out?.error)
+      toast.success('Falso flete anulado'); refresh()
+    } catch (e) { toast.error(errorMessage(e)) } finally { setBusy(false) }
+  }
   const saveNote = async () => {
     if (note.trim().length < 3) { toast.error('Escriba la observación (mínimo 3 caracteres)'); return }
     setBusy(true)
@@ -332,7 +344,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
               </dl>
               {st.pending.length > 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900"><b>Pendientes para cerrar:</b>
                 <ul className="ml-4 list-disc">{st.pending.map(p => <li key={p}>{p}</li>)}</ul></div>}
-              {data.voided.length > 0 && <p className="text-xs text-slate-500">No ejecutados o retirados: {data.voided.map(v => `${CONCEPT_LABEL[v.concept] || v.concept} ${v.request_number}${v.reason ? ` (${v.reason})` : ''}`).join('; ')}</p>}
+              {data.voided.length > 0 && <p className="text-xs text-slate-500">No ejecutados o retirados: {data.voided.map(v => `${CONCEPT_LABEL[v.concept] || ITEM_LABEL[v.concept] || v.concept} ${v.request_number}${v.reason ? ` (${v.reason})` : ''}`).join('; ')}</p>}
             </div>}
 
             {tab === 'servicios' && <div className="space-y-3">
@@ -347,7 +359,7 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
                       const s = i.id ? services.get(i.id) : undefined
                       const canEdit = editable && (i.kind === 'FLETE' || !!s) && !['EN_REVISION', 'APROBADO'].includes(i.status)
                       return <tr key={i.key} className={isDeviation(i.agreed_pen, i.final_pen, settings) ? 'bg-red-50/60' : ''}>
-                        <td className="px-2 py-1.5"><b className="text-slate-800">{ITEM_LABEL[i.concept] || i.concept}</b>{i.false_freight_pct != null && <span className="ml-1 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold text-orange-800" title={i.false_freight_note ? `Rechazo total: ${i.false_freight_note}` : undefined}>Falso flete {Number(i.false_freight_pct)}%</span>}<span className="block text-slate-500">{i.request_number}{i.contract_code ? ` · ${i.contract_code}` : ''}{i.supplier ? ` · ${i.supplier}` : ''}</span>{i.caja_pen != null && <span className="block text-[10px] text-slate-500">Caja {money(Number(i.caja_pen))}</span>}</td>
+                        <td className="px-2 py-1.5"><b className="text-slate-800">{ITEM_LABEL[i.concept] || i.concept}</b>{i.cause && <span className="block font-normal text-slate-600">{i.cause}{i.support_document ? ` · ${i.support_document}` : ''}</span>}<span className="block text-slate-500">{i.request_number}{i.contract_code ? ` · ${i.contract_code}` : ''}{i.supplier ? ` · ${i.supplier}` : ''}</span>{i.caja_pen != null && <span className="block text-[10px] text-slate-500">Caja {money(Number(i.caja_pen))}</span>}</td>
                         <td className="px-2">{ORIGIN_TEXT[i.origin || ''] || i.origin || '—'}</td>
                         <td className="px-2 text-right tabular-nums">{money(Number(i.referential_pen))}</td>
                         <td className="px-2 text-right tabular-nums">{money(Number(i.agreed_pen))}</td>
@@ -371,6 +383,8 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
                             className="rounded border border-red-300 px-2 py-0.5 font-semibold text-red-700 disabled:opacity-50">Observar</button>}
                           {data.can_approve && i.status === 'APROBADO' && !i.auto && <button type="button" disabled={busy} onClick={() => void itemAct(i, 'REABRIR', 'Motivo para reabrir este ítem')}
                             className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-slate-700 disabled:opacity-50">Reabrir</button>}
+                          {(data.can_validate || data.can_approve) && i.concept === 'FALSO_FLETE' && i.status !== 'APROBADO' && <button type="button" disabled={busy} onClick={() => void voidFalseFreight(i)}
+                            className="rounded border border-red-300 px-2 py-0.5 font-semibold text-red-700 disabled:opacity-50">Anular</button>}
                         </div></td>
                       </tr>
                     })}
@@ -386,7 +400,8 @@ export function EconomicClosurePanel({ dispatchId, initialTab = 'resumen', onClo
                 const s = item.id ? services.get(item.id) : undefined
                 return s ? <ServiceEditor key={`${s.id}-${s.final_validated_at || ''}`} s={s} settings={settings} onSaved={() => void confirm(false)} /> : null
               })()}
-              {editable && data.requests.length > 0 && <AddService dispatchId={dispatchId} requests={data.requests} onSaved={refresh} />}
+              {liberated && (data.can_validate || data.can_approve) && <AddFalseFreight dispatchId={dispatchId} onSaved={refresh} />}
+              {editable && data.route_status !== 'CANCELADO' && data.requests.length > 0 && <AddService dispatchId={dispatchId} requests={data.requests} onSaved={refresh} />}
             </div>}
 
             {tab === 'historial' && (data.history.length === 0 ? <p className="text-sm text-slate-500">Sin movimientos.</p> :
