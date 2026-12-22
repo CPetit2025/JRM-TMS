@@ -703,3 +703,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Aviso en pantalla «OT sin administrador de contrato» (campana y emergente, nunca correo) solo para los Supervisores
   de Transporte: uno por OT en despacho, enlaza a Envíos con esa OT y se borra al registrarla. 16 comprobaciones con ROLLBACK,
   publicado (emjcDM-oL8xuwFhDUJ8g8), robots sin cambios. Primeros avisos: 6 OT. El registro será progresivo.
+- 22-dic-2026 · Correos en ACTIVO por orden del usuario, con `desde` = 23-dic-2026 00:00 (Lima): solo lo que se complete desde
+  entonces. Con administrador hoy: OT 16339, 16528 y 16601; las demás esperan hasta registrarse. El Programa sigue a confirmación.
