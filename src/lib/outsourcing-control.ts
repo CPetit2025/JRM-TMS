@@ -13,9 +13,12 @@ export type ControlRoute = {
   request_id: string; reference_freight: number | null; dispatch_id: string | null; dispatch_number: string | number | null; status: string | null
   modalidad: string | null; carrier: string | null; tariff: boolean; plate: string | null; driver: string | null; freight: number | null
   scheduled_at: string | null; registered_at: string | null; stops: number
-  resources: { service: string; provider: string | null; status: string; amount: number | null }[]
+  resources: { service: string; provider: string | null; status: string; amount: number | null; unit?: string | null; final?: boolean }[]
+  purchase?: RoutePurchase | null
 }
-export type WithoutRequest = { dispatch_id: string; dispatch_number: string | number; carrier: string | null; plate: string | null; freight: number | null; scheduled_at: string | null; status: string; requests: string | null }
+/** Confirmación de Compras registrada al programar la ruta, o la urgencia con su motivo. */
+export type RoutePurchase = { confirmed_by_name: string | null; confirmed_at: string | null; evidence: string | null; note: string | null; exception_reason: string | null }
+export type WithoutRequest = { dispatch_id: string; dispatch_number: string | number; carrier: string | null; plate: string | null; freight: number | null; scheduled_at: string | null; status: string; requests: string | null; purchase?: RoutePurchase | null }
 export type ControlData = { since: string | null; routes: ControlRoute[]; without_request: WithoutRequest[] }
 
 export const CONTROL = {
@@ -30,6 +33,8 @@ export const CONTROL = {
   TARIFARIO: { label: 'Atendida con tarifario', tone: 'bg-emerald-50 text-emerald-800 ring-emerald-200' },
   PROPIA: { label: 'Atendida con flota propia', tone: 'bg-slate-100 text-slate-700 ring-slate-200' },
   NO_USADO: { label: 'No utilizado en la ruta', tone: 'bg-slate-100 text-slate-700 ring-slate-200' },
+  AL_CIERRE: { label: 'Por hora, se liquida al cierre', tone: 'bg-sky-50 text-sky-800 ring-sky-200' },
+  EN_RUTA: { label: 'Se registra en la ruta', tone: 'bg-slate-100 text-slate-700 ring-slate-200' },
   SIN_REGISTRO: { label: 'Sin registro en la ruta', tone: 'bg-amber-50 text-amber-800 ring-amber-200' },
   OBSERVADA: { label: 'Observada por Compras', tone: 'bg-orange-50 text-orange-800 ring-orange-200' },
   CANCELADA: { label: 'Cancelada', tone: 'bg-slate-100 text-slate-500 ring-slate-200' },
@@ -46,7 +51,9 @@ export function controlRow(entry: QueueEntry, route: ControlRoute | undefined, n
   const pen = entry.costs?.find(c => c.currency === 'PEN')
   // Un recurso de apoyo (montacargas, grúa…) solo tiene precio de la ruta si alguien lo planificó; el estimado no es un pacto.
   const agreed = entry.service === 'FLETE' ? r?.modalidad === 'TERCERO' ? r.freight : null : resource?.amount ?? null
-  const confirmed = Number(entry.quantity) > 0 && Number(entry.remaining) <= 0 && ['CONFIRMADA', 'FINALIZADA'].includes(entry.state)
+  // Compras confirma el gasto del transporte. Grúa, montacargas y demás apoyos se cobran por hora o jornada: se liquidan al cierre.
+  const support = entry.service !== 'FLETE'
+  const confirmed = !support && !!r?.purchase?.evidence || Number(entry.quantity) > 0 && Number(entry.remaining) <= 0 && ['CONFIRMADA', 'FINALIZADA'].includes(entry.state)
   const executed = !!r && EXECUTED.includes(String(r.status))
   const control: ControlState = entry.state === 'CANCELADA' ? 'CANCELADA'
     : r && confirmed ? executed ? 'EJECUTADA' : 'CONFIRMADA'
@@ -54,9 +61,11 @@ export function controlRow(entry: QueueEntry, route: ControlRoute | undefined, n
     : r && entry.service === 'FLETE' && r.modalidad !== 'TERCERO' ? 'PROPIA'
     : r && entry.service === 'FLETE' && r.tariff ? 'TARIFARIO'
     : r && entry.service !== 'FLETE' && !resource?.amount && !resource?.provider ? 'SIN_REGISTRO'
+    : r && support ? 'AL_CIERRE'
     : r ? executed ? 'EJECUTADA_SIN' : 'PROGRAMADA_SIN'
     : entry.state === 'OBSERVADA' ? 'OBSERVADA'
     : confirmed ? 'CONFIRMADA'
+    : support && !Number(entry.assigned) ? entry.stage === 0 ? 'BORRADOR' : 'EN_RUTA'
     : entry.required_at && Date.parse(entry.required_at) < now ? 'VENCIDA'
     : Number(entry.assigned) > 0 || entry.stage > 1 ? 'EN_COTIZACION'
     : entry.stage === 0 ? 'BORRADOR' : 'POR_COTIZAR'
@@ -64,7 +73,7 @@ export function controlRow(entry: QueueEntry, route: ControlRoute | undefined, n
     ...entry, control, route: r,
     provider: entry.suppliers || (entry.service === 'FLETE' ? r?.modalidad === 'TERCERO' ? r.carrier : null : resource?.provider || null),
     amount: pen ? Number(pen.amount) : agreed === null || agreed === undefined ? null : Number(agreed),
-    amountKind: pen ? pen.confirmed ? 'Confirmado por Compras' : 'Cotizado' : agreed === null || agreed === undefined ? '' : r?.tariff && entry.service === 'FLETE' ? 'Según tarifario' : 'Pactado en la ruta',
+    amountKind: pen ? pen.confirmed ? 'Confirmado por Compras' : 'Cotizado' : agreed === null || agreed === undefined ? '' : r?.tariff && !support ? 'Según tarifario' : support ? resource?.final ? 'Costo final' : resource?.unit === 'HORA' ? 'Por hora, estimado' : 'Estimado' : r?.purchase?.evidence ? 'Confirmado por Compras' : 'Pactado en la ruta',
   }
 }
 

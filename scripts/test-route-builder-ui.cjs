@@ -12,7 +12,10 @@ const chain = (result) => new Proxy(function () {}, {
  get(_, key) { if (key === 'then') return (ok, ko) => Promise.resolve(result).then(ok, ko); return () => chain(result) },
  apply() { return chain(result) },
 })
+const uploads = []
 const supabase = {
+ auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) },
+ storage: { from: () => ({ upload: async p => { uploads.push(p); return { error: null } } }) },
  from: table => chain({ data: table === 'transport_unloading_costs' ? [] : [], error: null }),
  rpc: (name, args) => { rpcCalls.push([name, args]); return Promise.resolve(name === 'schedule_route_resources' ? { data: 'route-1', error: null } : name === 'erp_stock_corte' ? { data: { success: true, estado: 'DESACTUALIZADO', horas: 60, max_horas: 48 }, error: null } : { data: null, error: null }) },
 }
@@ -93,9 +96,10 @@ test('five steps: blocked advance, mandatory freight, stop order, late departure
  await act(async () => byLabel(view, 'Placa del vehículo').props.onChange({ target: { value: 'B7X-932' } })); await flush()
  assert.equal(rb.newDispatch.driver_name, 'Carlos Mendoza', 'assigned driver is proposed')
  await act(async () => byLabel(view, 'Flete de la ruta').props.onChange({ target: { value: '650' } }))
- assert.ok(!rb.checks.some(c => c.key.startsWith('flete-')))
- assert.ok(rb.checks.some(c => c.key === 'motivo-flete'), 'differs from referential (600) → reason')
- await act(async () => rb.setFreightReason('Peaje nuevo en la ruta'))
+ // Flota propia con OT: manda el tarifario; otro monto exige la excepción con motivo
+ assert.ok(rb.checks.some(c => c.key === 'flete-tarifario' && c.level === 'block'))
+ await act(async () => { rb.setTariffException(true); rb.setTariffExceptionReason('Peaje nuevo en la ruta') })
+ assert.ok(!rb.checks.some(c => c.key.startsWith('flete-') && c.level === 'block'), JSON.stringify(rb.checks))
  assert.ok(!rb.checks.some(c => c.key === 'capacidad'), '2000 kg fit in 2100 kg')
  assert.ok(rb.checks.some(c => c.key === 'capacidad-90'), 'over 90 % warns')
  // Tercero: el flete pactado se escribe
@@ -103,6 +107,14 @@ test('five steps: blocked advance, mandatory freight, stop order, late departure
  assert.ok(rb.checks.some(c => c.key === 'flete-tercero' && c.level === 'block'))
  await act(async () => byLabel(view, 'Completar tercero').props.onClick())
  await act(async () => byLabel(view, 'Flete pactado con el proveedor').props.onChange({ target: { value: '650' } }))
+ assert.ok(rb.checks.some(c => c.key === 'motivo-flete'), 'differs from referential (600) → reason')
+ await act(async () => rb.setFreightReason('Peaje nuevo en la ruta'))
+ // Tercero sin tarifario: Compras confirma el gasto con su correo, o urgencia con motivo
+ assert.ok(rb.checks.some(c => c.key === 'compras' && c.level === 'block'))
+ await act(async () => rb.setPurchase({ ...rb.purchase, exception: true, reason: 'Cliente adelantó la carga' }))
+ assert.ok(!rb.checks.some(c => c.key === 'compras')); assert.ok(rb.checks.some(c => c.key === 'compras-urgencia' && c.level === 'warn'))
+ await act(async () => rb.setPurchase({ by: 'Compras QA', at: '2026-01-05T10:00', file: { type: 'application/pdf', size: 10, name: 'correo.pdf' }, note: '', exception: false, reason: '' }))
+ assert.ok(!rb.checks.some(c => c.key.startsWith('compras')))
  // FR-DT.004: el % de ocupación por parada es obligatorio con guía
  assert.ok(rb.checks.some(c => c.key === 'ocupacion' && c.level === 'block'))
  await act(async () => rb.setOccupancy(Object.fromEntries(rb.selectedServices.map(r => [r.id, '40']))))
@@ -121,6 +133,8 @@ test('five steps: blocked advance, mandatory freight, stop order, late departure
  assert.ok(call, 'programs the route')
  assert.equal(call[1].p.mode, 'TERCERO')
  assert.equal(call[1].p.p_freight_cost, 650)
+ assert.equal(uploads.length, 1, 'the mail is uploaded once'); assert.match(uploads[0], /^ruta\/u1\/.+\.pdf$/)
+ assert.deepEqual(call[1].p.purchase_confirmation, { by: 'Compras QA', at: '2026-01-05T10:00:00-05:00', evidence: uploads[0], note: null })
  assert.equal(call[1].p.freight_reason, 'Peaje nuevo en la ruta')
  assert.deepEqual(call[1].p.p_requests.map(r => r.id), ['r2', 'r1'], 'stop order is sent')
  assert.ok(rpcCalls.some(([name, args]) => name === 'set_dispatch_programming_notes' && args.p_notes === 'El cliente recibe por la tarde'))

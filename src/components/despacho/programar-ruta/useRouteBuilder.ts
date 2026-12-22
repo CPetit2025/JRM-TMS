@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, useCallback, type Dispatch as SetState, type SetStateAction } from 'react'
 import type { AssignedResource } from '@/lib/outsourcing-resources'
 import { localDate } from '@/lib/outsourcing-form'
+import { EMPTY_PURCHASE, purchaseGap, purchasePayload, uploadPurchaseMail, type PurchaseForm } from '@/lib/route-purchase'
 import { toast } from 'sonner'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { EMPTY_FORKLIFT, forkliftValid, forkliftForStops } from '@/components/despacho/ForkliftFields'
@@ -123,6 +124,9 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   // Excepción al Tarifario de Transporte (flota propia o tercero con tarifario): motivo; se avisa a los jefes
   const [tariffException, setTariffException] = useState(false)
   const [tariffExceptionReason, setTariffExceptionReason] = useState('')
+  // Confirmación de Compras del flete de un tercero sin tarifario (misma regla que route_purchase_check)
+  const [purchase, setPurchase] = useState<PurchaseForm>(EMPTY_PURCHASE)
+  const purchaseUpload = useRef<{ file: File; path: string } | null>(null)
   // Observaciones operativas de la programación (obligatorias si la salida queda después de la atención requerida)
   const [notes, setNotes] = useState('')
   const [cubicaje, setCubicaje] = useState<CubicajeCalc | null>(null)
@@ -243,6 +247,9 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
   const tariffAmount = Number(freightQuote?.freight_total || 0)
   const tariffMismatch = tariffRequired && !loadingRate && (tariffAmount <= 0 || tariffMissing.length > 0 || Math.round(routeFreight * 100) !== Math.round(tariffAmount * 100))
   const tariffExceptionReady = tariffException && tariffExceptionReason.trim().length >= 10
+  const purchaseRequired = newDispatch.document_type === 'GR' && modalidad === 'TERCERO' && !outsourcingAssignment && !customerPickup
+    && !tariffRequired && !loadingRate && selectedServices.length > 0 && !!tercero.carrier_id
+  const purchaseMissing = purchaseRequired ? purchaseGap(purchase) : ''
   // Con tarifario, el motivo frente al referencial de las solicitudes no se pide (lo cubre el tarifario o la excepción)
   const freightNeedsReason = freightDiffersFromReferential && !tariffRequired
 
@@ -274,6 +281,8 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     currentEligibility?.status === 'BLOQUEADO' && { key: 'elegibilidad', label: `Unidad o conductor no habilitado: ${currentEligibility.blocking_reasons.join('; ')}`, step: 2, level: 'block' },
     currentEligibility?.status === 'APTO_CON_OBSERVACION' && { key: 'observaciones-doc', label: `Observaciones documentarias: ${currentEligibility.observation_reasons.join('; ')}`, step: 2, level: 'warn' },
     terceroFreightMissing && { key: 'flete-tercero', label: 'Flete pactado con el proveedor', step: 2, level: 'block' },
+    !!purchaseMissing && { key: 'compras', label: `Confirmación de Compras: ${purchaseMissing}`, step: 2, level: 'block' },
+    purchaseRequired && !purchaseMissing && purchase.exception && { key: 'compras-urgencia', label: 'Urgencia sin confirmación de Compras: al programar se avisa al Jefe de Distribución y al administrador del sistema', step: 2, level: 'warn' },
     tariffMismatch && !tariffExceptionReady && { key: 'flete-tarifario', label: tariffAmount <= 0 || tariffMissing.length ? `Sin tarifa en el Tarifario de Transporte (${tariffMissing.join('; ') || 'tarifa en 0'}): cargue la tarifa o registre una excepción con motivo` : `El flete debe ser el del tarifario (S/ ${tariffAmount.toFixed(2)}): para otro monto registre una excepción con motivo`, step: 2, level: 'block' },
     tariffMismatch && tariffExceptionReady && { key: 'excepcion-tarifario', label: 'Excepción al tarifario: al programar se avisa al Jefe de Distribución y al administrador del sistema', step: 2, level: 'warn' },
     !terceroFreightMissing && ownFreightUntyped && !tariffRequired && { key: 'flete-propio', label: 'Flete de la ruta (escriba el monto o use el tarifario)', step: 2, level: 'block' },
@@ -438,6 +447,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     setForklift(EMPTY_FORKLIFT); setSpecialServices(EMPTY_SPECIAL_SERVICES)
     setNewDispatch(EMPTY_DISPATCH); setOccupancy({})
     setManualFreightCost(''); setFreightReason(''); setTariffException(false); setTariffExceptionReason(''); setNotes(''); setFreightShares({})
+    setPurchase(EMPTY_PURCHASE); purchaseUpload.current = null
     setTercero(TERCERO_VACIO); setModalidad('PROPIA')
   }
 
@@ -529,6 +539,8 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
         }
         const firstReq = pendingRequests.find(r => r.id === newDispatch.selected_requests[0].id)
         const freightCost = routeFreight
+        // El correo se sube antes de autorizar o programar; si algo falla después, el reintento no lo sube otra vez.
+        const evidence = purchaseRequired && !purchase.exception ? await uploadPurchaseMail(supabase, purchase.file, purchaseUpload) : null
         const pickupFunding = externalFunding
         if (pickupFunding.length && !window.confirm(`Autorizar el flete contratado al tercero (sin OT):${pickupFunding.map(r => `${r.request_number} · ${referenceLabel(r)} · S/ ${serviceShare(r.id).toFixed(2)}`).join('; ')}. La descarga se añade al importe autorizado. Esta aprobación queda registrada aunque la programación deba reintentarse.`)) return
         if (pickupFunding.length) setFreightShares(Object.fromEntries(selectedServices.map(r => [r.id, serviceShare(r.id).toFixed(2)])))
@@ -544,6 +556,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
           setPendingRequests(current => current.map(r => r.id === request.id ? { ...r, service_cost: authorizedFreight, operational_approved_pen: Math.round((authorizedFreight + Number(r.unloading_estimate_pen || 0)) * 100) / 100 } : r))
         }
         const { data: newDispatchId, error } = await supabase.rpc('schedule_route_resources', { p: { outsourcing_assignment_id:outsourcingAssignment||null,outsourcing_support_ids:outsourcingSupports,mode: 'TERCERO', forklift: routeForklift.enabled ? routeForklift : null, auxiliaries: [], special_services: special.value, freight_reason, tariff_exception_reason: tariffMismatch && tariffException ? tariffExceptionReason.trim() : null,
+          ...(purchaseRequired ? purchasePayload(purchase, evidence) : {}),
           p_carrier_id: tercero.carrier_id, p_plate: tercero.placa, p_conductor: tercero.conductor, p_telefono: tercero.telefono,
           p_supplier_vehicle_id: tercero.supplier_vehicle_id || null, p_supplier_personnel_id: tercero.supplier_personnel_id || null,
           p_doc: tercero.doc || null, p_tercero_license_number: tercero.license_number || null,
@@ -737,7 +750,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
 
   const changeModalidad = (m: 'PROPIA' | 'TERCERO') => {
     setModalidad(m)
-    setTariffException(false); setTariffExceptionReason('')
+    setTariffException(false); setTariffExceptionReason(''); setPurchase(EMPTY_PURCHASE)
     void lookupFreightRate(m === 'TERCERO' ? (tercero.placa.trim() || 'EXTERNO') : newDispatch.vehicle_plate, newDispatch.selected_requests.map(r => r.id), { tercero: m === 'TERCERO' })
   }
   const changeVehicle = (plate: string) => {
@@ -778,6 +791,7 @@ export function useRouteBuilder({ supabase, pendingRequests, setPendingRequests,
     specialServices, setSpecialServices, shareByTariff, serviceTariffs, inheritedLines, newDispatch, setNewDispatch, freightShares, setFreightShares, occupancy, setOccupancy, freightReason, setFreightReason,
     notes, setNotes, cubicaje, setCubicaje, stockCorte, currentEligibility, selectedServices, selectedDates, customerPickup, selectedDriver, selectedVehicle,
     occupiedAssignment, openRouteAddition, internalService, ownInternalOnly, routeFreight, serviceShare, allocationMatches, referentialFreight, freightNeedsReason,
+    purchase, setPurchase, purchaseRequired, purchaseMissing,
     tariffRequired, tariffMismatch, tariffAmount, tariffMissing, tariffException, setTariffException, tariffExceptionReason, setTariffExceptionReason,
     costedOT, terceroFreightMissing, freightMissing, mixedOT, capacityKg, capacityM3, declaredKg, late, checks, blockers, canAddService,
     handleProgramar, toggleRequestSelection, moveStop, changeVehicle, changeDriver, vehicles, drivers, dispatches, pendingRequests,

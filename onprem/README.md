@@ -161,6 +161,9 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
 - `zz-tercerizaciones-confirmacion.sql`: Compras responde **por correo** y el Supervisor de Transporte asigna al proveedor y registra
   esa respuesta (`outsourcing_assignment_confirm_mail`: quién, fecha y correo adjunto obligatorios; valida y confirma en un paso).
   Da `compras-tercerizaciones:write` al rol. Aprobar sin correo (`outsourcing_assignment_action`) sigue siendo del Administrador.
+- `zz-tercerizaciones-ruta.sql`: **aplicar junto con la publicación de la pantalla** (sin ella no se podría programar terceros). El gasto del
+  transporte de un tercero sin tarifario se confirma al armar la ruta: quién confirmó en Compras, fecha y correo adjunto, o urgencia con motivo
+  (aviso al Jefe de Distribución y a cpetit). Grúa, montacargas, estiba y stocka no se bloquean: se liquidan en el cierre económico.
 - `flete-tarifario.sql`: el **Tarifario de Transporte** es la base del flete de la flota propia. Al programar
   (`schedule_route_resources`) una ruta propia con servicios de OT debe llevar el costo del tarifario para su placa y
   paradas (`route_tariff_quote` / `quote_route_freight`); otro monto o sin tarifa solo con motivo y un jefe

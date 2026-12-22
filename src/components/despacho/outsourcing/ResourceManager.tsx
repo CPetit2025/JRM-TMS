@@ -14,7 +14,7 @@ import {
 } from "@/lib/outsourcing";
 const NEXT_ACTION = [
   "Complete la ficha y envíela a Compras con «Abrir / corregir ficha».",
-  "Con la respuesta de Compras, registre proveedor, recurso y costo con «Asignar proveedor / recurso».",
+  "Con la respuesta de Compras, arme la ruta en Programación y ruteo y confirme allí el gasto con su correo. Si prefiere adelantarlo, use «Asignar proveedor / recurso».",
   "Adjunte el correo de Compras con «Registrar confirmación de Compras».",
   "Arme la ruta con el recurso confirmado y, tras el cierre económico, finalice el servicio.",
   "Servicio ejecutado y cerrado.",
@@ -360,6 +360,18 @@ export function ResourceManager({
       </p>
     );
   if (!context) return <p role="status">Cargando recursos…</p>;
+  // Apoyos por hora o jornada: no se confirma un monto total; se acuerdan en la ruta y se liquidan en el cierre económico.
+  if (service !== "FLETE" && !assignments.length)
+    return (
+      <section className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950" aria-label="Costo del servicio de apoyo">
+        <h3 className="font-semibold">{OUTSOURCING_SERVICES[service]} · el costo se liquida al cierre</h3>
+        <p>Solicitado: {required}. Este servicio no necesita un monto total confirmado, porque el costo depende de lo que realmente se use.</p>
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>Al armar la ruta, en «Servicios adicionales», registre proveedor, tarifa por hora (o jornada) y cantidad prevista. El total es un estimado.</li>
+          <li>Después del servicio, registre las horas reales en el Cierre económico. Ahí se calcula el costo final.</li>
+        </ol>
+      </section>
+    );
   const done = outsourcingStepsDone(context.outsourcing.stage, required, assignments);
   return (
     <>

@@ -8,6 +8,7 @@ import { TerceroFields } from '@/components/despacho/Tercero'
 import { QuoteBreakdown } from '@/components/tarifas/TransportTariffManager'
 import { referenceLabel } from '@/lib/suppliers'
 import { serviceLabel } from '@/lib/request-service'
+import { PurchaseFields } from './PurchaseFields'
 import type { RouteBuilder } from './useRouteBuilder'
 
 const control = 'w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]'
@@ -50,6 +51,7 @@ function FreightPanel({ rb }: { rb: RouteBuilder }) {
           placeholder="Motivo (mínimo 10 caracteres). Ej.: destino sin tarifa cargada; unidad exclusiva pedida por el cliente" className={`${control} border-slate-300`} />}
         {rb.tariffException && <p className="text-[11px] text-slate-500">Al programar queda registrada en el historial de la ruta y se avisa al Jefe de Distribución y al administrador del sistema.</p>}
       </div>}
+      {rb.purchaseRequired && <PurchaseFields value={rb.purchase} onChange={rb.setPurchase} missing={rb.purchaseMissing} freight={rb.routeFreight} />}
       {missing && <p className="text-xs font-semibold text-red-700">{rb.checks.find(c => c.key.startsWith('flete-'))?.label}</p>}
       {rb.pickupTariff && !rb.loadingRate && <p className="rounded-lg border border-sky-200 bg-sky-50 p-2 text-xs text-sky-900">
         <strong>Recojos según tarifario (referencia): S/ {rb.pickupTariff.total.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>

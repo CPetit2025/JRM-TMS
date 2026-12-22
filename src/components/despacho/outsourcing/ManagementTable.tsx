@@ -17,9 +17,9 @@ const EMPTY = { search: '', control: '', service: '', from: '', to: '', supplier
 const limaDay = (v: string | null) => v ? new Date(Date.parse(v) - 5 * 3600000).toISOString().slice(0, 10) : ''
 const STEPS: [string, string, boolean][] = [
   ['1. Solicitud', 'Transporte describe la carga y las condiciones', false],
-  ['2. Confirmación de Compras', 'Compras confirma por correo y el supervisor asigna al proveedor', true],
-  ['3. Ruta', 'Se programa con el proveedor y el costo confirmados', false],
-  ['4. Cierre económico', 'Se compara la factura con lo confirmado', false],
+  ['2. Respuesta de Compras', 'Compras cotiza y responde por correo', false],
+  ['3. Armado de ruta', 'El gasto del transporte se confirma con el correo de Compras', true],
+  ['4. Cierre económico', 'Factura del transporte y horas reales de grúa y montacargas', false],
 ]
 
 export function ManagementTable({ refresh, onSelect }: { refresh: number; onSelect: (row: ControlRow) => void }) {
@@ -118,10 +118,10 @@ export function ManagementTable({ refresh, onSelect }: { refresh: number; onSele
             <td className="whitespace-nowrap"><strong>ST-{r.number}</strong><span className="block text-xs text-slate-500">{r.request_number} · {r.contract_code ? `OT ${r.contract_code}` : 'Sin OT'}</span></td>
             <td className="max-w-44 2xl:max-w-72"><span className="block truncate" title={r.client || ''}>{r.client || 'Sin cliente'}</span><span className="block truncate text-xs text-slate-500" title={String(r.specification?.delivery || '')}>{String(r.specification?.delivery || 'Sin destino')}</span></td>
             <td className="whitespace-nowrap">{OUTSOURCING_SERVICES[r.service]}<span className="block text-xs text-slate-500">{Number(r.quantity)} {r.service === 'ESTIBA' ? 'personas' : Number(r.quantity) === 1 ? 'unidad' : 'unidades'}</span></td>
-            <td className="max-w-40 2xl:max-w-56">{r.provider ? <span className="block truncate" title={r.provider}>{r.provider}</span> : <span className="text-slate-500">{['CANCELADA', 'NO_USADO', 'PROPIA'].includes(r.control) ? '—' : 'Sin proveedor registrado'}</span>}{r.service === 'FLETE' && r.route?.plate && <span className="block text-xs text-slate-500">Placa {r.route.plate}</span>}</td>
+            <td className="max-w-40 2xl:max-w-56">{r.provider ? <span className="block truncate" title={r.provider}>{r.provider}</span> : <span className="text-slate-500">{['CANCELADA', 'NO_USADO', 'PROPIA', 'EN_RUTA'].includes(r.control) ? '—' : 'Sin proveedor registrado'}</span>}{r.service === 'FLETE' && r.route?.plate && <span className="block text-xs text-slate-500">Placa {r.route.plate}</span>}</td>
             <td className="whitespace-nowrap">{r.route ? <><Link className="font-semibold text-[#1F5C99] hover:underline" href={`/despacho/documentos/economico?despacho=${r.route.dispatch_id}`}>{r.route.dispatch_number}</Link><span className="block text-xs text-slate-500">{cellDateTime(r.route.scheduled_at || '')}</span></> : <span className="text-slate-500">Sin ruta</span>}</td>
-            <td className="whitespace-nowrap text-right tabular-nums">{r.amount !== null ? <><strong>{money(r.amount)}</strong><span className="block text-xs text-slate-500">{r.amountKind}</span></> : <span className="text-slate-500">{['CANCELADA', 'NO_USADO', 'PROPIA'].includes(r.control) ? '—' : 'Sin costo'}</span>}</td>
-            <td><span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${CONTROL[r.control].tone}`}>{CONTROL[r.control].label}</span></td>
+            <td className="whitespace-nowrap text-right tabular-nums">{r.amount !== null ? <><strong>{money(r.amount)}</strong><span className="block text-xs text-slate-500">{r.amountKind}</span></> : <span className="text-slate-500">{['CANCELADA', 'NO_USADO', 'PROPIA', 'EN_RUTA'].includes(r.control) ? '—' : 'Sin costo'}</span>}</td>
+            <td><span className={`inline-block max-w-36 rounded-xl px-2 py-0.5 text-center text-xs leading-4 font-semibold ring-1 ring-inset ${CONTROL[r.control].tone}`}>{CONTROL[r.control].label}</span></td>
             <td className="text-right"><button type="button" aria-label={`Ver o gestionar ST-${r.number} · ${OUTSOURCING_SERVICES[r.service]}`} className="h-8 whitespace-nowrap rounded-md border border-[#C9C4BE] bg-white px-2 text-xs font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]" onClick={() => onSelect(r)}>Gestionar</button></td>
           </tr>)}</tbody>
         </DataTable>
@@ -132,8 +132,8 @@ export function ManagementTable({ refresh, onSelect }: { refresh: number; onSele
     </section>
     {without.length > 0 && <section aria-label="Viajes de tercero sin solicitud" className="min-w-0 overflow-hidden rounded-jrm border border-jrm-line bg-white shadow-jrm-card">
       <header className="border-b border-jrm-line px-4 py-3"><h2 className="text-sm font-semibold text-[#1F1D1B]">Viajes de tercero sin solicitud de tercerización ({without.length})</h2><p className="text-xs text-[#5E5954]">Desde {limaDay(control?.since || null).split('-').reverse().join('/')}, cuando empezó a usarse esta solicitud. No incluye transportistas con tarifario.</p></header>
-      <div className="overflow-x-auto"><DataTable dense sortable={false}><thead><tr>{['Viaje', 'Fecha', 'Solicitudes', 'Proveedor', 'Placa', 'Flete sin IGV'].map((h, i) => <th key={h} className={i === 5 ? 'text-right' : ''}>{h}</th>)}</tr></thead>
-        <tbody>{without.map(w => <tr key={w.dispatch_id}><td><Link className="font-semibold text-[#1F5C99] hover:underline" href={`/despacho/documentos/economico?despacho=${w.dispatch_id}`}>{w.dispatch_number}</Link></td><td className="whitespace-nowrap">{cellDateTime(w.scheduled_at || '')}</td><td>{w.requests || '—'}</td><td>{w.carrier || '—'}</td><td>{w.plate || '—'}</td><td className="text-right tabular-nums">{w.freight === null ? 'Sin costo' : money(w.freight)}</td></tr>)}</tbody></DataTable></div>
+      <div className="overflow-x-auto"><DataTable dense sortable={false}><thead><tr>{['Viaje', 'Fecha', 'Solicitudes', 'Proveedor', 'Placa', 'Flete sin IGV', 'Compras'].map((h, i) => <th key={h} className={i === 5 ? 'text-right' : ''}>{h}</th>)}</tr></thead>
+        <tbody>{without.map(w => <tr key={w.dispatch_id}><td><Link className="font-semibold text-[#1F5C99] hover:underline" href={`/despacho/documentos/economico?despacho=${w.dispatch_id}`}>{w.dispatch_number}</Link></td><td className="whitespace-nowrap">{cellDateTime(w.scheduled_at || '')}</td><td>{w.requests || '—'}</td><td>{w.carrier || '—'}</td><td>{w.plate || '—'}</td><td className="text-right tabular-nums">{w.freight === null ? 'Sin costo' : money(w.freight)}</td><td>{w.purchase?.evidence ? `Confirmó ${w.purchase.confirmed_by_name}` : w.purchase?.exception_reason ? <span title={w.purchase.exception_reason}>Urgencia sin confirmar</span> : 'Sin confirmar'}</td></tr>)}</tbody></DataTable></div>
     </section>}
   </div>
 }

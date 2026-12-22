@@ -739,3 +739,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Tercerizaciones: Compras no opera el TMS; responde por correo y el Supervisor de Transporte asigna al proveedor y registra
   la confirmación (quién, fecha y correo adjunto obligatorios). Parche zz-tercerizaciones-confirmacion.sql APLICADO (función, columna y
   permiso del rol); pantalla publicada KM4nj-se0IBJlOiBf2r56. Decisión del usuario: el correo de Compras vale como aprobación.
+- 22-dic-2026 · Tercerizaciones: el gasto del transporte de un tercero sin tarifario se confirma al armar la ruta (correo de Compras o urgencia
+  con motivo y aviso); grúa y montacargas pasan a «Por hora, se liquida al cierre» y no cuentan como sin cotización. SIN PUBLICAR: el parche
+  zz-tercerizaciones-ruta.sql NO está aplicado, va junto con la pantalla. Ensayado en la base local con ROLLBACK (10 casos y permisos).
