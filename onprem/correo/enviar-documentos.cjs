@@ -62,7 +62,7 @@ const marco = (titulo, aviso, cuerpo) => `<!doctype html><html lang="es"><body s
 
 function redactar(e, adj) {
   const d = e.datos, reales = (e.reales || []).join(', ')
-  const aviso = e.modo === 'ACTIVO' ? '' : `<p style="margin:0 0 14px;padding:9px 12px;background:#fff4e0;border:1px solid #e39a3b;font-size:12px"><b>Piloto.</b> ${reales ? `Al activarse, este correo irá a: ${esc(reales)}.` : 'Al activarse no tendría a quién ir: falta asignar responsable.'}</p>`
+  const aviso = e.modo === 'ACTIVO' ? '' : `<p style="margin:0 0 14px;padding:9px 12px;background:#fff4e0;border:1px solid #e39a3b;font-size:12px"><b>Piloto.</b> ${reales ? `Al activarse, este correo irá a: ${esc(reales)}.` : e.tipo === 'RESUMEN' ? 'Al activarse no tendría a quién ir: faltan los correos del resumen.' : 'Al activarse no tendría a quién ir: falta asignar responsable.'}</p>`
   const prefijo = e.modo === 'ACTIVO' ? '' : '[PILOTO] '
   if (e.tipo === 'RESUMEN') {
     const td = 'padding:6px 8px;border-bottom:1px solid #e2deda;text-align:left;font-size:12px;vertical-align:top'

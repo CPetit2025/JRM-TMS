@@ -109,7 +109,7 @@ export function GuiasEnvios() {
               <td className="whitespace-nowrap p-2">{e.dispatch_id ? <Link href={`/torre-control?despacho=${e.dispatch_id}`} className="font-semibold text-[#1F5C99] hover:underline">{e.servicio}</Link> : e.servicio}</td>
               <td className="p-2">{(e.guias ?? []).join(', ') || '—'}</td></>}
             <td className="max-w-72 break-words p-2">{[...e.para, ...e.copia].join(', ') || '—'}
-              {e.modo !== 'ACTIVO' && <span className="block pt-0.5 text-[#6B655F]">{e.reales.length ? `Iría a: ${e.reales.join(', ')}` : 'OT sin responsable asignado'}</span>}</td>
+              {e.modo !== 'ACTIVO' && <span className="block pt-0.5 text-[#6B655F]">{e.reales.length ? `Iría a: ${e.reales.join(', ')}` : e.tipo === 'RESUMEN' ? 'Sin destinatarios del resumen configurados' : 'OT sin responsable asignado'}</span>}</td>
             <td className="max-w-64 p-2"><StatusBadge tone={ESTADO[e.estado].tone}>{ESTADO[e.estado].label}</StatusBadge>
               {(e.actualizado || e.manual) && <span className="ml-1 text-[#6B655F]">{[e.actualizado && 'Actualizado', e.manual && 'A pedido'].filter(Boolean).join(' · ')}</span>}
               {e.error && <span className="block pt-0.5 text-[#8C1D18]">{e.error}{e.estado === 'PENDIENTE' && ' · se reintentará'}</span>}</td>
