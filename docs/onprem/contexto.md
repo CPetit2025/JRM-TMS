@@ -698,3 +698,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   FR-DT.004 (al confirmarlo), y van solo al administrador de contrato registrado por OT. Sin administrador no se envía: espera.
   Se retiran copia fija, correos por defecto, reglas por cliente y resumen diario. Configuran Administrador y Supervisor de
   Transporte. Revisión independiente: 9 hallazgos corregidos; 45 comprobaciones con ROLLBACK. Parche aplicado, sigue en PILOTO.
+- 22-dic-2026 · Correos: pantallas publicadas (BUILD_ID 5-gEdxcc9VnI71guC52CX, robots sin cambios), revisadas en el navegador y
+  muestra del Programa de despacho enviada al correo del piloto. ⛔ Usuario: registrar administrador en 73 de 76 OT y ordenar ACTIVO.
