@@ -745,3 +745,4 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Bandeja de Tercerizaciones: una línea por servicio y columnas separadas (fecha requerida, fecha ejecutada, solicitud, cliente,
   destino, servicio, proveedor, placa, viaje, costo, control). Fecha ejecutada = salida real o, si falta, la programada: campo departed_at
   en outsourcing_control() APLICADO (solo lectura). Pantalla PUBLICADA rE8FKd-JbWlAf5b5zjDWI; robots sin cambios.
+- 22-dic-2026 · Documentos pendientes: una línea por servicio y columnas separadas; Packing List en su propia columna. Pantalla SIN PUBLICAR.

@@ -39,6 +39,9 @@ export function queFalta(f: PendienteDoc): string {
   }
 }
 
+/** Lo mismo, en corto para la tabla: el Packing List tiene su propia columna. */
+export const faltaPrincipal = (f: PendienteDoc) => queFalta(f).replace(' · también Packing List', '').replace(' en la oficina', '')
+
 export function puedeActuar(f: PendienteDoc, p: Pick<PendientesListado, 'puede_documentos' | 'puede_validar' | 'puede_despacho'>) {
   if (f.paso === 3) return p.puede_validar
   if (f.paso === 5) return p.puede_validar || (esRechazo(f) && p.puede_despacho)

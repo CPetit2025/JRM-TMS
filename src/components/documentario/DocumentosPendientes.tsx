@@ -18,7 +18,7 @@ import { documentaryHref } from '@/lib/economic-closure'
 import type { GuiaDoc, ServicioDoc, ServicioGuia, ServiciosListado } from '@/lib/documentario/guias-types'
 import { cargarGuia, fechaPe } from '@/lib/documentario/guias-ui'
 import {
-  DIAS_RECIENTE, PASOS, PASOS_ORDEN, enAntiguedad, esRechazo, puedeActuar, queFalta,
+  DIAS_RECIENTE, PASOS, PASOS_ORDEN, enAntiguedad, esRechazo, faltaPrincipal, puedeActuar, queFalta,
   type Antiguedad, type PasoPendiente, type PendienteDoc, type PendientesListado, type Responsable,
 } from '@/lib/documentario/pendientes'
 import { GuiasServicioDetalle } from './GuiasServicioDetalle'
@@ -31,7 +31,11 @@ import { PackingPendienteModal, ResolverCierreModal } from './PendienteModales'
 
 const clave = (f: Pick<PendienteDoc, 'dispatch_id' | 'request_id'>) => `${f.dispatch_id}/${f.request_id}`
 const boton = 'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold disabled:opacity-50'
-const COLS: ((f: PendienteDoc) => string | number | null)[] = [f => f.cliente, f => f.fecha, f => f.paso, f => PASOS[f.paso].responsable, f => f.dias]
+const COLS: ((f: PendienteDoc) => string | number | null)[] = [
+  f => f.fecha, f => f.viaje, f => f.solicitud, f => f.cliente, f => f.distrito, f => f.placa, f => f.conductor,
+  f => `${f.paso}. ${faltaPrincipal(f)}`, f => f.faltantes.includes('PACKING_LIST') ? 'Falta' : null, f => f.guias[0] ?? null, f => PASOS[f.paso].responsable, f => f.dias,
+]
+const ENCABEZADOS = ['Fecha', 'Viaje', 'Solicitud', 'Cliente', 'Distrito', 'Placa', 'Conductor', 'Qué falta', 'Packing List', 'Guía', 'Responsable', 'Días']
 const OPCIONES = { clientes: [], transportistas: [], regiones: [] }
 
 /** Lista única de documentos pendientes: cada servicio una sola vez, en el paso que le falta, con un responsable y una
@@ -148,29 +152,36 @@ export function DocumentosPendientes() {
       <section aria-label="Servicios pendientes" className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
         {!datos ? (error ? null : <p role="status" className="flex justify-center p-10"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-[#8A847E]" /><span className="sr-only">Cargando pendientes…</span></p>)
           : !visibles.length ? <p className="p-8 text-center text-sm text-[#6B655F]">{activos ? 'Ningún servicio con estos filtros.' : 'No hay documentos pendientes en este período.'}</p>
-          : <><div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[960px] text-xs">
+          : <><div className="overflow-x-auto [container-type:inline-size]"><DataTable dense onSortChange={pg.onSortChange} className="w-full min-w-[98rem] text-xs">
             <caption className="sr-only">Servicios con documentos pendientes: paso, responsable, días y acción</caption>
-            <thead><tr><th scope="col" className="w-9"><span className="sr-only">Desplegar</span></th><th scope="col">Servicio</th><th scope="col">Viaje</th><th scope="col">Qué falta</th><th scope="col">Responsable</th><th scope="col">Días</th><th scope="col">Acción</th></tr></thead>
+            <thead><tr><th scope="col" className="w-9"><span className="sr-only">Desplegar</span></th>{ENCABEZADOS.map(h => <th key={h} scope="col" className="whitespace-nowrap">{h}</th>)}<th scope="col" className="sticky right-0 z-10 bg-[#FAF9F7]">Acción</th></tr></thead>
             <tbody>{pg.pageRows.map(f => {
               const k = clave(f), abiertaAqui = abierta === k, puede = !!datos && puedeActuar(f, datos), otro = f.paso === 4 && !f.faltantes.includes('PACKING_LIST')
               return <Fragment key={k}>
-                <tr className={`border-t border-[#EFECE8] align-top ${abiertaAqui ? 'bg-[#F3F1EE]' : ''}`}>
+                <tr className={`border-t border-[#EFECE8] ${abiertaAqui ? 'bg-[#F3F1EE]' : ''}`}>
                   <td className="p-2"><button type="button" aria-expanded={abiertaAqui} aria-label={`${abiertaAqui ? 'Ocultar' : 'Ver'} el detalle de ${f.solicitud ?? 'servicio'}`} onClick={() => void desplegar(f)} className="grid h-7 w-7 place-items-center rounded-md hover:bg-[#EFECE8]"><ChevronDown aria-hidden className={`h-4 w-4 transition-transform ${abiertaAqui ? 'rotate-180' : ''}`} /></button></td>
-                  <td className="max-w-72 p-2"><span className="block font-semibold text-[#1F1D1B]">{f.cliente || '—'}</span><span className="text-[#6B655F]">{f.ot ? `OT ${f.ot} · ` : ''}{f.solicitud}{f.distrito ? ` · ${f.distrito}` : ''}</span></td>
-                  <td className="p-2"><span className="block">{fechaPe(f.fecha)} · {f.viaje}</span><span className="text-[#6B655F]">{[f.placa, f.conductor].filter(Boolean).join(' · ') || 'Recojo por el cliente'}</span></td>
-                  <td className="max-w-72 p-2"><span className="block font-semibold text-[#1F1D1B]">{queFalta(f)}</span><span className="text-[#6B655F]">Paso {f.paso} de 6{f.guias.length ? ` · ${f.guias.join(', ')}` : ''}</span>
-                    {f.sin_aprobacion && f.paso <= 5 && <span className="mt-0.5 block text-[#8C1D18]">Falta aprobar el importe de su OC, OS o RQ: no se podrá validar la entrega hasta entonces.</span>}</td>
-                  <td className="p-2">{PASOS[f.paso].responsable}</td>
+                  <td className="whitespace-nowrap p-2" title={fechaPe(f.fecha)}>{fechaPe(f.fecha).replace(/\/20(\d\d)$/, '/$1')}</td>
+                  <td className="whitespace-nowrap p-2">{f.viaje || '—'}</td>
+                  <td className="whitespace-nowrap p-2"><strong className="text-[#1F1D1B]">{f.solicitud || '—'}</strong>{f.ot ? ` · OT ${f.ot}` : ''}</td>
+                  <td className="w-[45%] max-w-0 p-2"><span className="block truncate" title={f.cliente || undefined}>{f.cliente || '—'}</span></td>
+                  <td className="whitespace-nowrap p-2">{f.distrito || '—'}</td>
+                  <td className="whitespace-nowrap p-2">{f.placa || '—'}</td>
+                  <td className="w-1/4 max-w-0 p-2"><span className="block truncate" title={f.conductor || undefined}>{f.conductor || (f.placa ? '—' : 'Recojo por el cliente')}</span></td>
+                  <td className="w-[30%] max-w-0 p-2"><span className="flex items-center gap-1.5"><span className="truncate font-semibold text-[#1F1D1B]" title={`Paso ${f.paso} de 6: ${queFalta(f)}`}>{f.paso}. {faltaPrincipal(f)}</span>
+                    {f.sin_aprobacion && f.paso <= 5 && <span title="Falta aprobar el importe de su OC, OS o RQ: no se podrá validar la entrega hasta entonces." className="shrink-0 rounded-full bg-[#F9E3E1] px-2 py-0.5 font-semibold text-[#8C1D18]">Importe sin aprobar</span>}</span></td>
+                  <td className="whitespace-nowrap p-2">{f.faltantes.includes('PACKING_LIST') ? <span className="rounded-full bg-[#FBEBD9] px-2 py-0.5 font-semibold text-[#7A3F0D]">Falta</span> : <span className="text-[#6B655F]">—</span>}</td>
+                  <td className="whitespace-nowrap p-2" title={f.guias.join(', ') || undefined}>{f.guias[0] || '—'}{f.guias.length > 1 ? ` +${f.guias.length - 1}` : ''}</td>
+                  <td className="whitespace-nowrap p-2" title={PASOS[f.paso].responsable}>{PASOS[f.paso].responsable.replace('Asistente', 'Asist.').replace('Supervisor', 'Sup.')}</td>
                   <td className="p-2"><StatusBadge tone={(f.dias ?? 0) > DIAS_RECIENTE ? 'danger' : (f.dias ?? 0) > 3 ? 'warning' : 'neutral'}>{f.dias ?? '—'}</StatusBadge></td>
-                  <td className="p-2"><span className="flex flex-wrap items-center gap-1.5">
+                  <td className={`sticky right-0 p-2 ${abiertaAqui ? 'bg-[#F3F1EE]' : 'bg-white'}`}><span className="flex items-center gap-1.5 whitespace-nowrap">
                     {!puede ? <span className="text-[#6B655F]">Le toca a otro rol</span>
                       : otro ? <Link href={documentaryHref(f.dispatch_id)} className={`${boton} bg-jrm-navy text-white hover:bg-jrm-navy-dark`}>Resolver en Torre</Link>
                       : <button type="button" disabled={ocupada === k} onClick={() => void actuar(f)} className={`${boton} bg-jrm-navy text-white hover:bg-jrm-navy-dark`}>{ocupada === k && <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />}{PASOS[f.paso].accion}</button>}
                     {f.revision_id && f.paso !== 5 && datos?.puede_validar && <button type="button" onClick={() => setResolver(f)} className={`${boton} border border-[#C9C4BE] bg-white text-[#1F1D1B] hover:bg-[#F5F4F2]`}>No se entregó</button>}
                   </span></td>
                 </tr>
-                {abiertaAqui && <tr><td colSpan={7} className="p-0">{detalle ? panel(detalle) : ocupada === k ? <p role="status" className="p-3 text-xs text-[#6B655F]">Cargando el servicio…</p>
-                  : <p className="p-3 text-xs text-[#6B655F]">{f.direccion || 'Sin dirección registrada'}. <Link href={`/torre-control?despacho=${f.dispatch_id}`} className="font-semibold text-[#1F5C99] hover:underline">Ver el viaje en Torre de Control</Link></p>}</td></tr>}
+                {abiertaAqui && <tr><td colSpan={14} className="p-0"><div className="sticky left-0 w-[100cqw]">{f.sin_aprobacion && f.paso <= 5 && <p className="px-3 pt-2 text-xs text-[#8C1D18]">Falta aprobar el importe de su OC, OS o RQ: no se podrá validar la entrega hasta entonces.</p>}{detalle ? panel(detalle) : ocupada === k ? <p role="status" className="p-3 text-xs text-[#6B655F]">Cargando el servicio…</p>
+                  : <p className="p-3 text-xs text-[#6B655F]">{f.direccion || 'Sin dirección registrada'}. <Link href={`/torre-control?despacho=${f.dispatch_id}`} className="font-semibold text-[#1F5C99] hover:underline">Ver el viaje en Torre de Control</Link></p>}</div></td></tr>}
               </Fragment>
             })}</tbody></DataTable></div>
             <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="servicios" compact /></>}
