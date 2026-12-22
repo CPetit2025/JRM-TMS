@@ -683,3 +683,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   «OnPrem Correo documentos» (S4U, 5 min) y pestaña Guías y retorno → Envíos. Modo SIMULACION: 6 despachos y 1 resumen de
   diciembre armados en C:\JRM-OnPrem\correo-simulacion, nada enviado. 20 comprobaciones SQL con ROLLBACK, tsc/guards/lint/build
   OK, publicado, robots sin cambios. ⛔ Usuario: cuenta Resend, DNS en Cloudflare y `correo.ps1 -Clave`; luego PILOTO.
+- 22-dic-2026 · Envío de documentos en PILOTO: jrmlogistica.com verificado en Resend (DNS en Cloudflare: resend._domainkey, rsend, send,
+  _dmarc), Email Routing despachos@ → correo del piloto, clave cifrada en secretos\resend.dat. Primer correo real (OT 16601) entregado
+  10:27. Corregido: correo_doc_configurar fallaba desde la web (safeupdate exige WHERE; las pruebas por psql no lo ven) y el error de los
+  formularios se muestra junto a los botones. Publicado, robots sin cambios. ⛔ Usuario: responsables por OT y pasar a ACTIVO.

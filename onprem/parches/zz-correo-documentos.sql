@@ -330,7 +330,8 @@ BEGIN
     UPDATE onprem_datos.correo_doc_envio SET estado = 'CANCELADO', error = 'Cambio de modo a ' || n.modo WHERE estado IN ('PENDIENTE', 'SIN_DESTINATARIO');
   END IF;
   UPDATE onprem_datos.correo_doc_config SET modo = n.modo, desde = n.desde, piloto_correo = n.piloto_correo, responder_a = n.responder_a, copia_correos = n.copia_correos,
-    defecto_correos = n.defecto_correos, resumen_correos = n.resumen_correos, resumen_hora = n.resumen_hora, updated_at = now(), updated_by = auth.uid();
+    defecto_correos = n.defecto_correos, resumen_correos = n.resumen_correos, resumen_hora = n.resumen_hora, updated_at = now(), updated_by = auth.uid()
+  WHERE id;  -- PostgREST rechaza un UPDATE sin WHERE (safeupdate)
   RETURN jsonb_build_object('success', true);
 END $$;
 

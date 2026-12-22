@@ -136,8 +136,8 @@ export function GuiasEnvios() {
   </div>
 }
 
-function Pie({ guardando, onClose, onGuardar, disabled }: { guardando: boolean; onClose: () => void; onGuardar: () => void; disabled?: boolean }) {
-  return <div className="flex justify-end gap-2"><button type="button" onClick={onClose} disabled={guardando} className={btn}>Cancelar</button>
+function Pie({ error, guardando, onClose, onGuardar, disabled }: { error: string; guardando: boolean; onClose: () => void; onGuardar: () => void; disabled?: boolean }) {
+  return <div className="flex flex-wrap items-center justify-end gap-2">{error && <p role="alert" className="mr-auto min-w-0 flex-1 text-sm font-semibold text-rose-800">{error}</p>}<button type="button" onClick={onClose} disabled={guardando} className={btn}>Cancelar</button>
     <button type="button" onClick={onGuardar} disabled={guardando || disabled} className={primario}>{guardando && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}Guardar</button></div>
 }
 
@@ -158,7 +158,7 @@ function ConfigModal({ modo: inicial, config: c, onClose, onDone }: { modo: Modo
   }
   const texto = (k: 'piloto_correo' | 'responder_a' | 'defecto_correos' | 'copia_correos' | 'resumen_correos', label: string, ayuda: string) =>
     <label className="block text-[13px] text-[#5E5954]">{label}<input value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} placeholder="nombre@jrmsac.com.pe" className={campo} /><span className="mt-0.5 block text-xs text-[#6B655F]">{ayuda}</span></label>
-  return <Modal isOpen onClose={guardando ? () => {} : onClose} title="Configurar el envío automático" maxWidth="max-w-xl" footer={<Pie guardando={guardando} onClose={onClose} onGuardar={() => void guardar()} disabled={activar && !confirmo} />}>
+  return <Modal isOpen onClose={guardando ? () => {} : onClose} title="Configurar el envío automático" maxWidth="max-w-xl" footer={<Pie error={error} guardando={guardando} onClose={onClose} onGuardar={() => void guardar()} disabled={activar && !confirmo} />}>
     <div className="space-y-4 text-sm">
       <label className="block text-[13px] text-[#5E5954]">Modo<select value={modo} onChange={e => { setModo(e.target.value as Modo); setConfirmo(false) }} className={campo}>
         {(Object.keys(MODO) as Modo[]).map(k => <option key={k} value={k}>{MODO[k].label}</option>)}</select><span className="mt-0.5 block text-xs text-[#6B655F]">{MODO[modo].texto}</span></label>
@@ -172,7 +172,6 @@ function ConfigModal({ modo: inicial, config: c, onClose, onDone }: { modo: Modo
         {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></label>
       {texto('responder_a', 'Respuestas a', 'Si alguien responde, el mensaje llega a este correo. Vacío: al remitente.')}
       <p className="text-xs text-[#6B655F]">Remitente: {c.remitente}. Por seguridad solo se envía a correos de la empresa.</p>
-      {error && <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">{error}</p>}
     </div>
   </Modal>
 }
@@ -188,7 +187,7 @@ function AsignarModal({ ot, usuarios, onClose, onDone }: { ot: OtFila; usuarios:
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar') } finally { setGuardando(false) }
   }
   const ver = usuarios.filter(u => !q.trim() || norm(`${u.nombre} ${u.correo} ${u.rol ?? ''}`).includes(norm(q.trim())))
-  return <Modal isOpen onClose={guardando ? () => {} : onClose} title={`Responsables · OT ${ot.ot}`} maxWidth="max-w-lg" footer={<Pie guardando={guardando} onClose={onClose} onGuardar={() => void guardar()} />}>
+  return <Modal isOpen onClose={guardando ? () => {} : onClose} title={`Responsables · OT ${ot.ot}`} maxWidth="max-w-lg" footer={<Pie error={error} guardando={guardando} onClose={onClose} onGuardar={() => void guardar()} />}>
     <div className="space-y-3 text-sm">
       <p className="text-[#5E5954]">{ot.cliente || 'Sin cliente'}. Reciben la guía y el Packing List de esta OT, además de los asignados en Contratos.</p>
       <label className="block text-[13px] text-[#5E5954]">Buscar usuario<input value={q} onChange={e => setQ(e.target.value)} className={campo} /></label>
@@ -196,7 +195,6 @@ function AsignarModal({ ot, usuarios, onClose, onDone }: { ot: OtFila; usuarios:
         <input type="checkbox" checked={sel.includes(u.id)} onChange={e => setSel(e.target.checked ? [...sel, u.id] : sel.filter(x => x !== u.id))} className="h-4 w-4" />
         <span className="min-w-0"><span className="block font-semibold text-[#1F1D1B]">{u.nombre || u.correo}</span><span className="block text-xs text-[#6B655F]">{u.correo}{u.rol && ` · ${u.rol}`}</span></span></label></li>)}</ul>
       {!ver.length && <p className="text-[#6B655F]">Ningún usuario coincide.</p>}
-      {error && <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">{error}</p>}
     </div>
   </Modal>
 }
