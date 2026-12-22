@@ -30,7 +30,7 @@ const tipoTexto = (t: string | null) => t ? t.replaceAll('_', ' ').toLowerCase()
 // Columnas (ordenan todas las filas): título y valor
 const COLS: { h: string; v: (s: ServicioDoc) => string | number | null; num?: boolean }[] = [
   { h: 'Fecha', v: s => s.fecha }, { h: 'N° servicio', v: s => s.request_number }, { h: 'OT', v: s => Number(s.ot) || s.ot }, { h: 'Cliente', v: s => s.cliente },
-  { h: 'Tipo de servicio', v: s => s.tipo_servicio }, { h: 'Transportista / modalidad', v: s => s.transportista }, { h: 'Placa', v: s => s.placa },
+  { h: 'Tipo de servicio', v: s => s.tipo_servicio }, { h: 'Transportista', v: s => s.transportista }, { h: 'Placa', v: s => s.placa },
   { h: 'Conductor', v: s => s.conductor }, { h: 'Peso TN', v: s => s.peso_tn, num: true }, { h: 'Distrito / región', v: s => s.distrito || s.region },
   { h: 'Guías', v: s => s.guias.length }, { h: 'Estado documentario', v: s => DOC_ESTADO_LABEL[s.doc_estado] }, { h: 'Retorno', v: s => s.retorno.retornadas + s.retorno.pendientes ? s.retorno.retornadas / (s.retorno.retornadas + s.retorno.pendientes) : -1 },
 ]
@@ -158,14 +158,14 @@ export function GuiasServicios({ canWrite, onVerIncidencias, servicio, onQuitarS
                   <td className="p-2 tabular-nums">{r.ot || '—'}</td>
                   <td className="max-w-56 p-2">{r.cliente || '—'}</td>
                   <td className="p-2">{kind ? <ServiceTypeBadge kind={kind} /> : tipoTexto(r.tipo_servicio)}</td>
-                  <td className="max-w-52 p-2">{r.transportista || '—'}{r.modalidad && <span className="block text-[#6B655F]">{MODALIDAD_LABEL[r.modalidad]}</span>}</td>
+                  <td className="max-w-52 p-2">{r.transportista || '—'}</td>
                   <td className="whitespace-nowrap p-2">{r.placa || '—'}</td>
                   <td className="p-2">{r.conductor || '—'}</td>
                   <td className="p-2 text-right tabular-nums">{fmtTn(r.peso_tn)}</td>
                   <td className="p-2">{r.distrito || '—'}{r.region && <span className="block text-[#6B655F]">{r.region}</span>}</td>
                   <td className="max-w-64 p-2">{r.guias.length
-                    ? <ul className="flex flex-wrap gap-1" aria-label="Guías">{r.guias.map(g => <li key={g.guia_key} title={retornoChip(g).label}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#EFECE8] px-2 py-0.5 font-semibold text-[#1F1D1B]"><span aria-hidden className={`h-2 w-2 rounded-full ${puntoRetorno(g)}`} />{g.guia}{g.externa && <span className="font-normal text-[#5E5954]">· {EXTERNA_LABEL[g.externa]}</span>}<span className="sr-only"> ({retornoChip(g).label})</span></li>)}</ul>
+                    ? <ul className="flex flex-wrap gap-1" aria-label="Guías">{r.guias.map(g => <li key={g.guia_key} title={g.externa ? EXTERNA_LABEL[g.externa] : retornoChip(g).label}
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#EFECE8] px-2 py-0.5 font-semibold text-[#1F1D1B]"><span aria-hidden className={`h-2 w-2 rounded-full ${puntoRetorno(g)}`} />{g.guia}<span className="sr-only"> ({retornoChip(g).label})</span></li>)}</ul>
                     : <span className="text-[#8C1D18]">Sin guía{r.sugeridas.length ? <span className="block text-[#1F4A73]">{r.sugeridas.length} sugerida(s)</span> : null}</span>}</td>
                   <td className="whitespace-nowrap p-2"><StatusBadge tone={DOC_ESTADO_TONO[r.doc_estado]}>{DOC_ESTADO_LABEL[r.doc_estado]}</StatusBadge>
                     {r.faltantes.length > 0 && <span className="block pt-0.5 text-[#7A3F0D]">falta{r.faltantes.length === 1 ? '' : 'n'} {r.faltantes.length}</span>}</td>

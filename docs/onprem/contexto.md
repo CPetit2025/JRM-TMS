@@ -726,3 +726,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Guías y retorno muestra también las guías de proveedor, de otra serie y las escritas al registrar la entrega, igual que
   la Torre (caso RT-006206, EG07-5373), sin exigirles retorno del cargo. «Sin guía» baja de 90 a 33 (sep–dic); 0 diferencias con la
   Torre. Solo consulta: guia_doc no cambia. Publicado UPxWvJtaolqW4Dt6_2h02.
+- 22-dic-2026 · Guías y retorno: la tabla ya no muestra «Proveedor», «Flota propia» ni «Tercero» (pedido del usuario); siguen el filtro
+  Modalidad y la etiqueta en el detalle. Publicado tag4QwXpP2Wy9WgkwnsIU.
