@@ -54,6 +54,8 @@ export const WIZARD_SERVICE_FIELDS: Partial<Record<OutsourcingService,WizardFiel
  OTROS:[text('resource','Descripción del recurso'),number('quantity','Cantidad'),text('unit','Unidad de medida'),text('schedule','Horario')],
 }
 export const GENERAL_FIELDS: WizardField[] = [{key:'required_at',label:'Fecha y hora requerida',type:'datetime-local'},{key:'pickup',label:'Lugar de recojo'},{key:'delivery',label:'Lugar de entrega'},{key:'responsible',label:'Responsable de la solicitud'}]
+/** Contacto que recibe la carga: el proveedor lo necesita para coordinar. Opcional en fichas anteriores (ver requirementGaps). */
+export const CONTACT_FIELDS: WizardField[] = [{key:'delivery_contact',label:'Contacto en destino',optional:true},{key:'delivery_phone',label:'Teléfono del contacto',optional:true}]
 export function localDate(value: unknown): string {
  if(typeof value!=='string' || !value) return ''
  if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)) return value
@@ -142,6 +144,33 @@ export function validateWizard(spec:WizardSpec,hasContract=true,hasClient=true):
  if(spec.references_required==='true'&&!spec.attachments.length)add(3,'attachments','Adjunte los documentos de referencia obligatorios antes de preparar la solicitud.')
  if(spec.transport_required!=='false'&&disproportionateUnits(spec)&&String(spec.unit_justification||'').trim().length<10)add(1,'unit_justification','Justifique la cantidad de unidades solicitadas (mínimo 10 caracteres).')
  return issues
+}
+const LABELS: Record<string,string> = {length_m:'largo',width_m:'ancho',height_m:'alto'}
+/** Reglas que se exigen solo al preparar una ficha editable; las ya enviadas se pueden volver a copiar sin cambios. */
+export function requirementGaps(spec:WizardSpec): FormIssue[] {
+ const issues:FormIssue[]=[]
+ const add=(step:number,field:string,message:string)=>issues.push({step,field,message})
+ if(String(spec.delivery_contact||'').trim().length<3)add(0,'delivery_contact','Indique quién recibe la carga en destino.')
+ if(!/^\+?[\d\s-]{7,15}$/.test(String(spec.delivery_phone||'').trim()))add(0,'delivery_phone','Indique un teléfono válido del contacto en destino (7 a 15 dígitos).')
+ if(spec.transport_required!=='false')spec.packages.forEach((p,i)=>{
+  const [length,width]=[Number(p.length_m),Number(p.width_m)].sort((a,b)=>b-a),[unitLength,unitWidth]=[Number(spec.length_m),Number(spec.width_m)].sort((a,b)=>b-a)
+  const over=(key:'length_m'|'width_m'|'height_m',size:number,limit:number)=>{if(size>0&&limit>0&&size>limit)add(1,`package.${p.id}.${key}`,`Bulto ${i+1}: el ${LABELS[key]} (${size} m) no entra en la unidad (${limit} m). Revise la medida, en metros.`)}
+  over('length_m',length,unitLength);over('width_m',width,unitWidth);over('height_m',Number(p.height_m),Number(spec.height_m))
+ })
+ spec.services.forEach(s=>{if(s.kind==='MONTACARGAS'&&!String(s.details?.type||'').trim())add(2,'service.MONTACARGAS.type','Seleccione el tipo de montacargas: define el precio.')})
+ return issues
+}
+/** Avisos que no impiden preparar la solicitud. */
+export function requirementWarnings(spec:WizardSpec,now=Date.now()): string[] {
+ const out:string[]=[]
+ const at=Date.parse(isoLima(String(spec.required_at||'')))
+ if(Number.isFinite(at)&&at<now)out.push('La fecha requerida ya pasó. Compras no podrá aprobar el costo antes de la salida.')
+ else if(Number.isFinite(at)&&at-now<24*3600000)out.push('Faltan menos de 24 horas para la fecha requerida. Coordine la cotización con Compras de inmediato.')
+ if(spec.transport_required!=='false') {
+  const usable=Number(spec.length_m)*Number(spec.width_m)*Number(spec.height_m)*Number(spec.unit_count),volume=Number(spec.volume_m3)
+  if(usable>0&&volume>usable)out.push(`El volumen (${volume} m³) supera el espacio útil de las unidades (${usable.toFixed(1)} m³). Revise las medidas o la cantidad de unidades.`)
+ }
+ return out
 }
 export function wizardProgress(issues:FormIssue[]) {
  const complete=[0,1,2,3].map(step=>!issues.some(i=>i.step===step));complete.push(complete.every(Boolean))

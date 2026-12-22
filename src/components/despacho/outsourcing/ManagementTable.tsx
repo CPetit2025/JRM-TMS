@@ -1,304 +1,139 @@
-"use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { errorMessage } from "@/lib/caja";
-import {
-  OUTSOURCING_SERVICES,
-  type OutsourcingService,
-} from "@/lib/outsourcing";
-import { cellDateTime } from "@/lib/table-format";
-type Entry = {
-  id: string;
-  number: number;
-  request_number: string;
-  contract_code: string;
-  client: string;
-  service: OutsourcingService;
-  quantity: number;
-  assigned: number;
-  remaining: number;
-  suppliers: string | null;
-  state: string;
-  required_at: string | null;
-  costs: { currency: string; amount: number; confirmed: boolean }[] | null;
-};
-const input = "w-full rounded-lg border border-slate-300 bg-white p-2 text-sm";
-export function ManagementTable({
-  refresh,
-  onSelect,
-}: {
-  refresh: number;
-  onSelect: (id: string, service: OutsourcingService) => void;
-}) {
-  const db = useMemo(() => createClient(), []);
-  const [filters, setFilters] = useState({
-      search: "",
-      state: "",
-      service: "",
-      from: "",
-      to: "",
-      supplier: "",
-    }),
-    [page, setPage] = useState(0);
-  const [items, setItems] = useState<Entry[]>([]),
-    [total, setTotal] = useState(0),
-    [loading, setLoading] = useState(true),
-    [error, setError] = useState("");
-  const [providers, setProviders] = useState<
-    { id: string; business_name: string }[]
-  >([]);
-  const [retry, setRetry] = useState(0);
+'use client'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { AlertTriangle, BadgeCheck, ClipboardList, Clock3, FileSpreadsheet, Hourglass, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { createClient } from '@/lib/supabase/client'
+import { errorMessage, money } from '@/lib/caja'
+import { OUTSOURCING_SERVICES, type OutsourcingService } from '@/lib/outsourcing'
+import { CONTROL, controlRow, inGroup, type ControlData, type ControlGroup, type ControlRow, type ControlState, type QueueEntry } from '@/lib/outsourcing-control'
+import { cellDateTime } from '@/lib/table-format'
+import { DataTable } from '@/components/ui/data-table'
+import { FilterField, FilterToolbar, filterControl } from '@/components/ui/filter-toolbar'
+import { KpiStatCard } from '@/components/ui/kpi-stat-card'
+import { TablePagination } from '@/components/ui/table-pagination'
+
+const EMPTY = { search: '', control: '', service: '', from: '', to: '', supplier: '' }
+const limaDay = (v: string | null) => v ? new Date(Date.parse(v) - 5 * 3600000).toISOString().slice(0, 10) : ''
+const STEPS: [string, string, boolean][] = [
+  ['1. Solicitud', 'Transporte describe la carga y las condiciones', false],
+  ['2. Cotización y aprobación', 'Compras fija proveedor y costo antes de la salida', true],
+  ['3. Ruta', 'Se programa con el proveedor y el costo aprobados', false],
+  ['4. Cierre económico', 'Se compara la factura con lo aprobado', false],
+]
+
+export function ManagementTable({ refresh, onSelect }: { refresh: number; onSelect: (row: ControlRow) => void }) {
+  const db = useMemo(() => createClient(), [])
+  const [rows, setRows] = useState<ControlRow[]>([]), [control, setControl] = useState<ControlData | null>(null)
+  const [loading, setLoading] = useState(true), [error, setError] = useState(''), [retry, setRetry] = useState(0)
+  const [filters, setFilters] = useState(EMPTY), [group, setGroup] = useState<ControlGroup>('')
+  const [page, setPage] = useState(1), [size, setSize] = useState(25), [exporting, setExporting] = useState(false)
+
   useEffect(() => {
-    let live = true;
-    void db
-      .from("suppliers")
-      .select("id,business_name")
-      .eq("is_active", true)
-      .order("business_name")
-      .then(({ data }) => {
-        if (live) setProviders(data || []);
-      });
-    return () => {
-      live = false;
-    };
-  }, [db]);
-  useEffect(() => {
-    let live = true;
-    const timer = setTimeout(() => {
-      setLoading(true);
-      void db
-        .rpc("outsourcing_management_queue", {
-          p: { ...filters, offset: page * 25, limit: 25 },
-        })
-        .then(({ data, error }) => {
-          if (!live) return;
-          setLoading(false);
-          if (error) setError(errorMessage(error));
-          else {
-            setError("");
-            setItems(data.items);
-            setTotal(Number(data.total));
-          }
-        });
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [db, filters, page, refresh, retry]);
-  const change = useCallback((key: keyof typeof filters, value: string) => {
-    setPage(0);
-    setFilters((prev) => ({ ...prev, [key]: value }));
-  }, []);
-  return (
-    <section
-      className="min-w-0 space-y-3 rounded-xl border bg-white p-4"
-      aria-label="Bandeja de servicios tercerizados"
-    >
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="text-xs">
-          Buscar OT, solicitud, cliente, proveedor o destino
-          <input
-            className={input}
-            type="search"
-            value={filters.search}
-            onChange={(e) => change("search", e.target.value)}
-          />
-        </label>
-        <label className="text-xs">
-          Servicio
-          <select
-            className={input}
-            value={filters.service}
-            onChange={(e) => change("service", e.target.value)}
-          >
-            <option value="">Todos los servicios</option>
-            {Object.entries(OUTSOURCING_SERVICES).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs">
-          Estado
-          <select
-            className={input}
-            value={filters.state}
-            onChange={(e) => change("state", e.target.value)}
-          >
-            <option value="">Todos los estados</option>
-            {[
-              "PENDIENTE",
-              "EN GESTIÓN",
-              "OBSERVADA",
-              "PARCIAL",
-              "ASIGNADA",
-              "CONFIRMADA",
-              "CANCELADA",
-              "FINALIZADA",
-            ].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs">
-          Desde
-          <input
-            type="date"
-            className={input}
-            value={filters.from}
-            onChange={(e) => change("from", e.target.value)}
-          />
-        </label>
-        <label className="text-xs">
-          Hasta
-          <input
-            type="date"
-            className={input}
-            value={filters.to}
-            onChange={(e) => change("to", e.target.value)}
-          />
-        </label>
-        <label className="text-xs">
-          Proveedor
-          <select
-            className={input}
-            value={filters.supplier}
-            onChange={(e) => change("supplier", e.target.value)}
-          >
-            <option value="">Todos los proveedores</option>
-            {providers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.business_name}
-              </option>
-            ))}
-          </select>
-        </label>
+    let live = true
+    async function load() {
+      setLoading(true)
+      try {
+        const cross = await db.rpc('outsourcing_control')
+        if (cross.error) throw cross.error
+        const entries: QueueEntry[] = []
+        for (let offset = 0; ; offset += 100) {
+          const { data, error } = await db.rpc('outsourcing_management_queue', { p: { offset, limit: 100 } })
+          if (error) throw error
+          entries.push(...data.items)
+          if (!data.items.length || entries.length >= Number(data.total)) break
+        }
+        if (!live) return
+        const data = cross.data as ControlData, routes = new Map(data.routes.map(r => [r.request_id, r])), now = Date.now()
+        setControl(data); setRows(entries.map(e => controlRow(e, routes.get(e.request_id), now)).sort((a, b) => String(b.required_at || '').localeCompare(String(a.required_at || '')) || b.number - a.number)); setError('')
+      } catch (e) { if (live) setError(errorMessage(e)) } finally { if (live) setLoading(false) }
+    }
+    void load()
+    return () => { live = false }
+  }, [db, refresh, retry])
+
+  const change = useCallback((key: keyof typeof EMPTY, value: string) => { setPage(1); setFilters(p => ({ ...p, [key]: value })) }, [])
+  const base = useMemo(() => {
+    const words = filters.search.trim().toLocaleLowerCase('es-PE')
+    return rows.filter(r => (!filters.service || r.service === filters.service) && (!filters.control || r.control === filters.control)
+      && (!filters.supplier || r.provider === filters.supplier)
+      && (!filters.from || limaDay(r.required_at) >= filters.from) && (!filters.to || (!!r.required_at && limaDay(r.required_at) <= filters.to))
+      && (!words || [`ST-${r.number}`, r.request_number, r.contract_code, r.client, r.provider, r.route?.plate, r.route?.dispatch_number, r.specification?.delivery].join(' ').toLocaleLowerCase('es-PE').includes(words)))
+  }, [rows, filters])
+  const list = useMemo(() => base.filter(r => inGroup(r.control, group)), [base, group])
+  const current = Math.min(page, Math.max(1, Math.ceil(list.length / size))), visible = list.slice((current - 1) * size, current * size)
+  const count = (g: ControlGroup) => base.filter(r => inGroup(r.control, g)).length
+  const without = control?.without_request || []
+  const providers = [...new Set(rows.map(r => r.provider).filter((v): v is string => !!v))].sort()
+  const unapproved = base.filter(r => inGroup(r.control, 'SIN')).reduce((s, r) => s + (r.amount || 0), 0)
+  const toggle = (g: ControlGroup) => { setPage(1); setGroup(v => v === g ? '' : g) }
+
+  async function excel() {
+    setExporting(true)
+    try {
+      const { descargarReporteCorporativo } = await import('@/lib/excel/reporte-corporativo')
+      const today = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10)
+      await descargarReporteCorporativo({
+        titulo: 'CONTROL DE TERCERIZACIONES', subtitulo: 'Transporte y Distribución · Compras', hoja: 'Tercerizaciones', archivo: `control-tercerizaciones_${today}.xlsx`,
+        corte: today.split('-').reverse().join('/'), corteEtiqueta: 'Fecha',
+        filtros: [filters.search && `Búsqueda: ${filters.search}`, filters.service && `Servicio: ${OUTSOURCING_SERVICES[filters.service as OutsourcingService]}`, filters.control && `Control: ${CONTROL[filters.control as ControlState].label}`, filters.supplier && `Proveedor: ${filters.supplier}`, (filters.from || filters.to) && `Fecha: ${filters.from || 'inicio'} a ${filters.to || 'hoy'}`].filter((v): v is string => !!v),
+        indicadores: [{ etiqueta: 'Servicios', valor: String(list.length) }, { etiqueta: 'Por gestionar', valor: String(count('GESTIONAR')), tono: 'ambar' }, { etiqueta: 'Vencidas', valor: String(count('VENCIDA')), tono: 'rojo' }, { etiqueta: 'Sin cotización', valor: String(count('SIN')), detalle: money(unapproved), tono: 'rojo' }],
+        columnas: [{ titulo: 'Solicitud', ancho: 12, formato: 'codigo' }, { titulo: 'RT', ancho: 13, formato: 'codigo' }, { titulo: 'OT', ancho: 14, formato: 'codigo' }, { titulo: 'Cliente', ancho: 34, formato: 'texto' }, { titulo: 'Destino', ancho: 40, formato: 'texto' }, { titulo: 'Fecha requerida', ancho: 14, formato: 'fecha' }, { titulo: 'Servicio', ancho: 16, formato: 'texto' }, { titulo: 'Cantidad', ancho: 10, formato: 'cantidad' }, { titulo: 'Proveedor', ancho: 32, formato: 'texto' }, { titulo: 'Placa', ancho: 11, formato: 'codigo' }, { titulo: 'Viaje', ancho: 10, formato: 'codigo' }, { titulo: 'Costo S/ (sin IGV)', ancho: 16, formato: 'moneda', total: true }, { titulo: 'Origen del costo', ancho: 22, formato: 'texto' }, { titulo: 'Control', ancho: 26, formato: 'texto' }],
+        filas: list.map(r => [`ST-${r.number}`, r.request_number, r.contract_code, r.client, String(r.specification?.delivery || ''), limaDay(r.required_at) || null, OUTSOURCING_SERVICES[r.service], Number(r.quantity), r.provider, r.service === 'FLETE' ? r.route?.plate || null : null, r.route?.dispatch_number ? String(r.route.dispatch_number) : null, r.amount, r.amountKind, CONTROL[r.control].label]),
+        pie: 'JRM TMS · Control de tercerizaciones',
+      })
+    } catch (e) { toast.error(errorMessage(e)) } finally { setExporting(false) }
+  }
+
+  if (error) return <p role="alert" className="rounded-jrm border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error} <button type="button" onClick={() => setRetry(v => v + 1)} className="font-semibold underline">Reintentar</button></p>
+  return <div className="min-w-0 space-y-4">
+    <ol aria-label="Momento de control de la tercerización" className="grid overflow-hidden rounded-jrm border border-jrm-line bg-white shadow-jrm-card sm:grid-cols-2 xl:grid-cols-4">
+      {STEPS.map(([title, text, key]) => <li key={title} className={`border-b border-jrm-line px-4 py-3 xl:border-b-0 xl:border-r xl:last:border-r-0 ${key ? 'bg-[#1F1D1B] text-white' : ''}`}>
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{title}{key && <span className="rounded bg-jrm-red px-1.5 py-0.5 text-[11px] font-bold text-white">Punto de control</span>}</p>
+        <p className={`mt-0.5 text-xs ${key ? 'text-slate-200' : 'text-[#5E5954]'}`}>{text}</p>
+      </li>)}
+    </ol>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <KpiStatCard label="Servicios solicitados" value={base.length} loading={loading} icon={<ClipboardList className="h-5 w-5" />} active={group === ''} onClick={() => toggle('')} />
+      <KpiStatCard label="Por gestionar" value={count('GESTIONAR')} loading={loading} tone="amber" icon={<Hourglass className="h-5 w-5" />} active={group === 'GESTIONAR'} onClick={() => toggle('GESTIONAR')} />
+      <KpiStatCard label="Vencidas sin proveedor" value={count('VENCIDA')} loading={loading} tone="rose" icon={<Clock3 className="h-5 w-5" />} active={group === 'VENCIDA'} onClick={() => toggle('VENCIDA')} />
+      <KpiStatCard label="Con ruta y sin cotización" value={count('SIN')} loading={loading} tone="rose" icon={<AlertTriangle className="h-5 w-5" />} active={group === 'SIN'} onClick={() => toggle('SIN')} />
+      <KpiStatCard label="Con precio aprobado" value={count('CONFIRMADA')} loading={loading} tone="emerald" icon={<BadgeCheck className="h-5 w-5" />} active={group === 'CONFIRMADA'} onClick={() => toggle('CONFIRMADA')} />
+    </div>
+    <FilterToolbar label="Filtros de tercerizaciones" onClear={() => { setFilters(EMPTY); setGroup(''); setPage(1) }}>
+      <FilterField label="Buscar" className="w-full sm:w-60"><input type="search" className={filterControl} placeholder="ST, RT, OT, cliente, proveedor, placa…" value={filters.search} onChange={e => change('search', e.target.value)} /></FilterField>
+      <FilterField label="Desde" className="w-36"><input type="date" className={filterControl} value={filters.from} onChange={e => change('from', e.target.value)} /></FilterField>
+      <FilterField label="Hasta" className="w-36"><input type="date" className={filterControl} value={filters.to} onChange={e => change('to', e.target.value)} /></FilterField>
+      <FilterField label="Servicio" className="w-32"><select className={filterControl} value={filters.service} onChange={e => change('service', e.target.value)}><option value="">Todos</option>{Object.entries(OUTSOURCING_SERVICES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></FilterField>
+      <FilterField label="Proveedor" className="w-44"><select className={filterControl} value={filters.supplier} onChange={e => change('supplier', e.target.value)}><option value="">Todos</option>{providers.map(p => <option key={p}>{p}</option>)}</select></FilterField>
+      <FilterField label="Control" className="w-44"><select className={filterControl} value={filters.control} onChange={e => change('control', e.target.value)}><option value="">Todos</option>{Object.entries(CONTROL).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></FilterField>
+      <button type="button" onClick={() => void excel()} disabled={exporting || !list.length} className="inline-flex h-10 items-center gap-2 rounded-md border border-[#C9C4BE] bg-white px-3 text-sm font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2] disabled:opacity-50">{exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}Excel</button>
+    </FilterToolbar>
+    <section aria-label="Bandeja de servicios tercerizados" className="min-w-0 overflow-hidden rounded-jrm border border-jrm-line bg-white shadow-jrm-card">
+      <div className="overflow-x-auto" aria-busy={loading}>
+        <DataTable dense sortable={false}>
+          <thead><tr>{['Requerido', 'Solicitud', 'Cliente y destino', 'Servicio', 'Proveedor', 'Viaje', 'Costo sin IGV', 'Control', ''].map((h, i) => <th key={i} className={i === 6 ? 'text-right' : ''}>{h || <span className="sr-only">Acciones</span>}</th>)}</tr></thead>
+          <tbody>{visible.map(r => <tr key={`${r.id}-${r.service}`}>
+            <td className="whitespace-nowrap">{r.required_at ? cellDateTime(r.required_at) : 'Por definir'}</td>
+            <td className="whitespace-nowrap"><strong>ST-{r.number}</strong><span className="block text-xs text-slate-500">{r.request_number} · {r.contract_code ? `OT ${r.contract_code}` : 'Sin OT'}</span></td>
+            <td className="max-w-44 2xl:max-w-72"><span className="block truncate" title={r.client || ''}>{r.client || 'Sin cliente'}</span><span className="block truncate text-xs text-slate-500" title={String(r.specification?.delivery || '')}>{String(r.specification?.delivery || 'Sin destino')}</span></td>
+            <td className="whitespace-nowrap">{OUTSOURCING_SERVICES[r.service]}<span className="block text-xs text-slate-500">{Number(r.quantity)} {r.service === 'ESTIBA' ? 'personas' : Number(r.quantity) === 1 ? 'unidad' : 'unidades'}</span></td>
+            <td className="max-w-40 2xl:max-w-56">{r.provider ? <span className="block truncate" title={r.provider}>{r.provider}</span> : <span className="text-slate-500">{['CANCELADA', 'NO_USADO', 'PROPIA'].includes(r.control) ? '—' : 'Sin proveedor registrado'}</span>}{r.service === 'FLETE' && r.route?.plate && <span className="block text-xs text-slate-500">Placa {r.route.plate}</span>}</td>
+            <td className="whitespace-nowrap">{r.route ? <><Link className="font-semibold text-[#1F5C99] hover:underline" href={`/despacho/documentos/economico?despacho=${r.route.dispatch_id}`}>{r.route.dispatch_number}</Link><span className="block text-xs text-slate-500">{cellDateTime(r.route.scheduled_at || '')}</span></> : <span className="text-slate-500">Sin ruta</span>}</td>
+            <td className="whitespace-nowrap text-right tabular-nums">{r.amount !== null ? <><strong>{money(r.amount)}</strong><span className="block text-xs text-slate-500">{r.amountKind}</span></> : <span className="text-slate-500">{['CANCELADA', 'NO_USADO', 'PROPIA'].includes(r.control) ? '—' : 'Sin costo'}</span>}</td>
+            <td><span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${CONTROL[r.control].tone}`}>{CONTROL[r.control].label}</span></td>
+            <td className="text-right"><button type="button" aria-label={`Ver o gestionar ST-${r.number} · ${OUTSOURCING_SERVICES[r.service]}`} className="h-8 whitespace-nowrap rounded-md border border-[#C9C4BE] bg-white px-2 text-xs font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]" onClick={() => onSelect(r)}>Gestionar</button></td>
+          </tr>)}</tbody>
+        </DataTable>
+        {loading && !rows.length && <p role="status" className="p-6 text-center text-sm text-slate-500">Cargando servicios…</p>}
+        {!loading && !list.length && <p className="p-6 text-center text-sm text-slate-500">Sin servicios para estos filtros. La solicitud se genera desde Programación y ruteo.</p>}
       </div>
-      {error ? (
-        <p role="alert" className="text-sm text-red-700">
-          {error}{" "}
-          <button onClick={() => setRetry((v) => v + 1)} className="underline">
-            Reintentar
-          </button>
-        </p>
-      ) : (
-        <>
-          <div className="overflow-x-auto" aria-busy={loading}>
-            <table className="w-full text-left text-sm">
-              <caption className="py-2 text-left text-xs text-slate-500">
-                {loading
-                  ? "Cargando servicios…"
-                  : `${total} servicios · Ordenados por fecha requerida · Horario de Lima`}
-              </caption>
-              <thead className="bg-slate-50 text-xs text-slate-600">
-                <tr>
-                  {[
-                    "Fecha requerida",
-                    "OT / Solicitud",
-                    "Cliente",
-                    "Servicio",
-                    "Proveedor",
-                    "Cantidad",
-                    "Costo",
-                    "Estado",
-                    "Acciones",
-                  ].map((s) => (
-                    <th key={s} className="whitespace-nowrap p-3">
-                      {s}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((r) => (
-                  <tr
-                    key={`${r.id}-${r.service}`}
-                    className="border-t align-top hover:bg-blue-50/40"
-                  >
-                    <td className="whitespace-nowrap p-3">
-                      {r.required_at
-                        ? cellDateTime(r.required_at)
-                        : "Por definir"}
-                    </td>
-                    <td className="p-3">
-                      <strong>{r.contract_code || "Sin OT"}</strong>
-                      <span className="block text-xs">
-                        ST-{r.number} · {r.request_number}
-                      </span>
-                    </td>
-                    <td className="p-3">{r.client || "Sin cliente"}</td>
-                    <td className="p-3">{OUTSOURCING_SERVICES[r.service]}</td>
-                    <td className="max-w-56 p-3">
-                      {r.suppliers || (
-                        <span className="text-amber-700">Pendiente</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap p-3">
-                      {r.assigned} / {r.quantity}
-                      <span className="block text-xs text-slate-500">
-                        Pendiente {r.remaining}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap p-3">
-                      {r.costs?.map((c) => (
-                        <span key={c.currency} className="block">
-                          {c.currency} {Number(c.amount).toFixed(2)}
-                          <small className="block text-slate-500">
-                            {c.confirmed ? "Confirmado" : "Cotizado"}
-                          </small>
-                        </span>
-                      )) || "Por cotizar"}
-                    </td>
-                    <td className="p-3">
-                      <span className="whitespace-nowrap rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-900">
-                        {r.state}
-                      </span>
-                    </td>
-                    <td className="p-3">
-                      <button
-                        className="rounded-lg border px-3 py-2 font-semibold text-blue-900"
-                        onClick={() => onSelect(r.id, r.service)}
-                      >
-                        Ver / gestionar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!loading && !items.length && (
-              <p className="p-6 text-center text-sm text-slate-500">
-                Sin servicios para estos filtros. Genere el requerimiento desde
-                Programación y Ruteo.
-              </p>
-            )}
-          </div>
-          <nav
-            aria-label="Páginas de tercerizaciones"
-            className="flex items-center justify-between gap-3 text-sm"
-          >
-            <button
-              disabled={page === 0 || loading}
-              className="rounded-lg border px-3 py-2 disabled:opacity-40"
-              onClick={() => setPage((v) => v - 1)}
-            >
-              Anterior
-            </button>
-            <span>
-              Página {page + 1} de {Math.max(1, Math.ceil(total / 25))}
-            </span>
-            <button
-              disabled={(page + 1) * 25 >= total || loading}
-              className="rounded-lg border px-3 py-2 disabled:opacity-40"
-              onClick={() => setPage((v) => v + 1)}
-            >
-              Siguiente
-            </button>
-          </nav>
-        </>
-      )}
+      <TablePagination compact total={list.length} page={current} pageSize={size} onPageChange={setPage} onPageSizeChange={n => { setSize(n); setPage(1) }} />
     </section>
-  );
+    {without.length > 0 && <section aria-label="Viajes de tercero sin solicitud" className="min-w-0 overflow-hidden rounded-jrm border border-jrm-line bg-white shadow-jrm-card">
+      <header className="border-b border-jrm-line px-4 py-3"><h2 className="text-sm font-semibold text-[#1F1D1B]">Viajes de tercero sin solicitud de tercerización ({without.length})</h2><p className="text-xs text-[#5E5954]">Desde {limaDay(control?.since || null).split('-').reverse().join('/')}, cuando empezó a usarse esta solicitud. No incluye transportistas con tarifario.</p></header>
+      <div className="overflow-x-auto"><DataTable dense sortable={false}><thead><tr>{['Viaje', 'Fecha', 'Solicitudes', 'Proveedor', 'Placa', 'Flete sin IGV'].map((h, i) => <th key={h} className={i === 5 ? 'text-right' : ''}>{h}</th>)}</tr></thead>
+        <tbody>{without.map(w => <tr key={w.dispatch_id}><td><Link className="font-semibold text-[#1F5C99] hover:underline" href={`/despacho/documentos/economico?despacho=${w.dispatch_id}`}>{w.dispatch_number}</Link></td><td className="whitespace-nowrap">{cellDateTime(w.scheduled_at || '')}</td><td>{w.requests || '—'}</td><td>{w.carrier || '—'}</td><td>{w.plate || '—'}</td><td className="text-right tabular-nums">{w.freight === null ? 'Sin costo' : money(w.freight)}</td></tr>)}</tbody></DataTable></div>
+    </section>}
+  </div>
 }

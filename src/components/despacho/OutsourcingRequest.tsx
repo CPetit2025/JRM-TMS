@@ -8,7 +8,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { errorMessage } from '@/lib/caja'
 import type { TransportRequest } from './programar-ruta/types'
 import { type Outsourcing } from '@/lib/outsourcing'
-import { normalizeSpec, serializeSpec, validateWizard, workflowLabel, isoLima, localDate, type WizardSpec, type OutsourcingAttachment, type Preparation } from '@/lib/outsourcing-form'
+import { normalizeSpec, serializeSpec, validateWizard, requirementGaps, requirementWarnings, workflowLabel, isoLima, localDate, type WizardSpec, type OutsourcingAttachment, type Preparation } from '@/lib/outsourcing-form'
 import { GeneralSection, TransportSection, ServicesSection, OperationsSection } from './outsourcing/RequestSections'
 import { EmailPreparation, type MailDraft, type PreparedView } from './outsourcing/EmailPreparation'
 import { buildOutsourcingDocument, outsourcingEmailTemplate } from '@/lib/outsourcing-document'
@@ -32,6 +32,7 @@ export function OutsourcingRequest({request:initialRequest,outsourcingId,onClose
  const [showErrors,setShowErrors]=useState(false)
  const [observation,setObservation]=useState('')
  const [receipt,setReceipt]=useState('')
+ const [needsUnloading,setNeedsUnloading]=useState(false)
  const dialogRef=useRef<HTMLDivElement>(null)
  const contentRef=useRef<HTMLDivElement>(null)
  const actionRef=useRef(false)
@@ -41,7 +42,8 @@ export function OutsourcingRequest({request:initialRequest,outsourcingId,onClose
  const editable=(!record||record.stage===0)&&record?.review_status!=='CANCELLED'&&canWrite('despacho')
  const disabled=busy||!editable
  const identity=useMemo(()=>({request:request?.request_number || '—',ot:request?.contracts?.code || 'Sin OT',client:request?.request_client?.business_name || request?.contracts?.clients?.business_name || 'Sin cliente'}),[request])
- const issues=useMemo(()=>validateWizard({...spec,attachments:[...spec.attachments,...files.map(f=>({name:f.name,path:'pending'}))]},!!request?.contract_id,identity.client!=='Sin cliente'),[spec,files,request,identity.client])
+ const issues=useMemo(()=>[...validateWizard({...spec,attachments:[...spec.attachments,...files.map(f=>({name:f.name,path:'pending'}))]},!!request?.contract_id,identity.client!=='Sin cliente'),...(editable?requirementGaps(spec):[])],[spec,files,request,identity.client,editable])
+ const warnings=useMemo(()=>editable?[...requirementWarnings(spec),...(needsUnloading&&!spec.services.length?['La solicitud de transporte pide apoyo para la descarga, pero la ficha no incluye servicios complementarios. Confirme si se necesita.']:[])]:[],[spec,editable,needsUnloading])
  const status=workflowLabel(record?{...record,specification:spec}:null)
  const updateSpec=(fn:(p:WizardSpec)=>WizardSpec)=>setSpec(p=>{const next=fn(p);delete next.preparation;delete next.mail_draft;return next})
  useEffect(()=>()=>{if(preparedView){URL.revokeObjectURL(preparedView.pdfUrl);URL.revokeObjectURL(preparedView.annexUrl)}},[preparedView])
@@ -68,7 +70,9 @@ export function OutsourcingRequest({request:initialRequest,outsourcingId,onClose
       if(alive)setObservation((context as Context).observation || '')
      }
     } else throw new Error('No se encontró la solicitud de transporte.')
+    const {data:need}=await db.from('transport_requests').select('unloading_required').eq('id',original.id).maybeSingle()
     if(!alive)return
+    setNeedsUnloading(!!need?.unloading_required)
     const normalized=normalizeSpec(item?.specification as Partial<WizardSpec> || {},original)
     setRequest(original);setRecord(item);setSpec(normalized);setBaseline(JSON.stringify(normalized));setLoadError('')
    } catch(e) {if(alive)setLoadError(errorMessage(e))} finally {if(alive)setLoading(false)}
@@ -197,7 +201,7 @@ export function OutsourcingRequest({request:initialRequest,outsourcingId,onClose
  if(typeof document==='undefined')return null
  return createPortal(<div className="ow-backdrop"><div ref={dialogRef} className="ow-modal" role="dialog" aria-modal="true" aria-labelledby="outsourcing-title" aria-busy={busy}>
   <header className="ow-header"><div className="ow-brand">{/* eslint-disable-next-line @next/next/no-img-element */}
-  <img src="/logo-jrm.png" alt="JRM" className="h-7 w-auto shrink-0 object-contain"/><div className="ow-brand-separator"/><div><h2 id="outsourcing-title">{preparedView?'Preparar correo para Compras':'Solicitud de tercerización'}</h2><p>Transporte y Distribución | Requerimiento a Compras</p></div></div><div className="ow-header-actions"><span className="ow-status"><FileText/>{status}</span><button type="button" className="ow-close" aria-label="Cerrar solicitud de tercerización" onClick={()=>preparedView?void closePreparation():requestClose()} disabled={busy}><X/></button></div></header>
+  <img src="/logo-jrm-sia.png" alt="JRM" className="h-10 w-auto shrink-0 object-contain"/><div className="ow-brand-separator"/><div><h2 id="outsourcing-title">{preparedView?'Preparar correo para Compras':'Solicitud de tercerización'}</h2><p>Transporte y Distribución | Requerimiento a Compras</p></div></div><div className="ow-header-actions"><span className="ow-status"><FileText/>{status}</span><button type="button" className="ow-close" aria-label="Cerrar solicitud de tercerización" onClick={()=>preparedView?void closePreparation():requestClose()} disabled={busy}><X/></button></div></header>
   <div className="ow-scroll" ref={contentRef}>
    {!preparedView&&<section className="ow-identity" aria-label="Identificación del requerimiento">
     <div className="ow-identity-item"><CalendarCheck/><div><strong>{identity.request}</strong><span>N° Solicitud</span></div></div>
@@ -212,15 +216,16 @@ export function OutsourcingRequest({request:initialRequest,outsourcingId,onClose
     {receipt&&<p className="ow-success" role="status">{receipt}</p>}
     {record&&!dirty&&<p className="ow-saved-state">{status} · Revisión {record.revision||1}. <button type="button" className="ow-text-button" disabled={busy||issues.length>0} onClick={()=>void reopenPreparation()}>Preparar copia de correo y PDF</button></p>}
     {showErrors&&issues.length>0&&<div className="ow-error-summary" role="alert"><strong>Revise {issues.length} campos señalados.</strong><ul>{issues.map((i,n)=><li key={n}><button type="button" onClick={()=>focusIssue(i.field)}>{i.message}</button></li>)}</ul></div>}
+    {warnings.length>0&&<div className="ow-warnings" role="status"><strong>Antes de preparar la solicitud</strong><ul>{warnings.map(w=><li key={w}>{w}</li>)}</ul></div>}
     <div className="ow-section-grid">
      <section className="ow-card" aria-labelledby="out-general-title"><h3 id="out-general-title"><Info/>Información general</h3><GeneralSection {...common}/></section>
      <section className="ow-card" aria-labelledby="out-transport-title"><h3 id="out-transport-title"><Truck/>Transporte y carga</h3><TransportSection {...common}/></section>
      <section className="ow-card" aria-labelledby="out-services-title"><h3 id="out-services-title"><Wrench/>Servicios complementarios</h3><ServicesSection {...common}/></section>
      <section className="ow-card" aria-labelledby="out-operations-title"><h3 id="out-operations-title"><ClipboardList/>Condiciones operativas</h3><OperationsSection {...common} files={files} onFiles={selectFiles} onRemoveAttachment={path=>updateSpec(p=>({...p,attachments:p.attachments.filter(a=>a.path!==path)}))} onView={path=>void view(path)}/></section>
     </div>
-    <div className="ow-important"><Info/><p><strong>Importante:</strong> Complete los requisitos para Lima o provincias. Use “No aplica” cuando corresponda. El envío valida todos los campos obligatorios.</p></div>
+    <div className="ow-important"><Info/><p><strong>Importante:</strong> Complete los requisitos para Lima o provincias. Use “No aplica” cuando corresponda. Al preparar el correo se validan todos los campos obligatorios. La solicitud llega a la bandeja de Compras recién cuando se registra el envío.</p></div>
    </>}
   </div>
-  {!preparedView&&<footer className="ow-footer"><button type="button" className="ow-button ow-cancel" onClick={requestClose} disabled={busy}><X/>Cancelar</button><div className="ow-footer-right"><button type="button" className="ow-button ow-save" disabled={busy||!editable||loading||!!loadError} onClick={()=>void persist()}><Save/>{busy?'Procesando…':'Guardar borrador'}</button><button type="button" className="ow-button ow-primary" disabled={busy||!editable||loading||!!loadError} onClick={()=>void persist(true)}><Send/>Enviar a Compras</button></div></footer>}
+  {!preparedView&&<footer className="ow-footer"><button type="button" className="ow-button ow-cancel" onClick={requestClose} disabled={busy}><X/>Cancelar</button><div className="ow-footer-right"><button type="button" className="ow-button ow-save" disabled={busy||!editable||loading||!!loadError} onClick={()=>void persist()}><Save/>{busy?'Procesando…':'Guardar borrador'}</button><button type="button" className="ow-button ow-primary" disabled={busy||!editable||loading||!!loadError} onClick={()=>void persist(true)}><Send/>Preparar correo a Compras</button></div></footer>}
  </div></div>,document.body)
 }

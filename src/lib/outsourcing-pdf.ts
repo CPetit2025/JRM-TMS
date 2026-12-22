@@ -1,18 +1,24 @@
 import { jsPDF } from 'jspdf'
 import { documentDate, type OutsourcingDocument } from './outsourcing-document'
 
+/** Membrete corporativo JRM (el mismo de los reportes): fondo blanco, logo, título azul y franja azul y roja. */
+function letterhead(doc:jsPDF,title:string,subtitle:string,right:string[],width:number,logo?:string) {
+ const m=12
+ if(logo)doc.addImage(logo,'PNG',m,6,34.5,16)
+ const x=m+(logo?40:0)
+ doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(0,40,85);doc.text(title,x,12)
+ doc.setFontSize(9.5);doc.setTextColor(215,25,32);doc.text(subtitle,x,18.5)
+ right.forEach((t,i)=>{doc.setFont('helvetica',i?'normal':'bold');doc.setFontSize(i?7.5:9);doc.setTextColor(15,23,42);doc.text(t,width-m,10+i*4.6,{align:'right'})})
+ doc.setFillColor(0,40,85);doc.rect(m,24,width-2*m,1.2,'F');doc.setFillColor(215,25,32);doc.rect(m,25.2,width-2*m,.6,'F')
+}
+
 /** Genera el mismo PDF para previsualización, descarga y futuro adjunto de Microsoft Graph. */
 export function renderOutsourcingAnnexPdf(d: OutsourcingDocument, logo?: string): jsPDF {
  const doc=new jsPDF({unit:'mm',format:'a4',compress:true})
  const left=16,width=178,bottom=278
  let y=0
  const header=()=>{
-  doc.setFillColor(0,43,97);doc.rect(0,0,210,32,'F')
-  if(logo){doc.setFillColor(255,255,255);doc.roundedRect(left,8,30,16,2,2,'F');doc.addImage(logo,'PNG',left+2,10,26,10.8)}
-
-  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Anexo técnico de tercerización',logo?52:left,15)
-  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Transporte y Distribución | Requerimiento a Compras',logo?52:left,22)
-  doc.setFillColor(229,29,53);doc.rect(0,32,210,1.2,'F');y=40
+  letterhead(doc,'ANEXO TÉCNICO DE TERCERIZACIÓN','Transporte y Distribución · Compras',[`${d.number} · R${d.revision}`,d.identity.request,`OT ${d.identity.ot}`],210,logo);y=34
  }
  const need=(height:number)=>{if(y+height>bottom){doc.addPage();header()}}
  // jsPDF's standard font supports Spanish; normalize unsupported typographic symbols.
@@ -21,10 +27,10 @@ export function renderOutsourcingAnnexPdf(d: OutsourcingDocument, logo?: string)
  const paragraph=(s:string,size=9,bold=false)=>{
   doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size)
   const content=lines(s)
-  for(const line of content){need(4.7);doc.setTextColor(23,43,70);doc.text(line,left,y);y+=4.7}
+  for(const line of content){need(4.7);doc.setTextColor(15,23,42);doc.text(line,left,y);y+=4.7}
  }
  const section=(title:string)=>{
-  need(20);doc.setFillColor(235,242,251);doc.rect(left,y-3,width,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(0,43,97);doc.text(printable(title),left+3,y+2);y+=12
+  need(20);doc.setFillColor(241,245,249);doc.rect(left,y-3,width,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(0,40,85);doc.text(printable(title),left+3,y+2);y+=12
  }
  const field=(label:string,v:string)=>{
   doc.setFont('helvetica','bold');doc.setFontSize(8);const ls=lines(label,55)
@@ -32,8 +38,8 @@ export function renderOutsourcingAnnexPdf(d: OutsourcingDocument, logo?: string)
   const count=Math.max(ls.length,vs.length)
   for(let i=0;i<count;i++){
    need(4.6)
-   doc.setTextColor(83,103,130);doc.setFont('helvetica','bold');doc.setFontSize(8);if(ls[i])doc.text(ls[i],left,y)
-   doc.setTextColor(23,43,70);doc.setFont('helvetica','normal');doc.setFontSize(9);if(vs[i])doc.text(vs[i],left+62,y)
+   doc.setTextColor(71,85,105);doc.setFont('helvetica','bold');doc.setFontSize(8);if(ls[i])doc.text(ls[i],left,y)
+   doc.setTextColor(15,23,42);doc.setFont('helvetica','normal');doc.setFontSize(9);if(vs[i])doc.text(vs[i],left+62,y)
    y+=4.6
   }
   y+=2
@@ -49,7 +55,7 @@ export function renderOutsourcingAnnexPdf(d: OutsourcingDocument, logo?: string)
  y+=3;paragraph('Los archivos de referencia se enumeran en esta ficha; sus contenidos se consultan por separado en el TMS con una cuenta autorizada.')
  const pages=doc.getNumberOfPages()
  for(let i=1;i<=pages;i++){
-  doc.setPage(i);doc.setDrawColor(213,223,237);doc.line(left,284,194,284);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(83,103,130)
+  doc.setPage(i);doc.setDrawColor(213,223,237);doc.line(left,284,194,284);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(71,85,105)
   doc.text(`${d.identity.request} | OT ${d.identity.ot} | R${d.revision}`,left,290)
   doc.text(`Página ${i} de ${pages}`,194,290,{align:'right'})
  }
@@ -62,7 +68,7 @@ export const annexFilename=(d:OutsourcingDocument)=>d.filename.replace(/\.pdf$/,
 export function renderOutsourcingPdf(d:OutsourcingDocument,logo?:string):jsPDF {
  const doc=new jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true})
  const clean=(s:string)=>s.replace(/→/g,' > ').replace(/[–—]/g,'-').replace(/\u0000/g,'')
- const text=(s:string,x:number,y:number,size=9,bold=false)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(23,43,70);doc.text(clean(s),x,y)}
+ const text=(s:string,x:number,y:number,size=9,bold=false)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(15,23,42);doc.text(clean(s),x,y)}
  const fit=(s:string,w:number,maxLines:number,size=9)=>{
   doc.setFont('helvetica','normal');doc.setFontSize(size)
   const lines=doc.splitTextToSize(clean(s),w) as string[]
@@ -71,22 +77,19 @@ export function renderOutsourcingPdf(d:OutsourcingDocument,logo?:string):jsPDF {
   while(last&&doc.getTextWidth(last+'… [ver anexo]')>w)last=last.slice(0,-1)
   out[maxLines-1]=last+'… [ver anexo]';return out
  }
- const title=(s:string,x:number,y:number,w=133)=>{doc.setFillColor(235,242,251);doc.roundedRect(x,y-4,w,7,1,1,'F');text(s,x+2,y+1,10,true)}
+ const title=(s:string,x:number,y:number,w=133)=>{doc.setFillColor(0,40,85);doc.rect(x,y-4,w,6.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(255,255,255);doc.text(clean(s),x+2,y+.6)}
  const fields=(rs:[string,string][],x:number,y:number,rowHeight:number,maxLines=1)=>rs.forEach(([k,v],i)=>{
   const top=y+i*rowHeight
   fit(k,32,2,8).forEach((line,n)=>text(line,x,top+n*3.3,8,true))
   fit(v,98,maxLines,9).forEach((line,n)=>text(line,x+35,top+n*3.5,9))
  })
- doc.setFillColor(0,43,97);doc.rect(0,0,297,25,'F')
- if(logo){doc.setFillColor(255,255,255);doc.roundedRect(12,4,30,16,2,2,'F');doc.addImage(logo,'PNG',14,6,26,10.8)}
- doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(255,255,255);doc.text('Solicitud de tercerización',logo?49:12,12)
- doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Transporte y Distribución | Requerimiento para cotización',logo?49:12,19)
+ letterhead(doc,'SOLICITUD DE TERCERIZACIÓN','Transporte y Distribución · Requerimiento para cotización',[`${d.number} · R${d.revision}`,`Emitida: ${documentDate(d.issuedAt)}`],297,logo)
  text(`${d.number} · ${d.identity.request} · OT ${d.identity.ot} · R${d.revision}`,12,32,10,true)
  text(fit(`Prioridad: ${d.priority} | Estado: ${d.status}`,133,1,9)[0],153,32,9,true)
  text(fit(`Cliente: ${d.identity.client}`,133,1,9)[0],12,40,9)
  text(fit(`Responsable: ${d.responsible}`,133,1,9)[0],153,40,9)
  title('01. Servicio requerido',12,50)
- fields(d.executive.service,12,60,7.5,2)
+ fields(d.executive.service,12,59.5,d.executive.service.length>5?6.7:7.5,2)
  title('02. Características de carga',12,101)
  fields(d.executive.cargo,12,111,7.5,2)
  title('03. Recursos complementarios',153,50)
@@ -117,7 +120,7 @@ export function renderOutsourcingPdf(d:OutsourcingDocument,logo?:string):jsPDF {
 }
 export type OutsourcingPdfBundle={executive:Blob;annex:Blob}
 export async function createOutsourcingPdfBundle(d:OutsourcingDocument):Promise<OutsourcingPdfBundle> {
- const response=await fetch('/logo-jrm.png')
+ const response=await fetch('/logo-jrm-sia.png')
  if(!response.ok)throw new Error('No se pudo cargar el logo oficial para el PDF. Intente nuevamente.')
  const blob=await response.blob()
  const logo=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('No se pudo leer el logo.'));reader.readAsDataURL(blob)})

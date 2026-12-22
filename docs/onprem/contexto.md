@@ -731,3 +731,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Formato único del número de guía: T001-7111 (sin ceros ni prefijo «GR») en Guías y retorno, Torre de Control y
   Documentos. Disparador guia_doc_formato en guia_doc (799 guías unificadas; clave y enlaces iguales) y numeroGuia() en
   src/lib/delivery.ts. Los datos del ERP no se tocan. Publicado h4WSkIhRe7MN308OM2aft.
+- 22-dic-2026 · Tercerizaciones: bandeja con estado real (ruta, placa, proveedor, costo), formato corporativo en bandeja, ficha y PDF,
+  y ficha sin vacíos (contacto en destino, bultos que no entran en la unidad, tipo de montacargas, registro del envío visible).
+  Parche zz-tercerizaciones-control.sql (solo lectura). EN REVISIÓN en local 3099; SIN PUBLICAR hasta el visto bueno del usuario.

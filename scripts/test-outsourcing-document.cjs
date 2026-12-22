@@ -26,10 +26,10 @@ assert.ok(form.disproportionateUnits(spec));assert.ok(form.validateWizard({...sp
 assert.ok(form.validateWizard({...spec,references_required:'true'}).some(i=>i.field==='attachments'))
 assert.equal(form.windowSummary('2026-10-28T23:00','2026-10-29T01:00'),'2026-10-28 23:00 a 2026-10-29 01:00 (Lima)')
 const out=process.env.OUTSOURCING_PREVIEW_DIR||'/tmp/tms-outsourcing-document';fs.mkdirSync(out,{recursive:true})
-const logo='data:image/png;base64,'+fs.readFileSync('public/logo-jrm.png').toString('base64')
+const logo='data:image/png;base64,'+fs.readFileSync('public/logo-jrm-sia.png').toString('base64')
 const doc=renderOutsourcingPdf(d,logo),annex=renderOutsourcingAnnexPdf(d,logo)
 assert.equal(doc.getNumberOfPages(),1);assert.ok(Math.abs(doc.internal.pageSize.getWidth()-297)<.1);assert.ok(Math.abs(doc.internal.pageSize.getHeight()-210)<.1)
-const write=(pdf,name)=>{fs.writeFileSync(out+'/'+name,Buffer.from(pdf.output('arraybuffer')));return execFileSync('pdftotext',[out+'/'+name,'-'],{encoding:'utf8'})}
+const write=(pdf,name)=>{fs.writeFileSync(out+'/'+name,Buffer.from(pdf.output('arraybuffer')));return execFileSync('pdftotext',['-enc','UTF-8',out+'/'+name,'-'],{encoding:'utf8'})}
 const text=write(doc,d.filename),annexText=write(annex,annexFilename(d))
 for(const s of ['INKA CROPS','16516','Preparada para envío','01. Servicio requerido','02. Características de carga','03. Recursos complementarios','04. Condiciones operativas','05. Condiciones para cotización','06. Documentos adjuntos','Plano de maniobra.pdf','Foto pendiente.jpg','Página 1 de 1'])assert.ok(text.includes(s),`executive contains ${s}`)
 for(const s of ['Detalle de bultos','Montacargas','Grúa','Stocka','Estiba','Otros recursos','SOAT','Plano de maniobra.pdf'])assert.ok(annexText.includes(s),`annex contains ${s}`)

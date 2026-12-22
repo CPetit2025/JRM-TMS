@@ -29,7 +29,7 @@ import { cellDateTime } from "@/lib/table-format";
 import { Modal } from "@/components/ui/modal";
 const input = "w-full rounded-lg border border-slate-300 bg-white p-2 text-sm";
 const button =
-  "rounded-lg bg-jrm-navy px-3 py-2 text-sm font-semibold text-white disabled:opacity-50";
+  "rounded-lg bg-[#1F1D1B] hover:bg-[#45413D] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50";
 type Supplier = {
   id: string;
   business_name: string;
@@ -337,7 +337,7 @@ export function ResourceManager({
         <li
           key={step}
           aria-current={i === done ? "step" : undefined}
-          className={`rounded-lg border-t-4 px-2 py-1 text-xs ${i < done ? "border-emerald-500 bg-emerald-50 text-emerald-900" : i === done ? "border-blue-600 bg-blue-50 font-semibold text-blue-900" : "border-slate-200 text-slate-500"}`}
+          className={`rounded-lg border-t-4 px-2 py-1 text-xs ${i < done ? "border-emerald-500 bg-emerald-50 text-emerald-900" : i === done ? "border-[#1F1D1B] bg-[#F5F4F2] font-semibold text-[#1F1D1B]" : "border-slate-200 text-slate-500"}`}
         >
           {i + 1}. {step}
         </li>
@@ -347,7 +347,7 @@ export function ResourceManager({
       <p className="text-sm"><strong>Siguiente acción:</strong> {NEXT_ACTION[done]}</p>
     )}
     <section
-      className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/30 p-4"
+      className="space-y-3 rounded-xl border border-jrm-line bg-white p-4"
       aria-label="Asignaciones por proveedor"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -419,7 +419,7 @@ export function ResourceManager({
           </details>
           {a.dispatch_id && (
             <Link
-              className="text-sm text-blue-700 underline"
+              className="text-sm font-semibold text-[#1F5C99] hover:underline"
               href={`/torre-control?despacho=${a.dispatch_id}`}
             >
               Ver despacho vinculado
@@ -502,7 +502,7 @@ export function ResourceManager({
               void save();
             }}
           >
-            <div className="rounded-xl border border-blue-200 bg-blue-50 p-3">
+            <div className="rounded-xl border border-jrm-line bg-[#F5F4F2] p-3">
               <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                 <dt className="font-semibold text-jrm-navy">Requerimiento original · Cantidad {required}</dt>
                 {RESOURCE_FIELDS[service]
@@ -575,7 +575,7 @@ export function ResourceManager({
                   </p>
                 )}
                 {!editing?.dispatch_id && (
-                  <button type="button" className="text-sm text-blue-700 underline" onClick={() => setQuick({ kind: "supplier", data: {} })}>
+                  <button type="button" className="text-sm font-semibold text-[#1F5C99] hover:underline" onClick={() => setQuick({ kind: "supplier", data: {} })}>
                     + Registrar proveedor nuevo
                   </button>
                 )}
@@ -682,7 +682,7 @@ export function ResourceManager({
                   </select>
                 </label>
                 {form.supplier_id && !editing?.dispatch_id && (
-                  <button type="button" className="text-sm text-blue-700 underline" onClick={() => setQuick({ kind: "person", data: {} })}>
+                  <button type="button" className="text-sm font-semibold text-[#1F5C99] hover:underline" onClick={() => setQuick({ kind: "person", data: {} })}>
                     + Registrar {personRole.toLowerCase()} nuevo
                   </button>
                 )}

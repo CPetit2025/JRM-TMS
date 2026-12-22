@@ -155,6 +155,9 @@ Correcciones que solo viven en la base local (la nube no se toca). `aplicar-parc
   (`false_freight_add`, o al cancelar/anular con `dispatch_suspend`) y siempre lo aprueba Cierre económico, que recién ahí
   descuenta la partida de la OT; sin OT queda en su OC/OS/RQ y no resta del importe aprobado para el flete. Se anula con
   `false_freight_void`. Servicios ejecutados lo muestra en columna aparte, incluidos los suspendidos (no cuentan como servicio).
+- `zz-tercerizaciones-control.sql`: función nueva de solo lectura `outsourcing_control()`. Cruza cada solicitud de
+  tercerización con la ruta que la atendió y lista los viajes de tercero sin solicitud (sin contar transportistas con
+  tarifario). La bandeja deriva de ahí el estado real (`src/lib/outsourcing-control.ts`). No bloquea la programación.
 - `flete-tarifario.sql`: el **Tarifario de Transporte** es la base del flete de la flota propia. Al programar
   (`schedule_route_resources`) una ruta propia con servicios de OT debe llevar el costo del tarifario para su placa y
   paradas (`route_tariff_quote` / `quote_route_freight`); otro monto o sin tarifa solo con motivo y un jefe
