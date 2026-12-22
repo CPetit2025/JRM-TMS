@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, Mail, RefreshCw, Search, Settings } from 'lucide-react'
+import { Loader2, Mail, RefreshCw, Search, Settings, X } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/ui/data-table'
@@ -20,15 +20,17 @@ type Envio = {
   intentos: number; created_at: string; enviado_at: string | null; dispatch_id: string | null; ot: string | null; cliente: string | null; servicio: string | null; guias: string[] | null; filas: number | null
 }
 type Config = { piloto_correo: string | null; responder_a: string | null; copia_correos: string[]; defecto_correos: string[]; resumen_correos: string[]; resumen_hora: number; remitente: string }
-type OtFila = { ot: string; cliente: string | null; ultima: string; servicios: number; asignados: string[]; correos: string[] }
+type OtFila = { ot: string; cliente: string | null; propios: string[]; recibe: { origen: 'OT' | 'CLIENTE' | 'DEFECTO'; correos: string[] } }
+type ClienteFila = { id: string; cliente: string; ots: string[]; correos: string[] }
+type Regla = { ambito: 'OT' | 'CLIENTE'; clave: string; titulo: string; ayuda: string; correos: string[] }
 type Usuario = { id: string; nombre: string; correo: string; rol: string | null }
-type Panel = { success: boolean; error?: string; admin: boolean; modo: Modo; config: Config | null; usados_24h: number; tope: number; envios: Envio[]; ots: OtFila[] | null; usuarios: Usuario[] | null }
+type Panel = { success: boolean; error?: string; admin: boolean; modo: Modo; config: Config | null; usados_24h: number; tope: number; envios: Envio[]; ots: OtFila[] | null; clientes: ClienteFila[] | null; usuarios: Usuario[] | null }
 
 const MODO: Record<Modo, { label: string; tone: StatusTone; texto: string }> = {
   APAGADO: { label: 'Apagado', tone: 'neutral', texto: 'No se arma ni se envía ningún correo.' },
   SIMULACION: { label: 'Simulación', tone: 'info', texto: 'Se arman los correos y los PDF en el servidor, pero no sale ninguno.' },
   PILOTO: { label: 'Piloto', tone: 'warning', texto: 'Todos los correos llegan solo al correo del piloto, con el aviso de a quién irían.' },
-  ACTIVO: { label: 'Activo', tone: 'success', texto: 'Los correos salen a los responsables de cada OT.' },
+  ACTIVO: { label: 'Activo', tone: 'success', texto: 'Los correos salen a quien recibe cada OT o cliente.' },
 }
 const ESTADO: Record<Estado, { label: string; tone: StatusTone }> = {
   PENDIENTE: { label: 'En cola', tone: 'info' }, ENVIANDO: { label: 'Enviando', tone: 'info' }, ENVIADO: { label: 'Enviado', tone: 'success' },
@@ -52,7 +54,7 @@ export function GuiasEnvios() {
   const [buscar, setBuscar] = useState('')
   const [estado, setEstado] = useState<Estado | ''>('')
   const [configurar, setConfigurar] = useState(false)
-  const [asignar, setAsignar] = useState<OtFila | null>(null)
+  const [asignar, setAsignar] = useState<Regla | null>(null)
   const consulta = useRef(0)
 
   const cargar = useCallback(async () => {
@@ -72,7 +74,6 @@ export function GuiasEnvios() {
     return (panel?.envios ?? []).filter(e => (!estado || e.estado === estado) && (!q || [e.ot, e.cliente, e.servicio, ...(e.guias ?? []), ...e.para].some(v => norm(v).includes(q))))
   }, [panel, buscar, estado])
   const pg = usePagination(visibles, 'guias-envios', (e, col) => COLS[col]?.v(e) ?? null)
-  const sinResponsable = (panel?.ots ?? []).filter(o => !o.correos.length).length
 
   if (!panel) return error ? <p role="alert" className="rounded-jrm border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">{error}</p>
     : <p role="status" className="flex justify-center p-8"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-[#8A847E]" /><span className="sr-only">Cargando…</span></p>
@@ -109,7 +110,7 @@ export function GuiasEnvios() {
               <td className="whitespace-nowrap p-2">{e.dispatch_id ? <Link href={`/torre-control?despacho=${e.dispatch_id}`} className="font-semibold text-[#1F5C99] hover:underline">{e.servicio}</Link> : e.servicio}</td>
               <td className="p-2">{(e.guias ?? []).join(', ') || '—'}</td></>}
             <td className="max-w-72 break-words p-2">{[...e.para, ...e.copia].join(', ') || '—'}
-              {e.modo !== 'ACTIVO' && <span className="block pt-0.5 text-[#6B655F]">{e.reales.length ? `Iría a: ${e.reales.join(', ')}` : e.tipo === 'RESUMEN' ? 'Sin destinatarios del resumen configurados' : 'OT sin responsable asignado'}</span>}</td>
+              {e.modo !== 'ACTIVO' && <span className="block pt-0.5 text-[#6B655F]">{e.reales.length ? `Iría a: ${e.reales.join(', ')}` : e.tipo === 'RESUMEN' ? 'Sin destinatarios del resumen configurados' : 'OT y cliente sin destinatario asignado'}</span>}</td>
             <td className="max-w-64 p-2"><StatusBadge tone={ESTADO[e.estado].tone}>{ESTADO[e.estado].label}</StatusBadge>
               {(e.actualizado || e.manual) && <span className="ml-1 text-[#6B655F]">{[e.actualizado && 'Actualizado', e.manual && 'A pedido'].filter(Boolean).join(' · ')}</span>}
               {e.error && <span className="block pt-0.5 text-[#8C1D18]">{e.error}{e.estado === 'PENDIENTE' && ' · se reintentará'}</span>}</td>
@@ -119,20 +120,10 @@ export function GuiasEnvios() {
       </>}
     </section>
 
-    {panel.ots && <section aria-label="Responsables por OT" className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
-      <div className="p-3"><h2 className="text-sm font-bold text-[#1F1D1B]">Responsables por OT</h2>
-        <p className="text-sm text-[#5E5954]">OT con despachos en los últimos 60 días. {sinResponsable ? `${sinResponsable} de ${panel.ots.length} sin responsable: usan los correos por defecto o no se envían.` : 'Todas tienen responsable.'}</p></div>
-      <div className="max-h-96 overflow-auto"><table className="w-full min-w-[640px] text-xs">
-        <thead className="sticky top-0 bg-[#F5F4F2] text-left text-[#45413D]"><tr><th scope="col" className="p-2">OT</th><th scope="col" className="p-2">Cliente</th><th scope="col" className="p-2">Recibe</th><th scope="col" className="p-2 text-right">Acciones</th></tr></thead>
-        <tbody>{panel.ots.map(o => <tr key={o.ot} className="border-t border-[#EFECE8]">
-          <td className="whitespace-nowrap p-2 font-semibold">{o.ot}</td><td className="p-2">{o.cliente || '—'}</td>
-          <td className="p-2">{o.correos.join(', ') || <span className="font-semibold text-[#A85A1E]">Sin responsable</span>}</td>
-          <td className="p-2 text-right"><button type="button" onClick={() => setAsignar(o)} aria-label={`Asignar responsables de la OT ${o.ot}`} className="h-8 rounded-md border border-[#C9C4BE] bg-white px-2.5 font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]">Asignar</button></td>
-        </tr>)}</tbody></table></div>
-    </section>}
+    {panel.ots && panel.clientes && <QuienRecibe ots={panel.ots} clientes={panel.clientes} onEditar={setAsignar} />}
 
     {configurar && panel.config && <ConfigModal modo={panel.modo} config={panel.config} onClose={() => setConfigurar(false)} onDone={() => { setConfigurar(false); void cargar() }} />}
-    {asignar && <AsignarModal ot={asignar} usuarios={panel.usuarios ?? []} onClose={() => setAsignar(null)} onDone={() => { setAsignar(null); void cargar() }} />}
+    {asignar && <AsignarModal regla={asignar} usuarios={panel.usuarios ?? []} onClose={() => setAsignar(null)} onDone={() => { setAsignar(null); void cargar() }} />}
   </div>
 }
 
@@ -163,10 +154,10 @@ function ConfigModal({ modo: inicial, config: c, onClose, onDone }: { modo: Modo
       <label className="block text-[13px] text-[#5E5954]">Modo<select value={modo} onChange={e => { setModo(e.target.value as Modo); setConfirmo(false) }} className={campo}>
         {(Object.keys(MODO) as Modo[]).map(k => <option key={k} value={k}>{MODO[k].label}</option>)}</select><span className="mt-0.5 block text-xs text-[#6B655F]">{MODO[modo].texto}</span></label>
       {modo !== inicial && <p className="rounded-md bg-[#E3ECF5] px-3 py-2 text-xs text-[#1F4A73]">Al cambiar de modo se empieza con los despachos que se completen desde ahora; los anteriores no se reenvían.</p>}
-      {activar && <label className="flex items-start gap-2 rounded-md border border-[#D08A2E] bg-[#FBEBD9] px-3 py-2 text-[#7A3F0D]"><input type="checkbox" checked={confirmo} onChange={e => setConfirmo(e.target.checked)} className="mt-0.5 h-4 w-4" />Confirmo que los correos saldrán a los responsables de cada OT.</label>}
+      {activar && <label className="flex items-start gap-2 rounded-md border border-[#D08A2E] bg-[#FBEBD9] px-3 py-2 text-[#7A3F0D]"><input type="checkbox" checked={confirmo} onChange={e => setConfirmo(e.target.checked)} className="mt-0.5 h-4 w-4" />Confirmo que los correos saldrán a quien recibe cada OT o cliente y a la copia fija.</label>}
       {texto('piloto_correo', 'Correo del piloto', 'En modo piloto recibe todos los correos.')}
-      {texto('defecto_correos', 'Correos por defecto', 'Reciben los documentos de las OT sin responsable. Separe varios con coma.')}
-      {texto('copia_correos', 'En copia siempre', 'Reciben copia de todos los despachos.')}
+      {texto('defecto_correos', 'Correos por defecto', 'Reciben los documentos cuando ni la OT ni su cliente tienen a alguien asignado. Separe varios con coma.')}
+      {texto('copia_correos', 'En copia siempre', 'Reciben copia de todo: cada despacho y el resumen diario. Puede ser un grupo de distribución.')}
       {texto('resumen_correos', 'Resumen diario de faltantes', 'Quienes cargan los documentos: reciben la lista de entregas incompletas, de lunes a sábado.')}
       <label className="block w-40 text-[13px] text-[#5E5954]">Hora del resumen<select value={v.resumen_hora} onChange={e => setV({ ...v, resumen_hora: Number(e.target.value) })} className={campo}>
         {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></label>
@@ -176,25 +167,63 @@ function ConfigModal({ modo: inicial, config: c, onClose, onDone }: { modo: Modo
   </Modal>
 }
 
-function AsignarModal({ ot, usuarios, onClose, onDone }: { ot: OtFila; usuarios: Usuario[]; onClose: () => void; onDone: () => void }) {
-  const [sel, setSel] = useState<string[]>(ot.asignados)
+function QuienRecibe({ ots, clientes, onEditar }: { ots: OtFila[]; clientes: ClienteFila[]; onEditar: (r: Regla) => void }) {
+  const [por, setPor] = useState<'CLIENTE' | 'OT'>('CLIENTE')
+  const [q, setQ] = useState('')
+  const sin = ots.filter(o => !o.recibe.correos.length || o.recibe.origen === 'DEFECTO').length
+  const pasa = (...v: (string | null)[]) => !q.trim() || v.some(x => norm(x).includes(norm(q.trim())))
+  const editar = 'h-8 rounded-md border border-[#C9C4BE] bg-white px-2.5 font-semibold text-[#1F1D1B] hover:bg-[#F5F4F2]'
+  const nadie = <span className="font-semibold text-[#A85A1E]">Sin asignar</span>
+  const filasCliente = clientes.filter(c => pasa(c.cliente, ...c.ots, ...c.correos)), filasOt = ots.filter(o => pasa(o.ot, o.cliente, ...o.recibe.correos))
+  return <section aria-label="Quién recibe" className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
+    <div className="flex flex-wrap items-end gap-3 p-3">
+      <div className="min-w-60 flex-1"><h2 className="text-sm font-bold text-[#1F1D1B]">Quién recibe</h2>
+        <p className="text-sm text-[#5E5954]">Asigne al administrador de contrato por cliente. Si una OT tiene el suyo, ese manda. {sin ? `${sin} de ${ots.length} OT de los últimos 60 días aún sin asignar.` : 'Todas las OT recientes tienen destinatario.'}</p></div>
+      <div role="group" aria-label="Asignar por" className="flex rounded-md border border-[#C9C4BE] p-0.5">{(['CLIENTE', 'OT'] as const).map(k => <button key={k} type="button" aria-pressed={por === k} onClick={() => setPor(k)}
+        className={`h-9 rounded px-3 text-sm font-semibold ${por === k ? 'bg-jrm-navy text-white' : 'text-[#1F1D1B] hover:bg-[#F5F4F2]'}`}>{k === 'OT' ? 'Por OT' : 'Por cliente'}</button>)}</div>
+      <input value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar cliente, OT o correo" placeholder="Cliente, OT o correo" className={`${filterControl} w-56`} />
+    </div>
+    <div className="max-h-96 overflow-auto"><table className="w-full min-w-[640px] text-xs">
+      <thead className="sticky top-0 bg-[#F5F4F2] text-left text-[#45413D]"><tr>{(por === 'OT' ? ['OT', 'Cliente'] : ['Cliente', 'OT recientes']).map(h => <th key={h} scope="col" className="p-2">{h}</th>)}<th scope="col" className="p-2">Recibe</th><th scope="col" className="p-2 text-right">Acciones</th></tr></thead>
+      <tbody>{por === 'OT' ? filasOt.map(o => <tr key={o.ot} className="border-t border-[#EFECE8]">
+        <td className="whitespace-nowrap p-2 font-semibold">{o.ot}</td><td className="p-2">{o.cliente || '—'}</td>
+        <td className="p-2">{o.recibe.correos.length ? <>{o.recibe.correos.join(', ')}{o.recibe.origen !== 'OT' && <span className="text-[#6B655F]"> · {o.recibe.origen === 'CLIENTE' ? 'por su cliente' : 'por defecto'}</span>}</> : nadie}</td>
+        <td className="p-2 text-right"><button type="button" aria-label={`Asignar quién recibe la OT ${o.ot}`} className={editar}
+          onClick={() => onEditar({ ambito: 'OT', clave: o.ot, titulo: `OT ${o.ot}`, ayuda: `${o.cliente || 'Sin cliente'}. Solo para esta OT, en lugar de lo asignado al cliente. Vacío: usa lo del cliente.`, correos: o.propios })}>Asignar</button></td></tr>)
+        : filasCliente.map(c => <tr key={c.id} className="border-t border-[#EFECE8]">
+        <td className="p-2 font-semibold">{c.cliente}</td><td className="p-2">{c.ots.join(', ') || '—'}</td><td className="p-2">{c.correos.join(', ') || nadie}</td>
+        <td className="p-2 text-right"><button type="button" aria-label={`Asignar quién recibe los documentos de ${c.cliente}`} className={editar}
+          onClick={() => onEditar({ ambito: 'CLIENTE', clave: c.id, titulo: c.cliente, ayuda: 'Reciben la guía y el Packing List de todas las OT de este cliente, también las nuevas.', correos: c.correos })}>Asignar</button></td></tr>)}</tbody></table>
+      {!(por === 'OT' ? filasOt : filasCliente).length && <p className="p-4 text-center text-sm text-[#6B655F]">Nada coincide con la búsqueda.</p>}</div>
+  </section>
+}
+
+function AsignarModal({ regla, usuarios, onClose, onDone }: { regla: Regla; usuarios: Usuario[]; onClose: () => void; onDone: () => void }) {
+  const [sel, setSel] = useState<string[]>(regla.correos)
   const [q, setQ] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
+  const escrito = q.trim().toLowerCase(), esCorreo = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(escrito)
+  const agregar = () => { if (esCorreo && !sel.includes(escrito)) setSel([...sel, escrito]); setQ('') }
   const guardar = async () => {
+    if (escrito && esCorreo && !sel.includes(escrito)) { setError(`Falta agregar ${escrito}, o borre lo escrito.`); return }
     setGuardando(true); setError('')
-    try { await rpcEscritura(createClient(), 'correo_doc_asignar', { p_ot: ot.ot, p_usuarios: sel }); toast.success(`Responsables de la OT ${ot.ot} guardados`); onDone() }
+    try { await rpcEscritura(createClient(), 'correo_doc_asignar', { p_ambito: regla.ambito, p_clave: regla.clave, p_correos: sel }); toast.success(`${regla.titulo}: destinatarios guardados`); onDone() }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar') } finally { setGuardando(false) }
   }
-  const ver = usuarios.filter(u => !q.trim() || norm(`${u.nombre} ${u.correo} ${u.rol ?? ''}`).includes(norm(q.trim())))
-  return <Modal isOpen onClose={guardando ? () => {} : onClose} title={`Responsables · OT ${ot.ot}`} maxWidth="max-w-lg" footer={<Pie error={error} guardando={guardando} onClose={onClose} onGuardar={() => void guardar()} />}>
+  const ver = usuarios.filter(u => !escrito || norm(`${u.nombre} ${u.correo} ${u.rol ?? ''}`).includes(norm(escrito)))
+  return <Modal isOpen onClose={guardando ? () => {} : onClose} title={`Quién recibe · ${regla.titulo}`} maxWidth="max-w-lg" footer={<Pie error={error} guardando={guardando} onClose={onClose} onGuardar={() => void guardar()} />}>
     <div className="space-y-3 text-sm">
-      <p className="text-[#5E5954]">{ot.cliente || 'Sin cliente'}. Reciben la guía y el Packing List de esta OT, además de los asignados en Contratos.</p>
-      <label className="block text-[13px] text-[#5E5954]">Buscar usuario<input value={q} onChange={e => setQ(e.target.value)} className={campo} /></label>
-      <ul className="max-h-72 divide-y divide-[#EFECE8] overflow-auto rounded-md border border-jrm-line">{ver.map(u => <li key={u.id}><label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-[#F5F4F2]">
-        <input type="checkbox" checked={sel.includes(u.id)} onChange={e => setSel(e.target.checked ? [...sel, u.id] : sel.filter(x => x !== u.id))} className="h-4 w-4" />
-        <span className="min-w-0"><span className="block font-semibold text-[#1F1D1B]">{u.nombre || u.correo}</span><span className="block text-xs text-[#6B655F]">{u.correo}{u.rol && ` · ${u.rol}`}</span></span></label></li>)}</ul>
-      {!ver.length && <p className="text-[#6B655F]">Ningún usuario coincide.</p>}
+      <p className="text-[#5E5954]">{regla.ayuda}</p>
+      <ul aria-label="Seleccionados" className="flex flex-wrap gap-1.5">{sel.map(c => <li key={c} className="flex items-center gap-1 rounded-md bg-[#E3ECF5] py-1 pl-2.5 pr-1 text-[13px] text-[#1F4A73]">{c}
+        <button type="button" onClick={() => setSel(sel.filter(x => x !== c))} aria-label={`Quitar ${c}`} className="rounded p-1 hover:bg-white"><X aria-hidden className="h-3.5 w-3.5" /></button></li>)}
+        {!sel.length && <li className="text-[#6B655F]">Nadie asignado.</li>}</ul>
+      <div className="flex items-end gap-2"><label className="block flex-1 text-[13px] text-[#5E5954]">Buscar usuario o escribir un correo de la empresa<input type="email" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregar() } }} className={campo} /></label>
+        <button type="button" onClick={agregar} disabled={!esCorreo} className={btn}>Agregar</button></div>
+      <ul className="max-h-60 divide-y divide-[#EFECE8] overflow-auto rounded-md border border-jrm-line">{ver.map(u => { const c = u.correo.toLowerCase(); return <li key={u.id}><label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-[#F5F4F2]">
+        <input type="checkbox" checked={sel.includes(c)} onChange={e => setSel(e.target.checked ? [...sel, c] : sel.filter(x => x !== c))} className="h-4 w-4" />
+        <span className="min-w-0"><span className="block font-semibold text-[#1F1D1B]">{u.nombre || u.correo}</span><span className="block text-xs text-[#6B655F]">{u.correo}{u.rol && ` · ${u.rol}`}</span></span></label></li> })}</ul>
+      {!ver.length && <p className="text-[#6B655F]">Ningún usuario coincide. {esCorreo ? 'Pulse Agregar para usar ese correo.' : 'Puede escribir el correo completo.'}</p>}
     </div>
   </Modal>
 }

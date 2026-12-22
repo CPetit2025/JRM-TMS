@@ -4,7 +4,7 @@
 -- Los datos viven en onprem_datos: la copia de producción no los borra. Idempotente.
 --   Servicio (solo service_role / supabase_admin): correo_doc_encolar(), correo_doc_tomar(n), correo_doc_resultado(...)
 --   Pantalla (Guías y retorno → Envíos): correo_doc_panel(), correo_doc_enviar(request), correo_doc_configurar(jsonb),
---     correo_doc_asignar(ot, usuarios[])
+--     correo_doc_asignar(ambito, clave, correos[])
 -- Seguridad: modo inicial SIMULACION; PILOTO manda TODO a un solo correo; solo se escribe a los dominios permitidos.
 BEGIN;
 
@@ -28,10 +28,23 @@ CREATE TABLE IF NOT EXISTS onprem_datos.correo_doc_config (
 );
 INSERT INTO onprem_datos.correo_doc_config (id) VALUES (true) ON CONFLICT DO NOTHING;
 
-CREATE TABLE IF NOT EXISTS onprem_datos.correo_doc_responsable (
-  ot text NOT NULL, user_id uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), created_by uuid,
-  PRIMARY KEY (ot, user_id)
+-- Quién recibe: por OT o por cliente (clave = código de la OT o id del cliente). Son correos, no usuarios: hay
+-- administradores de contrato que no entran al TMS.
+CREATE TABLE IF NOT EXISTS onprem_datos.correo_doc_regla (
+  ambito text NOT NULL CHECK (ambito IN ('OT', 'CLIENTE')), clave text NOT NULL, correos text[] NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(), updated_by uuid,
+  PRIMARY KEY (ambito, clave)
 );
+-- Versión anterior (usuarios por OT): se pasa a correos y se retira
+DO $$ BEGIN
+  IF to_regclass('onprem_datos.correo_doc_responsable') IS NOT NULL THEN
+    INSERT INTO onprem_datos.correo_doc_regla (ambito, clave, correos)
+    SELECT 'OT', r.ot, array_agg(lower(u.email::text)) FROM onprem_datos.correo_doc_responsable r JOIN auth.users u ON u.id = r.user_id GROUP BY r.ot
+    ON CONFLICT DO NOTHING;
+    DROP TABLE onprem_datos.correo_doc_responsable;
+  END IF;
+END $$;
+DROP FUNCTION IF EXISTS public.correo_doc_asignar(text, uuid[]);
 
 CREATE TABLE IF NOT EXISTS onprem_datos.correo_doc_envio (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -71,20 +84,33 @@ RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg
   WHERE v ~ '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$' AND split_part(v, '@', 2) = ANY (c.dominios);
 $$;
 
--- ── Responsables de la OT: los de esta pantalla y los de Contratos; si no hay, los correos por defecto ──
-CREATE OR REPLACE FUNCTION public.correo_doc_usuarios(p_ot text)
-RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-  SELECT COALESCE(array_agg(DISTINCT u), '{}') FROM (
-    SELECT r.user_id u FROM onprem_datos.correo_doc_responsable r WHERE r.ot = p_ot
-    UNION
-    SELECT a.user_id FROM public.contract_user_assignments a JOIN public.contracts c ON c.id = a.contract_id
-    WHERE c.code = p_ot AND a.active AND a.role IN ('ADMIN_CONTRATO', 'BACKUP')) z
-  JOIN public.profiles p ON p.id = z.u AND p.is_active;
-$$;
+-- ── Quién recibe una OT: lo específico manda. 1.º la OT (esta pantalla + Contratos), 2.º su cliente, 3.º los correos por defecto ──
+CREATE OR REPLACE FUNCTION public.correo_doc_regla_de(p_ot text, OUT origen text, OUT correos text[])
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  origen := 'OT';
+  correos := public.correo_doc_validos(COALESCE((SELECT r.correos FROM onprem_datos.correo_doc_regla r WHERE r.ambito = 'OT' AND r.clave = p_ot), '{}')
+    || ARRAY(SELECT u.email::text FROM public.contract_user_assignments a JOIN public.contracts c ON c.id = a.contract_id
+        JOIN public.profiles p ON p.id = a.user_id AND p.is_active JOIN auth.users u ON u.id = p.id
+        WHERE c.code = p_ot AND a.active AND a.role IN ('ADMIN_CONTRATO', 'BACKUP')));
+  IF cardinality(correos) > 0 THEN RETURN; END IF;
+  origen := 'CLIENTE';
+  correos := public.correo_doc_validos((SELECT r.correos FROM onprem_datos.correo_doc_regla r JOIN public.contracts c ON r.clave = c.client_id::text
+    WHERE r.ambito = 'CLIENTE' AND c.code = p_ot LIMIT 1));
+  IF cardinality(correos) > 0 THEN RETURN; END IF;
+  origen := 'DEFECTO';
+  correos := public.correo_doc_validos((SELECT defecto_correos FROM onprem_datos.correo_doc_config));
+END $$;
 CREATE OR REPLACE FUNCTION public.correo_doc_destinos(p_ot text)
 RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-  WITH r AS (SELECT public.correo_doc_validos((SELECT array_agg(u.email::text) FROM auth.users u WHERE u.id = ANY (public.correo_doc_usuarios(p_ot)))) v)
-  SELECT CASE WHEN cardinality(r.v) > 0 THEN r.v ELSE public.correo_doc_validos((SELECT defecto_correos FROM onprem_datos.correo_doc_config)) END FROM r;
+  SELECT correos FROM public.correo_doc_regla_de(p_ot);
+$$;
+-- Usuarios del TMS para la campana: los que tienen ese correo (hay quienes entran con @jrm.com: se compara lo que va antes de @)
+CREATE OR REPLACE FUNCTION public.correo_doc_usuarios(p_ot text)
+RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT COALESCE(array_agg(DISTINCT p.id), '{}') FROM public.correo_doc_regla_de(p_ot) r CROSS JOIN LATERAL unnest(r.correos) x
+  JOIN auth.users u ON split_part(lower(u.email), '@', 1) = split_part(x, '@', 1) JOIN public.profiles p ON p.id = u.id AND p.is_active
+  WHERE r.origen <> 'DEFECTO';
 $$;
 
 -- ── Un servicio: datos del correo, archivos y si está listo (mismas reglas que el cierre documentario, sin contar los
@@ -210,13 +236,15 @@ BEGIN
 
   -- Los que esperaban destinatario salen en cuanto se asigna un responsable
   IF c.modo = 'ACTIVO' THEN
-    UPDATE onprem_datos.correo_doc_envio e SET para = z.d, reales = z.d, estado = 'PENDIENTE', proximo_intento = now()
-    FROM (SELECT id, public.correo_doc_destinos(datos->>'ot') d FROM onprem_datos.correo_doc_envio WHERE estado = 'SIN_DESTINATARIO' AND modo = 'ACTIVO') z
-    WHERE z.id = e.id AND cardinality(z.d) > 0;
+    UPDATE onprem_datos.correo_doc_envio e SET para = CASE WHEN cardinality(z.d) > 0 THEN z.d ELSE z.c END, copia = CASE WHEN cardinality(z.d) > 0 THEN z.c ELSE '{}' END,
+      reales = z.d || z.c, estado = 'PENDIENTE', proximo_intento = now()
+    FROM (SELECT y.id, y.d, ARRAY(SELECT x FROM unnest(public.correo_doc_validos(c.copia_correos)) x WHERE x <> ALL (y.d)) c
+      FROM (SELECT id, public.correo_doc_destinos(datos->>'ot') d FROM onprem_datos.correo_doc_envio WHERE estado = 'SIN_DESTINATARIO' AND modo = 'ACTIVO') y) z
+    WHERE z.id = e.id AND cardinality(z.d || z.c) > 0;
   END IF;
 
   -- Resumen diario (lunes a sábado, desde la hora configurada)
-  v_reales := public.correo_doc_validos(c.resumen_correos);
+  v_reales := public.correo_doc_validos(c.resumen_correos || c.copia_correos);  -- la copia fija va en todo
   v_para := CASE WHEN c.modo = 'ACTIVO' THEN v_reales ELSE public.correo_doc_validos(ARRAY[c.piloto_correo]) END;
   IF extract(isodow FROM v_lima) < 7 AND extract(hour FROM v_lima) >= c.resumen_hora AND cardinality(v_para) > 0
      AND NOT EXISTS (SELECT 1 FROM onprem_datos.correo_doc_envio WHERE tipo = 'RESUMEN' AND modo = c.modo AND huella = v_lima::date::text AND estado <> 'CANCELADO') THEN
@@ -289,11 +317,18 @@ BEGIN
       ORDER BY e.created_at DESC LIMIT 500) z), '[]'),
     'ots', CASE WHEN v_admin THEN COALESCE((SELECT jsonb_agg(to_jsonb(o) ORDER BY o.ultima DESC) FROM (
       SELECT k.code ot, max(cl.business_name) cliente, max(d.created_at)::date ultima, count(*) servicios,
-        ARRAY(SELECT r.user_id FROM onprem_datos.correo_doc_responsable r WHERE r.ot = k.code) asignados,
-        ARRAY(SELECT u.email::text FROM auth.users u WHERE u.id = ANY (public.correo_doc_usuarios(k.code)) ORDER BY 1) correos
+        COALESCE((SELECT r.correos FROM onprem_datos.correo_doc_regla r WHERE r.ambito = 'OT' AND r.clave = k.code), '{}') propios,
+        (SELECT to_jsonb(z) FROM public.correo_doc_regla_de(k.code) z) recibe
       FROM public.dispatch_requests q JOIN public.dispatches d ON d.id = q.dispatch_id JOIN public.transport_requests t ON t.id = q.transport_request_id
       JOIN public.contracts k ON k.id = t.contract_id LEFT JOIN public.clients cl ON cl.id = k.client_id
       WHERE d.created_at > now() - interval '60 days' AND d.status <> 'CANCELADO' GROUP BY k.code) o), '[]') END,
+    'clientes', CASE WHEN v_admin THEN COALESCE((SELECT jsonb_agg(to_jsonb(o) ORDER BY o.cliente) FROM (
+      SELECT cl.id, cl.business_name cliente, COALESCE(array_agg(DISTINCT k.code) FILTER (WHERE d.id IS NOT NULL), '{}') ots, COALESCE(max(r.correos), '{}') correos
+      FROM public.clients cl LEFT JOIN onprem_datos.correo_doc_regla r ON r.ambito = 'CLIENTE' AND r.clave = cl.id::text
+      LEFT JOIN public.contracts k ON k.client_id = cl.id LEFT JOIN public.transport_requests t ON t.contract_id = k.id
+      LEFT JOIN public.dispatch_requests q ON q.transport_request_id = t.id
+      LEFT JOIN public.dispatches d ON d.id = q.dispatch_id AND d.created_at > now() - interval '60 days' AND d.status <> 'CANCELADO'
+      GROUP BY cl.id HAVING count(d.id) > 0 OR max(r.correos) IS NOT NULL) o), '[]') END,
     'usuarios', CASE WHEN v_admin THEN COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p.id, 'nombre', trim(concat_ws(' ', p.first_name, p.last_name)), 'correo', u.email, 'rol', r.name) ORDER BY p.first_name)
       FROM public.profiles p JOIN auth.users u ON u.id = p.id LEFT JOIN public.roles r ON r.id = p.role_id
       WHERE p.is_active AND split_part(lower(u.email), '@', 2) = ANY (c.dominios)), '[]') END);
@@ -335,15 +370,20 @@ BEGIN
   RETURN jsonb_build_object('success', true);
 END $$;
 
-CREATE OR REPLACE FUNCTION public.correo_doc_asignar(p_ot text, p_usuarios uuid[])
+CREATE OR REPLACE FUNCTION public.correo_doc_asignar(p_ambito text, p_clave text, p_correos text[])
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE v text[] := ARRAY(SELECT DISTINCT lower(trim(x)) FROM unnest(COALESCE(p_correos, '{}')) x WHERE trim(x) <> ''); v_ok text[] := public.correo_doc_validos(p_correos); v_mal text[];
 BEGIN
-  IF auth.uid() IS NULL OR NOT public.is_tms_admin() THEN RETURN jsonb_build_object('success', false, 'error', 'Solo el Administrador asigna responsables'); END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.contracts WHERE code = p_ot) THEN RETURN jsonb_build_object('success', false, 'error', 'La OT no existe'); END IF;
-  IF EXISTS (SELECT 1 FROM unnest(COALESCE(p_usuarios, '{}')) x WHERE NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = x AND p.is_active)) THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Usuario inactivo o inexistente'); END IF;
-  DELETE FROM onprem_datos.correo_doc_responsable WHERE ot = p_ot AND user_id <> ALL (COALESCE(p_usuarios, '{}'));
-  INSERT INTO onprem_datos.correo_doc_responsable (ot, user_id, created_by) SELECT p_ot, x, auth.uid() FROM unnest(COALESCE(p_usuarios, '{}')) x ON CONFLICT DO NOTHING;
+  IF auth.uid() IS NULL OR NOT public.is_tms_admin() THEN RETURN jsonb_build_object('success', false, 'error', 'Solo el Administrador asigna quién recibe'); END IF;
+  IF NOT COALESCE((p_ambito = 'OT' AND EXISTS (SELECT 1 FROM public.contracts WHERE code = p_clave))
+       OR (p_ambito = 'CLIENTE' AND EXISTS (SELECT 1 FROM public.clients WHERE id::text = p_clave)), false) THEN
+    RETURN jsonb_build_object('success', false, 'error', 'La OT o el cliente no existe'); END IF;
+  v_mal := ARRAY(SELECT x FROM unnest(v) x WHERE x <> ALL (v_ok));
+  IF cardinality(v_mal) > 0 THEN RETURN jsonb_build_object('success', false, 'error', 'Correo no permitido: ' || array_to_string(v_mal, ', ') || '. Solo se admiten correos de la empresa'); END IF;
+  IF cardinality(v_ok) > 10 THEN RETURN jsonb_build_object('success', false, 'error', 'Máximo 10 correos; use un grupo de distribución'); END IF;
+  IF cardinality(v_ok) = 0 THEN DELETE FROM onprem_datos.correo_doc_regla WHERE ambito = p_ambito AND clave = p_clave;
+  ELSE INSERT INTO onprem_datos.correo_doc_regla (ambito, clave, correos, updated_by) VALUES (p_ambito, p_clave, v_ok, auth.uid())
+    ON CONFLICT (ambito, clave) DO UPDATE SET correos = EXCLUDED.correos, updated_at = now(), updated_by = EXCLUDED.updated_by; END IF;
   RETURN jsonb_build_object('success', true);
 END $$;
 
@@ -376,17 +416,17 @@ END $$;
 DO $perm$
 DECLARE f text;
 BEGIN
-  FOREACH f IN ARRAY ARRAY['correo_doc_config', 'correo_doc_responsable', 'correo_doc_envio'] LOOP
+  FOREACH f IN ARRAY ARRAY['correo_doc_config', 'correo_doc_regla', 'correo_doc_envio'] LOOP
     EXECUTE format('ALTER TABLE onprem_datos.%I OWNER TO postgres', f);
     EXECUTE format('REVOKE ALL ON onprem_datos.%I FROM PUBLIC, anon, authenticated', f);
   END LOOP;
-  FOREACH f IN ARRAY ARRAY['correo_doc_validos(text[])', 'correo_doc_usuarios(text)', 'correo_doc_destinos(text)', 'correo_doc_servicio(uuid, uuid)',
+  FOREACH f IN ARRAY ARRAY['correo_doc_validos(text[])', 'correo_doc_regla_de(text)', 'correo_doc_usuarios(text)', 'correo_doc_destinos(text)', 'correo_doc_servicio(uuid, uuid)',
     'correo_doc_poner(jsonb, boolean, uuid)', 'correo_doc_encolar()', 'correo_doc_tomar(integer)', 'correo_doc_resultado(uuid, boolean, text, text, boolean)'] LOOP
     EXECUTE 'ALTER FUNCTION public.' || f || ' OWNER TO postgres';
     EXECUTE 'REVOKE ALL ON FUNCTION public.' || f || ' FROM PUBLIC, anon, authenticated';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.' || f || ' TO service_role';
   END LOOP;
-  FOREACH f IN ARRAY ARRAY['correo_doc_panel(integer)', 'correo_doc_configurar(jsonb)', 'correo_doc_asignar(text, uuid[])', 'correo_doc_enviar(uuid)'] LOOP
+  FOREACH f IN ARRAY ARRAY['correo_doc_panel(integer)', 'correo_doc_configurar(jsonb)', 'correo_doc_asignar(text, text, text[])', 'correo_doc_enviar(uuid)'] LOOP
     EXECUTE 'ALTER FUNCTION public.' || f || ' OWNER TO postgres';
     EXECUTE 'REVOKE ALL ON FUNCTION public.' || f || ' FROM PUBLIC, anon';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.' || f || ' TO authenticated';

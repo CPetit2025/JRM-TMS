@@ -687,3 +687,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   _dmarc), Email Routing despachos@ → correo del piloto, clave cifrada en secretos\resend.dat. Primer correo real (OT 16601) entregado
   10:27. Corregido: correo_doc_configurar fallaba desde la web (safeupdate exige WHERE; las pruebas por psql no lo ven) y el error de los
   formularios se muestra junto a los botones. Publicado, robots sin cambios. ⛔ Usuario: responsables por OT y pasar a ACTIVO.
+- 22-dic-2026 · Envío de documentos: correo con logo y colores corporativos; «Quién recibe» por cliente o por OT (la OT manda; correos
+  libres @jrmsac.com.pe, tabla correo_doc_regla en lugar de correo_doc_responsable); la copia fija va también en el resumen. Configurado:
+  CIFARMA → administrador de contrato, copia fija = grupo de distribución. Sigue en PILOTO. 20 comprobaciones con safeupdate y ROLLBACK,
+  publicado, robots sin cambios. ⛔ Usuario: probar que el grupo acepte remitentes externos y asignar los demás clientes.

@@ -11,7 +11,7 @@ correo con ambos en PDF. Remitente `despachos@jrmlogistica.com` por **Resend** (
 | `onprem/parches/zz-correo-documentos.sql` | Cola, reglas, destinatarios, topes, avisos en la campana y funciones de la pantalla (`onprem_datos.correo_doc_*`) |
 | `onprem/correo/correo.ps1` | Procesa la cola. `-Clave` guarda la clave de Resend, `-Instalar` registra «OnPrem Correo documentos» (cada 5 min), `-Quitar` |
 | `onprem/correo/enviar-documentos.cjs` | Arma los PDF (fotos giradas y reducidas) y llama a Resend con clave de idempotencia |
-| Guías y retorno → **Envíos** | Historial, modo, listas de correo y responsables por OT (configurar: solo Administrador) |
+| Guías y retorno → **Envíos** | Historial, modo, listas de correo y quién recibe por cliente u OT (configurar: solo Administrador) |
 | Panel del servicio | Botón «Enviar guía y Packing List por correo» (envío a pedido o reenvío) |
 
 ## Modos
@@ -29,8 +29,12 @@ Al cambiar de modo se empieza desde ese momento y se anula la cola: no hay enví
 
 - **Completo:** mismas reglas del cierre documentario (`settlement_checklist_rules`), pero exige los **archivos**: un cierre
   manual sin documentos no se envía. Una documentación reabierta tampoco.
-- **Destinatarios:** responsables de la OT en Envíos + `ADMIN_CONTRATO`/`BACKUP` de Contratos; si no hay, los correos por
-  defecto; más la copia fija. Solo dominios de `dominios` (`jrmsac.com.pe`): a clientes no se envía.
+- **Destinatarios** (lo específico manda): 1.º la OT (Envíos → Por OT, más `ADMIN_CONTRATO`/`BACKUP` de Contratos); 2.º su
+  cliente (Por cliente, vale también para OT nuevas); 3.º los correos por defecto. Son correos: no hace falta usuario del TMS.
+- **Copia fija** (`copia_correos`, p. ej. un grupo): va en todo, despachos y resumen. Solo dominios de `dominios`
+  (`jrmsac.com.pe`): a clientes no se envía. Un grupo de Microsoft 365 puede rechazar remitentes externos como
+  `jrmlogistica.com`: probarlo antes de ACTIVO y mirar *Resend → Emails* (el TMS no se entera de un rebote posterior).
+- **Diseño:** colores del logo (`#283880`, `#f8a000`) y logo incrustado por `cid`.
 - **Sin destinatario:** queda en espera y sale al asignar un responsable.
 - **Cambio de archivos:** sale otro correo marcado ACTUALIZADO.
 - **Topes:** 90 destinatarios por 24 h y 2,900 por 31 días; el resto espera. **Fallas:** 6 intentos con espera creciente.
