@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileSpreadsheet, Loader2, RefreshCw } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { usePagination } from '@/lib/use-pagination'
@@ -22,7 +23,7 @@ const TONO_MODALIDAD: Record<Modalidad, string> = { PROPIA: 'text-[#002855]', TE
 // Columnas de la tabla: título y valor para ordenar (el mismo texto que se ve)
 const COLS: { h: string; v: (r: ServicioRow) => string | number | null; num?: boolean }[] = [
   { h: 'Fecha', v: r => r.fecha }, { h: 'Viaje', v: r => Number(r.viaje) || String(r.viaje) }, { h: 'Modalidad', v: r => MODALIDAD[r.modalidad] },
-  { h: 'Transportista', v: r => r.transportista }, { h: 'Placa', v: r => r.placa }, { h: 'Conductor', v: r => r.conductor },
+  { h: 'Transportista', v: r => r.transportista }, { h: 'RUC', v: r => r.transportista_ruc }, { h: 'Placa', v: r => r.placa }, { h: 'Conductor', v: r => r.conductor },
   { h: 'Cliente', v: r => r.cliente }, { h: 'OT', v: r => r.ot }, { h: 'OC / OS / RQ', v: r => referencia(r) },
   { h: 'Solicitud', v: r => r.solicitud }, { h: 'Servicio', v: r => r.tipo_servicio },
   { h: 'Tarifario S/ (sin IGV)', v: r => tarifario(r), num: true }, { h: 'Falso flete S/', v: r => r.falso_flete ?? r.falso_flete_pendiente ?? null, num: true }, { h: 'Estado del costo', v: r => ESTADO_COSTO[r.estado_costo] }, { h: 'Estado del viaje', v: r => r.suspendido ? 'SUSPENDIDO' : r.estado_viaje },
@@ -142,24 +143,25 @@ export default function ServiciosEjecutadosPage() {
 
       {view.length === 0
         ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">{rows.length ? 'Ningún servicio con estos filtros.' : 'Sin servicios ejecutados en el período.'}</p>
-        : <div className="rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[1300px] text-xs">
+        : <div className="rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[1300px] whitespace-nowrap text-xs">
           <thead><tr>{COLS.map(c => <th key={c.h} scope="col" className={c.num ? 'text-right' : ''}>{c.h}</th>)}</tr></thead>
           <tbody>{pg.pageRows.map((r, i) => <tr key={`${r.viaje}-${r.solicitud}-${i}`} className="border-t border-slate-100 align-top">
             <td className="p-2 whitespace-nowrap">{fechaPe(r.fecha)}</td>
             <td className="p-2 tabular-nums">{r.viaje}</td>
             <td className={`p-2 font-semibold ${TONO_MODALIDAD[r.modalidad]}`}>{MODALIDAD[r.modalidad]}</td>
-            <td className="p-2">{r.transportista}{r.transportista_ruc && <span className="block text-slate-500">{r.transportista_ruc}</span>}</td>
+            <td className="p-2"><Cut>{r.transportista}</Cut></td>
+            <td className="p-2 tabular-nums">{r.transportista_ruc || '—'}</td>
             <td className="p-2 whitespace-nowrap">{r.placa || '—'}</td>
-            <td className="p-2">{r.conductor || '—'}</td>
-            <td className="p-2">{r.cliente || '—'}</td>
+            <td className="p-2"><Cut>{r.conductor || '—'}</Cut></td>
+            <td className="p-2"><Cut>{r.cliente || '—'}</Cut></td>
             <td className="p-2">{r.ot || '—'}</td>
             <td className="p-2 whitespace-nowrap">{referencia(r) || '—'}</td>
             <td className="p-2 whitespace-nowrap">{r.solicitud || '—'}</td>
             <td className="p-2">{r.tipo_servicio || '—'}</td>
-            <td className="p-2 text-right tabular-nums whitespace-nowrap" title={r.referencial != null ? `Tarifa estimada de la solicitud al crearla: ${soles(r.referencial)}` : undefined}>{r.suspendido ? <span className="text-slate-400">—</span> : esPactado(r) ? <>{soles(r.costo)}<span className="block font-normal text-slate-500">pactado</span></> : r.tarifa == null ? <span className="text-slate-400">{r.modalidad === 'EXTERNO' ? '—' : 'sin tarifa'}</span> : soles(r.tarifa)}</td>
-            <td className="p-2 text-right tabular-nums whitespace-nowrap">{r.falso_flete != null && soles(r.falso_flete)}{r.falso_flete_pendiente != null && <span className="block text-amber-800">{soles(r.falso_flete_pendiente)} por aprobar</span>}{r.falso_flete == null && r.falso_flete_pendiente == null && <span className="text-slate-400">—</span>}</td>
+            <td className="p-2 text-right tabular-nums whitespace-nowrap" title={[!r.suspendido && esPactado(r) ? 'Flete pactado con el transportista' : '', r.referencial != null ? `Tarifa estimada de la solicitud al crearla: ${soles(r.referencial)}` : ''].filter(Boolean).join(' · ') || undefined}>{r.suspendido ? <span className="text-slate-400">—</span> : esPactado(r) ? soles(r.costo) : r.tarifa == null ? <span className="text-slate-400">{r.modalidad === 'EXTERNO' ? '—' : 'sin tarifa'}</span> : soles(r.tarifa)}</td>
+            <td className="p-2 text-right tabular-nums whitespace-nowrap">{r.falso_flete != null && soles(r.falso_flete)}{r.falso_flete_pendiente != null && <span className="text-amber-800">{r.falso_flete != null && ' + '}{soles(r.falso_flete_pendiente)} por aprobar</span>}{r.falso_flete == null && r.falso_flete_pendiente == null && <span className="text-slate-400">—</span>}</td>
             <td className="p-2"><span className={`inline-block rounded px-1.5 py-0.5 font-semibold ${TONO_COSTO[r.estado_costo]}`}>{ESTADO_COSTO[r.estado_costo]}</span></td>
-            <td className="p-2">{r.suspendido ? 'SUSPENDIDO' : r.estado_viaje}{enCurso(r) && <span className="block text-amber-700">en curso</span>}{r.sin_evidencia && <span className="block text-rose-700">sin evidencia</span>}</td>
+            <td className="p-2">{r.suspendido ? 'SUSPENDIDO' : r.estado_viaje}{enCurso(r) && <span className="text-amber-700"> · en curso</span>}{r.sin_evidencia && <span className="text-rose-700"> · sin evidencia</span>}</td>
           </tr>)}</tbody></DataTable></div>
           <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="servicios" /></div>}
     </>}

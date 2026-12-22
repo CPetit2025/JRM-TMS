@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import { CalendarRange, Eye, FileDown, Mail, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { Modal } from '@/components/ui/modal'
 import { limaDay, monthDays, portalTime, portalAllowedTime, requestAnticipation, requestFamily, type PortalRequest } from '@/lib/tracking-calendar'
@@ -198,27 +199,34 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
           <button type="button" onClick={() => setSending(true)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F1D1B] px-2.5 text-xs font-semibold text-white"><Mail className="h-3.5 w-3.5" />Enviar por correo</button>
         </span>
       </div>}
-      <div className="overflow-x-auto"><DataTable className="w-full min-w-[1320px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="w-8 px-3 py-2"><input type="checkbox" aria-label="Seleccionar las solicitudes mostradas" checked={allShownPicked} onChange={togglePickAll} disabled={!filtered.length} /></th>{['Registro / Solicitud', 'OT / OC / OS / RQ', 'Cliente / Proveedor', 'Servicio / Recorrido', 'Atención solicitada', 'Fecha programada', 'Ruta / Unidad', 'Estado', 'Acciones'].map(h => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
+      <div className="overflow-x-auto"><DataTable dense className="w-full min-w-[1320px] whitespace-nowrap text-left text-xs">
+        <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="w-8 px-3 py-2"><input type="checkbox" aria-label="Seleccionar las solicitudes mostradas" checked={allShownPicked} onChange={togglePickAll} disabled={!filtered.length} /></th>{['Registro', 'Solicitud', 'OT / OC / OS / RQ', 'Cliente / Proveedor', 'Servicio', 'Distrito', 'Atención solicitada', 'Fecha programada', 'Estado', 'Ruta', 'Unidad', 'Conductor', 'Componentes', 'Origen', 'Destino', 'Acciones'].map(h => <th key={h} className={`px-3 py-2 ${h === 'Acciones' ? 'sticky right-0 z-10 bg-slate-50' : ''}`}>{h}</th>)}</tr></thead>
         <tbody className="divide-y">
           {filtered.map(r => {
             const stop = stopOf.get(r.id), family = requestFamily(r)
-            return <tr key={r.id} className={picked.has(r.id) ? 'bg-blue-50/60' : 'hover:bg-slate-50'}>
+            return <tr key={r.id} className={`group ${picked.has(r.id) ? 'bg-blue-50/60' : 'hover:bg-slate-50'}`}>
               <td className="px-3 py-2"><input type="checkbox" aria-label={`Seleccionar ${r.request_number}`} checked={picked.has(r.id)} onChange={() => togglePick(r)} /></td>
-              <td className="whitespace-nowrap px-3 py-2"><span className="block">{portalTime(r.created_at)}</span><span className="text-xs text-slate-500">{r.request_number}</span></td>
-              <td className="px-3 py-2"><span className="flex items-center gap-1.5"><OriginBadge origin={portalOrigin(r)} /><span className="font-semibold text-slate-800">{family.mother ? `OT ${family.mother}` : portalReference(r)}</span></span>{family.mother && <span className="mt-1 block text-xs text-slate-500" title={family.codes.join(' · ')}>{family.summary}</span>}</td>
-              <td className="max-w-56 px-3 py-2">{(() => { const p = portalParty(r); return p.name
-                ? <span className="block truncate" title={`${p.label}: ${p.name}`}>{p.name}<span className="block text-[11px] text-slate-500">{p.label}</span></span>
+              <td className="whitespace-nowrap px-3 py-2">{portalTime(r.created_at)}</td>
+              <td className="px-3 py-2">{r.request_number}</td>
+              <td className="px-3 py-2"><span className="flex items-center gap-1.5"><OriginBadge origin={portalOrigin(r)} /><span className="font-semibold text-slate-800">{family.mother ? `OT ${family.mother}` : portalReference(r)}</span></span></td>
+              <td className="px-3 py-2">{(() => { const p = portalParty(r); return p.name
+                ? <Cut max="max-w-44" title={`${p.label}: ${p.name}`}>{p.name}</Cut>
                 : <span className="text-slate-400">—</span> })()}</td>
-              <td className="max-w-64 px-3 py-2"><span className="block font-medium">{serviceLabel(r)}</span><span className="block truncate text-xs text-slate-500" title={r.pickup_address}>Origen: {r.pickup_address || '—'}</span><span className="block truncate text-xs text-slate-500" title={r.delivery_address}>Destino: {r.delivery_address || '—'}</span><span className="text-xs text-slate-500">{district(r)}</span></td>
+              <td className="px-3 py-2 font-medium">{serviceLabel(r)}</td>
+              <td className="px-3 py-2"><Cut max="max-w-32">{district(r)}</Cut></td>
               <td className="whitespace-nowrap px-3 py-2">{r.required_at ? portalTime(r.required_at) : `${r.required_date?.slice(0,10) || '—'} · sin hora`}</td>
               <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">{stop ? dayLabel(limaDay(stop.scheduled_departure)) : <span className="text-xs font-normal text-slate-500">Por programar</span>}</td>
-              <td className="px-3 py-2">{stop ? <><span className="block text-xs font-medium text-slate-700">{stop.dispatch_number}</span><span className="block text-xs text-slate-600">{stop.plate === 'EXTERNO' ? 'Unidad por asignar' : stop.plate || 'Unidad por asignar'} · {stop.driver_name || 'Conductor por asignar'}</span></> : <span className="text-xs text-slate-500">Pendiente de programación</span>}</td>
               <td className="px-3 py-2"><StatusPill tone={portalStatus(stop, r.status)} /></td>
-              <td className="px-3 py-2 text-right"><button onClick={() => setDetail(r)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-[#1F1D1B] hover:bg-white"><Eye className="h-3.5 w-3.5" />Ver detalle</button></td>
+              <td className="px-3 py-2 font-medium text-slate-700">{stop?.dispatch_number || '—'}</td>
+              <td className="px-3 py-2">{stop ? (stop.plate && stop.plate !== 'EXTERNO' ? stop.plate : 'Por asignar') : '—'}</td>
+              <td className="px-3 py-2">{stop ? <Cut max="max-w-40">{stop.driver_name || 'Por asignar'}</Cut> : '—'}</td>
+              <td className="px-3 py-2">{family.mother && family.summary ? <Cut max="max-w-40" title={family.codes.join(' · ')}>{family.summary}</Cut> : '—'}</td>
+              <td className="px-3 py-2"><Cut max="max-w-44">{r.pickup_address || '—'}</Cut></td>
+              <td className="px-3 py-2"><Cut max="max-w-44">{r.delivery_address || '—'}</Cut></td>
+              <td className={`sticky right-0 px-3 py-2 text-right group-hover:bg-slate-50 ${picked.has(r.id) ? 'bg-blue-50' : 'bg-white'}`}><button onClick={() => setDetail(r)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-[#1F1D1B] hover:bg-white"><Eye className="h-3.5 w-3.5" />Ver detalle</button></td>
             </tr>
           })}
-          {!filtered.length && <tr><td colSpan={10} className="p-8 text-center text-slate-500">No hay solicitudes para los filtros seleccionados.</td></tr>}
+          {!filtered.length && <tr><td colSpan={17} className="p-8 text-center text-slate-500">No hay solicitudes para los filtros seleccionados.</td></tr>}
         </tbody>
       </DataTable></div>
     </section>

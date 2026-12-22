@@ -2,6 +2,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, CircleSlash, Clock, FileCheck2, Loader2, Percent, RefreshCw, Scale, Search, ShieldAlert, ShieldCheck, Truck, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { FilterField, FilterToolbar, filterControl } from '@/components/ui/filter-toolbar'
@@ -31,8 +32,8 @@ const tipoTexto = (t: string | null) => t ? t.replaceAll('_', ' ').toLowerCase()
 const COLS: { h: string; v: (s: ServicioDoc) => string | number | null; num?: boolean }[] = [
   { h: 'Fecha', v: s => s.fecha }, { h: 'N° servicio', v: s => s.request_number }, { h: 'OT', v: s => Number(s.ot) || s.ot }, { h: 'Cliente', v: s => s.cliente },
   { h: 'Tipo de servicio', v: s => s.tipo_servicio }, { h: 'Transportista', v: s => s.transportista }, { h: 'Placa', v: s => s.placa },
-  { h: 'Conductor', v: s => s.conductor }, { h: 'Peso TN', v: s => s.peso_tn, num: true }, { h: 'Distrito / región', v: s => s.distrito || s.region },
-  { h: 'Guías', v: s => s.guias.length }, { h: 'Estado documentario', v: s => DOC_ESTADO_LABEL[s.doc_estado] }, { h: 'Retorno', v: s => s.retorno.retornadas + s.retorno.pendientes ? s.retorno.retornadas / (s.retorno.retornadas + s.retorno.pendientes) : -1 },
+  { h: 'Conductor', v: s => s.conductor }, { h: 'Peso TN', v: s => s.peso_tn, num: true }, { h: 'Distrito', v: s => s.distrito }, { h: 'Región', v: s => s.region },
+  { h: 'Guías', v: s => s.guias.length }, { h: 'Estado documentario', v: s => DOC_ESTADO_LABEL[s.doc_estado] }, { h: 'Faltan', v: s => s.faltantes.length, num: true }, { h: 'Retorno', v: s => s.retorno.retornadas + s.retorno.pendientes ? s.retorno.retornadas / (s.retorno.retornadas + s.retorno.pendientes) : -1 },
 ]
 
 /** Pestaña «Servicios» (principal): una fila por servicio registrado; al pulsarla se despliega debajo el panel para
@@ -142,7 +143,7 @@ export function GuiasServicios({ canWrite, onVerIncidencias, servicio, onQuitarS
       {cargando && !datos ? <p role="status" className="flex justify-center p-10"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-[#8A847E]" /><span className="sr-only">Cargando servicios…</span></p>
         : !filas.length ? <p className="p-8 text-center text-sm text-[#6B655F]">{activos ? 'Ningún servicio con estos filtros.' : 'Sin servicios en el período.'}</p>
         : <>
-          <div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[1500px] text-xs">
+          <div className="overflow-x-auto [container-type:inline-size]"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[1500px] whitespace-nowrap text-xs">
             <caption className="sr-only">Servicios registrados con sus guías, estado documentario y retorno. Pulse una fila para desplegar sus guías y acciones.</caption>
             <thead><tr><th scope="col" className="w-9"><span className="sr-only">Desplegar</span></th>{COLS.map(c => <th key={c.h} scope="col" className={c.num ? 'text-right' : ''}>{c.h}</th>)}</tr></thead>
             <tbody>{pg.pageRows.map(r => {
@@ -156,27 +157,29 @@ export function GuiasServicios({ canWrite, onVerIncidencias, servicio, onQuitarS
                   <td className="whitespace-nowrap p-2">{fechaPe(r.fecha)}</td>
                   <td className="whitespace-nowrap p-2 font-semibold text-[#1F1D1B]">{r.request_number ?? '—'}</td>
                   <td className="p-2 tabular-nums">{r.ot || '—'}</td>
-                  <td className="max-w-56 p-2">{r.cliente || '—'}</td>
+                  <td className="p-2"><Cut>{r.cliente || '—'}</Cut></td>
                   <td className="p-2">{kind ? <ServiceTypeBadge kind={kind} /> : tipoTexto(r.tipo_servicio)}</td>
-                  <td className="max-w-52 p-2">{r.transportista || '—'}</td>
+                  <td className="p-2"><Cut max="max-w-48">{r.transportista || '—'}</Cut></td>
                   <td className="whitespace-nowrap p-2">{r.placa || '—'}</td>
-                  <td className="p-2">{r.conductor || '—'}</td>
+                  <td className="p-2"><Cut max="max-w-48">{r.conductor || '—'}</Cut></td>
                   <td className="p-2 text-right tabular-nums">{fmtTn(r.peso_tn)}</td>
-                  <td className="p-2">{r.distrito || '—'}{r.region && <span className="block text-[#6B655F]">{r.region}</span>}</td>
-                  <td className="max-w-64 p-2">{r.guias.length
-                    ? <ul className="flex flex-wrap gap-1" aria-label="Guías">{r.guias.map(g => <li key={g.guia_key} title={g.externa ? EXTERNA_LABEL[g.externa] : retornoChip(g).label}
-                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#EFECE8] px-2 py-0.5 font-semibold text-[#1F1D1B]"><span aria-hidden className={`h-2 w-2 rounded-full ${puntoRetorno(g)}`} />{g.guia}<span className="sr-only"> ({retornoChip(g).label})</span></li>)}</ul>
-                    : <span className="text-[#8C1D18]">Sin guía{r.sugeridas.length ? <span className="block text-[#1F4A73]">{r.sugeridas.length} sugerida(s)</span> : null}</span>}</td>
-                  <td className="whitespace-nowrap p-2"><StatusBadge tone={DOC_ESTADO_TONO[r.doc_estado]}>{DOC_ESTADO_LABEL[r.doc_estado]}</StatusBadge>
-                    {r.faltantes.length > 0 && <span className="block pt-0.5 text-[#7A3F0D]">falta{r.faltantes.length === 1 ? '' : 'n'} {r.faltantes.length}</span>}</td>
+                  <td className="p-2"><Cut max="max-w-40">{r.distrito || '—'}</Cut></td>
+                  <td className="p-2"><Cut max="max-w-32">{r.region || '—'}</Cut></td>
+                  <td className="p-2">{r.guias.length
+                    ? <ul className="flex items-center gap-1" aria-label="Guías">{r.guias.slice(0, 1).map(g => <li key={g.guia_key} title={g.externa ? EXTERNA_LABEL[g.externa] : retornoChip(g).label}
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#EFECE8] px-2 py-0.5 font-semibold text-[#1F1D1B]"><span aria-hidden className={`h-2 w-2 rounded-full ${puntoRetorno(g)}`} />{g.guia}<span className="sr-only"> ({retornoChip(g).label})</span></li>)}
+                        {r.guias.length > 1 && <li className="rounded-full bg-[#EFECE8] px-2 py-0.5 font-semibold text-[#1F1D1B]" title={r.guias.slice(1).map(g => `${g.guia} (${retornoChip(g).label})`).join('\n')}>+{r.guias.length - 1}<span className="sr-only"> más: {r.guias.slice(1).map(g => g.guia).join(', ')}</span></li>}</ul>
+                    : <span className="text-[#8C1D18]">Sin guía{r.sugeridas.length ? <span className="text-[#1F4A73]"> · {r.sugeridas.length} sugerida(s)</span> : null}</span>}</td>
+                  <td className="whitespace-nowrap p-2"><StatusBadge tone={DOC_ESTADO_TONO[r.doc_estado]}>{DOC_ESTADO_LABEL[r.doc_estado]}</StatusBadge></td>
+                  <td className={`p-2 text-right tabular-nums ${r.faltantes.length ? 'font-semibold text-[#7A3F0D]' : 'text-[#6B655F]'}`}>{r.faltantes.length || '—'}</td>
                   <td className="whitespace-nowrap p-2 tabular-nums">{r.retorno.retornadas + r.retorno.pendientes ? <span className={r.retorno.vencidas ? 'font-semibold text-[#8C1D18]' : r.retorno.pendientes ? 'text-[#7A3F0D]' : 'text-[#2D5229]'}>{r.retorno.retornadas}/{r.retorno.retornadas + r.retorno.pendientes}</span> : r.retorno.total ? <span className="text-[#6B655F]">No aplica</span> : '—'}
-                    {r.retorno.vencidas > 0 && <span className="block text-[#8C1D18]">{r.retorno.vencidas} vencida(s)</span>}</td>
+                    {r.retorno.vencidas > 0 && <span className="text-[#8C1D18]"> · {r.retorno.vencidas} vencida(s)</span>}</td>
                 </tr>
-                {abierta && <tr className="border-t border-jrm-line"><td colSpan={nCols} id={panel} className="p-0">
+                {abierta && <tr className="border-t border-jrm-line"><td colSpan={nCols} id={panel} className="whitespace-normal p-0"><div className="sticky left-0 w-[100cqw]">
                   <GuiasServicioDetalle servicio={r} canWrite={canWrite} onChanged={() => void cargar()}
                     onRetorno={g => setRetorno([retornable(r, g)])} onIncidencia={setIncidencia} onEditar={g => void abrirEditor(g)} />
                   {abriendo && <p role="status" className="px-3 pb-2 text-xs text-[#6B655F]"><Loader2 aria-hidden className="mr-1 inline h-3.5 w-3.5 animate-spin" />Abriendo guía…</p>}
-                </td></tr>}
+                </div></td></tr>}
               </Fragment>
             })}</tbody>
           </DataTable></div>

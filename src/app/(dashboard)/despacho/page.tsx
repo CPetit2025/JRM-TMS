@@ -285,7 +285,7 @@ export default function DespachoPage() {
                         {req.contracts?.code && balance !== undefined && balance !== null
                           ? <span className={`font-semibold ${(balance || 0) < 500 ? 'text-red-700' : 'text-slate-700'}`}>S/ {(balance || 0).toLocaleString('es-PE')}</span>
                           : !req.contract_id && referenceLabel(req)
-                            ? <span className="text-slate-700" title="Costo de la solicitud aprobada, sin consumo de partida OT">S/ {Number(req.service_cost || 0).toLocaleString('es-PE')}<span className="block text-[11px] font-normal text-slate-500">Costo aprobado</span></span>
+                            ? <span className="text-slate-700" title="Costo de la solicitud aprobada, sin consumo de partida OT">S/ {Number(req.service_cost || 0).toLocaleString('es-PE')}</span>
                             : <span className="text-slate-400">—</span>}
                       </td>
                       <td className="text-right">

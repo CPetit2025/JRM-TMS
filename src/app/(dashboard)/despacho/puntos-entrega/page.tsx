@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, MapPin, RefreshCw } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { usePagination } from '@/lib/use-pagination'
@@ -43,20 +44,20 @@ export default function PuntosEntregaPage() {
     <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar dirección" aria-label="Buscar dirección" className={`w-full max-w-md ${field}`} />
     {error && <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">{error}</p>}
     {loading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /> : <div className="rounded-xl border border-slate-200 bg-white">
-      <div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[900px] text-sm">
+      <div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[900px] whitespace-nowrap text-sm">
         <thead><tr><th scope="col">Tipo</th><th scope="col">Dirección</th><th scope="col">Fuente</th><th scope="col">Radio</th><th scope="col">Llegadas</th><th scope="col">Ubicación</th></tr></thead>
         <tbody>{pg.pageRows.map(r => <tr key={r.id} className="align-top">
           <td>{r.kind === 'PLANTA' ? 'Planta' : 'Destino'}</td>
-          <td className="max-w-md">{r.label}</td>
+          <td><Cut max="max-w-2xl">{r.label}</Cut></td>
           <td><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.source === 'GEOCODIFICADO' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}`}>{FUENTE[r.source] || r.source}</span></td>
           <td className="tabular-nums">{r.radius_m} m</td>
           <td className="tabular-nums">{r.samples || '—'}</td>
-          <td>{edit?.id === r.id ? <div className="flex flex-wrap items-center gap-2">
+          <td>{edit?.id === r.id ? <div className="flex items-center gap-2">
               <input value={edit.coords} onChange={e => setEdit({ ...edit, coords: e.target.value })} aria-label="Latitud, longitud" className={`w-52 ${field}`} />
               <input type="number" min="50" max="3000" value={edit.radius} onChange={e => setEdit({ ...edit, radius: e.target.value })} aria-label="Radio en metros" className={`w-24 ${field}`} />
               <button type="button" disabled={busy} onClick={() => setEdit(null)} className="min-h-11 rounded-lg border px-3">Cancelar</button>
               <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white">{busy ? 'Guardando…' : 'Guardar'}</button>
-            </div> : <div className="flex flex-wrap items-center gap-2">
+            </div> : <div className="flex items-center gap-2">
               <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lon}#map=17/${r.lat}/${r.lon}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 underline"><MapPin className="h-4 w-4" aria-hidden />{r.lat.toFixed(5)}, {r.lon.toFixed(5)}</a>
               {canWrite('despacho') && <button type="button" onClick={() => setEdit({ id: r.id, coords: `${r.lat}, ${r.lon}`, radius: String(r.radius_m) })} className="min-h-9 text-sm font-semibold text-blue-700 underline">Corregir</button>}
             </div>}</td>

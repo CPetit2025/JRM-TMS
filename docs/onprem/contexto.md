@@ -746,3 +746,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   destino, servicio, proveedor, placa, viaje, costo, control). Fecha ejecutada = salida real o, si falta, la programada: campo departed_at
   en outsourcing_control() APLICADO (solo lectura). Pantalla PUBLICADA rE8FKd-JbWlAf5b5zjDWI; robots sin cambios.
 - 22-dic-2026 · Documentos pendientes: una línea por servicio y columnas separadas; Packing List en su propia columna. PUBLICADA JPMyd5-xuVhcio7PlCywy; robots sin cambios.
+- 22-dic-2026 · Tablas de una línea, bloque 1 (Operación, 12 pantallas): un dato por columna, textos largos cortados con el texto completo al pasar el cursor
+  (components/ui/cut.tsx). Medido en vista previa: 0 celdas con más de una línea. SIN PUBLICAR (build 3vrcMKNchYd00CSE4msiJ). Siguen WMS, flota, APT, caja y maestros.

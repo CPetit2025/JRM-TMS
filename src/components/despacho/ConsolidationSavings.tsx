@@ -1,6 +1,7 @@
 "use client"
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { Cut } from '@/components/ui/cut'
 import { PiggyBank } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -53,21 +54,24 @@ export function exportSavingsCsv(rows: SavingRow[], name = 'ahorro-consolidacion
 
 export function SavingsTable({ rows, showOt = true }: { rows: SavingRow[]; showOt?: boolean }) {
   if (!rows.length) return <p className="p-6 text-center text-sm text-slate-500">No hay rutas con servicios compartidos en el período.</p>
-  return <div className="overflow-x-auto"><table className="w-full min-w-[64rem] text-sm">
+  return <div className="overflow-x-auto"><table className="w-full min-w-[64rem] whitespace-nowrap text-xs [&_td]:px-2 [&_td]:py-1 [&_th]:px-2">
     <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>
-      <th className="px-3 py-2">Fecha · ruta</th><th className="px-3 py-2">Servicio</th>{showOt && <th className="px-3 py-2">OT · cliente</th>}<th className="px-3 py-2">Base del cálculo</th>
+      <th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Ruta</th><th className="px-3 py-2">Flota</th><th className="px-3 py-2">Solicitud</th><th className="px-3 py-2">Tipo</th><th className="px-3 py-2">Estado</th><th className="px-3 py-2">Valorización</th>
+      {showOt && <><th className="px-3 py-2">OT</th><th className="px-3 py-2">OT raíz</th><th className="px-3 py-2">Cliente</th></>}<th className="px-3 py-2">Base del cálculo</th>
       <th className="px-3 py-2 text-right">Valor independiente</th><th className="px-3 py-2 text-right">Costo marginal</th><th className="px-3 py-2 text-right">Ahorro</th>
     </tr></thead>
     <tbody className="divide-y divide-slate-100">{rows.map(r => <tr key={`${r.dispatch_id}:${r.request_id}`} className={r.principal ? 'bg-slate-50/60 text-slate-500' : ''}>
-      <td className="whitespace-nowrap px-3 py-2 text-xs">{r.date.split('-').reverse().join('/')}<Link href={`/torre-control?despacho=${r.dispatch_id}`} className="block font-semibold text-[#1F1D1B] underline">{r.dispatch_number}</Link>
-        <span className="text-slate-500">{r.modalidad === 'TERCERO' ? 'Tercero' : 'Flota propia'}</span></td>
-      <td className="px-3 py-2 text-xs"><b>{r.request_number}</b> · {TYPE[r.request_type] || r.request_type}
-        <span className={`mt-0.5 block w-fit rounded px-1.5 text-[10px] font-semibold ${STATE[r.state].cls}`}>{STATE[r.state].label}</span>
-        {r.valuation_status && r.valuation_status !== 'NO_APLICA' && <span className={`mt-0.5 block w-fit rounded px-1.5 text-[10px] font-semibold ${r.valuation_status === 'VALIDADO' ? 'bg-emerald-100 text-emerald-800' : r.valuation_status === 'ESTIMADO' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{r.valuation_status === 'VALIDADO' ? 'Ahorro validado' : r.valuation_status === 'ESTIMADO' ? 'Ahorro estimado' : 'Pendiente de valorizar'}</span>}
-        {r.pickup_group ? <span className="mt-0.5 block text-[10px] text-slate-500">Viaje conjunto de recojos ({r.pickup_group})</span> : null}</td>
-      {showOt && <td className="px-3 py-2 text-xs">{r.contract_code || 'Operación general'}{r.root_code && r.root_code !== r.contract_code && <span className="block text-slate-500">OT {r.root_code}</span>}
-        <span className="block text-slate-500">{r.client || '—'}</span></td>}
-      <td className="px-3 py-2 text-xs text-slate-600">{savingBasis(r)}</td>
+      <td className="px-3 py-2">{r.date.split('-').reverse().join('/')}</td>
+      <td className="px-3 py-2"><Link href={`/torre-control?despacho=${r.dispatch_id}`} className="font-semibold text-[#1F1D1B] underline">{r.dispatch_number}</Link></td>
+      <td className="px-3 py-2">{r.modalidad === 'TERCERO' ? 'Tercero' : 'Propia'}</td>
+      <td className="px-3 py-2 font-semibold">{r.request_number}</td>
+      <td className="px-3 py-2">{TYPE[r.request_type] || r.request_type}</td>
+      <td className="px-3 py-2"><span title={r.pickup_group ? `Viaje conjunto de recojos (${r.pickup_group})` : undefined} className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATE[r.state].cls}`}>{STATE[r.state].label}</span></td>
+      <td className="px-3 py-2">{r.valuation_status && r.valuation_status !== 'NO_APLICA' ? <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${r.valuation_status === 'VALIDADO' ? 'bg-emerald-100 text-emerald-800' : r.valuation_status === 'ESTIMADO' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{r.valuation_status === 'VALIDADO' ? 'Validado' : r.valuation_status === 'ESTIMADO' ? 'Estimado' : 'Pendiente'}</span> : '—'}</td>
+      {showOt && <><td className="px-3 py-2">{r.contract_code || 'Operación general'}</td>
+        <td className="px-3 py-2">{r.root_code && r.root_code !== r.contract_code ? r.root_code : '—'}</td>
+        <td className="px-3 py-2"><Cut max="max-w-40">{r.client || '—'}</Cut></td></>}
+      <td className="px-3 py-2 text-slate-600"><Cut max="max-w-52">{savingBasis(r)}</Cut></td>
       <td className="px-3 py-2 text-right tabular-nums">{pen(r.standalone_pen)}</td>
       <td className="px-3 py-2 text-right tabular-nums">{pen(r.marginal_pen)}</td>
       <td className={`px-3 py-2 text-right font-semibold tabular-nums ${Number(r.saving_pen) < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{pen(r.saving_pen)}</td>

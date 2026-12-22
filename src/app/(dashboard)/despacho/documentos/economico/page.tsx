@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { PageHeader } from '@/components/ui/page-header'
 import { TransportWorkflow } from '@/components/transport/TransportWorkflow'
 import { KpiStatCard } from '@/components/ui/kpi-stat-card'
+import { Cut } from '@/components/ui/cut'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { TableActions, type TableAction } from '@/components/ui/table-actions'
 import { errorMessage, money } from '@/lib/caja'
@@ -229,42 +230,45 @@ function CierreEconomico() {
           <div className="overflow-x-auto">
             {routes === null ? <p className="p-8 text-center text-sm text-slate-500">Cargando…</p>
               : filtered.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">No hay rutas para los filtros seleccionados.</p>
-              : <table className="w-full min-w-[96rem] text-sm">
+              : <table className="w-full min-w-[96rem] whitespace-nowrap text-xs [&_td]:px-2 [&_td]:py-1 [&_th]:px-2">
                 <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>
                   <th className="w-8 px-3 py-2">{perm.validate && <input type="checkbox" aria-label="Seleccionar las rutas por cerrar de esta página" disabled={!eligible.length}
                     checked={eligible.length > 0 && eligible.every(x => selected.has(x.r.dispatch_id))}
                     onChange={e => setSelected(prev => { const next = new Set(prev); for (const x of eligible) { if (e.target.checked) next.add(x.r.dispatch_id); else next.delete(x.r.dispatch_id) } return next })} />}</th>
-                  <th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Unidad</th><th className="px-3 py-2">Cliente</th><th className="px-3 py-2">OT · solicitud</th><th className="px-3 py-2">Servicio</th>
+                  <th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Ruta</th><th className="px-3 py-2">Unidad</th><th className="px-3 py-2">Flota</th><th className="px-3 py-2">Cliente</th><th className="px-3 py-2">OT / ref.</th><th className="px-3 py-2">Solicitud</th><th className="px-3 py-2">Servicio</th>
                   <th className="px-3 py-2">Estado ruta</th><th className="px-3 py-2">Doc.</th><th className="px-3 py-2">Eco.</th><th className="px-3 py-2">Proveedor</th>
                   <th className="px-3 py-2 text-right">Referencial</th><th className="px-3 py-2 text-right">Acordado</th><th className="px-3 py-2 text-right">Final</th><th className="px-3 py-2 text-right">Var.</th>
-                  <th className="px-3 py-2">Pendiente</th><th className="px-3 py-2 text-right">Días</th><th className="px-3 py-2"><span className="sr-only">Acciones</span></th>
+                  <th className="px-3 py-2">Pendiente</th><th className="px-3 py-2 text-right">Días</th><th className="sticky right-0 z-10 bg-slate-50 px-3 py-2"><span className="sr-only">Acciones</span></th>
                 </tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {visible.map(({ r, s, key, days }) => {
                     const alert = isDeviation(s.agreedWithFinal, s.final, settings)
                     const amount = (v: number) => (s.total ? money(v) : '—')
                     const late = days != null && days > (settings.max_pending_days ?? 7)
-                    return <tr key={r.dispatch_id} className={`cursor-pointer hover:bg-slate-50 ${alert ? 'bg-red-50/40' : ''}`} onClick={() => setOpen({ id: r.dispatch_id, tab: 'resumen' })}>
+                    return <tr key={r.dispatch_id} className={`group cursor-pointer hover:bg-slate-50 ${alert ? 'bg-red-50/40' : ''}`} onClick={() => setOpen({ id: r.dispatch_id, tab: 'resumen' })}>
                       <td className="px-3 py-2" onClick={e => e.stopPropagation()}>{canConform(r, key) && <input type="checkbox" aria-label={`Seleccionar la ruta ${r.dispatch_number}`}
                         checked={selected.has(r.dispatch_id)} onChange={() => toggle(r.dispatch_id)} />}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{fmtDate(r.departure)}<span className="block text-[11px] text-slate-400">Ruta {r.dispatch_number}</span></td>
-                      <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#1F1D1B]">{r.plate || '—'}<span className="block text-[11px] font-normal text-slate-500">{r.modalidad === 'TERCERO' ? 'Tercero' : 'Propia'}</span></td>
-                      <td className="max-w-48 px-3 py-2 text-xs">{r.clients || '—'}</td>
-                      <td className="px-3 py-2 text-xs">{[r.contracts || 'Sin OT', r.references].filter(Boolean).join(' · ')}<span className="block text-slate-500">{r.requests}</span></td>
-                      <td className="px-3 py-2 text-xs">{serviceText(r)}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{fmtDate(r.departure)}</td>
+                      <td className="px-3 py-2 tabular-nums">{r.dispatch_number}</td>
+                      <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#1F1D1B]">{r.plate || '—'}</td>
+                      <td className="px-3 py-2">{r.modalidad === 'TERCERO' ? 'Tercero' : 'Propia'}</td>
+                      <td className="px-3 py-2"><Cut max="max-w-40">{r.clients || '—'}</Cut></td>
+                      <td className="px-3 py-2"><Cut max="max-w-28">{[r.contracts || 'Sin OT', r.references].filter(Boolean).join(' · ')}</Cut></td>
+                      <td className="px-3 py-2"><Cut max="max-w-24">{r.requests || '—'}</Cut></td>
+                      <td className="px-3 py-2"><Cut max="max-w-28">{serviceText(r)}</Cut></td>
                       <td className="whitespace-nowrap px-3 py-2 text-xs">{ROUTE_STATUS[r.status] || r.status}</td>
                       <td className="px-3 py-2"><Badge map={DOC_STATUS} value={r.doc_status} /></td>
-                      <td className="px-3 py-2"><Badge map={ECON_STATUS} value={key} />{s.approved > 0 && s.approved < s.total && <span className="block text-[11px] text-slate-500">{s.approved} de {s.total} aprobados</span>}</td>
-                      <td className="px-3 py-2 text-xs">{supplierText(r, s.suppliers)}{s.suppliers.length > 1 && <span className="ml-1 rounded bg-slate-100 px-1 text-[11px] font-semibold text-slate-600" title={s.suppliers.slice(1).join(', ')}>+{s.suppliers.length - 1}</span>}</td>
+                      <td className="px-3 py-2"><Badge map={ECON_STATUS} value={key} />{s.approved > 0 && s.approved < s.total && <span className="ml-1 text-[11px] text-slate-500" title={`${s.approved} de ${s.total} ítems aprobados`}>{s.approved}/{s.total}</span>}</td>
+                      <td className="px-3 py-2"><span className="flex items-center"><Cut max="max-w-36">{supplierText(r, s.suppliers)}</Cut>{s.suppliers.length > 1 && <span className="ml-1 shrink-0 rounded bg-slate-100 px-1 text-[11px] font-semibold text-slate-600" title={s.suppliers.slice(1).join(', ')}>+{s.suppliers.length - 1}</span>}</span></td>
                       <td className="px-3 py-2 text-right tabular-nums">{amount(s.referential)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{amount(s.agreed)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{s.final == null ? '—' : money(s.final)}{s.final != null && s.validated < s.total && <span className="block text-[11px] text-slate-500">{s.validated}/{s.total} ítems</span>}</td>
+                      <td className="px-3 py-2 text-right tabular-nums" title={s.final != null && s.validated < s.total ? `Costo final parcial: ${s.validated} de ${s.total} ítems` : undefined}>{s.final == null ? '—' : money(s.final)}</td>
                       <td className="px-3 py-2 text-right text-xs">{s.final == null ? '—' : <Variation base={s.agreedWithFinal} value={s.final} settings={settings} />}</td>
                       <td className="px-3 py-2 text-xs text-slate-600">{!isLiberated(r.status) ? <span className="font-semibold text-orange-800">Liberar unidad en Torre</span>
                         : key === 'POR_APROBAR' ? <span className="font-semibold text-blue-800">{r.items.some(i => i.concept === 'FALSO_FLETE' && i.status === 'EN_REVISION') ? 'Aprobar falso flete' : 'Aprobar desviación'}</span>
-                        : key === 'POR_CERRAR' ? (pendingText(s.pending) || 'Confirmar conforme') : '—'}</td>
+                        : key === 'POR_CERRAR' ? <Cut max="max-w-44">{pendingText(s.pending) || 'Confirmar conforme'}</Cut> : '—'}</td>
                       <td className={`px-3 py-2 text-right tabular-nums ${late ? 'font-semibold text-red-700' : ''}`} title={`Días desde que la ruta quedó lista para el cierre (atrasada desde ${settings.max_pending_days ?? 7})`}>{days ?? '—'}</td>
-                      <td className="px-3 py-2 text-right" onClick={e => e.stopPropagation()}><TableActions label={`Acciones de la ruta ${r.dispatch_number}`} actions={rowActions(r, key)} /></td>
+                      <td className="sticky right-0 bg-white px-3 py-2 text-right group-hover:bg-slate-50" onClick={e => e.stopPropagation()}><TableActions compact label={`Acciones de la ruta ${r.dispatch_number}`} actions={rowActions(r, key)} /></td>
                     </tr>
                   })}
                 </tbody>

@@ -11,6 +11,7 @@ import { BudgetAuthorizations, type AuthorizationTarget } from '@/components/des
 import { BudgetDeviations } from '@/components/despacho/BudgetDeviations'
 import { ControlPresupuestalTabs } from '@/components/despacho/ControlPresupuestalTabs'
 import { usePagination } from '@/lib/use-pagination'
+import { Cut } from '@/components/ui/cut'
 import { TablePagination } from '@/components/ui/table-pagination'
 
 // Pendientes con dato que los respalde (budget_pending): causa, importe, antigüedad, quién registró (si consta) y la acción.
@@ -61,21 +62,22 @@ function Pendientes() {
         </div>
         {rows === null ? <p className="p-6 text-center text-sm text-slate-500">Cargando…</p>
           : !shown.length ? <p className="p-6 text-center text-sm text-slate-500">Sin pendientes en las partidas.</p>
-          : <div className="overflow-x-auto"><table className="w-full min-w-[56rem] text-sm">
+          : <div className="overflow-x-auto"><table className="w-full min-w-[72rem] whitespace-nowrap text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>
               <th className="px-3 py-2">Tipo</th><th className="px-3 py-2">OT</th><th className="px-3 py-2">Causa</th><th className="px-3 py-2 text-right">Importe</th>
-              <th className="px-3 py-2">Antigüedad</th><th className="px-3 py-2">Registró</th><th className="px-3 py-2">Acción</th>
+              <th className="px-3 py-2">Antigüedad</th><th className="px-3 py-2">Registró</th><th className="px-3 py-2">Acción</th><th className="px-3 py-2">Enlace</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
               {pg.pageRows.map((p, i) => { const l = link(p)
                 return <tr key={`${p.kind}:${p.ref || p.contract_id}:${i}`} className="hover:bg-slate-50">
                   <td className="px-3 py-2 text-xs font-semibold">{KIND[p.kind] || p.kind}</td>
                   <td className="px-3 py-2"><Link href={`/despacho/control-presupuestal/movimientos?ot=${p.contract_id}`} className="font-bold text-[#1F1D1B] underline">{p.contract_code}</Link></td>
-                  <td className="px-3 py-2 text-xs">{p.cause}</td>
+                  <td className="px-3 py-2 text-xs"><Cut max="max-w-md">{p.cause}</Cut></td>
                   <td className="px-3 py-2 text-right tabular-nums">{money(Number(p.amount_pen))}</td>
                   <td className="px-3 py-2 text-xs">{p.age_days == null ? '—' : `${p.age_days} día(s)`}</td>
                   <td className="px-3 py-2 text-xs">{p.registered_by || '—'}</td>
-                  <td className="px-3 py-2 text-xs">{p.action}<Link href={l.href} className="block font-semibold text-[#1F1D1B] underline">{l.label}</Link></td>
+                  <td className="px-3 py-2 text-xs"><Cut max="max-w-lg">{p.action}</Cut></td>
+                  <td className="px-3 py-2 text-xs"><Link href={l.href} className="font-semibold text-[#1F1D1B] underline">{l.label}</Link></td>
                 </tr> })}
             </tbody>
           </table>

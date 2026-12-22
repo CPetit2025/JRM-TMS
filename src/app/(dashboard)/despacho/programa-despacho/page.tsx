@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FileSpreadsheet, FileText, Loader2, Mail, RefreshCw } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { usePagination } from '@/lib/use-pagination'
@@ -69,14 +70,15 @@ export default function ProgramaDespachoPage() {
     {!loading && view.length > 0 && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700">{view.length} paradas · llegadas por GPS: {gaps.llegGps} · sin marca de descarga: {gaps.sinDescarga} · km en cliente estimado con GPS: {gaps.kmGps} · sin km en cliente (propia): {gaps.sinKm} · sin hora de salida: {gaps.sinSalida} · sin llegada a planta: {gaps.sinPlanta} · sin m³ %: {gaps.sinOcup} · sin peso: {gaps.sinPeso}. Un dato vacío no se registró; nunca se rellena con 0.</p>}
     {loading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /> : view.length === 0
       ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">Sin paradas en el período.</p>
-      : <div className="rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[2400px] text-xs">
+      : <div className="rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><DataTable dense onSortChange={pg.onSortChange} className="min-w-[2400px] whitespace-nowrap text-xs">
         <thead><tr>{COLS.map(c => <th key={c.h} scope="col">{c.h}</th>)}</tr></thead>
         <tbody>{pg.pageRows.map((r, i) => <tr key={`${r.viaje}-${r.solicitud}-${i}`} className="border-t border-slate-100 align-top">
           {COLS.map(c => { const v = c.v(r)
             const est = estimated(r, c.h)
+            const nota = est ? (c.h === 'KM/LLEGADA CLIENTE' ? 'Estimado: km inicial + km GPS hasta la llegada' : c.h === 'PESO (KG)' ? 'Peso del packing list' : c.h === 'TIEMPO DE ENTREGA DESCARGA' ? 'Estimado: de la llegada al envío de la guía (sin marca de descarga)' : 'Corregido por el conductor') : undefined
             return <td key={c.h} className={`p-2 ${typeof v === 'number' ? 'text-right tabular-nums' : ''} ${est ? 'bg-amber-50' : ''}`}
-              title={est ? (c.h === 'KM/LLEGADA CLIENTE' ? 'Estimado: km inicial + km GPS hasta la llegada' : c.h === 'PESO (KG)' ? 'Peso del packing list' : c.h === 'TIEMPO DE ENTREGA DESCARGA' ? 'Estimado: de la llegada al envío de la guía (sin marca de descarga)' : 'Corregido por el conductor') : undefined}>
-              {typeof v === 'number' ? num(v) : v}{est && <span className="sr-only"> (estimado)</span>}</td> })}
+              title={nota}>
+              {typeof v === 'number' ? num(v) : v ? <Cut max="max-w-64" title={nota ? `${v} · ${nota}` : undefined}>{v}</Cut> : v}{est && <span className="sr-only"> (estimado)</span>}</td> })}
         </tr>)}</tbody></DataTable></div>
         <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="paradas" /></div>}
     <p className="text-xs text-slate-500">Las horas de salida, llegada, salida del cliente y llegada a planta salen del GPS (geocercas) y, si no hay señal, de lo que registró el conductor. Celdas en ámbar: dato estimado (km por GPS, peso del packing list o descarga sin marca) o corregido por el conductor (m³ %). Pase el cursor o el lector de pantalla para ver la fuente.</p>

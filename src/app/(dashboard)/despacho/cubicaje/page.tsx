@@ -65,9 +65,9 @@ export default function CubicajePage() {
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         {loading && !data ? <p className="flex items-center justify-center gap-2 p-8 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Cargando familias…</p>
           : !filas.length ? <p className="p-8 text-center text-sm text-slate-500">{data?.familias.length ? 'Ninguna familia coincide con la búsqueda.' : 'Aún no hay familias: cargue el stock o el Actualizable del ERP.'}</p>
-          : <table className="w-full min-w-[44rem] text-sm">
+          : <table className="w-full min-w-[56rem] whitespace-nowrap text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="px-3 py-2 font-semibold">Familia</th><th className="px-3 py-2 text-right font-semibold">kg en stock</th><th className="px-3 py-2 font-semibold">kg por m³</th><th className="px-3 py-2 font-semibold">Notas</th><th className="px-3 py-2 font-semibold">Actualizado</th><th className="px-3 py-2" /></tr>
+              <tr><th className="px-3 py-2 font-semibold">Familia</th><th className="px-3 py-2 text-right font-semibold">kg en stock</th><th className="px-3 py-2 font-semibold">kg por m³</th><th className="px-3 py-2 font-semibold">Sugerida</th><th className="px-3 py-2 font-semibold">Notas</th><th className="px-3 py-2 font-semibold">Actualizado</th><th className="px-3 py-2" /></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filas.map(f => {
@@ -80,10 +80,10 @@ export default function CubicajePage() {
                   <td className="px-3 py-2">{data?.puede_editar
                     ? <input type="number" min="0" step="0.01" inputMode="decimal" aria-label={`kg por m³ de ${f.familia}`} value={value.kg_por_m3} onChange={ev => set({ kg_por_m3: ev.target.value })} placeholder="Sin medida"
                         className="w-32 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]" />
-                    : f.kg_por_m3 ?? <span className="font-semibold text-amber-700">Sin medida</span>}
-                    {f.kg_por_m3_sugerido != null && <p className="mt-1 text-xs text-slate-500">Sugerida: {f.kg_por_m3_sugerido.toLocaleString('es-PE')} ({f.skus_medidos} SKU con medidas)
+                    : f.kg_por_m3 ?? <span className="font-semibold text-amber-700">Sin medida</span>}</td>
+                  <td className="px-3 py-2 text-xs text-slate-500">{f.kg_por_m3_sugerido == null ? '—' : <span title={`Calculada con ${f.skus_medidos} SKU con medidas`}>{f.kg_por_m3_sugerido.toLocaleString('es-PE')} ({f.skus_medidos} SKU)
                       {data?.puede_editar && String(f.kg_por_m3_sugerido) !== value.kg_por_m3 && <button type="button" onClick={() => set({ kg_por_m3: String(f.kg_por_m3_sugerido) })}
-                        className="ml-1 font-semibold text-[#1F1D1B] underline">Usar</button>}</p>}</td>
+                        className="ml-1 font-semibold text-[#1F1D1B] underline">Usar</button>}</span>}</td>
                   <td className="px-3 py-2">{data?.puede_editar
                     ? <input type="text" aria-label={`Notas de ${f.familia}`} value={value.notas} onChange={ev => set({ notas: ev.target.value })} placeholder="Opcional"
                         className="w-full min-w-40 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#1F1D1B]" />
