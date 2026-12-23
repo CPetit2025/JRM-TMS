@@ -791,3 +791,4 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 23-dic-2026 · PDF «Programación de transporte» (Seguimiento) con el membrete corporativo y una línea por servicio (lib/tracking-programacion-pdf.ts): cada dato en su columna, ancho según contenido; lo que no
   entra se corta con «...» y va completo en «Textos completos». Solicitud, OT, ruta, placa y estado no se recortan. Prueba: scripts/test-programacion-pdf.cjs. Sin cambios en la base.
   SIN PUBLICAR (compilado: TMS 8ekgpdkf23LINYtq1h9uh en .next-nuevo, posterior a lo publicado).
+- 23-dic-2026 17:57 · PUBLICADO TMS 8ekgpdkf23LINYtq1h9uh: PDF de «Programación de transporte» con plantilla corporativa (ed992b87), autorizado por el usuario. Login 200, robots sin cambios, PDF generado desde el sitio publicado.
