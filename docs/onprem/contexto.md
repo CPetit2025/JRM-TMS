@@ -764,3 +764,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   agregado. En celular se mantienen las tarjetas. Medido en 3099: 20 días, 63 paradas, 0 celdas con más de una línea. SIN PUBLICAR (compilado: TMS FaCONTcp8s9bk6ZxKeA-P, incluye el bloque 5 de tablas).
 - 23-dic-2026 11:05 · PUBLICADO el TMS FaCONTcp8s9bk6ZxKeA-P (bloque 5 de tablas de una línea + Ruta del día), con aprobación del usuario. PUBLICAR_APP_OK, ROBOTS SIN CAMBIOS. Medido en el sitio publicado:
   30 pantallas, 35 tablas, 0 celdas con más de una línea. Con esto termina la revisión de tablas del TMS y el WMS (WMS publicado: vv9EDNZSjkWT1zObDFaaK).
+- 23-dic-2026 · Configuración del Sistema rehecha: cuatro pestañas en una línea (Empresa, Plazos, Aprobación, Firma), cada una guarda solo lo suyo y avisa si la base rechaza. Datos de la empresa ahora en system_settings
+  (company_name, company_ruc, company_address: las claves que ya leía la liquidación mensual de alquileres); los guarda el usuario. Se quitaron Operaciones y Facturación (solo vivían en localStorage, nadie las leía; decisión
+  del usuario). RUC con dígito verificador (src/lib/ruc.ts). SIN PUBLICAR (compilado: TMS -UZALc-2--Rf2OnAf6QYW).
