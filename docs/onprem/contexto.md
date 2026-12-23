@@ -753,4 +753,4 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 23-dic-2026 · Respaldo de las 02:30: el WMS falló en la verificación por un corte de conexión con la distro; repetido a mano 08:04 (RESPALDO_OK, 20261223-0804).
   HTTPS 3443: el navegador lo rechazó una vez por fecha y cargó en el reintento; cadena servida vigente (intermedia de Caddy: 7 días, la anterior venció hoy 06:35).
 - 23-dic-2026 · Tablas de una línea, bloque 3 (Flota, Mantenimiento, Eficiencia, alquiler y jornadas: 29 archivos). Un dato por columna; medido en vista previa (3099): 0 celdas con más de
-  una línea. SIN PUBLICAR (build EJ0zSHbwbj8eyi1uwx2C3). Siguen APT (TMS y WMS), caja, horas extra, maestros y administración.
+  una línea. PUBLICADO 23-dic 09:50 (BUILD_ID EJ0zSHbwbj8eyi1uwx2C3; anterior 3vrcMKNchYd00CSE4msiJ en .next-anterior; robots sin cambios). Siguen APT (TMS y WMS), caja, horas extra, maestros y administración.
