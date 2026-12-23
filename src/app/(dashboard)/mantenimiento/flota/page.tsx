@@ -17,7 +17,7 @@ import * as XLSX from 'xlsx'
 import { usePermissions } from '@/hooks/usePermissions'
 import { emptyFleetFilters, filterFleetVehicles, filterFleetDrivers, type FleetFilters } from '@/lib/fleet-filters'
 import { limaDay } from '@/lib/preuse'
-import { releaseUnitForOperation } from '@/lib/eligibility'
+import { releaseUnitForOperation } from '@/components/mantenimiento/liberarUnidad'
 import { VEHICLE_TYPE_LABELS, invalidateVehicleTypes, matchesClass, useFleetClassFilter } from '@/lib/fleet-class'
 import { fichaHref } from '@/lib/mantenimiento-links'
 

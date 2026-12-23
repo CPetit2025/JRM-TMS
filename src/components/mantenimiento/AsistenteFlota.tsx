@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, ClipboardCheck, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { releaseUnitForOperation } from '@/lib/eligibility'
+import { releaseUnitForOperation } from '@/components/mantenimiento/liberarUnidad'
+import { askReason } from '@/components/ui/reason-dialog'
 import { useFleetClassFilter } from '@/lib/fleet-class'
 
 // Asistente de Flota (on-prem, por reglas): por cada unidad que no se puede programar, el motivo según el motor de
@@ -50,11 +51,10 @@ export function AsistenteFlota() {
   }, [consultar, aplicar])
 
   const devolver = async (placa: string) => {
-    if (!confirm(`¿Verificó ${placa} y la devuelve a DISPONIBLE?`)) return
-    const motivo = prompt(`Motivo o verificación realizada para ${placa}:`)
-    if (!motivo?.trim()) return
+    const motivo = await askReason({ title: `Devolver ${placa} a disponible`, description: 'Confirma que la unidad fue verificada y puede volver a programarse.', label: 'Verificación realizada', minLength: 10, confirmLabel: 'Devolver a disponible' })
+    if (!motivo) return
     setBusy(placa)
-    const { data: r, error: e } = await supabase.rpc('transition_vehicle_status', { p_vehicle_plate: placa, p_new_status: 'DISPONIBLE', p_reason: motivo.trim() })
+    const { data: r, error: e } = await supabase.rpc('transition_vehicle_status', { p_vehicle_plate: placa, p_new_status: 'DISPONIBLE', p_reason: motivo })
     setBusy('')
     if (e || !r?.success) return void toast.error(e?.message || r?.error || 'No se pudo devolver la unidad')
     toast.success(`${placa} quedó DISPONIBLE`)

@@ -1,4 +1,5 @@
 import { AppLayout } from "@/components/layout/app-layout";
+import { ReasonDialogHost } from "@/components/ui/reason-dialog";
 import NotificationProvider from "@/components/NotificationProvider";
 
 export default function DashboardLayout({
@@ -9,6 +10,7 @@ export default function DashboardLayout({
   return (
     <NotificationProvider role="admin">
       <AppLayout>{children}</AppLayout>
+      <ReasonDialogHost />
     </NotificationProvider>
   );
 }

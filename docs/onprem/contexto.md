@@ -769,3 +769,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   del usuario). RUC con dígito verificador (src/lib/ruc.ts). SIN PUBLICAR (compilado: TMS -UZALc-2--Rf2OnAf6QYW).
 - 23-dic-2026 11:14 · PUBLICADO el TMS -UZALc-2--Rf2OnAf6QYW (Configuración del Sistema), con aprobación del usuario. PUBLICAR_APP_OK, ROBOTS SIN CAMBIOS; cuatro pestañas sin errores. Pendiente: que el usuario confirme la
   dirección y pulse «Guardar datos» (company_* aún vacío en la base).
+- 23-dic-2026 · Modal propio para «Liberar para operar» (components/mantenimiento/liberarUnidad.tsx): muestra las fallas que se cierran y las OT que se cancelan, marca las que se repiten en 30 días, bloquea si hay OT iniciada y
+  pide resultado + detalle (mín. 10). Base reutilizable askReason() en components/ui/reason-dialog.tsx, usada también en «Devolver a disponible». Quedan ~40 window.prompt en el TMS y 56 en el WMS por pasar a askReason.
+  Sin cambios en la base. SIN PUBLICAR (compilado: TMS MIRVsVmnfIgeOIMyNTICH).

@@ -16,7 +16,7 @@ import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock3, Hand, L
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { usePermissions } from '@/hooks/usePermissions'
-import { releaseUnitForOperation } from '@/lib/eligibility'
+import { releaseUnitForOperation } from '@/components/mantenimiento/liberarUnidad'
 import { useFleetClassFilter } from '@/lib/fleet-class'
 import { FallasHistorial } from '@/components/mantenimiento/FallasHistorial'
 import { FICHA_PATH, MaybeLink, OT_PATH, fichaHref, otHref, useCanOpen, useOpenFromUrl } from '@/lib/mantenimiento-links'
