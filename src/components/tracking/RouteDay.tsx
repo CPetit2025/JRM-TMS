@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { ChevronLeft, ChevronRight, RefreshCw, Truck } from 'lucide-react'
 import { limaDay } from '@/lib/tracking-calendar'
 import { portalExtraRefs, portalOrigin, portalParty, portalReference, portalStatus, type PortalAccess, type PortalRow } from '@/lib/tracking-portal'
+import { Cut } from '@/components/ui/cut'
 import { OriginBadge, PortalDocButtons, StatusPill } from '@/components/tracking/PortalBits'
 
 // Ruta establecida del día en el portal público: cada ruta con su unidad, conductor y paradas autorizadas, y por
@@ -13,6 +14,8 @@ type Props = {
   access: PortalAccess; refreshedAt: string | null; error?: string; onRefresh: () => void
 }
 const DISPATCH_LABEL: Record<string, string> = { PROGRAMADO: 'Programada', EN_CURSO: 'En ruta', 'EN RUTA': 'En ruta', ENTREGADO: 'Entregada', LIQUIDADO: 'Cerrada', CERRADO: 'Cerrada', CANCELADO: 'Cancelada' }
+const dispatchLabel = (s: PortalRow) => DISPATCH_LABEL[s.dispatch_status || ''] || (s.dispatch_status || '').replaceAll('_', ' ') || '—'
+const COLUMNS = ['Ruta', 'Salida', 'Parada', 'Estado', 'Guía', 'Packing List', 'Tipo', 'Referencia', 'Empresa', 'Relación', 'Origen', 'Destino', 'Placa', 'Conductor', 'Transporte', 'N.º de guía', 'Solicitud', 'Otras referencias', 'Estado de la ruta']
 const time = (value: string) => new Date(value).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false })
 const shift = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 
@@ -50,9 +53,44 @@ export function RouteDay({ rows, day, onDay, access, refreshedAt, error, onRefre
 
     {routes.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">No hay rutas programadas para este día.</div>}
 
+    {routes.length > 0 && <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
+      <table className="w-full whitespace-nowrap text-left text-sm">
+        <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr>
+          {COLUMNS.map(title => <th key={title} className="px-3 py-2.5 font-semibold">{title}</th>)}
+        </tr></thead>
+        <tbody>
+          {routes.flatMap(route => route.map((s, i) => {
+            const party = portalParty(s), extra = portalExtraRefs(s).join(' · '), pickup = s.modalidad === 'RECOJO_CLIENTE'
+            return <tr key={`${s.dispatch_id}-${s.request_id}`} className={`hover:bg-slate-50 ${i === 0 ? 'border-t border-slate-300' : 'border-t border-slate-100'}`}>
+              <td className="px-3 py-2 font-bold tabular-nums text-[#1F1D1B]">{s.dispatch_number}</td>
+              <td className="px-3 py-2 tabular-nums">{time(s.scheduled_departure)}</td>
+              <td className="px-3 py-2 tabular-nums">{s.sequence_order ?? i + 1} de {route.length}</td>
+              <td className="px-3 py-2"><StatusPill tone={portalStatus(s)} /></td>
+              <td className="px-3 py-2"><PortalDocButtons row={s} access={access} only="GUIA" emptyText="Pendiente" /></td>
+              <td className="px-3 py-2"><PortalDocButtons row={s} access={access} only="PACKING" emptyText="Pendiente" /></td>
+              <td className="px-3 py-2"><OriginBadge origin={portalOrigin(s)} /></td>
+              <td className="px-3 py-2 font-semibold text-slate-900">{portalReference(s)}</td>
+              <td className="px-3 py-2"><Cut className="font-medium text-slate-800">{party.name || '—'}</Cut></td>
+              <td className="px-3 py-2 text-slate-600">{party.label}</td>
+              <td className="px-3 py-2"><Cut max="max-w-56">{s.pickup_address || '—'}</Cut></td>
+              <td className="px-3 py-2"><Cut max="max-w-64">{s.delivery_address || '—'}</Cut></td>
+              <td className="px-3 py-2 font-semibold">{pickup ? '—' : s.plate || 'Por asignar'}</td>
+              <td className="px-3 py-2"><Cut>{pickup ? '—' : s.driver_name || 'Por asignar'}</Cut></td>
+              <td className="px-3 py-2"><Cut>{pickup ? 'Recojo por el cliente' : s.modalidad === 'TERCERO' ? s.carrier_name || 'Tercero' : 'Flota propia'}</Cut></td>
+              <td className="px-3 py-2">{s.guide_number || '—'}</td>
+              <td className="px-3 py-2 text-slate-600">{s.request_number}</td>
+              <td className="px-3 py-2"><Cut>{extra || '—'}</Cut></td>
+              <td className="px-3 py-2 text-slate-600">{dispatchLabel(s)}</td>
+            </tr>
+          }))}
+        </tbody>
+      </table>
+    </div>}
+
+    {/* Celular: una tarjeta por ruta */}
     {routes.map(route => {
       const head = route[0]
-      return <section key={head.dispatch_id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      return <section key={head.dispatch_id} className="overflow-hidden rounded-xl border border-slate-200 bg-white md:hidden">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-slate-50 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#1F1D1B] text-white"><Truck className="h-5 w-5" /></span>
@@ -61,7 +99,7 @@ export function RouteDay({ rows, day, onDay, access, refreshedAt, error, onRefre
               <p className="truncate text-xs text-slate-600">{head.modalidad === 'RECOJO_CLIENTE' ? 'Recojo por el cliente' : <>Placa <b>{head.plate || 'por asignar'}</b> · {head.driver_name || 'Conductor por asignar'}{head.modalidad === 'TERCERO' && head.carrier_name ? ` · ${head.carrier_name}` : ''}</>}</p>
             </div>
           </div>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">{DISPATCH_LABEL[head.dispatch_status || ''] || (head.dispatch_status || '').replaceAll('_', ' ')} · {route.length} parada(s)</span>
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">{dispatchLabel(head)} · {route.length} parada(s)</span>
         </header>
         <ol className="divide-y">
           {route.map((s, i) => {

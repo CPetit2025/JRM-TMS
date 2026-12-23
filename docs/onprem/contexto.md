@@ -760,3 +760,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 23-dic-2026 · Tablas de una línea, bloque 5 y último (caja, horas extra y personal, contratos, clientes, maestros, administración, reportes, proveedores y Seguimiento). Un dato por columna; monto y estado
   adelantados en Anticipos, Aprobaciones, Liquidaciones y Contratos. Medido en vista previa (3099): 39 pantallas, 0 celdas con más de una línea; caja no tiene datos y se probó con filas simuladas en el navegador
   (sin escribir en la base). SIN PUBLICAR (compilado: TMS B0RGhSevJFVK69UMYGpFK). El WMS no cambia en este bloque.
+- 23-dic-2026 · Seguimiento › Ruta del día (también la usa el enlace público de clientes): de tarjetas a una sola tabla, una línea por parada, con guía y Packing List en columnas propias junto al estado y el origen
+  agregado. En celular se mantienen las tarjetas. Medido en 3099: 20 días, 63 paradas, 0 celdas con más de una línea. SIN PUBLICAR (compilado: TMS FaCONTcp8s9bk6ZxKeA-P, incluye el bloque 5 de tablas).
