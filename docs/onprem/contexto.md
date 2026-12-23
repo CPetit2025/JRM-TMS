@@ -762,3 +762,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   (sin escribir en la base). SIN PUBLICAR (compilado: TMS B0RGhSevJFVK69UMYGpFK). El WMS no cambia en este bloque.
 - 23-dic-2026 · Seguimiento › Ruta del día (también la usa el enlace público de clientes): de tarjetas a una sola tabla, una línea por parada, con guía y Packing List en columnas propias junto al estado y el origen
   agregado. En celular se mantienen las tarjetas. Medido en 3099: 20 días, 63 paradas, 0 celdas con más de una línea. SIN PUBLICAR (compilado: TMS FaCONTcp8s9bk6ZxKeA-P, incluye el bloque 5 de tablas).
+- 23-dic-2026 11:05 · PUBLICADO el TMS FaCONTcp8s9bk6ZxKeA-P (bloque 5 de tablas de una línea + Ruta del día), con aprobación del usuario. PUBLICAR_APP_OK, ROBOTS SIN CAMBIOS. Medido en el sitio publicado:
+  30 pantallas, 35 tablas, 0 celdas con más de una línea. Con esto termina la revisión de tablas del TMS y el WMS (WMS publicado: vv9EDNZSjkWT1zObDFaaK).
