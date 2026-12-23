@@ -120,6 +120,17 @@ export async function pendingRouteSummary(): Promise<{ count: number; oldest: st
 
 let runningActions: Promise<number> | null = null
 
+/** Cambia el odómetro de una guía en cola (misma operación y fotos). Espera el envío en curso, que usa la lectura anterior. */
+export async function correctQueuedOdometer(operationId: string, km: number): Promise<void> {
+  if (runningActions) await runningActions.catch(() => 0)
+  const actions = readActionQueue()
+  const target = actions.find(action => action.id === operationId && action.type === 'delivery_submit_driver')
+  if (!target) return // ya se envió
+  target.payload = { ...target.payload, odometer: String(km) }
+  target.status = 'pending'; target.last_error = undefined; target.last_code = undefined
+  localStorage.setItem(actionQueueKey, JSON.stringify(actions))
+}
+
 export function syncOfflineActions(): Promise<number> {
   if (runningActions) return runningActions
   runningActions = (async () => {

@@ -264,7 +264,7 @@ export default function RutaActivaPage() {
           <h3 className="text-lg font-bold text-slate-800 mb-2">Ruta Programada</h3>
           <p className="text-slate-500 text-sm mb-6">Usted tiene {dispatch.dispatch_requests?.length || 0} paradas asignadas. Presione el botón para iniciar la ruta y permitir el registro de las entregas.</p>
           <div className="mb-4 empty:hidden"><WmsDepartureNotice dispatchId={dispatch.id} onBlocked={setWmsBlocked} /></div>
-          {user && <div className="mb-4"><TripOdometer dispatchId={dispatch.id} userId={user.id} kind="SALIDA" onReady={setStartOdoReady} /></div>}
+          {user && <div className="mb-4"><TripOdometer dispatchId={dispatch.id} userId={user.id} kind="SALIDA" plate={dispatch.vehicle_plate} onReady={setStartOdoReady} /></div>}
           <button
             onClick={handleIniciarRuta}
             disabled={processing || wmsBlocked || !startOdoReady}

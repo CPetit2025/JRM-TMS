@@ -779,3 +779,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   por el usuario); evento ODOMETRO_CORREGIDO. La guía quedaba en cola en el celular («61365 no puede ser menor a 61630»). Ojo: el
   trigger zz_dispatch_km_odometer descarta en silencio un UPDATE de start_odometer si no cambia start_odometer_at (se movió 1 ms).
   Pendiente de decidir: avisar en la salida si no coincide con el INICIO del día y permitir corregir el odómetro de una guía en cola.
+- 23-dic-2026 · Odómetro del conductor (pedido del usuario, tras el caso 10321). 1) TripOdometer SALIDA: si la lectura es menor al INICIO de
+  jornada del día (misma unidad) o lo supera en más de 50 km, pide confirmar; no bloquea y sin señal no avisa (lib/odometer-check.ts).
+  2) QueuedGuide: guía en cola rechazada por odómetro → «Corregir odómetro» y enviar con las mismas fotos y operación. Probado: rechazo
+  y corrección con la misma operación en la base (ROLLBACK) y cola del celular en Node, incluso corrigiendo durante un envío.

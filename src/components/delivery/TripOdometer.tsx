@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Camera, Gauge } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { compressPhoto } from '@/lib/delivery'
+import { samePlate, startOdometerWarning } from '@/lib/odometer-check'
 import { syncWorkdayReminder } from '@/lib/workday-reminder'
 import { actionQueueKey, isPermanentSyncError, readActionQueue, saveOfflineAction, syncOfflineActions } from '@/lib/route-point-sync'
 
@@ -32,10 +33,18 @@ function CloseDayHere({ odometer }: { odometer: number }) {
   </div>
 }
 
+/** Odómetro de inicio de jornada de hoy para esta unidad; null si no hay, si es otra unidad o si no responde a tiempo. */
+async function dayStartOdometer(plate: string | null | undefined): Promise<number | null> {
+  if (!navigator.onLine) return null
+  const query = Promise.resolve(createClient().rpc('get_driver_workday')).then(({ data }) =>
+    data?.success && data.start && samePlate(data.unit, plate) ? Number(data.start.odometer) : null).catch(() => null)
+  return Promise.race([query, new Promise<null>(resolve => window.setTimeout(() => resolve(null), 5000))])
+}
+
 /** Odómetro con foto del tablero al salir y al volver (unidades propias). Avisa con onReady cuando la lectura está registrada o en cola. */
-export function TripOdometer({ dispatchId, userId, kind, onReady }: { dispatchId: string; userId: string; kind: 'SALIDA' | 'LLEGADA'; onReady: (ready: boolean) => void }) {
+export function TripOdometer({ dispatchId, userId, kind, plate, onReady }: { dispatchId: string; userId: string; plate?: string | null; kind: 'SALIDA' | 'LLEGADA'; onReady: (ready: boolean) => void }) {
   const [state, setState] = useState<State | null>(null), [value, setValue] = useState(''), [file, setFile] = useState<File | null>(null)
-  const [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [warning, setWarning] = useState('')
   // Lectura guardada en el teléfono que aún se enviará (pendiente o con error de red; no un rechazo definitivo)
   const queued = useCallback(() => readActionQueue().find(a => a.type === 'dispatch_odometer' && a.payload.dispatch_id === dispatchId && a.payload.kind === kind && !isPermanentSyncError(a)), [dispatchId, kind])
   const load = useCallback(async () => {
@@ -50,11 +59,14 @@ export function TripOdometer({ dispatchId, userId, kind, onReady }: { dispatchId
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load() }, [load])
 
-  const save = async () => {
+  const save = async (confirmed = false) => {
     const km = Number(value.replace(',', '.'))
     if (!(km > 0)) { setError('Ingrese el odómetro que marca el tablero'); return }
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setWarning('')
     try {
+      // La salida que no cuadra con el inicio de jornada se confirma: un dígito errado aquí bloquea luego las guías de la ruta
+      const doubt = kind === 'SALIDA' && !confirmed ? startOdometerWarning(km, await dayStartOdometer(plate)) : null
+      if (doubt) { setWarning(doubt); return }
       const photo = file ? await asBase64(await compressPhoto(file)) : null  // la foto es opcional (cámara averiada)
       const id = crypto.randomUUID()
       saveOfflineAction('dispatch_odometer', { dispatch_id: dispatchId, user_id: userId, kind, value: km, photo_base64: photo, at: new Date().toISOString() }, id)
@@ -82,10 +94,12 @@ export function TripOdometer({ dispatchId, userId, kind, onReady }: { dispatchId
       : pending ? <p className="mt-1 text-amber-800">Lectura guardada en el teléfono; se enviará al haber señal.{pending.last_error ? ` Último intento: ${pending.last_error}` : ''}</p>
       : <div className="mt-2 space-y-2">
           <p className="text-xs text-slate-600">Obligatorio: el número que marca el tablero. La foto es opcional, pero ayuda si hay dudas.</p>
-          <input inputMode="decimal" placeholder="Ej.: 125430" aria-label="Odómetro (km)" value={value} onChange={e => setValue(e.target.value.replace(/[^0-9.,]/g, ''))} className="min-h-11 w-full rounded-lg border border-slate-300 px-3" />
+          <input inputMode="decimal" placeholder="Ej.: 125430" aria-label="Odómetro (km)" value={value} disabled={busy} onChange={e => { setValue(e.target.value.replace(/[^0-9.,]/g, '')); setWarning('') }} className="min-h-11 w-full rounded-lg border border-slate-300 px-3" />
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3"><Camera className="h-4 w-4" aria-hidden />{file ? 'Foto lista · cambiar' : 'Foto del tablero (opcional)'}
             <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={e => { setFile(e.target.files?.[0] || null); e.target.value = '' }} /></label>
-          <button type="button" disabled={busy || !value} onClick={() => void save()} className="min-h-11 w-full rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white disabled:opacity-50">{busy ? 'Guardando…' : 'Registrar odómetro'}</button>
+          {warning && <div role="alert" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900"><p>{warning}</p>
+            <button type="button" disabled={busy} onClick={() => void save(true)} className="min-h-11 w-full rounded-lg border border-amber-400 bg-white px-3 font-semibold">Sí, el tablero marca {value} km</button></div>}
+          <button type="button" disabled={busy || !value || !!warning} onClick={() => void save()} className="min-h-11 w-full rounded-lg bg-[#1F1D1B] px-3 font-semibold text-white disabled:opacity-50">{busy ? 'Guardando…' : 'Registrar odómetro'}</button>
         </div>}
     {error && <p role="alert" className="mt-2 text-red-700">{error}</p>}
   </div>
