@@ -749,4 +749,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 22-dic-2026 · Tablas de una línea, bloque 1 (Operación, 12 pantallas): un dato por columna, textos largos cortados con el texto completo al pasar el cursor
   (components/ui/cut.tsx). Medido en vista previa: 0 celdas con más de una línea. PUBLICADA 3vrcMKNchYd00CSE4msiJ; robots sin cambios. Siguen WMS, flota, APT, caja y maestros.
 - 22-dic-2026 · Tablas de una línea, bloque 2 (WMS, 13 archivos propios de onprem/wms). Medido en vista previa (3098): 0 celdas con más de una línea. Nuevo
-  onprem/admin-publicar-wms.ps1 (compila en .next-nuevo, cambia, comprueba y revierte solo). SIN PUBLICAR (build IJ56m21Ao2xj4B4ESmLbo). Siguen flota, APT, caja y maestros.
+  onprem/admin-publicar-wms.ps1 (compila en .next-nuevo, cambia, comprueba y revierte solo). PUBLICADO el 23-dic 08:03 (build IJ56m21Ao2xj4B4ESmLbo; robots sin cambios). Siguen flota, APT, caja y maestros.
+- 23-dic-2026 · Respaldo de las 02:30: el WMS falló en la verificación por un corte de conexión con la distro; repetido a mano 08:04 (RESPALDO_OK, 20261223-0804).
+  HTTPS 3443: el navegador lo rechazó una vez por fecha y cargó en el reintento; cadena servida vigente (intermedia de Caddy: 7 días, la anterior venció hoy 06:35).
