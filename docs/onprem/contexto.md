@@ -775,3 +775,7 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 23-dic-2026 · APK 2.1.2-103 publicado (con visto bueno del usuario): jrm-android-installers/2.1.2/103/baa676628b726aff/ y app_versions
   0809835b…, sha256 baa67662…; descarga por internet con el mismo hash y /api/app-version responde 2.1.2. No es obligatorio. Primer push
   real de alerta GPS el 23-dic 14:45 («enviado a 1/1», 31 min sin señal). Falta probar PhotoTools en un celular con cámara pesada.
+- 23-dic-2026 · Despacho 10321 (F3R838): odómetro de salida corregido en la base local de 61630 a 61330 (error de digitación, autorizado
+  por el usuario); evento ODOMETRO_CORREGIDO. La guía quedaba en cola en el celular («61365 no puede ser menor a 61630»). Ojo: el
+  trigger zz_dispatch_km_odometer descarta en silencio un UPDATE de start_odometer si no cambia start_odometer_at (se movió 1 ms).
+  Pendiente de decidir: avisar en la salida si no coincide con el INICIO del día y permitir corregir el odómetro de una guía en cola.
