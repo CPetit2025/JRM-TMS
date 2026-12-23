@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { ChevronDown, ChevronRight, Eye } from 'lucide-react'
 import { ALMACEN_COLOR, FLOW_ALMACENES } from '@/lib/apt/flowColors'
 import { fmtDate, fmtDias, fmtTn } from '@/lib/apt/format'
@@ -14,11 +15,11 @@ export const STATE_LABEL: Record<GanttEstado, string> = {
 const DAY = 86400000
 const stamp = (v: string) => Date.parse(`${v.slice(0, 10)}T00:00:00Z`)
 
-export function StateBadge({ row }: { row: GanttRow }) {
+export function StateBadge({ row, corto = false }: { row: GanttRow; corto?: boolean }) {
   const color = row.critico ? 'border-red-200 bg-red-50 text-red-700' : row.estado === 'DESPACHADO'
     ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : row.estado === 'PARCIAL'
       ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-slate-50 text-slate-700'
-  return <span className={`inline-flex rounded-md border px-2 py-1 text-[10px] font-bold ${color}`}>{row.critico ? 'Permanencia crítica · ' : ''}{STATE_LABEL[row.estado]}</span>
+  return <span title={row.critico ? `Permanencia crítica · ${STATE_LABEL[row.estado]}` : undefined} className={`inline-flex whitespace-nowrap rounded-md border px-2 py-1 text-[10px] font-bold ${color}`}>{row.critico && !corto ? 'Permanencia crítica · ' : ''}{STATE_LABEL[row.estado]}</span>
 }
 
 export function GanttTimeline({ rows, desde, hasta, cutoff, ageBasis, scale, expanded, toggle, selected, onSelect }: {
@@ -62,13 +63,15 @@ export function GanttTimeline({ rows, desde, hasta, cutoff, ageBasis, scale, exp
 
   return <>
     <div className="gantt-scroll hidden max-h-[660px] overflow-auto rounded-xl border border-slate-200 xl:block">
-      <table className="table-fixed border-separate border-spacing-0 text-xs" style={{ width: 705 + width }}><colgroup><col style={{ width: 220 }} /><col style={{ width: 85 }} /><col style={{ width: 85 }} /><col style={{ width: 85 }} /><col style={{ width: 170 }} /><col style={{ width }} /><col style={{ width: 60 }} /></colgroup>
+      <table className="table-fixed border-separate border-spacing-0 text-xs" style={{ width: 795 + width }}><colgroup><col style={{ width: 130 }} /><col style={{ width: 130 }} /><col style={{ width: 75 }} /><col style={{ width: 80 }} /><col style={{ width: 75 }} /><col style={{ width: 160 }} /><col style={{ width: 85 }} /><col style={{ width }} /><col style={{ width: 60 }} /></colgroup>
         <thead className="sticky top-0 z-30 bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr>
-          <th className="sticky left-0 z-40 border-b border-slate-200 bg-slate-50 px-4 py-3 text-left">OT / lote · cliente</th>
-          <th className="sticky left-[220px] z-40 border-b border-slate-200 bg-slate-50 px-3 text-right">Ingreso¹ TN</th>
-          <th className="sticky left-[305px] z-40 border-b border-slate-200 bg-slate-50 px-3 text-right">Despacho TN</th>
-          <th className="sticky left-[390px] z-40 border-b border-slate-200 bg-slate-50 px-3 text-right">Saldo TN</th>
-          <th className="sticky left-[475px] z-40 border-b border-r border-slate-200 bg-slate-50 px-3 text-left">Estado / permanencia</th>
+          <th className="sticky left-0 z-40 border-b border-slate-200 bg-slate-50 px-3 py-3 text-left">OT / lote</th>
+          <th className="sticky left-[130px] z-40 border-b border-slate-200 bg-slate-50 px-3 text-left">Cliente</th>
+          <th className="sticky left-[260px] z-40 border-b border-slate-200 bg-slate-50 px-2 text-right">Ingreso¹ TN</th>
+          <th className="sticky left-[335px] z-40 border-b border-slate-200 bg-slate-50 px-2 text-right">Despacho TN</th>
+          <th className="sticky left-[415px] z-40 border-b border-slate-200 bg-slate-50 px-2 text-right">Saldo TN</th>
+          <th className="sticky left-[490px] z-40 border-b border-slate-200 bg-slate-50 px-3 text-left">Estado</th>
+          <th className="sticky left-[650px] z-40 border-b border-r border-slate-200 bg-slate-50 px-2 text-right" title={ageBasis === 'ALMACEN' ? 'Días en la etapa actual' : 'Días desde el origen'}>{ageBasis === 'ALMACEN' ? 'Días etapa' : 'Días origen'}</th>
           <th className="border-b border-slate-200 px-0 text-left"><div className="relative h-12 normal-case" style={{ width }}>
             {ticks.map(t => <span key={t.date} className="absolute bottom-2 whitespace-nowrap border-l border-slate-300 pl-1.5 font-medium" style={{ left: `${t.left}%` }}>{scale === 'mes' ? t.date.slice(0, 7) : fmtDate(t.date).slice(0, 5)}</span>)}
           </div></th>
@@ -77,14 +80,16 @@ export function GanttTimeline({ rows, desde, hasta, cutoff, ageBasis, scale, exp
         <tbody>{groups.map(([ot, lots]) => {
           const open = expanded.has(ot)
           return [<tr key={ot} className="bg-[#edf2f8]">
-            <td className="sticky left-0 z-20 border-b border-slate-200 bg-[#edf2f8] px-4 py-2"><button type="button" onClick={() => toggle(ot)} aria-expanded={open} className="flex w-full items-center gap-2 text-left font-bold text-[#002855]">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}{ot}<span className="ml-auto text-[10px] font-normal">{lots.length} lote{lots.length !== 1 ? 's' : ''} en página</span></button></td>
-            {[ 'ingresadas_tn', 'despachadas_tn', 'saldo_tn' ].map((k, i) => <td key={k} style={{ left: 220 + 85 * i }} className="sticky z-20 border-b border-slate-200 bg-[#edf2f8] px-3 text-right font-bold tabular-nums">{fmtTn(lots.reduce((n, r) => n + Number(r[k as keyof GanttRow]), 0))}</td>)}
-            <td className="sticky left-[475px] z-20 border-b border-r border-slate-200 bg-[#edf2f8] px-3 text-[10px] text-slate-500">Resumen de página</td>
+            <td colSpan={2} className="sticky left-0 z-20 whitespace-nowrap border-b border-slate-200 bg-[#edf2f8] px-3 py-2"><button type="button" onClick={() => toggle(ot)} aria-expanded={open} className="flex w-full items-center gap-2 text-left font-bold text-[#002855]">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}{ot}<span className="ml-auto text-[10px] font-normal">{lots.length} lote{lots.length !== 1 ? 's' : ''} en página</span></button></td>
+            {[ 'ingresadas_tn', 'despachadas_tn', 'saldo_tn' ].map((k, i) => <td key={k} style={{ left: [260, 335, 415][i] }} className="sticky z-20 border-b border-slate-200 bg-[#edf2f8] px-2 text-right font-bold tabular-nums">{fmtTn(lots.reduce((n, r) => n + Number(r[k as keyof GanttRow]), 0))}</td>)}
+            <td colSpan={2} className="sticky left-[490px] z-20 border-b border-r border-slate-200 bg-[#edf2f8] px-3 text-[10px] text-slate-500">Resumen de página</td>
             <td className="border-b border-slate-200 p-0"><Bars segments={lots.flatMap(r => r.segmentos)} /></td><td className="sticky right-0 z-20 border-b border-l border-slate-200 bg-[#edf2f8]" />
           </tr>, ...(open ? lots.map(row => <tr key={row.lote} className={selected === row.lote ? 'bg-sky-50' : 'bg-white hover:bg-slate-50'}>
-            <td className={`sticky left-0 z-20 border-b border-slate-100 px-4 py-3 ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}><button type="button" onClick={() => onSelect(row)} className="block w-full text-left"><span className="font-mono font-bold text-[#002855]">{row.lote}</span><span className="mt-1 block max-w-[188px] truncate text-[10px] text-slate-500" title={row.cliente || ''}>{row.cliente || 'Sin cliente identificado'}</span></button></td>
-            <td className={`sticky left-[220px] z-20 border-b border-slate-100 px-3 text-right tabular-nums ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}>{fmtTn(row.ingresadas_tn)}</td><td className={`sticky left-[305px] z-20 border-b border-slate-100 px-3 text-right tabular-nums ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}>{fmtTn(row.despachadas_tn)}</td><td className={`sticky left-[390px] z-20 border-b border-slate-100 px-3 text-right font-bold tabular-nums text-[#002855] ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}>{fmtTn(row.saldo_tn)}</td>
-            <td className={`sticky left-[475px] z-20 border-b border-r border-slate-100 px-3 ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}><StateBadge row={row} /><span className="mt-1 block text-[10px] text-slate-500">{row.edad_ponderada === null ? 'Antigüedad sin dato' : `${fmtDias(row.edad_ponderada)} d · ${ageBasis === 'ALMACEN' ? 'etapa actual' : 'desde origen'}`}</span></td>
+            <td className={`sticky left-0 z-20 border-b border-slate-100 px-3 py-2 ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}><button type="button" onClick={() => onSelect(row)} className="block w-full text-left"><span className="font-mono font-bold text-[#002855]">{row.lote}</span></button></td>
+            <td className={`sticky left-[130px] z-20 border-b border-slate-100 px-3 text-slate-500 ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}><Cut max="max-w-full">{row.cliente || 'Sin cliente'}</Cut></td>
+            <td className={`sticky left-[260px] z-20 border-b border-slate-100 px-2 text-right tabular-nums ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}>{fmtTn(row.ingresadas_tn)}</td><td className={`sticky left-[335px] z-20 border-b border-slate-100 px-2 text-right tabular-nums ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}>{fmtTn(row.despachadas_tn)}</td><td className={`sticky left-[415px] z-20 border-b border-slate-100 px-2 text-right font-bold tabular-nums text-[#002855] ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}>{fmtTn(row.saldo_tn)}</td>
+            <td className={`sticky left-[490px] z-20 border-b border-slate-100 px-3 ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}><StateBadge row={row} corto /></td>
+            <td className={`sticky left-[650px] z-20 border-b border-r border-slate-100 px-2 text-right tabular-nums ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}>{row.edad_ponderada === null ? '—' : `${fmtDias(row.edad_ponderada)} d`}</td>
             <td className="border-b border-slate-100 p-0"><Bars segments={row.segmentos} row={row} /></td><td className={`sticky right-0 z-20 border-b border-l border-slate-100 px-2 ${selected === row.lote ? 'bg-sky-50' : 'bg-white'}`}><button type="button" onClick={() => onSelect(row)} aria-label={`Ver detalle de ${row.lote}`} className="rounded-lg border border-slate-200 p-2 text-[#002855] hover:bg-slate-100"><Eye className="h-4 w-4" /></button></td>
           </tr>) : [])]
         })}</tbody>

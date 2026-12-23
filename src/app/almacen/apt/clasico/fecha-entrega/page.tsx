@@ -168,7 +168,7 @@ export default function FechaEntregaPage() {
         </div>
         {top.length ? (
           <div className="mt-4 max-h-[460px] overflow-auto rounded-lg border border-slate-100">
-            <DataTable className="w-full text-xs">
+            <DataTable className="whitespace-nowrap w-full text-xs">
               <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 shadow-[0_1px_0_#e2e8f0]">
                 <tr>
                   <SortTh k="lote" sort={sort} onSort={setSort} right={false}>Lote (NumRel)</SortTh>

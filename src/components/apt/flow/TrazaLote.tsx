@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { useMemo, useState } from 'react'
 import {
@@ -184,13 +185,18 @@ export function TrazaLote({ d }: { d: FlowTraceLote }) {
           </header>
           {d.guias.length ? (
             <div className="max-h-[640px] overflow-auto">
-              <DataTable className="w-full text-xs">
+              <DataTable className="whitespace-nowrap w-full text-xs">
                 <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-3 py-2 text-left font-bold">Guía</th>
                     <th className="px-3 py-2 text-right font-bold">Fecha</th>
                     <th className="px-3 py-2 text-right font-bold">TN</th>
-                    <th className="px-3 py-2 text-left font-bold">TMS</th>
+                    <th className="px-3 py-2 text-left font-bold">Estado TMS</th>
+                    <th className="px-3 py-2 text-left font-bold">Viaje</th>
+                    <th className="px-3 py-2 text-left font-bold">Placa</th>
+                    <th className="px-3 py-2 text-left font-bold">Conductor</th>
+                    <th className="px-3 py-2 text-left font-bold">Llegada</th>
+                    <th className="px-3 py-2 text-left font-bold">Otro cliente</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -200,14 +206,17 @@ export function TrazaLote({ d }: { d: FlowTraceLote }) {
                       <tr key={g.documento} className="hover:bg-slate-50">
                         <td className="px-3 py-2">
                           <TraceLink q={g.documento} className="text-xs" />
-                          {g.cliente && g.cliente !== L.cliente && <span className="block max-w-[180px] truncate text-[10px] text-slate-400" title={g.cliente}>{g.cliente}</span>}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-600">{fmtDate(g.fecha)}</td>
                         <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{fmtTn(g.tn)}</td>
                         <td className="px-3 py-2">
                           <TmsEstado tms={t} />
-                          {t && <span className="mt-0.5 block text-[10px] text-slate-500">{[t.numero, t.placa, t.conductor].filter(Boolean).join(' · ')}{t.llegada ? ` · llegó ${fmtDateTime(t.llegada)}` : ''}</span>}
                         </td>
+                        <td className="px-3 py-2">{t?.numero || '—'}</td>
+                        <td className="px-3 py-2">{t?.placa || '—'}</td>
+                        <td className="px-3 py-2"><Cut max="max-w-40">{t?.conductor || '—'}</Cut></td>
+                        <td className="px-3 py-2">{t?.llegada ? fmtDateTime(t.llegada) : '—'}</td>
+                        <td className="px-3 py-2"><Cut max="max-w-44">{g.cliente && g.cliente !== L.cliente ? g.cliente : '—'}</Cut></td>
                       </tr>
                     )
                   })}

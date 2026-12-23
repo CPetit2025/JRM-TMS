@@ -91,7 +91,7 @@ export function ErpOtReferencia({ ot, compact = false }: { ot: string | null | u
     <Shell title={`OT ${data.ot}${data.documento ? ` · ${data.documento}` : ''}`} sub={corte(data.cortes)}>
       {data.cliente && <p className="mb-1.5 text-slate-600">{data.cliente}{data.ruc ? ` · RUC ${data.ruc}` : ''}</p>}
       <div className="overflow-x-auto">
-        <table className="w-full text-left">
+        <table className="whitespace-nowrap w-full text-left">
           <thead className="text-[10px] uppercase tracking-wide text-slate-500"><tr><th className="py-1 pr-2">Tipo · unidad</th><th className="py-1 pr-2 text-right">Contratado</th>
             <th className="py-1 pr-2 text-right">Despachado</th><th className="py-1 pr-2 text-right">Pendiente</th><th className="py-1 pr-2 text-right">Avance</th>
             <th className="py-1 pr-2 text-right">Stock coincidente</th><th className="py-1 text-right">Cobertura</th></tr></thead>

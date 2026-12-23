@@ -1,8 +1,9 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { useMemo, useState } from 'react'
-import { ArrowRight, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { fmtDate, fmtDias, fmtInt, fmtTn } from '@/lib/apt/format'
 import { exportAptXlsx } from '@/lib/apt/export'
 import type { FlowAdelantos } from '@/lib/apt/flowTypes'
@@ -93,14 +94,18 @@ export function CambiosTable({ rows }: { rows: Cambio[] }) {
         </div>
       </div>
       <div className="max-h-[560px] overflow-auto">
-        <DataTable className="w-full min-w-[1100px] text-xs">
+        <DataTable className="whitespace-nowrap w-full min-w-[1100px] text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
             <tr>
               <SortTh k="fecha" sort={sort} onSort={setSort} right={false}>Fecha</SortTh>
               <SortTh k="clase" sort={sort} onSort={setSort} right={false}>Clase</SortTh>
-              <th className="px-3 py-2 text-left font-bold">Movimiento</th>
-              <SortTh k="lote" sort={sort} onSort={setSort} right={false}>Lote origen → destino</SortTh>
+              <SortTh k="desde" sort={sort} onSort={setSort} right={false}>Desde</SortTh>
+              <SortTh k="hacia" sort={sort} onSort={setSort} right={false}>Hacia</SortTh>
+              <SortTh k="documento" sort={sort} onSort={setSort} right={false}>Documento</SortTh>
+              <SortTh k="lote" sort={sort} onSort={setSort} right={false}>Lote origen</SortTh>
+              <SortTh k="lote_destino" sort={sort} onSort={setSort} right={false}>Lote destino</SortTh>
               <SortTh k="producto" sort={sort} onSort={setSort} right={false}>Producto</SortTh>
+              <SortTh k="glosa" sort={sort} onSort={setSort} right={false}>Glosa</SortTh>
               <SortTh k="cliente" sort={sort} onSort={setSort} right={false}>Cliente</SortTh>
               <SortTh k="tn" sort={sort} onSort={setSort}>TN</SortTh>
               <SortTh k="dias_espera" sort={sort} onSort={setSort} title="Días desde la producción del adelanto hasta que se le asignó el contrato">Días espera</SortTh>
@@ -112,17 +117,13 @@ export function CambiosTable({ rows }: { rows: Cambio[] }) {
               <tr key={i} className="hover:bg-slate-50">
                 <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-600">{fmtDate(r.fecha)}</td>
                 <td className="px-3 py-2"><ClaseBadge clase={r.clase} /></td>
-                <td className="whitespace-nowrap px-3 py-2">
-                  <span className="inline-flex items-center gap-1"><AlmacenBadge almacen={r.desde} short /><ArrowRight className="h-3 w-3 text-slate-400" /><AlmacenBadge almacen={r.hacia} short /></span>
-                  {r.documento && <span className="mt-0.5 block text-[10px] text-slate-400">Doc. {r.documento}</span>}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2">
-                  <span className="inline-flex items-center gap-1.5"><TraceLink q={r.lote} /><ArrowRight className="h-3 w-3 text-slate-400" /><TraceLink q={r.lote_destino} /></span>
-                </td>
-                <td className="max-w-[280px] px-3 py-2">
-                  <span className="block font-mono text-[11px] text-slate-700">{r.producto}</span>
-                  <span className="block truncate text-[11px] text-slate-500" title={r.glosa || ''}>{r.glosa || '—'}</span>
-                </td>
+                <td className="px-3 py-2"><AlmacenBadge almacen={r.desde} short /></td>
+                <td className="px-3 py-2"><AlmacenBadge almacen={r.hacia} short /></td>
+                <td className="px-3 py-2 text-slate-600">{r.documento || '—'}</td>
+                <td className="px-3 py-2"><TraceLink q={r.lote} /></td>
+                <td className="px-3 py-2"><TraceLink q={r.lote_destino} /></td>
+                <td className="px-3 py-2 font-mono text-[11px] text-slate-700">{r.producto}</td>
+                <td className="px-3 py-2 text-slate-600"><Cut max="max-w-64">{r.glosa || '—'}</Cut></td>
                 <td className="max-w-[200px] truncate px-3 py-2 text-slate-600" title={r.cliente || ''}>{short(r.cliente, 40)}</td>
                 <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{fmtTn(r.tn)}</td>
                 <td className="px-3 py-2 text-right tabular-nums text-slate-600">{fmtDias(r.dias_espera)}</td>
@@ -133,7 +134,7 @@ export function CambiosTable({ rows }: { rows: Cambio[] }) {
                 </td>
               </tr>
             ))}
-            {!filtered.length && <tr><td colSpan={9} className="p-6 text-center text-sm text-slate-500">Sin cambios de lote con estos criterios.</td></tr>}
+            {!filtered.length && <tr><td colSpan={13} className="p-6 text-center text-sm text-slate-500">Sin cambios de lote con estos criterios.</td></tr>}
           </tbody>
         </DataTable>
       </div>
@@ -163,7 +164,7 @@ export function ContratosTable({ rows }: { rows: Contrato[] }) {
         <ExportButton onClick={doExport} disabled={!filtered.length} />
       </div>
       <div className="max-h-[420px] overflow-auto">
-        <DataTable className="w-full min-w-[640px] text-xs">
+        <DataTable className="whitespace-nowrap w-full min-w-[640px] text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
             <tr>
               <SortTh k="contrato" sort={sort} onSort={setSort} right={false}>Contrato</SortTh>
@@ -221,7 +222,7 @@ export function ConsumosTable({ rows }: { rows: Consumo[] }) {
         </div>
       </div>
       <div className="max-h-[460px] overflow-auto">
-        <DataTable className="w-full min-w-[900px] text-xs">
+        <DataTable className="whitespace-nowrap w-full min-w-[900px] text-xs">
           <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
             <tr>
               <SortTh k="fecha" sort={sort} onSort={setSort} right={false}>Fecha</SortTh>
@@ -229,7 +230,9 @@ export function ConsumosTable({ rows }: { rows: Consumo[] }) {
               <SortTh k="lote" sort={sort} onSort={setSort} right={false}>Lote</SortTh>
               <SortTh k="numrel" sort={sort} onSort={setSort} right={false} title="OP u OT que consumió el material (NumRel)">OP / OT</SortTh>
               <SortTh k="docrel" sort={sort} onSort={setSort} right={false}>DocRel</SortTh>
+              <SortTh k="documento" sort={sort} onSort={setSort} right={false}>Documento</SortTh>
               <SortTh k="producto" sort={sort} onSort={setSort} right={false}>Producto</SortTh>
+              <SortTh k="glosa" sort={sort} onSort={setSort} right={false}>Glosa</SortTh>
               <SortTh k="tn" sort={sort} onSort={setSort}>TN</SortTh>
             </tr>
           </thead>
@@ -240,15 +243,14 @@ export function ConsumosTable({ rows }: { rows: Consumo[] }) {
                 <td className="px-3 py-2"><AlmacenBadge almacen={r.almacen} short /></td>
                 <td className="whitespace-nowrap px-3 py-2"><TraceLink q={r.lote} /></td>
                 <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-slate-700">{r.numrel || '—'}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-slate-600">{r.docrel || '—'}{r.documento && <span className="block text-[10px] text-slate-400">Doc. {r.documento}</span>}</td>
-                <td className="max-w-[320px] px-3 py-2">
-                  <span className="block font-mono text-[11px] text-slate-700">{r.producto}</span>
-                  <span className="block truncate text-[11px] text-slate-500" title={r.glosa || ''}>{r.glosa || '—'}</span>
-                </td>
+                <td className="whitespace-nowrap px-3 py-2 text-slate-600">{r.docrel || '—'}</td>
+                <td className="px-3 py-2 text-slate-600">{r.documento || '—'}</td>
+                <td className="px-3 py-2 font-mono text-[11px] text-slate-700">{r.producto}</td>
+                <td className="px-3 py-2 text-slate-600"><Cut max="max-w-72">{r.glosa || '—'}</Cut></td>
                 <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{fmtTn(r.tn)}</td>
               </tr>
             ))}
-            {!filtered.length && <tr><td colSpan={7} className="p-6 text-center text-sm text-slate-500">Sin consumos internos con estos criterios.</td></tr>}
+            {!filtered.length && <tr><td colSpan={9} className="p-6 text-center text-sm text-slate-500">Sin consumos internos con estos criterios.</td></tr>}
           </tbody>
         </DataTable>
       </div>

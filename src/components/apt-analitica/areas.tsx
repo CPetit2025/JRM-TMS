@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { ordenRef, comercialRef } from '@/lib/apt-analitica/catalog'
 import { commercialProgress, dailySeries, dwellOfExits, matchesFilters, openStockAge, pareto, stageCycle, transferKeyOf, type FifoResult } from '@/lib/apt-analitica/engine'
 import { summarize, bucketize, ratio, type WeightedPoint } from '@/lib/apt-analitica/stats'
@@ -38,7 +39,7 @@ function DwellTable({ exits, fifo, unit }: { exits: Movement[]; fifo: FifoResult
   return <Card title={`Permanencia por ${DIM_LABEL[dim].toLowerCase()} · ${unit ?? ''}`} subtitle="Media ponderada por cantidad, mediana y p90 (FIFO, días calendario). Lote, producto y orden no se igualan entre sí."
     actions={<Segmented label="Agrupar por" value={dim} onChange={setDim} options={(['lote', 'producto', 'orden'] as Dim[]).map(id => ({ id, label: DIM_LABEL[id] }))} />}>
     {rows.length === 0 ? <Empty title="Sin salidas en el alcance" /> : <div className="overflow-x-auto">
-      <table className="w-full min-w-[46rem] text-xs">
+      <table className="whitespace-nowrap w-full min-w-[46rem] text-xs">
         <thead><tr className="text-left text-slate-600"><th className="py-1">{DIM_LABEL[dim]}</th><th className="text-right">Salidas</th><th className="text-right">Enlazado</th>
           <th className="text-right">Media (d)</th><th className="text-right">Mediana</th><th className="text-right">p90</th><th className="text-right">Misma fecha</th><th className="text-right">Sin entrada</th><th className="text-right">Sin lote</th></tr></thead>
         <tbody>{rows.slice(0, limit).map(r => <tr key={r.key} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" onClick={() => openDrill(`Salidas de ${r.label}`, r.ids)}>
@@ -87,11 +88,11 @@ function PriorityTable({ rows, unit }: { rows: ReturnType<typeof useOpen>['list'
   const { openDrill, setRawRow } = useAnalitica()
   const [limit, setLimit] = useState(20)
   if (!rows.length) return <Empty title="Sin existencias abiertas en el alcance" />
-  return <div className="overflow-x-auto"><table className="w-full min-w-[44rem] text-xs">
-    <thead><tr className="text-left text-slate-600"><th className="py-1">Prioridad</th><th>Bodega</th><th>Producto</th><th>Lote</th><th className="text-right">Abierto ({unit})</th>
+  return <div className="overflow-x-auto"><table className="whitespace-nowrap w-full min-w-[44rem] text-xs">
+    <thead><tr className="text-left text-slate-600"><th className="py-1">Prioridad</th><th>Bodega</th><th>Producto</th><th>Glosa</th><th>Lote</th><th className="text-right">Abierto ({unit})</th>
       <th className="text-right">Antigüedad pond. (d)</th><th className="text-right">Entrada más antigua</th><th>Registros</th></tr></thead>
     <tbody>{rows.slice(0, limit).map((r, i) => <tr key={r.key} className="border-t border-slate-100">
-      <td className="py-1.5 font-bold tabular-nums">{i + 1}</td><td>{r.bodega}</td><td className="max-w-[16rem] truncate" title={`${r.producto} · ${r.glosa ?? ''}`}>{r.producto}<span className="block truncate text-[10px] text-slate-500">{r.glosa}</span></td>
+      <td className="py-1.5 font-bold tabular-nums">{i + 1}</td><td>{r.bodega}</td><td>{r.producto}</td><td className="text-slate-600"><Cut max="max-w-64">{r.glosa ?? '—'}</Cut></td>
       <td>{r.lote}</td><td className="text-right font-semibold tabular-nums">{fmtNum(r.qty)}</td><td className="text-right tabular-nums">{fmtNum(r.age, 1)}</td><td className="text-right">{fmtDate(r.oldest)}</td>
       <td className="whitespace-nowrap"><button type="button" className="font-semibold text-[#002855]" onClick={() => openDrill(`Entradas abiertas de ${r.producto} · lote ${r.lote}`, r.ids)}>Ver ({r.ids.length})</button>
         {r.ids[0] !== undefined && <button type="button" className="ml-2 text-slate-600 underline" onClick={() => setRawRow(r.ids[0])}>fila original</button>}</td></tr>)}</tbody>
@@ -238,7 +239,7 @@ export function DistTab() {
       </Card>
     </div>
     <Card title="Despachos por referencia comercial" subtitle="Contrato, subcontrato o pedido (DocRel/NumRel/Contrato). Varios documentos para una misma referencia indican fragmentación.">
-      {refs.length === 0 ? <Empty title="Sin despachos" /> : <div className="overflow-x-auto"><table className="w-full min-w-[46rem] text-xs">
+      {refs.length === 0 ? <Empty title="Sin despachos" /> : <div className="overflow-x-auto"><table className="whitespace-nowrap w-full min-w-[46rem] text-xs">
         <thead><tr className="text-left text-slate-600"><th className="py-1">Referencia</th><th>Cliente</th><th className="text-right">Documentos</th><th className="text-right">Líneas</th>
           <th className="text-right">Despachado ({unit})</th><th className="text-right">Primer</th><th className="text-right">Último</th></tr></thead>
         <tbody>{refs.slice(0, limit).map(r => <tr key={r.ref} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" onClick={() => openDrill(`Despachos de ${r.ref}`, r.ids)}>
@@ -249,7 +250,7 @@ export function DistTab() {
     <Card title="Entregas parciales y cumplimiento" subtitle="Por pedido, línea y unidad. Requiere compromisos comerciales y, para la entrega, recepciones.">
       {!cp.available ? <Notice>No disponible: faltan los compromisos comerciales (pedido, línea, cantidad vigente) y las recepciones o constancias de entrega. Cárguelos en «Cargas»
         (tipos Compromisos y Recepciones) y registre los vínculos pedido → despacho en «Configuración». Sin esa información no se calcula entrega a tiempo, entrega completa ni OTIF.</Notice>
-        : <div className="overflow-x-auto"><table className="w-full min-w-[46rem] text-xs">
+        : <div className="overflow-x-auto"><table className="whitespace-nowrap w-full min-w-[46rem] text-xs">
           <thead><tr className="text-left text-slate-600"><th className="py-1">Pedido</th><th>Línea</th><th>Producto</th><th>Unidad</th><th className="text-right">Comprometido</th><th className="text-right">Despachado válido</th>
             <th className="text-right">Avance</th><th className="text-right">Exceso</th><th className="text-right">Pendiente</th><th className="text-right">Recibido</th></tr></thead>
           <tbody>{cp.lines.map(l => <tr key={`${l.pedido}-${l.linea}`} className="border-t border-slate-100"><td className="py-1.5 font-medium">{l.pedido}</td><td>{l.linea}</td><td>{l.producto}</td><td>{l.unidad}</td>

@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -158,16 +159,13 @@ function groupCols(level: AptLevel): Col<AptGroupRow>[] {
               </button>
             )
         return (
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">{main}{linkable && r.tipo && r.tipo !== 'CONTRATO' && <TipoBadge tipo={r.tipo} />}</div>
-            {r.etiqueta && <p className="max-w-[320px] truncate text-[11px] text-slate-500" title={r.etiqueta}>{r.etiqueta}</p>}
-          </div>
+          <div className="flex items-center gap-1.5">{main}{linkable && r.tipo && r.tipo !== 'CONTRATO' && <TipoBadge tipo={r.tipo} />}</div>
         )
       },
       excel: r => r.clave,
     },
   ]
-  if (hasEtiqueta(level)) cols.push({ key: 'etiqueta', label: level === 'lote' || level === 'numrel_op' ? 'Glosa principal' : 'Glosa', render: () => null, excel: r => r.etiqueta })
+  if (hasEtiqueta(level)) cols.push({ key: 'etiqueta', label: level === 'lote' || level === 'numrel_op' ? 'Glosa principal' : 'Glosa', render: r => <Cut max="max-w-[260px]">{r.etiqueta || '—'}</Cut>, excel: r => r.etiqueta })
   if (linkable) cols.push({ key: 'tipo', label: 'Tipo', render: () => null, excel: r => (r.tipo ? TIPO_LABEL[r.tipo as AptTipoLote] : null) })
   if (level === 'lote' || level === 'contrato') cols.push({ key: 'cliente', label: 'Cliente', sort: 'cliente', render: r => <span className="block max-w-[220px] truncate" title={r.cliente || ''}>{r.cliente || '—'}</span>, excel: r => r.cliente })
   if (level === 'cliente') cols.push({ key: 'contratos', label: 'OT', sort: 'contratos', align: 'right', render: r => fmtInt(r.contratos), excel: r => num(r.contratos) })
@@ -182,9 +180,9 @@ function groupCols(level: AptLevel): Col<AptGroupRow>[] {
     {
       key: 'tn_saldo', label: 'Saldo TN', sort: 'kg_saldo', align: 'right',
       render: (r, c) => (
-        <div className="flex min-w-[96px] flex-col items-end gap-1">
+        <div className="flex items-center justify-end gap-2">
           <span className={`rounded px-1.5 py-0.5 font-semibold ${c.heat('tn_saldo', r.tn_saldo)}`}>{fmtTn(r.tn_saldo)}</span>
-          {r.tn_saldo > 0 && <InlineBar value={r.tn_saldo} max={c.maxSaldo} />}
+          {r.tn_saldo > 0 && <div className="w-12"><InlineBar value={r.tn_saldo} max={c.maxSaldo} /></div>}
         </div>
       ),
       excel: r => tn(r.tn_saldo),
@@ -221,11 +219,11 @@ function groupCols(level: AptLevel): Col<AptGroupRow>[] {
   )
   return cols
 }
-// En niveles agregados la etiqueta se muestra bajo la clave; en Excel va como columna propia
+// Niveles agregados que llevan la glosa en su propia columna (tabla y Excel)
 function hasEtiqueta(level: AptLevel) {
-  return level === 'lote' || level === 'numrel_op' || level === 'producto' || level === 'ipt'
+  return level === 'contrato' || level === 'lote' || level === 'numrel_op' || level === 'producto' || level === 'ipt'
 }
-const GROUP_EXCEL_ONLY = new Set(['etiqueta', 'tipo'])
+const GROUP_EXCEL_ONLY = new Set(['tipo'])
 
 // Fondo graduado (ámbar → rojo suave) según el percentil del valor dentro de la página
 function makeHeat(rows: Row[]) {
@@ -397,7 +395,7 @@ export default function AptDetallePage() {
             </div>
           )}
           <div className={`max-h-[70vh] overflow-auto transition-opacity ${loading ? 'opacity-60' : ''}`}>
-            <DataTable className="w-full border-separate border-spacing-0 text-xs">
+            <DataTable className="whitespace-nowrap w-full border-separate border-spacing-0 text-xs">
               <thead>
                 <tr>
                   {shownCols.map((c, i) => (

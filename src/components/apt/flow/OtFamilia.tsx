@@ -40,7 +40,7 @@ function SaldoAlmacenes({ m }: { m: OtMiembro }) {
   const parts = FLOW_ALMACENES.filter(a => (m.saldo_almacen?.[a] || 0) >= 0.005)
   if (!parts.length) return <span className="text-slate-300">—</span>
   return (
-    <span className="flex flex-wrap justify-end gap-1">
+    <span className="flex justify-end gap-1">
       {parts.map(a => (
         <span key={a} className="whitespace-nowrap rounded px-1 text-[10px] font-bold tabular-nums" style={{ color: ALMACEN_COLOR[a], background: `${ALMACEN_COLOR[a]}14` }}>
           {a} {fmtTn(m.saldo_almacen[a])}
@@ -178,7 +178,7 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
           <GitBranch className="h-4 w-4 text-[#002855]" /> Lotes de la OT <span className="text-xs font-normal text-slate-400">({miembros.length})</span>
         </header>
         <div className="overflow-x-auto">
-          <DataTable className="w-full min-w-[1100px] text-xs">
+          <DataTable className="whitespace-nowrap w-full min-w-[1100px] text-xs">
             <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-3 py-2 text-left">Lote</th>
@@ -190,7 +190,8 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
                 <th className="px-3 py-2 text-right">Otras salidas</th>
                 <th className="px-3 py-2 text-right">Saldo TN</th>
                 <th className="px-3 py-2 text-right">Saldo por almacén</th>
-                <th className="px-3 py-2 text-left">Producción / última guía</th>
+                <th className="px-3 py-2 text-left">Primera producción</th>
+                <th className="px-3 py-2 text-left">Última guía</th>
                 <th className="px-3 py-2 text-right">Kardex</th>
               </tr>
             </thead>
@@ -209,7 +210,8 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
                   </td>
                   <td className={`px-3 py-1.5 text-right font-black tabular-nums ${m.saldo_tn > 0.0005 ? 'text-[#002855]' : 'text-slate-300'}`}>{fmtTn(m.saldo_tn)}</td>
                   <td className="px-3 py-1.5 text-right"><SaldoAlmacenes m={m} /></td>
-                  <td className="whitespace-nowrap px-3 py-1.5 text-slate-500">{fmtDate(m.primera_produccion)} → {fmtDate(m.ultima_guia)}</td>
+                  <td className="whitespace-nowrap px-3 py-1.5 text-slate-500">{fmtDate(m.primera_produccion)}</td>
+                  <td className="px-3 py-1.5 text-slate-500">{fmtDate(m.ultima_guia)}</td>
                   <td className="px-3 py-1.5 text-right">
                     <Link href={kardexHref({ lote_exacto: m.lote }, 'lote_producto')} className="font-semibold text-[#002855] hover:underline">Ver</Link>
                   </td>
@@ -227,7 +229,7 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
             <p className="text-[11px] text-slate-500">Adelantos que se asignaron a la OT, insumos que consumió, material que pasó a otro lote o movimientos que el ERP marca con el contrato de la OT. No se suman a la familia.</p>
           </header>
           <div className="overflow-x-auto">
-            <DataTable className="w-full min-w-[900px] text-xs">
+            <DataTable className="whitespace-nowrap w-full min-w-[900px] text-xs">
               <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-3 py-2 text-left">Lote</th>
@@ -235,7 +237,8 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
                   <th className="px-3 py-2 text-left">Lote de la OT</th>
                   <th className="px-3 py-2 text-left">Descripción</th>
                   <th className="px-3 py-2 text-right">TN</th>
-                  <th className="px-3 py-2 text-left">Fechas</th>
+                  <th className="px-3 py-2 text-left">Desde</th>
+                  <th className="px-3 py-2 text-left">Hasta</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -243,7 +246,7 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
                   <tr key={v.lote} className="hover:bg-slate-50">
                     <td className="whitespace-nowrap px-3 py-1.5"><TraceLink q={v.lote} /></td>
                     <td className="px-3 py-1.5">
-                      <span className="flex flex-wrap gap-1">
+                      <span className="flex gap-1">
                         {v.roles.filter(x => x !== 'REFERENCIA' || v.roles.length === 1).map(x => (
                           <span key={x} title={OT_ROL_LABEL[x]} className="whitespace-nowrap rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
                             {x === 'ADELANTO' ? 'Adelanto' : x === 'INSUMO' ? 'Insumo' : x === 'REASIGNADO' ? 'Pasó a otro lote' : 'Referencia ERP'}
@@ -254,7 +257,8 @@ export function OtFamiliaFicha({ d }: { d: OtFamilia }) {
                     <td className="whitespace-nowrap px-3 py-1.5">{v.hacia ? <TraceLink q={v.hacia} /> : '—'}</td>
                     <td className="max-w-[360px] truncate px-3 py-1.5 text-slate-600" title={v.glosa || ''}>{v.glosa || '—'}</td>
                     <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{fmtTn(v.tn)}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-slate-500">{fmtDate(v.desde)}{v.hasta && v.hasta !== v.desde ? ` → ${fmtDate(v.hasta)}` : ''}</td>
+                    <td className="whitespace-nowrap px-3 py-1.5 text-slate-500">{fmtDate(v.desde)}</td>
+                    <td className="px-3 py-1.5 text-slate-500">{fmtDate(v.hasta)}</td>
                   </tr>
                 ))}
               </tbody>

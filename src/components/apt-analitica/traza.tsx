@@ -133,13 +133,13 @@ export function TrazaTab() {
             </ol>
           </Card>
           <Card className="xl:col-span-3" title="Eventos" subtitle="Cada fila abre su registro original (archivo, hoja y fila)">
-            <div className="max-h-[32rem] overflow-auto"><table className="w-full min-w-[44rem] text-xs">
-              <thead className="sticky top-0 bg-white"><tr className="text-left text-slate-600"><th className="py-1">Fecha</th><th>Mov.</th><th>Bodega</th><th>Documento</th><th>Producto</th><th>Lote</th>
-                <th className="text-right">Cantidad</th><th>Und.</th><th>Referencias</th></tr></thead>
+            <div className="max-h-[32rem] overflow-auto"><table className="whitespace-nowrap w-full min-w-[44rem] text-xs">
+              <thead className="sticky top-0 bg-white"><tr className="text-left text-slate-600"><th className="py-1">Fecha</th><th>Mov.</th><th>Bodega</th><th>Tipo doc.</th><th>Documento</th><th>Producto</th><th>Lote</th>
+                <th className="text-right">Cantidad</th><th>Und.</th><th>Referencia</th><th>Contrato</th></tr></thead>
               <tbody>{result.list.map(m => <tr key={m.id} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" onClick={() => setRawRow(m.id)}>
                 <td className="py-1">{fmtDate(m.fecha)}</td><td className={m.side === 'E' ? 'text-[#1d5fae]' : 'text-[#b6461c]'}>{m.side === 'E' ? 'Entrada' : 'Salida'}</td><td>{m.bodega}</td>
-                <td>{m.tipo}<span className="block text-[10px] text-slate-500">{m.numero}</span></td><td>{m.producto}</td><td>{m.lote ?? '—'}</td>
-                <td className="text-right tabular-nums">{fmtNum(m.qty)}</td><td>{m.unidad}</td><td className="text-[10px] text-slate-600">{[m.docRel && `${m.docRel} ${m.numRel ?? ''}`, m.contrato && `Contrato ${m.contrato}`].filter(Boolean).join(' · ')}</td></tr>)}</tbody>
+                <td>{m.tipo}</td><td>{m.numero}</td><td>{m.producto}</td><td>{m.lote ?? '—'}</td>
+                <td className="text-right tabular-nums">{fmtNum(m.qty)}</td><td>{m.unidad}</td><td className="text-[10px] text-slate-600">{m.docRel ? `${m.docRel} ${m.numRel ?? ''}` : '—'}</td><td>{m.contrato || '—'}</td></tr>)}</tbody>
             </table></div>
           </Card>
         </div>

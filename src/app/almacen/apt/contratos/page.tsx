@@ -1,12 +1,13 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertTriangle, ArrowLeft, Download, Search } from 'lucide-react'
 import { ChartCard, EmptyState, ErrorBlock, InlineBar, KpiCard, LoadingBlock } from '@/components/apt/ui'
 import { DiasPill, Table, td, tdNum, th } from '@/components/inventario/parts'
-import { ALMACEN_LABEL, AlmacenTag, ProductoCell } from '@/components/inventario/ambito'
+import { ALMACEN_LABEL, AlmacenTag } from '@/components/inventario/ambito'
 import { useInvQuery } from '@/components/inventario/useInvQuery'
 import { Kardex } from '@/components/inventario/Kardex'
 import { invApi } from '@/lib/inventario/api'
@@ -101,12 +102,11 @@ function Lista({ onOpen }: { onOpen: (q: string) => void }) {
           </select>
         </label>
       </div>
-      <Table empty={!rows.length} head={<tr><th className={th}>OT</th><th className={th}>Cliente</th><th className={`${th} text-right`}>Ingresado</th><th className={`${th} text-right`}>Despachado</th><th className={th}>Avance</th>
+      <Table empty={!rows.length} head={<tr><th className={th}>OT</th><th className={`${th} text-right`}>ID</th><th className={`${th} text-right`}>Lotes</th><th className={th}>Cliente</th><th className={`${th} text-right`}>Ingresado</th><th className={`${th} text-right`}>Despachado</th><th className={th}>Avance</th>
         <th className={`${th} text-right`}>Stock</th><th className={`${th} text-right`}>647</th><th className={`${th} text-right`}>540</th><th className={`${th} text-right`}>ST</th><th className={th}>Días</th>
         <th className={th}>Entrega</th><th className={`${th} text-right`}>A tiempo</th><th className={th}>Último ingreso</th><th className={th}>Última salida</th></tr>}>
         {rows.slice(page * PAGE, (page + 1) * PAGE).map(c => <tr key={c.ot} className="hover:bg-slate-50">
-          <td className={td}><button type="button" onClick={() => onOpen(c.ot)} className="font-bold text-[#002855] underline">{c.ot}</button>
-            <p className="text-[10px] text-slate-500">{fmtN(c.productos)} ID · {fmtN(c.lotes)} lotes</p></td>
+          <td className={td}><button type="button" onClick={() => onOpen(c.ot)} className="font-bold text-[#002855] underline">{c.ot}</button></td><td className={tdNum}>{fmtN(c.productos)}</td><td className={tdNum}>{fmtN(c.lotes)}</td>
           <td className={td}><p className="max-w-56 truncate" title={c.cliente ?? ''}>{c.cliente ?? '—'}</p></td>
           <td className={tdNum}>{fmtPeso(c.ingresado_kg)}</td><td className={tdNum}>{fmtPeso(c.despachado_kg)}</td>
           <td className={`${td} min-w-28`}><div className="flex items-center gap-2"><InlineBar value={c.avance_pct ?? 0} max={100} color={(c.avance_pct ?? 0) >= 100 ? '#0d9488' : '#002855'} /><span className="tabular-nums">{c.avance_pct === null ? '—' : `${fmtN(c.avance_pct)} %`}</span></div></td>
@@ -180,19 +180,19 @@ function Ficha({ q, onOpen }: { q: string; onOpen: (q: string) => void }) {
     <ChartCard title="IDs de la OT" subtitle={`${fmtN(productos.length)} productos · cantidades en la unidad del ID${descuadres ? ` · ${descuadres} con diferencia` : ''}`}
       info="Ingresado: producción, compras o asignación de stock a la OT en el APT (el traspaso 647 → ST de la misma OT es interno). Diferencia = ingresado − despachado − otras salidas − stock; distinto de 0 indica saldo anterior a los datos o un ajuste."
       actions={<label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><input type="checkbox" checked={soloStock} onChange={e => setSoloStock(e.target.checked)} className="h-4 w-4" /> Solo con stock</label>}>
-      <Table empty={!productos.length} head={<tr><th className={th}>ID / glosa</th><th className={th}>Lotes</th><th className={`${th} text-right`}>Ingresado</th><th className={`${th} text-right`}>Despachado</th>
-        <th className={`${th} text-right`}>Otras salidas</th><th className={`${th} text-right`}>647</th><th className={`${th} text-right`}>540</th><th className={`${th} text-right`}>ST</th><th className={`${th} text-right`}>Stock</th>
+      <Table empty={!productos.length} head={<tr><th className={th}>ID</th><th className={th}>Glosa</th><th className={th}>Kardex</th><th className={th}>Lotes</th><th className={`${th} text-right`}>Ingresado</th><th className={`${th} text-right`}>Producido</th><th className={`${th} text-right`}>Despachado</th><th className={`${th} text-right`}>Guías</th>
+        <th className={`${th} text-right`}>Otras salidas</th><th className={`${th} text-right`}>647</th><th className={`${th} text-right`}>540</th><th className={`${th} text-right`}>ST</th><th className={`${th} text-right`}>Stock</th><th className={`${th} text-right`}>Diferencia</th>
         <th className={`${th} text-right`}>Stock TN</th><th className={th}>Último ingreso</th><th className={th}>Última salida</th><th className={th}>Días en APT</th></tr>}>
         {productos.map(p => <tr key={p.producto} className="hover:bg-slate-50">
-          <td className={td}><ProductoCell producto={p.producto} glosa={p.glosa} />
-            <button type="button" onClick={() => verKardex(p.producto)} className="text-[11px] font-semibold text-[#002855] underline decoration-dotted">Kardex del ID</button></td>
-          <td className={td}><p className="max-w-40 text-[11px] text-slate-600">{p.lotes.join(', ')}</p></td>
-          <td className={tdNum}>{fmtQty(p.ingresado)} <span className="text-slate-400">{p.unidad ?? ''}</span>{p.producido > 0 && p.producido !== p.ingresado && <p className="text-[10px] text-slate-500">{fmtQty(p.producido)} producido</p>}</td>
-          <td className={tdNum}>{fmtQty(p.despachado)}<p className="text-[10px] text-slate-500">{fmtN(p.guias)} guías</p></td>
+          <td className={`${td} font-mono text-[11px] text-slate-600`}>{p.producto}</td><td className={td}><Cut max="max-w-64">{p.glosa ?? '—'}</Cut></td>
+          <td className={td}><button type="button" onClick={() => verKardex(p.producto)} className="text-[11px] font-semibold text-[#002855] underline decoration-dotted">Ver kardex</button></td>
+          <td className={td}><Cut max="max-w-40">{p.lotes.join(', ')}</Cut></td>
+          <td className={tdNum}>{fmtQty(p.ingresado)} <span className="text-slate-400">{p.unidad ?? ''}</span></td><td className={tdNum}>{p.producido > 0 ? fmtQty(p.producido) : '—'}</td>
+          <td className={tdNum}>{fmtQty(p.despachado)}</td><td className={tdNum}>{fmtN(p.guias)}</td>
           <td className={tdNum}>{p.otras_salidas ? fmtQty(p.otras_salidas) : '—'}</td>
           <td className={tdNum}>{p.stock_647 ? fmtQty(p.stock_647) : '—'}</td><td className={tdNum}>{p.stock_540 ? fmtQty(p.stock_540) : '—'}</td><td className={tdNum}>{p.stock_st ? fmtQty(p.stock_st) : '—'}</td>
-          <td className={`${tdNum} font-semibold`}>{p.stock ? fmtQty(p.stock) : '0'}
-            {Math.abs(p.diferencia) > 0.0005 && <p className="text-[10px] font-semibold text-amber-700" title="Ingresado − despachado − otras salidas − stock">dif. {fmtQty(p.diferencia)}</p>}</td>
+          <td className={`${tdNum} font-semibold`}>{p.stock ? fmtQty(p.stock) : '0'}</td>
+          <td className={`${tdNum} text-amber-700`} title="Ingresado − despachado − otras salidas − stock">{Math.abs(p.diferencia) > 0.0005 ? fmtQty(p.diferencia) : '—'}</td>
           <td className={tdNum}>{p.stock_kg > 0 ? (p.stock_kg / 1000).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</td>
           <td className={td}>{fmtDate(p.ultimo_ingreso)}</td><td className={td}>{fmtDate(p.ultima_salida)}</td>
           <td className={td}>{p.stock > 0 ? <DiasPill dias={p.dias_apt} title="Desde el ingreso más antiguo con saldo" /> : '—'}</td>
@@ -201,18 +201,18 @@ function Ficha({ q, onOpen }: { q: string; onOpen: (q: string) => void }) {
     </ChartCard>
     <div id="kardex" className="scroll-mt-4"><Kardex ot={d.ot} productos={d.productos ?? []} producto={kardexId} onProducto={setKardexId} /></div>
     <ChartCard title="Guías de despacho" subtitle={`${fmtN(d.guias?.length ?? 0)} guías · viaje del TMS cuando la guía está registrada en Documentos`}>
-      <Table empty={!d.guias?.length} head={<tr><th className={th}>Guía</th><th className={th}>Fecha</th><th className={th}>Almacén</th><th className={th}>Cliente</th><th className={`${th} text-right`}>Peso</th>
-        <th className={th}>Entrega comprometida</th><th className={th}>Cumplimiento</th><th className={th}>Viaje TMS</th></tr>}>
+      <Table empty={!d.guias?.length} head={<tr><th className={th}>Guía</th><th className={`${th} text-right`}>Líneas</th><th className={th}>Fecha</th><th className={th}>Almacén</th><th className={th}>Cliente</th><th className={`${th} text-right`}>Peso</th>
+        <th className={th}>Entrega comprometida</th><th className={th}>Cumplimiento</th><th className={th}>Viaje TMS</th><th className={th}>Estado</th><th className={th}>Placa</th><th className={th}>Conductor</th></tr>}>
         {d.guias?.map(g => <tr key={g.numero} className="hover:bg-slate-50">
-          <td className={td}><Link href={`/almacen/apt/trazabilidad?q=${encodeURIComponent(g.numero)}`} className="font-semibold text-[#002855] underline">{g.numero}</Link><p className="text-[10px] text-slate-500">{fmtN(g.lineas)} líneas</p></td>
+          <td className={td}><Link href={`/almacen/apt/trazabilidad?q=${encodeURIComponent(g.numero)}`} className="font-semibold text-[#002855] underline">{g.numero}</Link></td><td className={tdNum}>{fmtN(g.lineas)}</td>
           <td className={td}>{fmtDate(g.fecha)}</td><td className={td}><AlmacenTag almacen={g.almacen} /></td>
           <td className={td}><p className="max-w-52 truncate" title={g.cliente ?? ''}>{g.cliente ?? '—'}</p></td><td className={tdNum}>{fmtPeso(g.kg)}</td>
           <td className={td}>{fmtDate(g.fecha_entrega)}</td>
           <td className={td}>{g.a_tiempo === null ? '—' : <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${g.a_tiempo ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{g.a_tiempo ? 'A tiempo' : 'Fuera de plazo'}</span>}</td>
           <td className={td}>{g.tms ? <>
             <Link href={`/despacho/documentos?despacho=${g.tms.dispatch_id}&vista=historial${g.tms.programado ? `&desde=${g.tms.programado.slice(0, 10)}` : ''}`} className="font-semibold text-[#002855] underline">{g.tms.numero ?? 'Viaje'}</Link>
-            <p className="text-[10px] text-slate-500">{[g.tms.estado, g.tms.placa, g.tms.conductor].filter(Boolean).join(' · ')}</p>
           </> : <span className="text-slate-400">Sin registro</span>}</td>
+          <td className={td}>{g.tms?.estado?.replaceAll('_', ' ') || '—'}</td><td className={td}>{g.tms?.placa || '—'}</td><td className={td}><Cut max="max-w-48">{g.tms?.conductor || '—'}</Cut></td>
         </tr>)}
       </Table>
     </ChartCard>
@@ -226,7 +226,7 @@ function Ficha({ q, onOpen }: { q: string; onOpen: (q: string) => void }) {
       <ChartCard title="OT parecidas" subtitle="Un dígito de diferencia: revise si algún lote se digitó mal" info="Lotes del APT cuya OT difiere en un dígito de esta (por ejemplo 16339 y 16389).">
         <Table empty={!d.sospechosos?.length} head={<tr><th className={th}>OT</th><th className={th}>Lotes</th><th className={`${th} text-right`}>Líneas</th></tr>}>
           {d.sospechosos?.map(x => <tr key={x.ot}><td className={td}><button type="button" onClick={() => onOpen(x.ot)} className="font-semibold text-[#002855] underline">{x.ot}</button></td>
-            <td className={td}><p className="max-w-72 text-[11px] text-slate-600">{x.lotes.join(', ')}</p></td><td className={tdNum}>{fmtN(x.lineas)}</td></tr>)}
+            <td className={td}><Cut max="max-w-72">{x.lotes.join(', ')}</Cut></td><td className={tdNum}>{fmtN(x.lineas)}</td></tr>)}
         </Table>
       </ChartCard>
     </div>

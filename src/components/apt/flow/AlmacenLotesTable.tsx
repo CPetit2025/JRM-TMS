@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -15,11 +16,11 @@ import { InlineBar } from '@/components/apt/ui'
 
 export type StockView = 'lote' | 'glosa'
 type Row = {
-  key: string; almacen: FlowAlmacen; nombre: string; detalle: string; cliente: string | null; lotes: number; tn: number
+  key: string; almacen: FlowAlmacen; nombre: string; productos: number; clientes: number | null; desde: string | null; cliente: string | null; lotes: number; tn: number
   edad_pond: number | null; dias_almacen_pond: number | null; tn_dias: number | null; inicial_tn: number | null; alerta: boolean | null
   excel: Record<string, unknown>
 }
-type SortKey = 'almacen' | 'nombre' | 'cliente' | 'lotes' | 'tn' | 'edad_pond' | 'dias_almacen_pond' | 'tn_dias' | 'inicial_tn'
+type SortKey = 'almacen' | 'nombre' | 'productos' | 'clientes' | 'desde' | 'cliente' | 'lotes' | 'tn' | 'edad_pond' | 'dias_almacen_pond' | 'tn_dias' | 'inicial_tn'
 const PAGE = 25
 const MEASURES: Array<{ k: SortKey; label: string; num?: boolean; title?: string }> = [
   { k: 'tn', label: 'TN', num: true },
@@ -30,7 +31,7 @@ const MEASURES: Array<{ k: SortKey; label: string; num?: boolean; title?: string
 ]
 
 function loteRow(r: FlowLoteSaldo): Row {
-  return { key: `${r.almacen}|${r.lote}`, almacen: r.almacen, nombre: r.lote, detalle: `${fmtInt(r.productos)} prod. · desde ${fmtDate(r.fecha_llegada_min)}`,
+  return { key: `${r.almacen}|${r.lote}`, almacen: r.almacen, nombre: r.lote, productos: r.productos, clientes: null, desde: r.fecha_llegada_min,
     cliente: r.cliente, lotes: 1, tn: r.tn, edad_pond: r.edad_pond, dias_almacen_pond: r.dias_almacen_pond, tn_dias: r.tn_dias,
     inicial_tn: r.inicial_tn, alerta: r.alerta,
     excel: { Lote: r.lote, Cliente: r.cliente ?? '', TN: r.tn, Productos: r.productos, Capas: r.capas,
@@ -38,7 +39,7 @@ function loteRow(r: FlowLoteSaldo): Row {
 }
 function glosaRow(r: FlowGlosaSaldo): Row {
   return { key: `${r.almacen}|${r.glosa}`, almacen: r.almacen, nombre: r.glosa,
-    detalle: `${fmtInt(r.productos)} prod. · ${fmtInt(r.clientes)} cliente${r.clientes === 1 ? '' : 's'} · desde ${fmtDate(r.fecha_llegada_min)}`,
+    productos: r.productos, clientes: r.clientes, desde: r.fecha_llegada_min,
     cliente: null, lotes: r.lotes, tn: r.tn, edad_pond: r.edad_pond, dias_almacen_pond: r.dias_almacen_pond, tn_dias: r.tn_dias,
     inicial_tn: r.inicial_tn, alerta: r.alerta,
     excel: { Glosa: r.glosa, Lotes: r.lotes, Productos: r.productos, Clientes: r.clientes, TN: r.tn,
@@ -52,6 +53,9 @@ export function AlmacenLotesTable({ rows: source, view = 'lote', alertDays, cuto
     { k: 'almacen', label: 'Almacén' },
     { k: 'nombre', label: view === 'glosa' ? 'Glosa' : 'Lote' },
     view === 'glosa' ? { k: 'lotes', label: 'Lotes', num: true } : { k: 'cliente', label: 'Cliente' },
+    { k: 'productos', label: 'Productos', num: true },
+    ...(view === 'glosa' ? [{ k: 'clientes' as SortKey, label: 'Clientes', num: true }] : []),
+    { k: 'desde', label: 'Desde', title: 'Llegada más antigua a este almacén' },
     ...MEASURES,
   ]
   const unit = view === 'glosa' ? 'glosas' : 'lotes'
@@ -105,7 +109,7 @@ export function AlmacenLotesTable({ rows: source, view = 'lote', alertDays, cuto
         </button>
       </div>
       <div className="overflow-x-auto">
-        <DataTable className="w-full min-w-[860px] text-xs">
+        <DataTable className="whitespace-nowrap w-full min-w-[860px] text-xs">
           <thead>
             <tr className="border-y border-slate-100 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
               {cols.map(c => (
@@ -126,24 +130,28 @@ export function AlmacenLotesTable({ rows: source, view = 'lote', alertDays, cuto
                     <span className="h-2 w-2 rounded-full" style={{ background: ALMACEN_COLOR[r.almacen] }} />{r.almacen}
                   </span>
                 </td>
-                <td className="max-w-[24rem] px-3 py-2">
+                <td className="px-3 py-2">
                   {view === 'glosa'
-                    ? <p className="truncate font-bold text-slate-800" title={r.nombre}>{r.nombre}</p>
+                    ? <Cut max="max-w-96" className="font-bold text-slate-800">{r.nombre}</Cut>
                     : <Link href={traceHref(r.nombre)} className="font-bold text-[#002855] underline decoration-[#002855]/30 underline-offset-2 hover:decoration-[#002855]"
                         title="Ver trazabilidad del lote">{r.nombre}</Link>}
-                  <p className="text-[10px] text-slate-400">{r.detalle}</p>
                 </td>
                 {view === 'glosa'
                   ? <td className="px-3 py-2 text-right tabular-nums text-slate-600">{fmtInt(r.lotes)}</td>
                   : <td className="max-w-[14rem] truncate px-3 py-2 text-slate-600" title={r.cliente ?? ''}>{r.cliente || <span className="text-slate-400">Sin cliente</span>}</td>}
+                <td className="px-3 py-2 text-right tabular-nums text-slate-600">{fmtInt(r.productos)}</td>
+                {view === 'glosa' && <td className="px-3 py-2 text-right tabular-nums text-slate-600">{fmtInt(r.clientes)}</td>}
+                <td className="px-3 py-2 tabular-nums text-slate-600">{fmtDate(r.desde)}</td>
                 <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{fmtTn(r.tn)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{r.edad_pond === null ? '—' : `${fmtDec1(r.edad_pond)} d`}</td>
                 <td className={`px-3 py-2 text-right tabular-nums ${(r.dias_almacen_pond ?? 0) > alertDays ? 'font-bold text-red-600' : ''}`}>
                   {r.dias_almacen_pond === null ? '—' : `${fmtDec1(r.dias_almacen_pond)} d`}
                 </td>
-                <td className="px-3 py-2 text-right">
-                  <span className="font-semibold tabular-nums">{fmtTn(r.tn_dias)}</span>
-                  <div className="ml-auto mt-1 w-20"><InlineBar value={Number(r.tn_dias || 0)} max={maxTxd} color={ALMACEN_COLOR[r.almacen]} /></div>
+                <td className="px-3 py-2">
+                  <div className="flex items-center justify-end gap-2">
+                    <span className="font-semibold tabular-nums">{fmtTn(r.tn_dias)}</span>
+                    <div className="w-12"><InlineBar value={Number(r.tn_dias || 0)} max={maxTxd} color={ALMACEN_COLOR[r.almacen]} /></div>
+                  </div>
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums text-slate-500">{r.inicial_tn ? fmtTn(r.inicial_tn) : '—'}</td>
                 <td className="px-3 py-2">

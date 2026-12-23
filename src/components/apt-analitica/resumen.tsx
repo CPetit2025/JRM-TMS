@@ -44,7 +44,7 @@ export function ResumenTab() {
         Los gráficos usan <b>{unit}</b>; cambie la unidad en los filtros.</Notice>}
 
       <Card title="Flujo por área" subtitle="Entradas, salidas y variación por área y unidad en el período filtrado">
-        <div className="overflow-x-auto"><table className="w-full min-w-[34rem] text-sm">
+        <div className="overflow-x-auto"><table className="whitespace-nowrap w-full min-w-[34rem] text-sm">
           <thead><tr className="text-left text-xs text-slate-600"><th className="py-1">Área</th><th>Unidad</th><th className="text-right">Entradas</th><th className="text-right">Salidas</th><th className="text-right">Variación</th><th className="text-right">Líneas E / S</th></tr></thead>
           <tbody>{byArea.flatMap(a => a.flows.length ? a.flows.map((f, i) => <tr key={`${a.area}${f.unidad}`} className="border-t border-slate-100">
             <td className="py-1.5 font-semibold">{i === 0 ? AREA_LABEL[a.area] : ''}</td><td>{f.unidad}</td><td className="text-right tabular-nums">{fmtNum(f.entradas)}</td>

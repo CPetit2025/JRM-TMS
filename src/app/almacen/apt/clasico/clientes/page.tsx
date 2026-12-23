@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { Fragment, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -46,8 +47,8 @@ function childFilters(base: AptFilters, vista: Vista, r: AptGroupRow): AptFilter
   return base
 }
 
-function Fila({ r, vista, depth, filters, alert, maxSaldo }: {
-  r: AptGroupRow; vista: Vista; depth: number; filters: AptFilters; alert: number; maxSaldo: number
+function Fila({ r, vista, depth, filters, alert, maxSaldo, conCliente }: {
+  conCliente: boolean; r: AptGroupRow; vista: Vista; depth: number; filters: AptFilters; alert: number; maxSaldo: number
 }) {
   const [open, setOpen] = useState(false)
   const hijo = NIVEL_HIJO[vista]
@@ -56,10 +57,10 @@ function Fila({ r, vista, depth, filters, alert, maxSaldo }: {
     <Fragment>
       <tr className={`border-b border-slate-100 ${depth === 0 ? 'hover:bg-slate-50' : depth === 1 ? 'bg-slate-50/60 hover:bg-slate-100/60' : 'bg-slate-100/50 hover:bg-slate-100'}`}>
         <td className="px-3 py-2" style={{ paddingLeft: 12 + depth * 22 }}>
-          <div className="flex items-start gap-1.5">
+          <div className="flex items-center gap-1.5">
             {hijo ? (
               <button type="button" onClick={() => setOpen(o => !o)} aria-label={open ? 'Contraer' : 'Desplegar'}
-                className="mt-0.5 rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-[#002855]">
+                className="rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-[#002855]">
                 {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
               </button>
             ) : <span className="w-5" />}
@@ -72,17 +73,14 @@ function Fila({ r, vista, depth, filters, alert, maxSaldo }: {
                     </span>}
                 {vista !== 'cliente' && r.tipo && r.tipo !== 'CONTRATO' && <TipoBadge tipo={r.tipo} />}
               </div>
-              {vista !== 'cliente' && (
-                <p className="max-w-[300px] truncate text-[11px] text-slate-500" title={[r.cliente, r.etiqueta].filter(Boolean).join(' · ')}>
-                  {depth === 0 && r.cliente ? <b className="font-semibold text-slate-600">{truncate(r.cliente, 40)} · </b> : null}{r.etiqueta || ''}
-                </p>
-              )}
             </div>
           </div>
         </td>
-        <td className="px-3 py-2 text-right tabular-nums text-slate-600">
-          {vista === 'cliente' ? `${fmtInt(r.contratos)} / ${fmtInt(r.lotes)}` : vista === 'contrato' ? fmtInt(r.lotes) : fmtInt(r.productos)}
-        </td>
+        {conCliente && <td className="px-3 py-2 text-slate-600"><Cut max="max-w-52">{r.cliente || '—'}</Cut></td>}
+        <td className="px-3 py-2 text-slate-500"><Cut max="max-w-56">{vista === 'cliente' ? '—' : r.etiqueta || '—'}</Cut></td>
+        {!conCliente && <td className="px-3 py-2 text-right tabular-nums text-slate-600">{vista === 'cliente' ? fmtInt(r.contratos) : '—'}</td>}
+        <td className="px-3 py-2 text-right tabular-nums text-slate-600">{vista === 'lote' ? '—' : fmtInt(r.lotes)}</td>
+        <td className="px-3 py-2 text-right tabular-nums text-slate-600">{fmtInt(r.productos)}</td>
         <td className="px-3 py-2 text-center tabular-nums">{fmtDate(r.primer_ingreso)}</td>
         <td className="px-3 py-2 text-center tabular-nums">{fmtDate(r.ultimo_ingreso)}</td>
         <td className="px-3 py-2 text-center tabular-nums">{fmtDate(r.primera_salida)}</td>
@@ -91,28 +89,28 @@ function Fila({ r, vista, depth, filters, alert, maxSaldo }: {
         <td className="px-3 py-2 text-right tabular-nums">{fmtTn(r.tn_out)}</td>
         <td className="px-3 py-2 text-right tabular-nums text-slate-500">{fmtPct(r.pct_despachado)}</td>
         <td className="px-3 py-2 text-right">
-          <div className="flex min-w-[100px] flex-col items-end gap-1">
+          <div className="flex min-w-[100px] items-center justify-end gap-2">
             <span className={`font-bold tabular-nums ${r.tn_saldo > 0.0005 ? 'text-[#002855]' : 'text-slate-400'}`}>{fmtTn(r.tn_saldo)}</span>
-            {r.tn_saldo > 0.0005 && <InlineBar value={r.tn_saldo} max={maxSaldo} />}
+            {r.tn_saldo > 0.0005 && <div className="w-12"><InlineBar value={r.tn_saldo} max={maxSaldo} /></div>}
           </div>
         </td>
         <td className="px-3 py-2 text-center">{r.kg_saldo > 0.5 ? <DiasBadge dias={r.dias} alert={alert} /> : <span className="text-slate-300">—</span>}</td>
         <td className="px-3 py-2 text-right tabular-nums">{fmtTn(r.tn_dias)}</td>
         <td className="px-3 py-2"><EstadoBadge estado={r.estado} /></td>
       </tr>
-      {open && hijo && <Hijos vista={hijo} filters={childFilters(filters, vista, r)} depth={depth + 1} alert={alert} maxSaldo={maxSaldo} />}
+      {open && hijo && <Hijos vista={hijo} filters={childFilters(filters, vista, r)} depth={depth + 1} alert={alert} maxSaldo={maxSaldo} conCliente={conCliente} />}
     </Fragment>
   )
 }
 
-function Hijos({ vista, filters, depth, alert, maxSaldo }: { vista: Vista; filters: AptFilters; depth: number; alert: number; maxSaldo: number }) {
+function Hijos({ vista, filters, depth, alert, maxSaldo, conCliente }: { conCliente: boolean; vista: Vista; filters: AptFilters; depth: number; alert: number; maxSaldo: number }) {
   const key = `${vista}|${JSON.stringify(filters)}`
   const q = useAsyncData(key, () => aptApi.detail<AptGroupRow>(filters, vista, 'kg_saldo', true, 500))
   if (q.loading && !q.data) {
-    return <tr><td colSpan={13} className="px-3 py-2 text-xs text-slate-400" style={{ paddingLeft: 12 + depth * 22 }}><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />Cargando…</td></tr>
+    return <tr><td colSpan={16} className="px-3 py-2 text-xs text-slate-400" style={{ paddingLeft: 12 + depth * 22 }}><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />Cargando…</td></tr>
   }
-  if (q.error) return <tr><td colSpan={13} className="px-3 py-2 text-xs text-red-600">{q.error}</td></tr>
-  return <>{(q.data?.rows || []).map(r => <Fila key={r.clave} r={r} vista={vista} depth={depth} filters={filters} alert={alert} maxSaldo={maxSaldo} />)}</>
+  if (q.error) return <tr><td colSpan={16} className="px-3 py-2 text-xs text-red-600">{q.error}</td></tr>
+  return <>{(q.data?.rows || []).map(r => <Fila key={r.clave} r={r} vista={vista} depth={depth} filters={filters} alert={alert} maxSaldo={maxSaldo} conCliente={conCliente} />)}</>
 }
 
 export default function AptClientesPage() {
@@ -216,11 +214,15 @@ export default function AptClientesPage() {
             subtitle="Despliegue cada fila para ver su detalle. Último despacho = última guía de SALIDA de sus lotes; saldo final = ingresado − despachado (FIFO)."
             bodyClassName="p-0">
             <div className="max-h-[70vh] overflow-auto">
-              <DataTable className="min-w-[1250px] lg:min-w-0 w-full text-xs">
+              <DataTable className="whitespace-nowrap min-w-[1250px] lg:min-w-0 w-full text-xs">
                 <thead>
                   <tr>
                     <SortTh label={vista === 'cliente' ? 'Cliente' : vista === 'contrato' ? 'OT' : 'Lote / NumRel'} k="clave" sort={sort} desc={desc} onSort={onSort} align="left" />
-                    <SortTh label={vista === 'cliente' ? 'OT / Lotes' : vista === 'contrato' ? 'Lotes' : 'Productos'} k="lotes" sort={sort} desc={desc} onSort={onSort} />
+                    {vista !== 'cliente' && <th className="sticky top-0 z-10 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">Cliente</th>}
+                    <th className="sticky top-0 z-10 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">Glosa</th>
+                    {vista === 'cliente' && <th className="sticky top-0 z-10 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 py-2 text-right text-[11px] font-bold uppercase tracking-wide text-slate-500">OT</th>}
+                    <SortTh label="Lotes" k="lotes" sort={sort} desc={desc} onSort={onSort} />
+                    <th className="sticky top-0 z-10 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 py-2 text-right text-[11px] font-bold uppercase tracking-wide text-slate-500">Productos</th>
                     <SortTh label="Primer ingreso" k="primer_ingreso" sort={sort} desc={desc} onSort={onSort} align="center" />
                     <th className="sticky top-0 z-10 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-slate-500">Último ingreso</th>
                     <th className="sticky top-0 z-10 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-slate-500">Primer despacho</th>
@@ -235,12 +237,12 @@ export default function AptClientesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(r => <Fila key={`${vista}|${r.clave}`} r={r} vista={vista} depth={0} filters={filters} alert={alert} maxSaldo={maxSaldo} />)}
+                  {rows.map(r => <Fila key={`${vista}|${r.clave}`} r={r} vista={vista} depth={0} filters={filters} alert={alert} maxSaldo={maxSaldo} conCliente={vista !== 'cliente'} />)}
                 </tbody>
                 <tfoot>
                   <tr className="sticky bottom-0 border-t-2 border-slate-300 bg-slate-100 font-bold">
                     <td className="px-3 py-2">Total ({fmtInt(rows.length)} {etiqueta})</td>
-                    <td colSpan={5} />
+                    <td colSpan={8} />
                     <td className="px-3 py-2 text-right tabular-nums">{fmtTn(det.totals.tn_in)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtTn(det.totals.tn_out)}</td>
                     <td />

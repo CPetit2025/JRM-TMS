@@ -260,7 +260,7 @@ export default function AptReceiptControlPage() {
       </label>
 
       <div className="w-full overflow-x-auto rounded-lg border border-slate-200">
-        <DataTable dense className="min-w-[980px] w-full table-fixed whitespace-nowrap text-left text-sm">
+        <DataTable dense className="whitespace-nowrap min-w-[980px] w-full table-fixed whitespace-nowrap text-left text-sm">
           <colgroup><col style={{ width: "9%" }}/><col style={{ width: "8%" }}/><col style={{ width: "5%" }}/><col style={{ width: "15%" }}/><col style={{ width: "11%" }}/><col style={{ width: "19%" }}/><col style={{ width: "6%" }}/><col style={{ width: "9%" }}/><col style={{ width: "7%" }}/><col style={{ width: "11%" }}/></colgroup>
           <thead className="bg-slate-50 text-xs font-semibold text-slate-600"><tr>
             <th className="p-2">Lote</th><th className="p-2">IPT</th><th className="p-2">Ítem</th><th className="p-2">Cliente</th><th className="p-2">Código</th><th className="p-2">Descripción</th>
@@ -304,14 +304,15 @@ export default function AptReceiptControlPage() {
           </div>
 
           <div className="max-h-[min(36dvh,420px)] overflow-auto rounded-lg border border-slate-200">
-            <table className="min-w-[920px] lg:min-w-0 w-full text-left text-sm">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-semibold text-slate-600"><tr><th className="p-2">Producto · descripción</th><th className="p-3">Lote</th><th className="p-3 text-right">UND</th><th className="p-3 text-right">Kg</th><th className="p-3">Código de barras</th><th className="p-3">Acción</th></tr></thead>
+            <table className="whitespace-nowrap min-w-[920px] lg:min-w-0 w-full text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-semibold text-slate-600"><tr><th className="p-3">Producto</th><th className="p-3">Descripción</th><th className="p-3">Lote</th><th className="p-3 text-right">UND</th><th className="p-3 text-right">Kg</th><th className="p-3">Código de barras</th><th className="p-3 text-right">Reimpresiones</th><th className="p-3">Acción</th></tr></thead>
               <tbody className="divide-y divide-slate-200">{detail.packages.map(row => <tr key={row.package_code}>
-                <td className="p-3">{row.source_product_code}<small className="block max-w-xs truncate text-slate-500" title={row.description}>{row.description}</small></td>
+                <td className="p-3">{row.source_product_code}</td><td className="p-3"><Cut max="max-w-xs">{row.description}</Cut></td>
                 <td className="p-3">{row.source_lot || '—'}</td><td className="p-3 text-right tabular-nums">{unitIsPiece(row.unit) ? numberFmt.format(row.quantity) : '—'}</td>
                 <td className="p-3 text-right tabular-nums">{row.weight_kg === null ? '—' : numberFmt.format(row.weight_kg)}</td>
                 <td className="p-3"><div className="w-48"><Code128Barcode value={row.package_code} height={48} className="h-9 w-full"/><span className="font-mono text-xs font-bold text-[#002855]">{row.package_code}</span></div></td>
-                <td className="p-3">{row.lpn_id && row.label_print_count === 0 ? <Link href={`/almacen/paquetes/${encodeURIComponent(row.package_code)}`} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-[#002855]">En LPN · ver etiqueta</Link> : <><button type="button" disabled={printingCode !== null} onClick={() => void printExistingPackage(row)} className="inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-[#002855] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Printer size={14}/>{printingCode === row.package_code ? 'Preparando…' : 'Reimprimir'}</button><small className="mt-1 block text-slate-500">{Math.max(0, row.label_print_count - 1)} reimpresión(es)</small></>}</td>
+                <td className="p-3 text-right tabular-nums">{Math.max(0, row.label_print_count - 1)}</td>
+                <td className="p-3">{row.lpn_id && row.label_print_count === 0 ? <Link href={`/almacen/paquetes/${encodeURIComponent(row.package_code)}`} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-[#002855]">En LPN · ver etiqueta</Link> : <button type="button" disabled={printingCode !== null} onClick={() => void printExistingPackage(row)} className="inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-[#002855] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Printer size={14}/>{printingCode === row.package_code ? 'Preparando…' : 'Reimprimir'}</button>}</td>
               </tr>)}</tbody>
             </table>
           </div>

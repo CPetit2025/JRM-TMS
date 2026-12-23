@@ -1,12 +1,13 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Download, Search, X } from 'lucide-react'
 import { ChartCard, ErrorBlock, KpiCard, LoadingBlock } from '@/components/apt/ui'
 import { DiasPill, PeriodBar, Table, td, tdNum, th } from '@/components/inventario/parts'
-import { ProductoCell, useAmbito } from '@/components/inventario/ambito'
+import { useAmbito } from '@/components/inventario/ambito'
 import { useInvQuery } from '@/components/inventario/useInvQuery'
 import { invApi } from '@/lib/inventario/api'
 import { fmtDias, fmtN, fmtPeso, fmtQty } from '@/lib/inventario/format'
@@ -130,13 +131,15 @@ function DimTable({ dim, rows, onOt }: { dim: InvDwellDim; rows: InvDwellDimRow[
   return (
     <Table empty={!rows.length} head={<>
       <tr>
-        <th className={th} rowSpan={2}>{LABEL[dim]}</th>
+        <th className={th} rowSpan={2}>{dim === 'producto' ? 'ID' : LABEL[dim]}</th>
+        {dim === 'ot' && <><th className={th} rowSpan={2}>Cliente</th><th className={th} rowSpan={2}>Detalle</th></>}
+        {dim === 'producto' && <th className={th} rowSpan={2}>Glosa</th>}
         {dim !== 'ot' && <th className={`${th} text-right`} rowSpan={2}>OT</th>}
-        <th className={`${th} border-l border-slate-200 text-center`} colSpan={4}>Stock actual</th>
+        <th className={`${th} border-l border-slate-200 text-center`} colSpan={dim === 'producto' ? 5 : 4}>Stock actual</th>
         <th className={`${th} border-l border-slate-200 text-center`} colSpan={6}>Salidas del período · días en bodega</th>
       </tr>
       <tr>
-        <th className={`${th} border-l border-slate-200 text-right`}>Saldo</th><th className={th}>Días</th><th className={th}>Máx.</th><th className={`${th} text-right`}>&gt; 60 d</th>
+        <th className={`${th} border-l border-slate-200 text-right`}>Saldo</th>{dim === 'producto' && <th className={`${th} text-right`}>Cantidad</th>}<th className={th}>Días</th><th className={th}>Máx.</th><th className={`${th} text-right`}>&gt; 60 d</th>
         <th className={`${th} border-l border-slate-200 text-right`}>Despachado</th><th className={`${th} text-right`}>Líneas</th><th className={th}>Prom.</th><th className={th}>p50</th><th className={th}>p90</th><th className={th}>Desde origen</th>
       </tr>
     </>}>
@@ -144,13 +147,16 @@ function DimTable({ dim, rows, onOt }: { dim: InvDwellDim; rows: InvDwellDimRow[
         <td className={td}>
           {dim === 'ot' ? <>
             <Link href={`/apt/contratos?ot=${encodeURIComponent(f.key)}`} className="font-bold text-[#002855] underline">{f.key}</Link>
-            <p className="max-w-60 truncate text-[11px] text-slate-500" title={f.cliente ?? ''}>{f.cliente ?? 'Cliente no identificado'}</p>
-            <button type="button" onClick={() => onOt(f.key)} className="text-[11px] font-semibold text-[#002855] underline decoration-dotted">Ver por ID</button>
-          </> : dim === 'producto' ? <ProductoCell producto={f.key} glosa={f.glosa} /> : <p className="max-w-72 font-semibold text-slate-800">{f.key}</p>}
+          </> : dim === 'producto' ? <span className="font-mono text-[11px] text-slate-600">{f.key}</span> : <Cut max="max-w-96" className="font-semibold text-slate-800">{f.key}</Cut>}
         </td>
+        {dim === 'ot' && <>
+          <td className={td}><Cut max="max-w-60">{f.cliente ?? 'Cliente no identificado'}</Cut></td>
+          <td className={td}><button type="button" onClick={() => onOt(f.key)} className="text-[11px] font-semibold text-[#002855] underline decoration-dotted">Ver por ID</button></td>
+        </>}
+        {dim === 'producto' && <td className={td}><Cut max="max-w-72">{f.glosa ?? '—'}</Cut></td>}
         {dim !== 'ot' && <td className={tdNum}>{fmtN(f.ots)}</td>}
-        <td className={`${tdNum} border-l border-slate-100 font-semibold`}>{f.stock_kg > 0 ? fmtPeso(f.stock_kg) : f.stock_qty > 0 ? (dim === 'producto' ? '' : 'Sin peso') : '—'}
-          {dim === 'producto' && f.stock_qty > 0 && <p className="text-[10px] font-normal text-slate-500">{fmtQty(f.stock_qty)} {f.unidad ?? ''}</p>}</td>
+        <td className={`${tdNum} border-l border-slate-100 font-semibold`}>{f.stock_kg > 0 ? fmtPeso(f.stock_kg) : f.stock_qty > 0 ? 'Sin peso' : '—'}</td>
+        {dim === 'producto' && <td className={tdNum}>{f.stock_qty > 0 ? `${fmtQty(f.stock_qty)} ${f.unidad ?? ''}` : '—'}</td>}
         <td className={td}>{f.stock_qty > 0 ? <DiasPill dias={f.stock_dias} title="Promedio ponderado por kg desde el ingreso a la bodega" /> : '—'}</td>
         <td className={td}>{f.stock_qty > 0 ? fmtDias(f.stock_dias_max) : '—'}</td>
         <td className={tdNum}>{f.stock_kg_60 > 0 ? <span className="font-semibold text-amber-700">{fmtPeso(f.stock_kg_60)}</span> : '—'}</td>

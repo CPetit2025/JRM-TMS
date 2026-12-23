@@ -37,7 +37,7 @@ export function PeriodBar({ desde, hasta, onChange, children }: {
 export function Table({ head, children, empty }: { head: ReactNode; children: ReactNode; empty?: boolean }) {
   return (
     <div className="overflow-x-auto">
-      <table className="min-w-[640px] lg:min-w-0 w-full text-left text-xs">
+      <table className="whitespace-nowrap min-w-[640px] lg:min-w-0 w-full text-left text-xs">
         <thead className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">{head}</thead>
         <tbody className="divide-y divide-slate-100">{children}</tbody>
       </table>
@@ -47,5 +47,5 @@ export function Table({ head, children, empty }: { head: ReactNode; children: Re
 }
 
 export const th = 'px-2 py-2 font-bold'
-export const td = 'px-2 py-2 align-top'
-export const tdNum = 'px-2 py-2 text-right tabular-nums align-top'
+export const td = 'px-2 py-2 align-middle'
+export const tdNum = 'px-2 py-2 text-right tabular-nums align-middle'

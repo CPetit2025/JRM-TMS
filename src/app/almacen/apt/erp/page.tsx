@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { AlertTriangle, Download, FileUp, Search } from 'lucide-react'
 import { ChartCard, ErrorBlock, LoadingBlock } from '@/components/apt/ui'
 import { Table, td, tdNum, th } from '@/components/inventario/parts'
@@ -98,20 +99,20 @@ function OtsSection() {
       </form>
       {res.loading ? <LoadingBlock /> : res.error ? <ErrorBlock message={res.error} onRetry={res.reload} /> : res.data && <ChartCard title={`${fmtN(res.data.total)} OT ${todas ? '' : 'con pendiente'}`}
         subtitle="Listo en stock = lo pendiente que ya tiene stock en el ERP con el lote de la OT o subcontrato. Ordenadas por lo listo para despachar.">
-        <Table empty={!res.data.ots.length} head={<tr><th className={th}>OT</th><th className={th}>Cliente</th><th className={th}>Contrato</th><th className={`${th} text-right`}>Avance</th>
-          <th className={`${th} text-right`}>Pendiente</th><th className={`${th} text-right`}>Listo en stock</th><th className={`${th} text-right`}>Líneas pend.</th><th className={th}>Último despacho</th></tr>}>
+        <Table empty={!res.data.ots.length} head={<tr><th className={th}>OT</th><th className={th}>Vigente</th><th className={th}>Cliente</th><th className={th}>Contrato</th><th className={th}>Vence</th><th className={`${th} text-right`}>Avance</th>
+          <th className={`${th} text-right`}>Pendiente (und)</th><th className={`${th} text-right`}>Pendiente (TN)</th><th className={`${th} text-right`}>Listo (und)</th><th className={`${th} text-right`}>Listo (TN)</th><th className={`${th} text-right`}>Líneas pend.</th><th className={`${th} text-right`}>Sobredesp.</th><th className={th}>Último despacho</th></tr>}>
           {pager.pageRows.map(o => <Fragment key={o.ot}>
             <tr className="cursor-pointer hover:bg-slate-50" onClick={() => setOpen(open === o.ot ? null : o.ot)}>
-              <td className={`${td} font-bold text-[#002855]`}>{o.ot}{!o.vigente && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] text-slate-500">no vigente</span>}</td>
-              <td className={`${td} max-w-64`}>{o.cliente || '—'}</td>
-              <td className={td}>{fmtDate(o.fecha_contrato)}<span className="block text-[11px] text-slate-500">vence {fmtDate(o.fecha_vcto)}</span></td>
+              <td className={`${td} font-bold text-[#002855]`}>{o.ot}</td><td className={td}>{o.vigente ? 'Sí' : <span className="text-slate-500">No</span>}</td>
+              <td className={td}><Cut max="max-w-64">{o.cliente || '—'}</Cut></td>
+              <td className={td}>{fmtDate(o.fecha_contrato)}</td><td className={td}>{fmtDate(o.fecha_vcto)}</td>
               <td className={tdNum}>{pct(o.despachado, o.contrato)}</td>
-              <td className={tdNum}>{fmtN(o.pendiente)} und<span className="block text-[11px] text-slate-500">{tn(o.t_pendiente)}{!o.peso_completo && ' (parcial)'}</span></td>
-              <td className={`${tdNum} font-semibold ${o.listo > 0 ? 'text-emerald-700' : 'text-slate-400'}`}>{o.listo > 0 ? <>{fmtN(o.listo)} und<span className="block text-[11px] font-normal">{tn(o.t_listo)}</span></> : '—'}</td>
-              <td className={tdNum}>{fmtN(o.lineas_pendientes)}{o.sobredespacho > 0 && <span className="block text-[11px] text-red-700">{o.sobredespacho} sobredesp.</span>}</td>
+              <td className={tdNum}>{fmtN(o.pendiente)}</td><td className={tdNum}>{tn(o.t_pendiente)}{!o.peso_completo && ' (parcial)'}</td>
+              <td className={`${tdNum} font-semibold ${o.listo > 0 ? 'text-emerald-700' : 'text-slate-400'}`}>{o.listo > 0 ? fmtN(o.listo) : '—'}</td><td className={tdNum}>{o.listo > 0 ? tn(o.t_listo) : '—'}</td>
+              <td className={tdNum}>{fmtN(o.lineas_pendientes)}</td><td className={`${tdNum} text-red-700`}>{o.sobredespacho > 0 ? o.sobredespacho : '—'}</td>
               <td className={td}>{fmtDate(o.ult_despacho)}</td>
             </tr>
-            {open === o.ot && <tr><td colSpan={8} className="bg-slate-50 p-3"><OtDetalle ot={o.ot} /></td></tr>}
+            {open === o.ot && <tr><td colSpan={13} className="whitespace-normal bg-slate-50 p-3"><OtDetalle ot={o.ot} /></td></tr>}
           </Fragment>)}
         </Table>
         <Pager p={pager} label="OT" />
@@ -135,11 +136,11 @@ function OtDetalle({ ot }: { ot: string }) {
     <div className="space-y-3">
       <div>
         <p className="mb-1 text-xs font-bold text-slate-700">Líneas con pendiente ({pend.length} de {d.lineas.length})</p>
-        <Table empty={!pend.length} head={<tr><th className={th}>Documento</th><th className={th}>SKU</th><th className={th}>Producto (glosa)</th><th className={`${th} text-right`}>Contrato</th>
+        <Table empty={!pend.length} head={<tr><th className={th}>Documento</th><th className={th}>Tipo</th><th className={th}>SKU</th><th className={th}>Producto (glosa)</th><th className={th}>Color</th><th className={`${th} text-right`}>Contrato</th>
           <th className={`${th} text-right`}>Despachado</th><th className={`${th} text-right`}>Pendiente</th><th className={`${th} text-right`}>Stock ERP</th><th className={`${th} text-right`}>Listo</th></tr>}>
           {pend.map(l => <tr key={`${l.documento}-${l.secuencia}`}>
-            <td className={td}>{l.documento}{l.tipo_documento === 'ERROR DE CONTRATO' && <span className="block text-[10px] text-amber-700">error de contrato</span>}</td>
-            <td className={td}>{l.cod_producto}</td><td className={`${td} max-w-72`}>{l.producto}{l.color && <span className="block text-[11px] text-slate-500">{l.color}</span>}</td>
+            <td className={td}>{l.documento}</td><td className={td}>{l.tipo_documento === 'ERROR DE CONTRATO' ? <span className="text-amber-700">Error de contrato</span> : 'Contrato'}</td>
+            <td className={td}>{l.cod_producto}</td><td className={td}><Cut max="max-w-72">{l.producto}</Cut></td><td className={td}>{l.color || '—'}</td>
             <td className={tdNum}>{fmtN(l.contrato)}</td><td className={tdNum}>{fmtN(l.despachado)}</td>
             <td className={`${tdNum} ${l.pendiente < 0 ? 'text-red-700' : ''}`}>{fmtN(l.pendiente)}</td><td className={tdNum}>{l.stock == null ? '—' : fmtN(l.stock)}</td>
             <td className={`${tdNum} font-semibold text-emerald-700`}>{l.listo ? fmtN(l.listo) : '—'}</td>
@@ -148,15 +149,15 @@ function OtDetalle({ ot }: { ot: string }) {
       </div>
       <div>
         <p className="mb-1 text-xs font-bold text-slate-700">Guías despachadas ({d.guias.length})</p>
-        <Table empty={!d.guias.length} head={<tr><th className={th}>Guía</th><th className={th}>Fecha ERP</th><th className={th}>Fecha TMS (programa)</th><th className={`${th} text-right`}>Dif.</th><th className={th}>Ruta · placa</th><th className={`${th} text-right`}>Ítems</th><th className={`${th} text-right`}>Cantidad</th><th className={th}>Documentos</th></tr>}>
+        <Table empty={!d.guias.length} head={<tr><th className={th}>Guía</th><th className={th}>Fecha ERP</th><th className={th}>Fecha TMS (programa)</th><th className={`${th} text-right`}>Dif.</th><th className={th}>Ruta</th><th className={th}>Placa</th><th className={`${th} text-right`}>Ítems</th><th className={`${th} text-right`}>Cantidad</th><th className={th}>Documentos</th></tr>}>
           {d.guias.map(g => <tr key={g.guia}><td className={`${td} font-semibold`}>{g.guia}</td><td className={td}><ErpDate fecha={g.fecha_erp} exacta={g.erp_exacta} /></td><td className={td}>{g.fecha_tms ? fmtDate(g.fecha_tms) : <span className="text-slate-400">sin ruta en el TMS</span>}</td>
-            <td className={tdNum}>{g.dif_dias ?? '—'}</td><td className={td}>{[g.rutas, g.placas].filter(Boolean).join(' · ') || '—'}</td><td className={tdNum}>{fmtN(g.items)}</td><td className={tdNum}>{fmtN(g.cantidad)}</td><td className={td}>{g.documentos}</td></tr>)}
+            <td className={tdNum}>{g.dif_dias ?? '—'}</td><td className={td}>{g.rutas || '—'}</td><td className={td}>{g.placas || '—'}</td><td className={tdNum}>{fmtN(g.items)}</td><td className={tdNum}>{fmtN(g.cantidad)}</td><td className={td}><Cut max="max-w-56">{g.documentos}</Cut></td></tr>)}
         </Table>
       </div>
       {d.stock.length > 0 && <div>
         <p className="mb-1 text-xs font-bold text-slate-700">Stock del ERP con lote de esta OT ({d.stock.length})</p>
         <Table head={<tr><th className={th}>Bodega</th><th className={th}>Lote</th><th className={th}>SKU</th><th className={th}>Producto</th><th className={`${th} text-right`}>Stock</th><th className={`${th} text-right`}>Peso</th></tr>}>
-          {d.stock.map((s, i) => <tr key={i}><td className={td}>{s.bodega}</td><td className={td}>{s.lote}</td><td className={td}>{s.cod_producto}</td><td className={`${td} max-w-72`}>{s.producto}</td>
+          {d.stock.map((s, i) => <tr key={i}><td className={td}>{s.bodega}</td><td className={td}>{s.lote}</td><td className={td}>{s.cod_producto}</td><td className={td}><Cut max="max-w-72">{s.producto}</Cut></td>
             <td className={tdNum}>{fmtN(s.stock)} und</td><td className={tdNum}>{fmtPeso(s.kg)}</td></tr>)}
         </Table>
       </div>}
@@ -211,18 +212,18 @@ function GuiasSection() {
       </div>}
       {res.loading ? <LoadingBlock /> : res.error ? <ErrorBlock message={res.error} onRetry={res.reload} /> : res.data && <ChartCard title="Guías"
         subtitle="Fecha ERP: del Actualizable (exacta si la línea tiene una sola guía) o de las Salidas cargadas. Fecha TMS: salida programada de la ruta que llevó la guía. Solo TMS: guías registradas en rutas que el ERP no muestra (¿mal digitadas o aún no emitidas?).">
-        <Table empty={!res.data.guias.length} head={<tr><th className={th}>Guía</th><th className={th}>OT</th><th className={th}>Cliente</th><th className={th}>Fecha ERP</th><th className={th}>Fecha TMS</th>
-          <th className={`${th} text-right`}>Dif.</th><th className={th}>Ruta · placa</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Peso</th><th className={th}>Origen</th></tr>}>
+        <Table empty={!res.data.guias.length} head={<tr><th className={th}>Guía</th><th className={th}>OT</th><th className={th}>OT en TMS</th><th className={th}>Cliente</th><th className={th}>Fecha ERP</th><th className={th}>Fecha TMS</th>
+          <th className={`${th} text-right`}>Dif.</th><th className={th}>Ruta</th><th className={th}>Placa</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Ítems</th><th className={`${th} text-right`}>Peso</th><th className={th}>Origen</th></tr>}>
           {pager.pageRows.map(g => {
             const alert = (g.dif_dias != null && Math.abs(g.dif_dias) > tolerancia) || g.ot_distinta
             return <tr key={g.guia} className={alert ? 'bg-amber-50/60' : ''}>
               <td className={`${td} font-semibold`}>{g.guia}</td>
-              <td className={td}>{g.ots || g.ot_tms || '—'}{g.ot_distinta && <span className="block text-[11px] font-semibold text-red-700">TMS: {g.ot_tms}</span>}</td>
-              <td className={`${td} max-w-56`}>{g.cliente || '—'}</td>
+              <td className={td}><Cut max="max-w-40">{g.ots || g.ot_tms || '—'}</Cut></td><td className={td}><Cut max="max-w-40" className={g.ot_distinta ? 'font-semibold text-red-700' : 'text-slate-500'}>{g.ot_tms || '—'}</Cut></td>
+              <td className={td}><Cut max="max-w-56">{g.cliente || '—'}</Cut></td>
               <td className={td}><ErpDate fecha={g.fecha_erp} exacta={g.erp_exacta} /></td><td className={td}>{g.fecha_tms ? fmtDate(g.fecha_tms) : '—'}</td>
               <td className={`${tdNum} ${alert ? 'font-bold text-amber-800' : ''}`}>{g.dif_dias ?? '—'}</td>
-              <td className={td}>{[g.rutas, g.placas].filter(Boolean).join(' · ') || '—'}</td>
-              <td className={tdNum}>{g.cantidad == null ? '—' : fmtN(g.cantidad)}{g.items ? <span className="block text-[11px] text-slate-500">{g.items} ítem(s)</span> : null}</td>
+              <td className={td}>{g.rutas || '—'}</td><td className={td}>{g.placas || '—'}</td>
+              <td className={tdNum}>{g.cantidad == null ? '—' : fmtN(g.cantidad)}</td><td className={tdNum}>{g.items || '—'}</td>
               <td className={tdNum}>{fmtPeso(g.kg)}</td>
               <td className={td}><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${ORIGEN[g.origen].tone}`}>{ORIGEN[g.origen].label}</span>
                 {alert && <AlertTriangle className="ml-1 inline h-3.5 w-3.5 text-amber-600" aria-label="Revisar" />}</td>
@@ -264,11 +265,11 @@ function StockSection() {
   return (
     <div className="space-y-3">
       <ChartCard title="Stock del ERP según su OT" subtitle="Peso calculado por unidad (el ERP subestima el peso de los productos en cientos)">
-        <Table head={<tr><th className={th}>Situación</th>{bodegas.map(b => <th key={b} className={`${th} text-right`}>{b}</th>)}</tr>}>
+        <Table head={<tr><th className={th}>Situación</th><th className={th}>Qué significa</th>{bodegas.map(b => <Fragment key={b}><th className={`${th} text-right`}>{b}</th><th className={`${th} text-right`}>Lotes</th></Fragment>)}</tr>}>
           {sits.map(s => <tr key={s} className="cursor-pointer hover:bg-slate-50" onClick={() => setSituacion(situacion === s ? '' : s)}>
-            <td className={td}><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${SITUACION[s].tone}`}>{SITUACION[s].label}</span><span className="ml-2 text-[11px] text-slate-500">{SITUACION[s].hint}</span></td>
+            <td className={td}><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${SITUACION[s].tone}`}>{SITUACION[s].label}</span></td><td className={`${td} text-slate-500`}>{SITUACION[s].hint}</td>
             {bodegas.map(b => { const r = resumen.find(x => x.bodega === b && x.situacion === s)
-              return <td key={b} className={tdNum}>{r ? <>{fmtPeso(r.kg)}<span className="block text-[11px] text-slate-500">{fmtN(r.lotes)} lote(s)</span></> : '—'}</td> })}
+              return <Fragment key={b}><td className={tdNum}>{r ? fmtPeso(r.kg) : '—'}</td><td className={tdNum}>{r ? fmtN(r.lotes) : '—'}</td></Fragment> })}
           </tr>)}
         </Table>
       </ChartCard>
@@ -282,11 +283,11 @@ function StockSection() {
         {res.data && <button type="button" onClick={exportXlsx} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><Download className="h-4 w-4" />Excel</button>}
       </form>
       {res.loading ? <LoadingBlock /> : res.error ? <ErrorBlock message={res.error} onRetry={res.reload} /> : res.data && <ChartCard title={`${fmtN(res.data.lotes.length)} lote(s)`}>
-        <Table empty={!res.data.lotes.length} head={<tr><th className={th}>Bodega</th><th className={th}>Lote</th><th className={th}>SKU</th><th className={th}>Producto</th><th className={`${th} text-right`}>Stock</th>
+        <Table empty={!res.data.lotes.length} head={<tr><th className={th}>Bodega</th><th className={th}>Lote</th><th className={th}>SKU</th><th className={th}>Producto</th><th className={th}>Cliente</th><th className={`${th} text-right`}>Stock</th><th className={th}>Unidad ERP</th>
           <th className={`${th} text-right`}>Pendiente doc.</th><th className={`${th} text-right`}>Listo</th><th className={`${th} text-right`}>Peso</th><th className={th}>Situación</th></tr>}>
           {pager.pageRows.map((l, i) => <tr key={i}>
-            <td className={td}>{l.bodega}</td><td className={`${td} font-semibold`}>{l.lote || '—'}</td><td className={td}>{l.cod_producto}</td><td className={`${td} max-w-72`}>{l.producto}{l.cliente && <span className="block text-[11px] text-slate-500">{l.cliente}</span>}</td>
-            <td className={tdNum}>{fmtN(l.stock)}{l.unidad === 'CIEN' && <span className="block text-[10px] text-slate-500">und (ERP en cientos)</span>}</td>
+            <td className={td}>{l.bodega}</td><td className={`${td} font-semibold`}>{l.lote || '—'}</td><td className={td}>{l.cod_producto}</td><td className={td}><Cut max="max-w-72">{l.producto}</Cut></td><td className={td}><Cut max="max-w-48">{l.cliente || '—'}</Cut></td>
+            <td className={tdNum}>{fmtN(l.stock)}</td><td className={td} title={l.unidad === 'CIEN' ? 'El ERP lo lleva en cientos; aquí se muestra en unidades' : undefined}>{l.unidad || '—'}</td>
             <td className={tdNum}>{l.pendiente == null ? '—' : fmtN(l.pendiente)}</td><td className={`${tdNum} text-emerald-700`}>{l.listo ? fmtN(l.listo) : '—'}</td>
             <td className={tdNum}>{fmtPeso(l.kg)}</td>
             <td className={td}><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${SITUACION[l.situacion].tone}`}>{SITUACION[l.situacion].label}</span></td>

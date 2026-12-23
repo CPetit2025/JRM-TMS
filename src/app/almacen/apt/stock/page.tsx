@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Download, Search } from 'lucide-react'
@@ -98,16 +99,16 @@ export default function InventarioStockPage() {
         </div>
         <ChartCard title="Detalle del stock" subtitle={`${fmtN(d.total)} productos·lote · página ${page + 1} de ${Math.max(1, Math.ceil(d.total / PAGE))}`}
           info="El saldo resulta de aplicar las salidas a los ingresos más antiguos (FIFO) por bodega, producto y lote. «Inferido» es saldo anterior a los datos cargados que no viene de una foto de stock.">
-          <Table empty={!d.filas.length} head={<tr><th className={th}>Bodega</th><th className={th}>Producto</th><th className={th}>Lote / OT</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Peso</th><th className={th}>Ingreso</th><th className={th}>En bodega</th><th className={th}>Desde origen</th></tr>}>
+          <Table empty={!d.filas.length} head={<tr><th className={th}>Bodega</th><th className={th}>{apt ? 'Almacén' : 'Tipo'}</th><th className={th}>Producto</th><th className={th}>Glosa</th><th className={th}>Lote</th><th className={th}>OT</th><th className={th}>Cliente</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Inferido</th><th className={`${th} text-right`}>De la foto</th><th className={`${th} text-right`}>Peso</th><th className={th}>Ingreso</th><th className={th}>En bodega</th><th className={th}>Desde origen</th></tr>}>
             {d.filas.map(r => <tr key={`${r.bodega}|${r.producto}|${r.lote}`} className="hover:bg-slate-50">
-              <td className={td}><p className="font-semibold text-slate-800">{r.bodega}</p>{apt ? <AlmacenTag almacen={aptAlmacen(r.bodega)} /> : <KindBadge kind={r.kind} />}</td>
-              <td className={td}><p className="font-mono text-[11px] text-slate-500">{r.producto}</p><p className="max-w-80 text-slate-800">{r.glosa ?? '—'}</p></td>
-              <td className={td}>{r.lote ? <Link href={`/almacen/apt/trazabilidad?q=${encodeURIComponent(r.lote)}`} className="font-semibold text-[#002855] underline">{r.lote}</Link> : <span className="text-slate-400">Sin lote</span>}
-                <p className="mt-0.5"><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${r.ot ? 'bg-blue-50 text-blue-800' : 'bg-emerald-50 text-emerald-800'}`}>{r.ot ? `OT ${r.ot}` : 'Libre'}</span></p>
-                {r.cliente && <p className="mt-0.5 max-w-52 truncate text-[11px] text-slate-500" title={r.cliente}>{r.cliente}</p>}</td>
-              <td className={tdNum}>{fmtQty(r.qty)} <span className="text-slate-400">{r.unidad ?? ''}</span>
-                {r.inferido > 0 && <p className="text-[10px] font-semibold text-amber-700" title="Saldo anterior a los datos, sin foto de stock">{fmtQty(r.inferido)} inferido</p>}
-                {r.foto > 0 && <p className="text-[10px] text-emerald-700">{fmtQty(r.foto)} de la foto</p>}</td>
+              <td className={td}><span className="font-semibold text-slate-800">{r.bodega}</span></td><td className={td}>{apt ? <AlmacenTag almacen={aptAlmacen(r.bodega)} /> : <KindBadge kind={r.kind} />}</td>
+              <td className={`${td} font-mono text-[11px] text-slate-600`}>{r.producto}</td><td className={td}><Cut max="max-w-80">{r.glosa ?? '—'}</Cut></td>
+              <td className={td}>{r.lote ? <Link href={`/almacen/apt/trazabilidad?q=${encodeURIComponent(r.lote)}`} className="font-semibold text-[#002855] underline">{r.lote}</Link> : <span className="text-slate-400">Sin lote</span>}</td>
+              <td className={td}><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${r.ot ? 'bg-blue-50 text-blue-800' : 'bg-emerald-50 text-emerald-800'}`}>{r.ot ?? 'Libre'}</span></td>
+              <td className={td}><Cut max="max-w-52">{r.cliente ?? '—'}</Cut></td>
+              <td className={tdNum}>{fmtQty(r.qty)} <span className="text-slate-400">{r.unidad ?? ''}</span></td>
+              <td className={`${tdNum} text-amber-700`} title="Saldo anterior a los datos, sin foto de stock">{r.inferido > 0 ? fmtQty(r.inferido) : '—'}</td>
+              <td className={`${tdNum} text-emerald-700`}>{r.foto > 0 ? fmtQty(r.foto) : '—'}</td>
               <td className={tdNum}>{r.kg_conocido ? fmtPeso(r.kg) : <span className="text-slate-400">Sin peso</span>}</td>
               <td className={td}>{r.fecha_ingreso ? fmtDate(r.fecha_ingreso) : <span className="text-amber-700">Saldo inicial</span>}</td>
               <td className={td}><DiasPill dias={r.dias_bodega} title="Desde el ingreso más antiguo con saldo en esta bodega" /></td>
