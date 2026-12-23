@@ -772,3 +772,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 23-dic-2026 · Modal propio para «Liberar para operar» (components/mantenimiento/liberarUnidad.tsx): muestra las fallas que se cierran y las OT que se cancelan, marca las que se repiten en 30 días, bloquea si hay OT iniciada y
   pide resultado + detalle (mín. 10). Base reutilizable askReason() en components/ui/reason-dialog.tsx, usada también en «Devolver a disponible». Quedan ~40 window.prompt en el TMS y 56 en el WMS por pasar a askReason.
   Sin cambios en la base. SIN PUBLICAR (compilado: TMS MIRVsVmnfIgeOIMyNTICH).
+- 23-dic-2026 · APK 2.1.2-103 publicado (con visto bueno del usuario): jrm-android-installers/2.1.2/103/baa676628b726aff/ y app_versions
+  0809835b…, sha256 baa67662…; descarga por internet con el mismo hash y /api/app-version responde 2.1.2. No es obligatorio. Primer push
+  real de alerta GPS el 23-dic 14:45 («enviado a 1/1», 31 min sin señal). Falta probar PhotoTools en un celular con cámara pesada.
