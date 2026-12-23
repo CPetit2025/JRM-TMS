@@ -1,5 +1,6 @@
 "use client"
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -94,8 +95,8 @@ export default function PreventivosPage() {
   const filtered = useMemo(() => scoped.filter(p =>
     (alertFilter === 'TODAS' || p.alert_status === alertFilter || (p.projection_bucket === alertFilter && p.alert_status !== 'INCLUIDO')) &&
     (!search || `${p.vehicle_plate} ${p.plan_name}`.toLowerCase().includes(search.toLowerCase()))), [scoped, alertFilter, search])
-  const pg = usePagination(filtered, 'mantenimiento-preventivos', (p, c) => [p.vehicle_plate, p.alert_status, p.km_remaining, p.hours_remaining, p.days_remaining,
-    p.projected_due_date, p.open_work_order_code, null][c])
+  const pg = usePagination(filtered, 'mantenimiento-preventivos', (p, c) => [p.vehicle_plate, p.plan_name, p.alert_status, p.alert_status === 'INCLUIDO' && p.included_in ? p.included_in : p.due_driver, p.km_remaining, p.hours_remaining, p.days_remaining,
+    p.projected_due_date, p.avg_daily_km, p.open_work_order_code, p.open_work_order_status, null][c])
 
   const counts = useMemo(() => ({
     VENCIDO: scoped.filter(p => p.alert_status === 'VENCIDO').length,
@@ -179,22 +180,24 @@ export default function PreventivosPage() {
               </div>
               <div className="bg-white border rounded-xl overflow-x-auto">
                 {filtered.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">No hay planes con estos filtros.</p> : (
-                  <><DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+                  <><DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
                     <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-                      <th className="text-left p-3">Unidad / plan</th><th className="text-left p-3">Alerta</th><th className="text-right p-3">Km rest.</th>
-                      <th className="text-right p-3">Horas rest.</th><th className="text-right p-3">Días rest.</th><th className="text-left p-3">Fecha proyectada</th>
-                      <th className="text-left p-3">OT</th><th className="p-3"></th>
+                      <th className="text-left p-3">Unidad</th><th className="text-left p-3">Plan</th><th className="text-left p-3">Alerta</th><th className="text-left p-3">Motivo</th><th className="text-right p-3">Km rest.</th>
+                      <th className="text-right p-3">Horas rest.</th><th className="text-right p-3">Días rest.</th><th className="text-left p-3">Fecha proyectada</th><th className="text-right p-3">Km/día</th>
+                      <th className="text-left p-3">OT</th><th className="text-left p-3">Estado OT</th><th className="p-3"></th>
                     </tr></thead>
                     <tbody className="divide-y">
                       {pg.pageRows.map(p => (
                         <tr key={p.plan_id}>
-                          <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{p.vehicle_plate}</div><div className="text-xs text-slate-500">{p.plan_name}</div></td>
-                          <td className="p-3"><span className={`px-2 py-1 rounded text-xs font-bold ${ALERT_STYLE[p.alert_status]}`}>{p.alert_status}</span><div className="text-[11px] text-slate-500 mt-1">{p.alert_status === 'INCLUIDO' && p.included_in ? `en ${p.included_in}` : `por ${p.due_driver.toLowerCase()}`}</div></td>
+                          <td className="p-3 font-semibold text-[#1F1D1B]">{p.vehicle_plate}</td><td className="p-3"><Cut max="max-w-64">{p.plan_name}</Cut></td>
+                          <td className="p-3"><span className={`px-2 py-1 rounded text-xs font-bold ${ALERT_STYLE[p.alert_status]}`}>{p.alert_status}</span></td>
+                          <td className="p-3 text-slate-600"><Cut max="max-w-48">{p.alert_status === 'INCLUIDO' && p.included_in ? `En ${p.included_in}` : `Por ${p.due_driver.toLowerCase()}`}</Cut></td>
                           <td className="p-3 text-right">{n(p.km_remaining)}</td>
                           <td className="p-3 text-right">{n(p.hours_remaining)}</td>
                           <td className="p-3 text-right">{p.frequency_hours != null ? <span className="text-slate-400" title="Plan por horas: solo el horómetro lo vence">—</span> : n(p.days_remaining)}</td>
-                          <td className="p-3">{p.projected_due_date ? format(new Date(`${p.projected_due_date}T12:00:00`), 'dd/MM/yyyy') : '—'}{p.avg_daily_km ? <div className="text-[11px] text-slate-500">{n(p.avg_daily_km)} km/día</div> : null}</td>
-                          <td className="p-3 text-xs">{p.open_work_order_code ? `${p.open_work_order_code} (${p.open_work_order_status})` : '—'}</td>
+                          <td className="p-3">{p.projected_due_date ? format(new Date(`${p.projected_due_date}T12:00:00`), 'dd/MM/yyyy') : '—'}</td>
+                          <td className="p-3 text-right text-slate-500">{p.avg_daily_km ? n(p.avg_daily_km) : '—'}</td>
+                          <td className="p-3 text-xs">{p.open_work_order_code || '—'}</td><td className="p-3 text-xs">{p.open_work_order_code ? p.open_work_order_status?.replace(/_/g, ' ') : '—'}</td>
                           <td className="p-3 text-right">
                             {puedeEditar && !p.open_work_order_id && p.alert_status !== 'INCLUIDO' && (
                               <button disabled={busy === p.plan_id} onClick={() => generate(p)} className="px-3 py-1.5 bg-[#1F1D1B] text-white rounded-lg text-xs flex items-center gap-1 ml-auto">
@@ -235,18 +238,18 @@ export default function PreventivosPage() {
           {tab === 'planes' && (
             <div className="bg-white border rounded-xl overflow-x-auto">
               {scopedPlans.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">{plans.length ? 'No hay planes de esta clase de unidades. Cambie a «Todos» o a la otra clase.' : 'Aún no hay planes. Cree el primero con “Nuevo plan”.'}</p> : (
-                <DataTable className="w-full text-sm">
+                <DataTable className="whitespace-nowrap w-full text-sm">
                   <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-                    <th className="text-left p-3">Plan</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Frecuencia</th>
-                    <th className="text-left p-3">Última ejecución</th><th className="text-left p-3">Estado</th><th className="p-3"></th>
+                    <th className="text-left p-3">Plan</th><th className="text-right p-3">Tareas</th><th className="text-right p-3">Repuestos</th><th className="text-left p-3">Unidad</th><th className="text-right p-3">Cada km</th><th className="text-right p-3">Cada horas</th><th className="text-right p-3">Cada días</th>
+                    <th className="text-right p-3">Último km</th><th className="text-right p-3">Últimas horas</th><th className="text-left p-3">Última fecha</th><th className="text-left p-3">Estado</th><th className="p-3"></th>
                   </tr></thead>
                   <tbody className="divide-y">
                     {scopedPlans.map(pl => (
                       <tr key={pl.id}>
-                        <td className="p-3"><div className="font-semibold">{pl.name}</div><div className="text-xs text-slate-500">{(pl.standard_tasks || []).length} tareas · {(pl.expected_parts || []).length} repuestos previstos</div></td>
+                        <td className="p-3 font-semibold"><Cut max="max-w-xs">{pl.name}</Cut></td><td className="p-3 text-right">{(pl.standard_tasks || []).length}</td><td className="p-3 text-right">{(pl.expected_parts || []).length}</td>
                         <td className="p-3">{pl.vehicle_plate || '—'}</td>
-                        <td className="p-3 text-xs">{[pl.frequency_km && `${n(pl.frequency_km)} km`, pl.frequency_hours && `${n(pl.frequency_hours)} h`, pl.frequency_days && `${pl.frequency_days} días`].filter(Boolean).join(' · ')}</td>
-                        <td className="p-3 text-xs">{[pl.last_performed_km != null && `${n(pl.last_performed_km)} km`, pl.last_performed_hours ? `${n(pl.last_performed_hours)} h` : null, pl.last_performed_date].filter(Boolean).join(' · ')}</td>
+                        <td className="p-3 text-right">{pl.frequency_km ? n(pl.frequency_km) : '—'}</td><td className="p-3 text-right">{pl.frequency_hours ? n(pl.frequency_hours) : '—'}</td><td className="p-3 text-right">{pl.frequency_days || '—'}</td>
+                        <td className="p-3 text-right">{pl.last_performed_km != null ? n(pl.last_performed_km) : '—'}</td><td className="p-3 text-right">{pl.last_performed_hours ? n(pl.last_performed_hours) : '—'}</td><td className="p-3">{pl.last_performed_date || '—'}</td>
                         <td className="p-3 text-xs">{pl.is_active ? 'Activo' : 'Inactivo'}</td>
                         <td className="p-3 text-right">{puedeEditar && <button onClick={() => setEditing(pl)} className="p-1.5 border rounded-lg"><Edit2 className="w-4 h-4" /></button>}</td>
                       </tr>
@@ -266,7 +269,7 @@ export default function PreventivosPage() {
                 {puedeEditar && <button disabled={busy === 'scheduler'} onClick={runScheduler} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Play className="w-4 h-4" />Ejecutar ahora</button>}
               </div>
               <div className="bg-white border rounded-xl overflow-x-auto">
-                <DataTable className="w-full text-sm">
+                <DataTable className="whitespace-nowrap w-full text-sm">
                   <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="text-left p-3">Fecha</th><th className="text-left p-3">Origen</th><th className="text-right p-3">Evaluados</th><th className="text-right p-3">OT generadas</th></tr></thead>
                   <tbody className="divide-y">
                     {runs.map(r => <tr key={r.id}><td className="p-3">{format(new Date(r.run_at), 'dd/MM/yyyy HH:mm')}</td><td className="p-3">{r.triggered_by}</td><td className="p-3 text-right">{r.evaluated}</td><td className="p-3 text-right">{r.generated}</td></tr>)}

@@ -39,7 +39,7 @@ export default function FinanzasTcoPage() {
   useEffect(() => { loadAll().then(apply) }, [apply])
 
   const rows = useMemo(() => tco.filter(r => ownership === 'TODOS' || r.ownership_status === ownership), [tco, ownership])
-  const pg = usePagination(rows, 'mantenimiento-finanzas', (r, c) => [r.plate, ...CATS.map(([k]) => Number(r[k] ?? 0)), Number(r.total_tco ?? 0), r.cpk, r.cost_per_hour][c])
+  const pg = usePagination(rows, 'mantenimiento-finanzas', (r, c) => [r.plate, r.type, r.ownership_status, ...CATS.map(([k]) => Number(r[k] ?? 0)), Number(r.total_tco ?? 0), r.cpk, r.cost_per_hour][c])
   const totals = useMemo(() => {
     const t: Record<string, number> = { total_tco: 0 }
     CATS.forEach(([k]) => { t[k] = 0 })
@@ -86,7 +86,7 @@ export default function FinanzasTcoPage() {
           <div className="grid md:grid-cols-2 gap-4">
             <div className="bg-white border rounded-xl p-4">
               <h3 className="font-semibold mb-3">Propios vs alquilados</h3>
-              <DataTable className="w-full text-sm"><thead className="text-xs text-slate-500"><tr><th className="text-left">Propiedad</th><th className="text-right">Unidades</th><th className="text-right">TCO</th><th className="text-right">Costo/km</th></tr></thead>
+              <DataTable className="whitespace-nowrap w-full text-sm"><thead className="text-xs text-slate-500"><tr><th className="text-left">Propiedad</th><th className="text-right">Unidades</th><th className="text-right">TCO</th><th className="text-right">Costo/km</th></tr></thead>
                 <tbody>{byOwnership.map(([k, v]) => <tr key={k}><td className="py-1">{k}</td><td className="text-right">{v.units}</td><td className="text-right">{money(v.tco)}</td><td className="text-right">{v.km > 0 ? `S/ ${(v.tco / v.km).toFixed(3)}` : '—'}</td></tr>)}</tbody></DataTable>
             </div>
             <div className="bg-white border rounded-xl p-4">
@@ -100,14 +100,14 @@ export default function FinanzasTcoPage() {
           </div>
 
           <div className="bg-white border rounded-xl overflow-x-auto">
-            <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+            <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
               <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-                <th className="text-left p-3">Unidad</th>{CATS.map(([, l]) => <th key={l} className="text-right p-3">{l}</th>)}<th className="text-right p-3">TCO</th><th className="text-right p-3">Costo/km</th><th className="text-right p-3">Costo/h</th>
+                <th className="text-left p-3">Unidad</th><th className="text-left p-3">Tipo</th><th className="text-left p-3">Propiedad</th>{CATS.map(([, l]) => <th key={l} className="text-right p-3">{l}</th>)}<th className="text-right p-3">TCO</th><th className="text-right p-3">Costo/km</th><th className="text-right p-3">Costo/h</th>
               </tr></thead>
               <tbody className="divide-y">
                 {pg.pageRows.map(r => (
                   <tr key={r.vehicle_id}>
-                    <td className="p-3"><div className="font-semibold">{r.plate}</div><div className="text-xs text-slate-500">{r.type} · {r.ownership_status}</div></td>
+                    <td className="p-3 font-semibold">{r.plate}</td><td className="p-3 text-slate-600">{r.type}</td><td className="p-3 text-slate-600">{r.ownership_status}</td>
                     {CATS.map(([k]) => <td key={k} className="p-3 text-right">{money(r[k])}</td>)}
                     <td className="p-3 text-right font-semibold">{money(r.total_tco)}</td>
                     <td className="p-3 text-right">{r.cpk != null ? `S/ ${Number(r.cpk).toFixed(3)}` : '—'}</td>

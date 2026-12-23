@@ -1,5 +1,6 @@
 'use client'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -46,7 +47,8 @@ export default function ContratosAlquilerPage() {
   useEffect(() => { loadAll().then(apply) }, [apply])
 
   const filtered = useMemo(() => contracts.filter(c => !search || `${c.contract_code} ${c.vehicles?.plate} ${c.carriers?.business_name}`.toLowerCase().includes(search.toLowerCase())), [contracts, search])
-  const pg = usePagination(filtered, 'flota-contratos-alquiler', (c, i) => [c.contract_code, c.vehicles?.plate, Number(c.rate_amount), c.included_km ?? c.included_hours, c.start_date, c.status, null][i])
+  const pg = usePagination(filtered, 'flota-contratos-alquiler', (c, i) => [c.contract_code, c.parent_contract_id ? 'Renovación' : 'Inicial', c.vehicles?.plate, c.carriers?.business_name, Number(c.rate_amount), RATE_LABEL[c.rate_type], c.included_km, c.included_km ? Number(c.excess_km_rate_exact ?? c.excess_km_rate ?? 0) : null,
+    c.included_hours, c.included_hours ? Number(c.excess_hour_rate ?? 0) : null, c.discount_downtime ? 'Sí' : 'No', c.km_source === 'RUTA' ? 'Rutas del sistema' : 'Odómetro', c.guarantee_amount, c.start_date, c.end_date, c.status, null][i])
 
   const renew = async (c: Row) => {
     const end = prompt('Nueva fecha de término (AAAA-MM-DD):')
@@ -70,19 +72,23 @@ export default function ContratosAlquilerPage() {
         {loading ? <div className="p-8 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div> : filtered.length === 0 ? (
           <p className="p-8 text-center text-sm text-slate-500">Sin contratos.</p>
         ) : (
-          <><DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+          <><DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-              <th className="text-left p-3">Contrato</th><th className="text-left p-3">Unidad / arrendador</th><th className="text-left p-3">Tarifa</th>
-              <th className="text-left p-3">Incluido / excesos</th><th className="text-left p-3">Vigencia</th><th className="text-left p-3">Estado</th><th className="p-3"></th>
+              <th className="text-left p-3">Contrato</th><th className="text-left p-3">Tipo</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Arrendador</th><th className="text-right p-3">Tarifa</th><th className="text-left p-3">Modalidad</th>
+              <th className="text-right p-3">Km incl.</th><th className="text-right p-3">S/ km adic.</th><th className="text-right p-3">Horas incl.</th><th className="text-right p-3">S/ hora exc.</th><th className="text-left p-3">Desc. parada</th><th className="text-left p-3">Km según</th><th className="text-right p-3">Garantía</th>
+              <th className="text-left p-3">Inicio</th><th className="text-left p-3">Fin</th><th className="text-left p-3">Estado</th><th className="p-3"></th>
             </tr></thead>
             <tbody className="divide-y">
               {pg.pageRows.map(c => (
                 <tr key={c.id}>
-                  <td className="p-3 font-semibold">{c.contract_code}{c.parent_contract_id && <div className="text-[11px] text-slate-400">renovación</div>}</td>
-                  <td className="p-3">{c.vehicles?.plate}<div className="text-xs text-slate-500">{c.carriers?.business_name}</div></td>
-                  <td className="p-3">{money(c.rate_amount)} <span className="text-xs text-slate-500">{RATE_LABEL[c.rate_type]}</span></td>
-                  <td className="p-3 text-xs">{c.included_km ? `${c.included_km} km (adicional S/ ${Number(c.excess_km_rate_exact ?? c.excess_km_rate ?? 0).toFixed(4)}/km)` : ''}{c.included_hours ? ` ${c.included_hours} h (exc. ${money(c.excess_hour_rate)}/h)` : ''}{c.discount_downtime ? <div className="text-slate-400">descuenta indisponibilidad</div> : null}{c.km_source === 'RUTA' ? <div className="text-slate-400">km por rutas del sistema</div> : null}{c.guarantee_amount ? <div className="text-slate-400">garantía {money(c.guarantee_amount)}</div> : null}</td>
-                  <td className="p-3 text-xs">{c.start_date} → {c.end_date || 'indefinido'}</td>
+                  <td className="p-3 font-semibold">{c.contract_code}</td><td className="p-3 text-slate-500">{c.parent_contract_id ? 'Renovación' : 'Inicial'}</td>
+                  <td className="p-3 font-semibold">{c.vehicles?.plate}</td><td className="p-3"><Cut max="max-w-52">{c.carriers?.business_name}</Cut></td>
+                  <td className="p-3 text-right">{money(c.rate_amount)}</td><td className="p-3 text-slate-500">{RATE_LABEL[c.rate_type]}</td>
+                  <td className="p-3 text-right">{c.included_km || '—'}</td><td className="p-3 text-right">{c.included_km ? Number(c.excess_km_rate_exact ?? c.excess_km_rate ?? 0).toFixed(4) : '—'}</td>
+                  <td className="p-3 text-right">{c.included_hours || '—'}</td><td className="p-3 text-right">{c.included_hours ? money(c.excess_hour_rate) : '—'}</td>
+                  <td className="p-3" title="Descuenta los días de indisponibilidad">{c.discount_downtime ? 'Sí' : 'No'}</td><td className="p-3">{c.km_source === 'RUTA' ? 'Rutas del sistema' : 'Odómetro'}</td>
+                  <td className="p-3 text-right">{c.guarantee_amount ? money(c.guarantee_amount) : '—'}</td>
+                  <td className="p-3 text-xs">{c.start_date}</td><td className="p-3 text-xs">{c.end_date || 'Indefinido'}</td>
                   <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${c.status === 'ACTIVO' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{c.status}</span></td>
                   <td className="p-3"><div className="flex gap-1 justify-end">
                     {c.status === 'ACTIVO' && c.end_date && <button title="Renovar" onClick={() => renew(c)} className="p-1.5 border rounded-lg"><RotateCw className="w-4 h-4" /></button>}

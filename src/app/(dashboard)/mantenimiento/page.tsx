@@ -167,15 +167,15 @@ export default function CentroControlPage() {
           )}
 
           <div className="bg-white border rounded-xl overflow-x-auto">
-            <DataTable className="w-full text-sm">
+            <DataTable className="whitespace-nowrap w-full text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-                <th className="text-left p-3">Unidad</th><th className="text-right p-3">Disponibilidad</th><th className="text-right p-3">Fuera de servicio</th><th className="text-right p-3">Fallas</th>
+                <th className="text-left p-3">Unidad</th><th className="text-left p-3">Tipo</th><th className="text-left p-3">Estado</th><th className="text-right p-3">Disponibilidad</th><th className="text-right p-3">Fuera de servicio</th><th className="text-right p-3">Fallas</th>
                 <th className="text-right p-3">MTBF</th><th className="text-right p-3">Km</th><th className="text-right p-3">Costo</th><th className="text-right p-3">Costo/km</th>
               </tr></thead>
               <tbody className="divide-y">
                 {perVehicle.map((v: Row) => (
                   <tr key={v.plate}>
-                    <td className="p-3"><Link href={fichaHref(v.plate)} className="font-semibold text-[#1F1D1B]">{v.plate}</Link><div className="text-xs text-slate-500">{v.type} · {v.status}</div></td>
+                    <td className="p-3"><Link href={fichaHref(v.plate)} className="font-semibold text-[#1F1D1B]">{v.plate}</Link></td><td className="p-3 text-slate-600">{v.type}</td><td className="p-3 text-slate-600">{String(v.status ?? '—').replace(/_/g, ' ')}</td>
                     <td className={`p-3 text-right font-semibold ${Number(v.availability_pct) < 90 ? 'text-red-600' : Number(v.availability_pct) < 97 ? 'text-amber-600' : 'text-emerald-700'}`}>{num(v.availability_pct, 2)}%</td>
                     <td className="p-3 text-right">{num(v.downtime_hours)} h</td><td className="p-3 text-right">{v.failures}</td>
                     <td className="p-3 text-right">{v.mtbf_hours != null ? `${num(v.mtbf_hours)} h` : '—'}</td><td className="p-3 text-right">{num(v.km, 0)}</td>

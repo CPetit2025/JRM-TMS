@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { Suspense, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -88,7 +89,7 @@ function Cobertura({ d }: { d: FeDatos }) {
   return (
     <Panel title="Cobertura por mes" hint="K km · C combustible · M mantenimiento · R rutas. Fondo azul: mes completo para costo por km (km, combustible y mantenimiento cubierto).">
       <div className="overflow-x-auto">
-        <DataTable className="text-[10px]">
+        <DataTable className="whitespace-nowrap text-[10px]">
           <thead><tr><th className="sticky left-0 bg-white px-2 py-1 text-left">Activo</th>{meses.map(m => <th key={m} className="px-0.5 py-1 font-mono font-normal text-slate-500">{mes(m)}</th>)}</tr></thead>
           <tbody>
             {codes.map(a => (
@@ -226,14 +227,15 @@ function Activos({ d, onSaved }: { d: FeDatos; onSaved: () => void }) {
   return (
     <Panel title="Ficha de cada activo" hint="La capacidad mejora el control de peso; el valor de reposición (cotización de una unidad nueva equivalente) y la vida útil afinan la decisión. Vincule cada activo con su unidad de Flota para sumar los costos de OT, neumáticos, multas, fallas y horómetro de Mantenimiento.">
       <div className="overflow-x-auto">
-        <DataTable className="w-full min-w-[1150px] text-sm">
+        <DataTable className="whitespace-nowrap w-full min-w-[1150px] text-sm">
           <thead className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500"><tr className="border-b border-slate-200">
-            <th className="px-2 py-2">Código</th><th className="px-2 py-2">Clase</th><th className="px-2 py-2">Tipo</th><th className="px-2 py-2">Año fab.</th><th className="px-2 py-2">Capacidad (kg)</th>
+            <th className="px-2 py-2">Código</th><th className="px-2 py-2">Alias</th><th className="px-2 py-2">Clase</th><th className="px-2 py-2">Tipo</th><th className="px-2 py-2">Año fab.</th><th className="px-2 py-2">Capacidad (kg)</th>
             <th className="px-2 py-2">Valor reposición S/</th><th className="px-2 py-2">Vida útil</th><th className="px-2 py-2">Unidad de Flota</th><th className="px-2 py-2">Activo</th><th /></tr></thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map(a => (
               <tr key={a.code}>
-                <td className="px-2 py-1.5 font-bold text-[#1F1D1B]">{a.code}{a.alias?.length ? <span className="block text-[10px] font-normal text-slate-400">{a.alias.join(', ')}</span> : null}</td>
+                <td className="px-2 py-1.5 font-bold text-[#1F1D1B]"><Cut max="max-w-48">{a.code}</Cut></td>
+                <td className="px-2 py-1.5 text-xs text-slate-500"><Cut max="max-w-40">{a.alias?.length ? a.alias.join(', ') : '—'}</Cut></td>
                 <td className="px-2 py-1.5"><select value={a.clase} onChange={e => upd(a.code, { clase: e.target.value as FeClase })} className={inp}>{(['TRANSPORTE', 'MONTACARGA', 'ELEVACION'] as FeClase[]).map(c => <option key={c} value={c}>{CLASE_LABEL[c]}</option>)}</select></td>
                 <td className="px-2 py-1.5"><input value={a.tipo ?? ''} onChange={e => upd(a.code, { tipo: e.target.value || null })} className={`${inp} w-40`} /></td>
                 <td className="px-2 py-1.5"><input type="number" value={a.anio_fab ?? ''} onChange={e => upd(a.code, { anio_fab: num(e.target.value) })} className={`${inp} w-20`} /></td>
@@ -275,11 +277,11 @@ function Datos() {
       {d.can_load && <Carga onDone={reload} />}
       <Panel title="Calidad de los datos" hint="Excel: lo corregido al cargar. TMS: registros que faltan para calcular los meses nuevos.">
         {calidad.length ? (
-          <div className="overflow-x-auto"><DataTable className="w-full min-w-[700px] text-sm">
+          <div className="overflow-x-auto"><DataTable className="whitespace-nowrap w-full min-w-[700px] text-sm">
             <thead className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500"><tr className="border-b border-slate-200"><th className="px-2 py-2">Origen</th><th className="px-2 py-2">Fuente</th><th className="px-2 py-2">Hallazgo</th><th className="px-2 py-2 text-right">Casos</th><th className="px-2 py-2">Efecto</th></tr></thead>
             <tbody className="divide-y divide-slate-100">{calidad.map((q, i) => (
-              <tr key={i}><td className="px-2 py-2 text-xs font-bold">{q.origen}</td><td className="px-2 py-2">{q.fuente}</td><td className="px-2 py-2">{q.problema}</td>
-                <td className="px-2 py-2 text-right font-mono">{fmt(q.casos)}</td><td className="px-2 py-2 text-xs text-slate-600">{q.efecto ?? q.tratamiento}</td></tr>))}</tbody>
+              <tr key={i}><td className="px-2 py-2 text-xs font-bold">{q.origen}</td><td className="px-2 py-2">{q.fuente}</td><td className="px-2 py-2"><Cut max="max-w-xl">{q.problema}</Cut></td>
+                <td className="px-2 py-2 text-right font-mono">{fmt(q.casos)}</td><td className="px-2 py-2 text-xs text-slate-600"><Cut max="max-w-xl">{q.efecto ?? q.tratamiento}</Cut></td></tr>))}</tbody>
           </DataTable></div>
         ) : <Note>Sin observaciones.</Note>}
       </Panel>

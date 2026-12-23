@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { AlertTriangle, ArrowDownUp, BarChart3, Box, CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, ClipboardX, Clock, Coins, Download, ExternalLink, Gauge, LayoutGrid, List, Loader2, Navigation,
@@ -156,7 +157,7 @@ function ControlJornada() {
   const sortIcon = (k: string) => <ArrowDownUp className={`ml-1 inline h-3.5 w-3.5 ${f.orden.startsWith(`${k}:`) ? 'opacity-100' : 'opacity-40'}`} aria-hidden />
   const sortBtn = (label: string, k: string) => <button type="button" onClick={() => sortBy(k)} className="font-bold">{label}{sortIcon(k)}</button>
   const ariaSort = (...ks: string[]) => { const hit = ks.find(k => f.orden.startsWith(`${k}:`)); return hit ? f.orden.endsWith(':asc') ? 'ascending' as const : 'descending' as const : undefined }
-  // Anchos por contenido: las columnas angostas se ajustan a su dato (w-px) y Conductor / Unidad toma el resto
+  // Anchos por contenido: las columnas angostas se ajustan a su dato (w-px) y Conductor toma el resto
   const head = (label: React.ReactNode, cls = 'w-px', ...ks: string[]) => <th scope="col" aria-sort={ariaSort(...ks)}
     className={`sticky top-0 z-20 bg-slate-50 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-600 ${cls}`}>{label}</th>
   const numCell = 'w-px whitespace-nowrap px-2 text-right tabular-nums'
@@ -210,34 +211,37 @@ function ControlJornada() {
       : loading && !fleet ? <p className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white p-8 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />Cargando jornadas…</p>
       : !fleet ? null
       : view !== 'DIA' ? <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-        <table className="min-w-full text-sm">
+        <table className="whitespace-nowrap min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-600"><tr>
-            <th className="px-2.5 py-2">{view === 'MES' ? 'Mes' : 'Semana'}</th><th className="px-2.5 py-2 text-right">Km recorridos</th><th className="px-2.5 py-2">Fuente</th>
+            <th className="px-2.5 py-2">{view === 'MES' ? 'Mes' : 'Semana'}</th><th className="px-2.5 py-2 text-right">Km recorridos</th><th className="px-2.5 py-2">Fuente</th><th className="px-2.5 py-2 text-right" title="Jornadas operando sin km">Sin km</th>
             <th className="px-2.5 py-2 text-right">Jornadas</th><th className="px-2.5 py-2 text-right">Rutas</th><th className="px-2.5 py-2 text-right">Servicios</th><th className="px-2.5 py-2 text-right">Peso</th>
             <th className="px-2.5 py-2">OT</th><th className="px-2.5 py-2">OS</th><th className="px-2.5 py-2">OC</th><th className="px-2.5 py-2">RQ</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{periods.map(p => <tr key={p.key} className={p.days ? 'align-top hover:bg-slate-50' : 'align-top text-slate-400'}>
             <td className="whitespace-nowrap px-2.5 py-2 font-semibold text-[#1F1D1B]">{p.label}</td><td className="px-2.5 py-2 text-right font-semibold tabular-nums">{p.km ? formatKm(Math.round(p.km * 10) / 10) : '—'}</td>
-            <td className="px-2.5 py-2 text-xs text-slate-600">{sourceText(p) || '—'}{p.daysNoKm > 0 && <span className="block text-amber-700">{p.daysNoKm} jornada(s) operando sin km</span>}</td>
+            <td className="px-2.5 py-2 text-xs text-slate-600">{sourceText(p) || '—'}</td>
+            <td className="px-2.5 py-2 text-right tabular-nums">{p.daysNoKm > 0 ? <span className="font-semibold text-amber-700">{p.daysNoKm}</span> : '—'}</td>
             <td className="px-2.5 py-2 text-right tabular-nums">{p.days || '—'}</td><td className="px-2.5 py-2 text-right tabular-nums">{p.routes || '—'}</td><td className="px-2.5 py-2 text-right tabular-nums">{p.services || '—'}</td>
             <td className="whitespace-nowrap px-2.5 py-2 text-right tabular-nums">{p.tn ? tn(p.tn) : '—'}</td>
-            {[p.ot, p.os, p.oc, p.rq].map((s, i) => <td key={i} className="max-w-56 px-2.5 py-2 text-xs">{s.size ? [...s].join(', ') : '—'}</td>)}</tr>)}</tbody>
+            {[p.ot, p.os, p.oc, p.rq].map((s, i) => <td key={i} className="max-w-56 px-2.5 py-2 text-xs"><Cut max="max-w-52">{s.size ? [...s].join(', ') : '—'}</Cut></td>)}</tr>)}</tbody>
         </table></div>
       : <div className="max-h-[72vh] overflow-auto rounded-lg border border-slate-200 bg-white">
-        <table className="w-full border-collapse text-sm">
+        <table className="whitespace-nowrap w-full border-collapse text-sm">
           <thead><tr>
             {head(<span className="sr-only">Desplegar</span>, 'w-px pl-2 pr-1')}
             {head(sortBtn('Fecha', 'fecha'), 'w-px text-left', 'fecha')}
-            {head(sortBtn('Conductor / Unidad', 'conductor'), 'min-w-[11rem] text-left', 'conductor')}
+            {head(sortBtn('Conductor', 'conductor'), 'min-w-[11rem] text-left', 'conductor')}
+            {head('Unidad', 'w-px text-left')}
             {head('Referencias', 'w-px text-left')}
             {head(sortBtn('Km recorridos', 'km'), 'w-px text-right', 'km')}
             {head(sortBtn('Km GPS', 'gps'), 'hidden w-px text-right min-[1400px]:table-cell', 'gps')}
             {head(sortBtn('Rutas', 'rutas'), 'w-px text-right', 'rutas')}
             {head(sortBtn('Carga (t)', 'carga'), 'w-px text-right', 'carga')}
             {head(sortBtn('APT (t)', 'apt'), 'hidden w-px text-right min-[1400px]:table-cell', 'apt')}
-            {head(<span className="inline-flex gap-1.5">{sortBtn('Costo', 'costo')}{sortBtn('Ahorro', 'ahorro')}</span>, 'w-px text-right', 'costo', 'ahorro')}
+            {head(sortBtn('Costo', 'costo'), 'w-px text-right', 'costo')}
+            {head(sortBtn('Ahorro', 'ahorro'), 'w-px text-right', 'ahorro')}
             {head(sortBtn('Estado', 'estado'), 'w-px text-left', 'estado')}</tr></thead>
           <tbody>
-            {!rows.length && <tr><td colSpan={11} className="p-10 text-center text-slate-500">No hay jornadas para los filtros seleccionados.</td></tr>}
+            {!rows.length && <tr><td colSpan={13} className="p-10 text-center text-slate-500">No hay jornadas para los filtros seleccionados.</td></tr>}
             {rows.map((d, i) => {
               const k = jornadaKey(d), isOpen = open[k], idle = d.status === 'SIN_OPERACION', s = d.saving, alerts = rowAlerts(d), drivers = d.drivers || []
               const refList = (['OT', 'OC', 'OS', 'RQ'] as const).flatMap(t => d.refs[t].map(x => `${t} ${x}`))
@@ -253,7 +257,8 @@ function ControlJornada() {
                   <td className="w-px whitespace-nowrap px-2 py-1.5 font-semibold text-slate-900">{fmtDate(d.date)}</td>
                   <td className="w-full max-w-0 px-2 py-1.5"><div className="flex min-w-0 items-center gap-2">
                     <span className="min-w-0 truncate font-semibold uppercase" title={drivers.join(', ') || undefined}>{drivers[0] || (idle ? 'Sin operación' : '—')}</span>
-                    {drivers.length > 1 && <span className="shrink-0 text-xs font-semibold text-slate-500" title={drivers.join(', ')}>+{drivers.length - 1}</span>}
+                    {drivers.length > 1 && <span className="shrink-0 text-xs font-semibold text-slate-500" title={drivers.join(', ')}>+{drivers.length - 1}</span>}</div></td>
+                  <td className="w-px whitespace-nowrap px-2 py-1.5"><div className="flex items-center gap-2">
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200" title={d.unit_type ? `${d.plate} · ${d.unit_type}` : d.plate}>
                       <Truck className="h-3.5 w-3.5 text-slate-500" aria-hidden />{d.plate}</span>
                     {d.checklists > 0 && <span role="img" className="shrink-0" title={`Checklist (${d.checklists}): ${d.operative === false ? 'con observaciones' : 'operativa'}`} aria-label={`Checklist ${d.operative === false ? 'con observaciones' : 'operativa'}`}>
@@ -265,9 +270,9 @@ function ControlJornada() {
                   <td className={numCell}>{d.tn ? n(d.tn) : '—'}</td>
                   <td className={`${numCell} hidden min-[1400px]:table-cell`}>{d.tn_apt ? n(d.tn_apt) : '—'}</td>
                   <td className={numCell} title={costTip}>{s?.valued ? <><span>S/ {soles(s.marginal)}</span>
-                    <span className={`ml-1.5 text-xs font-bold ${s.saving < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{s.saving < 0 ? '−' : '+'}{soles(Math.abs(s.saving))}</span>
                     {s.pending ? <span className="ml-1 text-amber-600" aria-label={`${s.pending} servicio(s) sin valorizar`}>•</span> : null}</>
                     : s?.pending ? <span className="text-xs font-semibold text-amber-700">Pendiente</span> : '—'}</td>
+                  <td className={numCell} title={costTip}>{s?.valued ? <span className={`font-bold ${s.saving < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{s.saving < 0 ? '−' : '+'}{soles(Math.abs(s.saving))}</span> : '—'}</td>
                   <td className="w-px whitespace-nowrap px-2"><div className="flex items-center gap-1.5">
                     <span className="inline-flex w-[5.75rem]"><StatusBadge status={d.status} compact /></span>
                     <span className="inline-flex w-9 justify-center">{alerts.length > 0 && <button type="button" onClick={toggle} title={alerts.map(a => a.label).join('\n')}
@@ -276,7 +281,7 @@ function ControlJornada() {
                       <AlertIcon className={alerts.length === 1 ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden />{alerts.length > 1 && alerts.length}</button>}</span>
                     {d.status && !idle ? <Link href={detailHref(d)} aria-label="Abrir detalle de la jornada" title="Abrir detalle" className="text-[#0b2a4a]"><ExternalLink className="h-4 w-4" /></Link> : <span className="w-4" />}</div></td>
                 </tr>
-                {isOpen && <tr className="border-b border-slate-200 bg-blue-50/40"><td colSpan={11} className="px-5 py-4"><JornadaExpand r={d} savingsAvailable={!!fleet.savings_available} openPhoto={openPhoto} /></td></tr>}
+                {isOpen && <tr className="border-b border-slate-200 bg-blue-50/40"><td colSpan={13} className="whitespace-normal px-5 py-4"><JornadaExpand r={d} savingsAvailable={!!fleet.savings_available} openPhoto={openPhoto} /></td></tr>}
               </Fragment>
             })}
           </tbody>
@@ -289,13 +294,13 @@ function ControlJornada() {
           className={`rounded-md px-2.5 py-1 text-xs font-semibold ${refKind === k ? 'bg-[#1F1D1B] text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>{k === 'TODAS' ? `Todas (${refs.length})` : `${k} (${refs.filter(r => r.kind === k).length})`}</button>)}</div>
       </div>
       {refs.filter(r => refKind === 'TODAS' || r.kind === refKind).length === 0 ? <p className="p-4 text-sm text-slate-500">Sin {refKind === 'TODAS' ? 'OT ni referencias' : refKind} en el período.</p> :
-        <div className="overflow-x-auto"><table className="min-w-full text-sm">
+        <div className="overflow-x-auto"><table className="whitespace-nowrap min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-600"><tr><th className="px-2.5 py-2">Tipo</th><th className="px-2.5 py-2">Número</th><th className="px-2.5 py-2">Cliente</th>
             <th className="px-2.5 py-2">OT</th><th className="px-2.5 py-2 text-right">Servicios</th><th className="px-2.5 py-2 text-right">Rutas</th><th className="px-2.5 py-2 text-right">Km medidos</th><th className="px-2.5 py-2 text-right">Costos S/</th><th className="px-2.5 py-2">Fechas</th><th className="px-2.5 py-2 text-right">Peso</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{refs.filter(r => refKind === 'TODAS' || r.kind === refKind).map(r => <tr key={`${r.kind}:${r.number}`} className="hover:bg-slate-50">
             <td className="px-2.5 py-1.5"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">{r.kind}</span></td>
-            <td className="px-2.5 py-1.5 font-semibold text-slate-900">{r.number}</td><td className="px-2.5 py-1.5">{[...r.clients].join(', ') || '—'}</td>
-            <td className="px-2.5 py-1.5 text-xs">{r.kind === 'OT' ? '—' : [...r.ots].join(', ') || '—'}</td>
+            <td className="px-2.5 py-1.5 font-semibold text-slate-900">{r.number}</td><td className="px-2.5 py-1.5"><Cut max="max-w-xs">{[...r.clients].join(', ') || '—'}</Cut></td>
+            <td className="px-2.5 py-1.5 text-xs"><Cut max="max-w-52">{r.kind === 'OT' ? '—' : [...r.ots].join(', ') || '—'}</Cut></td>
             <td className="px-2.5 py-1.5 text-right tabular-nums">{r.services}</td><td className="px-2.5 py-1.5 text-right tabular-nums">{r.routes.size}</td>
             <td className="px-2.5 py-1.5 text-right tabular-nums">{r.km ? formatKm(r.km) : '—'}</td><td className="px-2.5 py-1.5 text-right tabular-nums">{r.cost ? `S/ ${r.cost.toLocaleString('es-PE', { minimumFractionDigits: 2 })}` : '—'}</td>
             <td className="whitespace-nowrap px-2.5 py-1.5">{r.first === r.last ? shortDate(r.first) : `${shortDate(r.first)} – ${shortDate(r.last)}`}</td>

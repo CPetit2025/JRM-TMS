@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { Suspense, useMemo } from 'react'
 import Link from 'next/link'
@@ -13,7 +14,7 @@ import { ConfianzaPill, Panel, RecPill, useFeFilters, useFeQuery } from '@/compo
 // Costos a precio constante del combustible y con el mantenimiento mayor repartido (ver docs/eficiencia-flota.md).
 
 type Fila = {
-  code: string; nombre: string; rec: FeRec; score: number; edad: number | null; indicador: string; motivos: string[]; href: string
+  code: string; nombre: string; rec: FeRec; score: number; edad: number | null; indicador: string; uso: string; motivos: string[]; href: string
   impacto: number | null; impactoTxt: string; confianza: FeConfianza | null
 }
 
@@ -22,7 +23,7 @@ function filas(d: FeResumen): Fila[] {
     const ah = u.econ?.ahorro ?? null
     return {
       code: u.code, nombre: [GRUPO_LABEL[u.grupo] ?? u.tipo, u.marca].filter(Boolean).join(' · ') || 'Transporte', rec: u.rec, score: u.score, edad: u.edad,
-      indicador: u.costo_tkm != null && (u.kg_viaje ?? 0) >= 500 ? `S/ ${fmt(u.costo_tkm, 3)} por t·km` : u.costo_km != null ? `S/ ${fmt(u.costo_km, 2)} por km` : '—',
+      indicador: u.costo_tkm != null && (u.kg_viaje ?? 0) >= 500 ? `S/ ${fmt(u.costo_tkm, 3)} por t·km` : u.costo_km != null ? `S/ ${fmt(u.costo_km, 2)} por km` : '—', uso: u.km_anio != null ? `${fmt(u.km_anio)} km/año` : '—',
       motivos: u.motivos, href: `/eficiencia-flota/transporte#u-${encodeURIComponent(u.code)}`, confianza: u.confianza,
       impacto: ah, impactoTxt: ah == null ? '—' : ah > 0 ? `Reemplazar ahorra ${soles(ah)}/año` : `Seguir ahorra ${soles(-ah)}/año`,
     }
@@ -31,7 +32,7 @@ function filas(d: FeResumen): Fila[] {
     const dif = x.costo_propio_anual != null && x.alquiler_anual != null ? x.costo_propio_anual - x.alquiler_anual : null
     return {
       code: x.code, nombre: CLASE_LABEL[x.clase], rec: x.rec, score: x.score, edad: x.edad,
-      indicador: x.costo_propio_hora != null ? `S/ ${fmt(x.costo_propio_hora, 1)} por hora · ${fmt(x.horas_anio)} h/año` : x.costo_anual != null ? `${soles(x.costo_anual)} al año` : '—',
+      indicador: x.costo_propio_hora != null ? `S/ ${fmt(x.costo_propio_hora, 1)} por hora` : x.costo_anual != null ? `${soles(x.costo_anual)} al año` : '—', uso: x.horas_anio != null ? `${fmt(x.horas_anio)} h/año` : '—',
       motivos: x.motivos, href: '/eficiencia-flota/equipos', confianza: null,
       impacto: dif, impactoTxt: dif == null ? '—' : dif > 0 ? `Alquilar ahorra ${soles(dif)}/año` : `Propio ahorra ${soles(-dif)}/año`,
     }
@@ -115,21 +116,23 @@ function Resumen() {
       <Conclusiones d={d} />
       <Panel title="Decisión por activo" hint={`Reemplazar: el costo de seguir un año más (mantenimiento, combustible, pérdida de valor y costo de capital) supera al de una unidad nueva con tasas de ${fmt((d.tasas?.[0] ?? 0.06) * 100)} % a ${fmt((d.tasas?.[2] ?? 0.15) * 100)} %. Equipos: costo propio por hora frente al alquiler (S/ ${fmt(d.alquiler_hora)} + IGV).`}>
         <div className="overflow-x-auto">
-          <DataTable className="w-full min-w-[1080px] text-sm">
+          <DataTable className="whitespace-nowrap w-full min-w-[1080px] text-sm">
             <thead className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              <tr className="border-b border-slate-200"><th className="px-3 py-2">Activo</th><th className="px-3 py-2">Decisión</th><th className="px-3 py-2">Datos</th><th className="px-3 py-2 text-right">Edad</th>
-                <th className="px-3 py-2">Indicador clave</th><th className="px-3 py-2">Impacto anual</th><th className="px-3 py-2">Motivos</th></tr>
+              <tr className="border-b border-slate-200"><th className="px-3 py-2">Activo</th><th className="px-3 py-2">Tipo</th><th className="px-3 py-2">Decisión</th><th className="px-3 py-2">Datos</th><th className="px-3 py-2 text-right">Edad</th>
+                <th className="px-3 py-2">Indicador clave</th><th className="px-3 py-2">Uso</th><th className="px-3 py-2">Impacto anual</th><th className="px-3 py-2">Motivos</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map(r => (
-                <tr key={r.code} className="align-top hover:bg-slate-50">
-                  <td className="px-3 py-2"><Link href={r.href} className="font-bold text-[#1F1D1B] hover:underline">{r.code}</Link><span className="block text-xs text-slate-500">{r.nombre}</span></td>
+                <tr key={r.code} className="hover:bg-slate-50">
+                  <td className="px-3 py-2"><Link href={r.href} className="font-bold text-[#1F1D1B] hover:underline"><Cut max="max-w-48">{r.code}</Cut></Link></td>
+                  <td className="px-3 py-2 text-xs text-slate-500"><Cut max="max-w-48">{r.nombre}</Cut></td>
                   <td className="px-3 py-2"><RecPill rec={r.rec} /></td>
                   <td className="px-3 py-2">{r.confianza ? <ConfianzaPill c={r.confianza} /> : <span className="text-xs text-slate-400">—</span>}</td>
                   <td className="px-3 py-2 text-right font-mono tabular-nums">{r.edad ?? '—'}</td>
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-xs tabular-nums text-slate-700">{r.indicador}</td>
+                  <td className="px-3 py-2 font-mono text-xs tabular-nums text-slate-700">{r.uso}</td>
                   <td className={`whitespace-nowrap px-3 py-2 text-xs font-semibold ${r.impacto != null && r.impacto > 0 && (r.rec === 'Reemplazar' || r.rec === 'Dar de baja o alquilar') ? 'text-red-700' : 'text-slate-600'}`}>{r.impactoTxt}</td>
-                  <td className="px-3 py-2 text-xs text-slate-600">{r.motivos.length ? <ul className="list-disc space-y-0.5 pl-4">{r.motivos.map(m => <li key={m}>{m}</li>)}</ul> : <span className="text-slate-400">Sin alertas</span>}</td>
+                  <td className="px-3 py-2 text-xs text-slate-600">{r.motivos.length ? <Cut max="max-w-md" title={r.motivos.join('\n')}>{r.motivos.join(' · ')}</Cut> : <span className="text-slate-400">Sin alertas</span>}</td>
                 </tr>
               ))}
             </tbody>

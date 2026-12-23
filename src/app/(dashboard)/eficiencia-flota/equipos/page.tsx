@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { Suspense, useState, type FormEvent } from 'react'
 import { CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis, LabelList } from 'recharts'
@@ -95,25 +96,27 @@ function Equipos() {
 
       <Panel title="Detalle por equipo" hint={`Propiedad anual = pérdida de valor del año + costo de capital (tasa ${pct(d.tasas?.[1])}) sobre el valor de reventa. "Propio conviene desde": horas por año a partir de las cuales tener el equipo cuesta menos que alquilarlo a S/ ${fmt(d.alquiler_hora ?? 60)} por hora. El operador no se incluye: se paga igual en ambos casos.`}>
         <div className="overflow-x-auto">
-          <DataTable className="w-full min-w-[1400px] text-sm [&_td.font-mono]:whitespace-nowrap">
+          <DataTable className="whitespace-nowrap [&_th]:!whitespace-normal w-full min-w-[1400px] text-sm [&_td.font-mono]:whitespace-nowrap">
             <thead className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500"><tr className="border-b border-slate-200">
-              <th className="px-2 py-2">Equipo</th><th className="px-2 py-2 text-right">Edad</th><th className="px-2 py-2 text-right">Horas/año</th><th className="px-2 py-2 text-right">Lecturas</th>
-              <th className="px-2 py-2 text-right">Mant. anual</th><th className="px-2 py-2 text-right">Propiedad anual</th><th className="px-2 py-2 text-right">S/ por hora propio</th>
+              <th className="px-2 py-2">Equipo</th><th className="px-2 py-2">Clase</th><th className="px-2 py-2 text-right">Año</th><th className="px-2 py-2 text-right">Edad</th><th className="px-2 py-2 text-right">Horas/año</th><th className="px-2 py-2 text-right">Lecturas</th>
+              <th className="px-2 py-2 text-right">Mant. anual</th><th className="px-2 py-2 text-right">Propiedad anual</th><th className="px-2 py-2">Valor</th><th className="px-2 py-2 text-right">S/ por hora propio</th>
               <th className="px-2 py-2 text-right">Alquilar esas horas</th><th className="px-2 py-2 text-right">Propio conviene desde</th><th className="px-2 py-2 text-right">% correctivo</th>
               <th className="px-2 py-2 text-right">Fallas</th><th className="px-2 py-2">Último gasto</th><th className="px-2 py-2">Decisión</th><th className="px-2 py-2">Motivos</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {d.equipos.map(e => (
-                <tr key={e.code} className="align-top">
-                  <td className="px-2 py-2 font-bold text-[#1F1D1B]">{e.code}<span className="block text-xs font-normal text-slate-500">{CLASE_LABEL[e.clase]}{e.anio_fab ? ` · ${e.anio_fab}` : ''}</span></td>
+                <tr key={e.code}>
+                  <td className="px-2 py-2 font-bold text-[#1F1D1B]"><Cut max="max-w-36">{e.code}</Cut></td>
+                  <td className="px-2 py-2 text-xs text-slate-500">{CLASE_LABEL[e.clase]}</td><td className="px-2 py-2 text-right font-mono">{e.anio_fab ?? '—'}</td>
                   <td className="px-2 py-2 text-right font-mono">{e.edad ?? '—'}</td><td className="px-2 py-2 text-right font-mono">{fmt(e.horas_anio)}</td>
                   <td className="px-2 py-2 text-right font-mono">{e.lecturas ?? 0}</td><td className="px-2 py-2 text-right font-mono">{soles(e.costo_anual)}</td>
-                  <td className="px-2 py-2 text-right font-mono">{soles(e.propiedad_anual)}{e.valor_ref && <span className="block text-[10px] font-sans text-amber-700">valor referencial</span>}</td>
+                  <td className="px-2 py-2 text-right font-mono">{soles(e.propiedad_anual)}</td>
+                  <td className="px-2 py-2 text-xs">{e.valor_ref ? <span className="text-amber-700">Referencial</span> : '—'}</td>
                   <td className={`px-2 py-2 text-right font-mono font-bold ${(e.costo_propio_hora ?? 0) > (d.alquiler_hora ?? 60) ? 'text-red-700' : ''}`}>{fmt(e.costo_propio_hora, 1)}</td>
                   <td className="px-2 py-2 text-right font-mono">{soles(e.alquiler_anual)}</td>
                   <td className="px-2 py-2 text-right font-mono">{e.horas_equilibrio == null ? (e.costo_propio_hora != null ? 'nunca' : '—') : `${fmt(e.horas_equilibrio)} h/año`}</td>
                   <td className="px-2 py-2 text-right font-mono">{pct(e.corr_pct)}</td><td className="px-2 py-2 text-right font-mono">{e.fallas ?? 0}</td>
                   <td className="px-2 py-2 font-mono text-xs">{mes(e.ult_registro)}</td><td className="px-2 py-2"><RecPill rec={e.rec} /></td>
-                  <td className="px-2 py-2 text-xs text-slate-600">{e.motivos.length ? e.motivos.join(' · ') : '—'}</td>
+                  <td className="px-2 py-2 text-xs text-slate-600"><Cut max="max-w-56">{e.motivos.length ? e.motivos.join(' · ') : '—'}</Cut></td>
                 </tr>
               ))}
             </tbody>

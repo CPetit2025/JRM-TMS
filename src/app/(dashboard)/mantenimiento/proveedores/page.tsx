@@ -1,5 +1,6 @@
 'use client'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { cellValue, usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
@@ -103,11 +104,11 @@ export default function ProveedoresPage() {
             <div className="space-y-3">
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar razón social, RUC o especialidad…" className="border rounded-lg px-3 py-2 text-sm w-80" />
               <Table rows={filtered} empty="Aún no hay proveedores registrados" cols={[
-                ['Proveedor', r => <div><div className="font-semibold">{r.business_name}</div><div className="text-xs text-slate-500">RUC {r.ruc} · {r.provider_type}{r.specialty ? ` · ${r.specialty}` : ''}</div></div>],
+                ['Proveedor', r => r.business_name], ['RUC', r => r.ruc || '—'], ['Tipo', r => r.provider_type || '—'], ['Especialidad', r => r.specialty || '—'],
                 ['Estado', r => <span className={`px-2 py-0.5 rounded text-xs font-semibold ${r.status === 'ACTIVO' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{r.status}</span>],
-                ['OT (cerradas)', r => `${r.work_orders} (${r.closed_work_orders})`], ['Atención prom.', r => r.avg_attention_hours != null ? `${r.avg_attention_hours} h` : '—'],
-                ['SLA', r => r.sla_hours ? `${pct(r.sla_compliance_pct)} ≤${r.sla_hours} h` : 'sin SLA'], ['Gasto', r => money(r.total_spend)],
-                ['Retrabajos / reclamos', r => `${r.reworks} / ${r.warranty_claims}`], ['Calificación', r => r.avg_score ?? '—'],
+                ['OT', r => r.work_orders], ['Cerradas', r => r.closed_work_orders], ['Atención prom.', r => r.avg_attention_hours != null ? `${r.avg_attention_hours} h` : '—'],
+                ['Plazo SLA', r => r.sla_hours ? `${r.sla_hours} h` : 'Sin SLA'], ['Cumple SLA', r => r.sla_hours ? pct(r.sla_compliance_pct) : '—'], ['Gasto', r => money(r.total_spend)],
+                ['Retrabajos', r => r.reworks], ['Reclamos', r => r.warranty_claims], ['Calificación', r => r.avg_score ?? '—'],
                 ['Índice de calidad', r => r.quality_index != null ? <b className={Number(r.quality_index) >= 80 ? 'text-emerald-700' : Number(r.quality_index) >= 60 ? 'text-amber-600' : 'text-red-600'}>{r.quality_index}</b> : '—'],
                 ['', r => puedeEditar && <button onClick={() => setEditing(providers.find(p => p.id === r.provider_id) || null)} className="p-1.5 border rounded-lg"><Edit2 className="w-4 h-4" /></button>],
               ]} />
@@ -119,7 +120,7 @@ export default function ProveedoresPage() {
               {puedeEditar && <button onClick={() => setModal('rate')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Nueva tarifa</button>}
               <Table rows={rates} empty="Sin tarifas registradas" cols={[
                 ['Proveedor', r => r.maintenance_providers?.business_name], ['Servicio', r => r.service_name], ['Unidad', r => r.unit], ['Precio', r => money(r.price)],
-                ['Vigencia', r => `${r.valid_from}${r.valid_to ? ` → ${r.valid_to}` : ''}`]]} />
+                ['Vigente desde', r => r.valid_from || '—'], ['Vigente hasta', r => r.valid_to || '—']]} />
             </div>
           )}
 
@@ -127,13 +128,13 @@ export default function ProveedoresPage() {
             <div className="space-y-3">
               {puedeCotizar && <button onClick={() => setModal('quote')} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />Registrar cotización</button>}
               <Table rows={quotes} empty="Sin cotizaciones" cols={[
-                ['Fecha', r => format(new Date(r.created_at), 'dd/MM/yyyy')], ['OT', r => `${r.maintenance_work_orders?.ot_code} · ${r.maintenance_work_orders?.description ?? ''}`],
+                ['Fecha', r => format(new Date(r.created_at), 'dd/MM/yyyy')], ['OT', r => r.maintenance_work_orders?.ot_code || '—'], ['Descripción', r => r.maintenance_work_orders?.description || '—'],
                 ['Proveedor', r => r.maintenance_providers?.business_name], ['Monto', r => money(r.amount)], ['Válida hasta', r => r.valid_until || '—'],
-                ['Estado', r => r.status], ['', r => puedeCotizar && r.status === 'PENDIENTE' ? (
+                ['Estado', r => r.status], ['Nota', r => r.decision_notes || '—'], ['', r => puedeCotizar && r.status === 'PENDIENTE' ? (
                   <div className="flex gap-1 justify-end">
                     <button title="Aprobar" onClick={() => { setQuoteDecision({ quote: r, decision: 'APROBADA' }); setQuoteDecisionNotes('') }} className="p-1.5 border rounded-lg text-emerald-700"><Check className="w-4 h-4" /></button>
                     <button title="Rechazar" onClick={() => { setQuoteDecision({ quote: r, decision: 'RECHAZADA' }); setQuoteDecisionNotes('') }} className="p-1.5 border rounded-lg text-red-600"><X className="w-4 h-4" /></button>
-                  </div>) : <span className="text-xs text-slate-400">{r.decision_notes}</span>]]} />
+                  </div>) : null]]} />
             </div>
           )}
 
@@ -159,14 +160,17 @@ export default function ProveedoresPage() {
   )
 }
 
+// Una línea por celda: el texto largo se corta y se lee completo al pasar el cursor
+const cell = (v: React.ReactNode) => typeof v === 'string' ? <Cut max="max-w-72">{v}</Cut> : v
+
 function Table({ rows, cols, empty }: { rows: Row[]; cols: [string, (r: Row) => React.ReactNode][]; empty: string }) {
   const pg = usePagination(rows, `mantenimiento-proveedores:${empty}`, (r, c) => cellValue(cols[c]?.[1](r)))
   if (!rows.length) return <p className="text-sm text-slate-500 p-4">{empty}</p>
   return (
     <div className="bg-white border rounded-xl overflow-x-auto">
-      <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+      <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
         <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{cols.map(([h], i) => <th key={i} className="text-left p-3">{h}</th>)}</tr></thead>
-        <tbody className="divide-y">{pg.pageRows.map((r, i) => <tr key={r.id ?? r.provider_id ?? i}>{cols.map(([, fn], j) => <td key={j} className="p-3">{fn(r)}</td>)}</tr>)}</tbody>
+        <tbody className="divide-y">{pg.pageRows.map((r, i) => <tr key={r.id ?? r.provider_id ?? i}>{cols.map(([, fn], j) => <td key={j} className="p-3">{cell(fn(r))}</td>)}</tr>)}</tbody>
       </DataTable>
       <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="registros" compact />
     </div>

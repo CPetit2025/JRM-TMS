@@ -1,5 +1,6 @@
 "use client"
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -137,12 +138,12 @@ function ResumenTab({ d, go }: { d: Data; go: (t: Tab) => void }) {
     </div>
 
     <section className="overflow-x-auto rounded-xl border bg-white">
-      <DataTable className="w-full text-sm">
-        <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="p-2">Unidad</th><th className="p-2 text-right">Gasto 12 meses</th><th className="p-2 text-right">Correctivo</th><th className="p-2 text-right">% correctivo</th><th className="p-2">Riesgo</th></tr></thead>
+      <DataTable className="whitespace-nowrap w-full text-sm">
+        <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="p-2">Unidad</th><th className="p-2">Familia</th><th className="p-2 text-right">Gasto 12 meses</th><th className="p-2 text-right">Correctivo</th><th className="p-2 text-right">% correctivo</th><th className="p-2">Riesgo</th></tr></thead>
         <tbody>{r.por_unidad.map(u => {
           const c = d.correctivo.find(x => x.plate === u.plate)
           return <tr key={u.plate} className="border-t">
-            <td className="p-2"><Link href={`/mantenimiento/flota/${encodeURIComponent(u.plate)}`} className="font-semibold text-[#1F1D1B] hover:underline">{u.plate}</Link><div className="text-[11px] text-slate-500">{u.familia}</div></td>
+            <td className="p-2"><Link href={`/mantenimiento/flota/${encodeURIComponent(u.plate)}`} className="font-semibold text-[#1F1D1B] hover:underline">{u.plate}</Link></td><td className="p-2 text-slate-600"><Cut max="max-w-xs">{u.familia}</Cut></td>
             <td className="p-2 text-right">{soles(u.total)}</td><td className="p-2 text-right">{soles(u.correctivo)}</td>
             <td className={`p-2 text-right font-semibold ${(u.pct ?? 0) > r.meta_correctivo ? 'text-[#cf152d]' : 'text-slate-700'}`}>{u.pct != null ? `${u.pct} %` : '—'}</td>
             <td className="p-2">{c && <Nivel n={c.nivel} />}</td>
@@ -173,15 +174,16 @@ function PreventivoTab({ d, onDone, puedeEditar }: { d: Data; onDone: () => void
       <Link href="/mantenimiento/preventivos" className="text-sm font-semibold text-[#1F1D1B] hover:underline">Planes, lecturas y OT preventivas →</Link>
     </div>
     <section className="overflow-x-auto rounded-xl border bg-white">
-      <DataTable className="w-full min-w-[900px] text-sm">
-        <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="p-2">Cuándo</th><th className="p-2">Unidad</th><th className="p-2">Servicio</th><th className="p-2">Al llegar a</th><th className="p-2">Qué incluye</th><th className="p-2 text-right">Costo ref.</th><th className="p-2">Plan</th></tr></thead>
-        <tbody>{items.map((p, i) => <tr key={i} className={`border-t align-top ${p.vencido ? 'bg-red-50/50' : ''}`}>
-          <td className="whitespace-nowrap p-2">{p.vencido ? <span className="font-bold text-[#cf152d]">Vencido</span> : <><b>{fecha(p.fecha)}</b><div className="text-[11px] text-slate-500">en {p.dias} días</div></>}</td>
-          <td className="p-2"><Link href={`/mantenimiento/flota/${encodeURIComponent(p.plate)}`} className="font-semibold text-[#1F1D1B] hover:underline">{p.plate}</Link><div className="text-[11px] text-slate-500">{p.familia}</div></td>
+      <DataTable className="whitespace-nowrap w-full min-w-[900px] text-sm">
+        <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="p-2">Cuándo</th><th className="p-2 text-right">En días</th><th className="p-2">Unidad</th><th className="p-2">Familia</th><th className="p-2">Servicio</th><th className="p-2 text-right">Al llegar a</th><th className="p-2 text-right">Lectura hoy</th><th className="p-2">Qué incluye</th><th className="p-2 text-right">Costo ref.</th><th className="p-2">Plan</th></tr></thead>
+        <tbody>{items.map((p, i) => <tr key={i} className={`border-t ${p.vencido ? 'bg-red-50/50' : ''}`}>
+          <td className="whitespace-nowrap p-2">{p.vencido ? <span className="font-bold text-[#cf152d]">Vencido</span> : <b>{fecha(p.fecha)}</b>}</td>
+          <td className="p-2 text-right text-slate-600">{p.vencido ? '—' : p.dias}</td>
+          <td className="p-2"><Link href={`/mantenimiento/flota/${encodeURIComponent(p.plate)}`} className="font-semibold text-[#1F1D1B] hover:underline">{p.plate}</Link></td><td className="p-2 text-slate-600"><Cut max="max-w-52">{p.familia}</Cut></td>
           <td className="p-2 font-semibold text-slate-800">{p.servicio}</td>
-          <td className="whitespace-nowrap p-2 text-slate-700">{p.lectura_obj ? `${fmt(p.lectura_obj)} ${p.lectura === 'HORAS' ? 'h' : 'km'}` : 'Por fecha'}
-            {p.lectura_actual != null && p.lectura_obj != null && <div className="text-[11px] text-slate-500">hoy {fmt(p.lectura_actual)}</div>}</td>
-          <td className="max-w-md p-2 text-xs text-slate-600">{p.tareas.join(' · ')}</td>
+          <td className="p-2 text-right text-slate-700">{p.lectura_obj ? `${fmt(p.lectura_obj)} ${p.lectura === 'HORAS' ? 'h' : 'km'}` : 'Por fecha'}</td>
+          <td className="p-2 text-right text-slate-500">{p.lectura_actual != null && p.lectura_obj != null ? fmt(p.lectura_actual) : '—'}</td>
+          <td className="p-2 text-xs text-slate-600"><Cut max="max-w-sm">{p.tareas.join(' · ')}</Cut></td>
           <td className="p-2 text-right">{soles(p.costo)}</td>
           <td className="p-2 text-xs">{p.plan_activo ? <span className="font-semibold text-emerald-700">Activo</span> : <span className="font-semibold text-amber-700">Por activar</span>}</td>
         </tr>)}</tbody>

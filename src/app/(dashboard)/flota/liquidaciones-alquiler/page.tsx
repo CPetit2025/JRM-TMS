@@ -1,5 +1,6 @@
 'use client'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -34,8 +35,8 @@ export default function LiquidacionesAlquilerPage() {
   const [contracts, setContracts] = useState<Row[]>([])
   const [settlements, setSettlements] = useState<Row[]>([])
   const [sends, setSends] = useState<Record<string, Row>>({})
-  const pg = usePagination(settlements, 'flota-liquidaciones-alquiler', (s, c) => [s.period_start, `${s.vehicle_lease_contracts?.contract_code ?? ''} ${s.vehicles?.plate ?? ''}`, Number(s.km_used), Number(s.hours_used),
-    Number(s.subtotal), Number(s.total), s.status, sends[s.id]?.sent_at ?? (s.status === 'ANULADA' ? null : 'Pendiente'), null][c])
+  const pg = usePagination(settlements, 'flota-liquidaciones-alquiler', (s, c) => [s.period_start, s.period_end, Number(s.days), s.vehicle_lease_contracts?.contract_code, s.vehicles?.plate, s.vehicle_lease_contracts?.carriers?.business_name, Number(s.km_used), Number(s.hours_used),
+    Number(s.subtotal), Number(s.total), s.status, sends[s.id]?.sent_at ?? (s.status === 'ANULADA' ? null : 'Pendiente'), sends[s.id]?.sent_to, null][c])
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState({ contract_id: '', period_start: '', period_end: '', other_discounts: '0', penalties: '0', consumptions: '0', additional_costs: '0', notes: '' })
   const [preview, setPreview] = useState<Row | null>(null)
@@ -166,20 +167,21 @@ export default function LiquidacionesAlquilerPage() {
         {loading ? <div className="p-8 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div> : settlements.length === 0 ? (
           <p className="p-8 text-center text-sm text-slate-500">Sin liquidaciones registradas.</p>
         ) : (
-          <><DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+          <><DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-              <th className="text-left p-3">Periodo</th><th className="text-left p-3">Contrato / unidad</th><th className="text-right p-3">Km</th><th className="text-right p-3">Horas</th>
-              <th className="text-right p-3">Subtotal</th><th className="text-right p-3">Total</th><th className="text-left p-3">Estado</th><th className="text-left p-3">Envío</th><th className="p-3"></th>
+              <th className="text-left p-3">Desde</th><th className="text-left p-3">Hasta</th><th className="text-right p-3">Días</th><th className="text-left p-3">Contrato</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Arrendador</th><th className="text-right p-3">Km</th><th className="text-right p-3">Horas</th>
+              <th className="text-right p-3">Subtotal</th><th className="text-right p-3">Total</th><th className="text-left p-3">Estado</th><th className="text-left p-3">Envío</th><th className="text-left p-3">Enviada a</th><th className="p-3"></th>
             </tr></thead>
             <tbody className="divide-y">
               {pg.pageRows.map(s => (
                 <tr key={s.id}>
-                  <td className="p-3">{s.period_start} → {s.period_end}<div className="text-xs text-slate-500">{s.days} días</div></td>
-                  <td className="p-3">{s.vehicle_lease_contracts?.contract_code} · {s.vehicles?.plate}<div className="text-xs text-slate-500">{s.vehicle_lease_contracts?.carriers?.business_name}</div></td>
+                  <td className="p-3">{s.period_start}</td><td className="p-3">{s.period_end}</td><td className="p-3 text-right">{s.days}</td>
+                  <td className="p-3">{s.vehicle_lease_contracts?.contract_code}</td><td className="p-3 font-semibold">{s.vehicles?.plate}</td><td className="p-3"><Cut max="max-w-52">{s.vehicle_lease_contracts?.carriers?.business_name}</Cut></td>
                   <td className="p-3 text-right">{s.km_used}</td><td className="p-3 text-right">{s.hours_used}</td>
                   <td className="p-3 text-right">{money(s.subtotal)}</td><td className="p-3 text-right font-semibold">{money(s.total)}</td>
                   <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${s.status === 'APROBADA' ? 'bg-emerald-100 text-emerald-700' : s.status === 'ANULADA' ? 'bg-slate-100 text-slate-500' : 'bg-amber-100 text-amber-700'}`}>{s.status}</span></td>
-                  <td className="p-3 text-xs">{sends[s.id] ? <span className="text-emerald-700">Enviada {new Date(sends[s.id].sent_at).toLocaleDateString('es-PE')}<div className="text-slate-500">{sends[s.id].sent_to}</div></span> : s.status === 'ANULADA' ? '—' : <span className="text-amber-700">Pendiente</span>}</td>
+                  <td className="p-3 text-xs">{sends[s.id] ? <span className="text-emerald-700">Enviada {new Date(sends[s.id].sent_at).toLocaleDateString('es-PE')}</span> : s.status === 'ANULADA' ? '—' : <span className="text-amber-700">Pendiente</span>}</td>
+                  <td className="p-3 text-xs text-slate-500"><Cut max="max-w-44">{sends[s.id]?.sent_to || '—'}</Cut></td>
                   <td className="p-3"><div className="flex gap-1 justify-end">
                     {s.status === 'BORRADOR' && puedeEditar && <>
                       <button title="Aprobar" onClick={() => decide(s, 'APROBADA')} className="p-1.5 border rounded-lg text-emerald-700"><Check className="w-4 h-4" /></button>
@@ -215,7 +217,7 @@ function Breakdown({ s }: { s: Row }) {
   ]
   return (
     <div className="space-y-3">
-      <DataTable className="w-full max-w-xl text-sm border rounded-lg">
+      <DataTable className="whitespace-nowrap w-full max-w-xl text-sm border rounded-lg">
         <tbody className="divide-y">{rows.map(([k, v]) => <tr key={k}><td className="p-2 text-slate-600">{k}</td><td className="p-2 text-right">{v}</td></tr>)}</tbody>
       </DataTable>
       {s.km_fuente && <Valorizacion s={s} />}
@@ -256,15 +258,15 @@ function Valorizacion({ s }: { s: Row }) {
         <details className="rounded-lg border">
           <summary className="cursor-pointer p-2 font-medium text-slate-700">Detalle de {s.km_fuente === 'RUTA' ? 'servicios' : 'viajes'} ({viajes.length})</summary>
           <div className="max-h-80 overflow-auto print:max-h-none">
-            <DataTable className="w-full text-xs">
+            <DataTable className="whitespace-nowrap w-full text-xs">
               <thead className="sticky top-0 bg-slate-50 text-slate-500"><tr>
-                <th className="p-2 text-left">Fecha</th><th className="p-2 text-left">Guía / viaje · OT/OC</th><th className="p-2 text-left">Tipo</th><th className="p-2 text-left">Cliente</th><th className="p-2 text-left">Zona / destino</th><th className="p-2 text-right">Odómetro</th><th className="p-2 text-right">Km</th><th className="p-2 text-left">Fuente</th>
+                <th className="p-2 text-left">Fecha</th><th className="p-2 text-left">Guía</th><th className="p-2 text-left">Viaje</th><th className="p-2 text-left">OT/OC</th><th className="p-2 text-left">Tipo</th><th className="p-2 text-left">Cliente</th><th className="p-2 text-left">Zona</th><th className="p-2 text-left">Destino</th><th className="p-2 text-right">Odóm. partida</th><th className="p-2 text-right">Odóm. llegada</th><th className="p-2 text-right">Km</th><th className="p-2 text-left">Fuente</th>
               </tr></thead>
               <tbody className="divide-y">{viajes.map((v, i) => (
                 <tr key={i}>
-                  <td className="p-2 whitespace-nowrap">{v.fecha}</td><td className="p-2"><div>{v.guia || v.ref || '—'}</div><div className="text-xs text-slate-500">{[v.viaje && v.viaje !== v.guia && `Viaje ${v.viaje}`, v.ot_oc && `OT/OC: ${v.ot_oc}`].filter(Boolean).join(' · ')}</div></td>
-                  <td className="p-2">{v.tipo || '—'}</td><td className="p-2">{v.cliente || '—'}</td><td className="p-2">{[v.zona, v.destino].filter(Boolean).join(' · ') || '—'}</td>
-                  <td className="p-2 text-right whitespace-nowrap">{v.odo_partida != null ? `${km(v.odo_partida)} → ${v.odo_llegada != null ? km(v.odo_llegada) : '—'}` : '—'}</td>
+                  <td className="p-2 whitespace-nowrap">{v.fecha}</td><td className="p-2">{v.guia || v.ref || '—'}</td><td className="p-2">{v.viaje || '—'}</td><td className="p-2"><Cut max="max-w-28">{v.ot_oc || '—'}</Cut></td>
+                  <td className="p-2">{v.tipo || '—'}</td><td className="p-2"><Cut max="max-w-40">{v.cliente || '—'}</Cut></td><td className="p-2"><Cut max="max-w-32">{v.zona || '—'}</Cut></td><td className="p-2"><Cut max="max-w-40">{v.destino || '—'}</Cut></td>
+                  <td className="p-2 text-right whitespace-nowrap">{v.odo_partida != null ? km(v.odo_partida) : '—'}</td><td className="p-2 text-right">{v.odo_llegada != null ? km(v.odo_llegada) : '—'}</td>
                   <td className="p-2 text-right" title={v.km_dia != null ? `Km del día: ${km(v.km_dia)}` : undefined}>{v.km != null ? km(v.km) : '—'}</td><td className="p-2" title={v.observaciones || undefined}>{KM_FUENTE[v.km_fuente] || v.km_fuente}</td>
                 </tr>))}
               </tbody>

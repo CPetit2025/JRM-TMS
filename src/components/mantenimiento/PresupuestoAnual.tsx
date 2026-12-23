@@ -1,5 +1,6 @@
 "use client"
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -117,9 +118,9 @@ export function PresupuestoAnual() {
         </section>
 
         <section className="overflow-x-auto rounded-xl border bg-white">
-          <DataTable className="w-full min-w-[1100px] text-sm">
+          <DataTable className="whitespace-nowrap w-full min-w-[1100px] text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500">
-              <tr><th className="p-2 text-left">Unidad</th>{MESES.map(m => <th key={m} className="w-12 p-1 text-center">{m}</th>)}
+              <tr><th className="p-2 text-left">Unidad</th><th className="p-2 text-right">Uso anual</th>{MESES.map(m => <th key={m} className="w-12 p-1 text-center">{m}</th>)}
                 <th className="p-2 text-right">Preventivo</th><th className="p-2 text-right">Reserva corr.</th><th className="p-2 text-right">% corr. 12m</th><th className="p-2 text-right">MTBF</th><th className="p-2">Planes</th></tr>
             </thead>
             <tbody>
@@ -151,14 +152,14 @@ export function PresupuestoAnual() {
 
 function FamRows({ fam, us, umbral, onValidar }: { fam: string; us: Unidad[]; umbral: number; onValidar?: (u: Unidad) => void }) {
   return <>
-    <tr className="bg-slate-50/60"><td colSpan={18} className="px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-[#1F1D1B]">{fam}</td></tr>
-    {us.map(u => <tr key={u.vehicle_id} className="border-t align-top">
+    <tr className="bg-slate-50/60"><td colSpan={19} className="px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-[#1F1D1B]">{fam}</td></tr>
+    {us.map(u => <tr key={u.vehicle_id} className="border-t">
       <td className="p-2">
         <Link href={`/mantenimiento/flota/${encodeURIComponent(u.plate)}`} className="font-semibold text-[#1F1D1B] hover:underline">{u.plate}</Link>
-        <div className="text-[11px] text-slate-500">{u.uso_anual ? `${fmt(u.uso_anual)} ${u.lectura === 'HORAS' ? 'h' : 'km'}/año` : u.lectura === 'CALENDARIO' ? 'Por calendario' : 'Uso sin dato'}</div>
       </td>
+      <td className="p-2 text-right text-slate-600">{u.uso_anual ? `${fmt(u.uso_anual)} ${u.lectura === 'HORAS' ? 'h' : 'km'}` : u.lectura === 'CALENDARIO' ? 'Por calendario' : 'Sin dato'}</td>
       {u.meses.map(m => <td key={m.mes} className="p-1 text-center">
-        <div className="flex flex-col items-center gap-0.5">{m.servicios.map((s, i) => <span key={i} title={`${s.servicio} · ${s.fecha} · ${soles(s.costo)}${s.vencido ? ' · vencido' : ''}`}
+        <div className="flex justify-center gap-0.5">{m.servicios.map((s, i) => <span key={i} title={`${s.servicio} · ${s.fecha} · ${soles(s.costo)}${s.vencido ? ' · vencido' : ''}`}
           className={`rounded px-1 text-[10px] font-bold ${s.vencido ? 'bg-red-100 text-[#cf152d]' : 'bg-blue-50 text-blue-800'}`}>{corto(s.servicio)}</span>)}</div>
       </td>)}
       <td className="p-2 text-right font-semibold">{soles(u.preventivo)}</td>
@@ -207,10 +208,10 @@ function ValidarPlanes({ unidad, onClose, onSaved }: { unidad: Unidad; onClose: 
         <p className="text-slate-600">Confirme la última vez que se hizo cada servicio. Los valores propuestos salen del historial; corríjalos si hubo servicios después de junio.
           Lectura actual: {lect.odometro ? `${fmt(lect.odometro)} km` : ''}{lect.horometro ? ` ${fmt(lect.horometro)} h` : ''}.</p>
         <div className="max-h-[60vh] overflow-y-auto">
-          <DataTable className="w-full">
-            <thead className="text-left text-xs text-slate-500"><tr><th className="p-1">Servicio</th><th className="p-1">Frecuencia</th><th className="p-1">Última fecha</th><th className="p-1">Última lectura</th><th className="p-1">Activar</th></tr></thead>
-            <tbody>{planes.map(p => <tr key={p.id} className="border-t align-top">
-              <td className="p-1"><b className="text-slate-800">{p.nombre}</b><div className="max-w-xs text-[11px] text-slate-500">{p.origen || 'Plan existente'}</div></td>
+          <DataTable className="whitespace-nowrap w-full">
+            <thead className="text-left text-xs text-slate-500"><tr><th className="p-1">Servicio</th><th className="p-1">Origen</th><th className="p-1">Frecuencia</th><th className="p-1">Última fecha</th><th className="p-1">Última lectura</th><th className="p-1">Activar</th></tr></thead>
+            <tbody>{planes.map(p => <tr key={p.id} className="border-t">
+              <td className="p-1 font-semibold text-slate-800"><Cut max="max-w-52">{p.nombre}</Cut></td><td className="p-1 text-slate-500"><Cut max="max-w-40">{p.origen || 'Plan existente'}</Cut></td>
               <td className="p-1 text-xs text-slate-600">{[p.km && `${fmt(p.km)} km`, p.horas && `${fmt(p.horas)} h`, p.dias && `${p.dias} d`].filter(Boolean).join(' o ')}</td>
               <td className="p-1"><input type="date" className={field} value={p.ultima_fecha || ''} onChange={e => set(p.id, 'ultima_fecha', e.target.value)} /></td>
               <td className="p-1">{p.km ? <input type="number" className={field} value={p.ultima_km ?? ''} onChange={e => set(p.id, 'ultima_km', e.target.value)} placeholder="km" />

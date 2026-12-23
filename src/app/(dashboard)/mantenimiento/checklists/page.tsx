@@ -1,5 +1,6 @@
 'use client'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { protectedFileHref } from '@/lib/protected-files'
 import { DataTable } from '@/components/ui/data-table'
 
@@ -83,7 +84,7 @@ function Checklists() {
   useEffect(() => { loadAll().then(apply) }, [apply])
 
   const filtered = useMemo(() => inspections.filter(i => resultFilter === 'TODOS' || i.global_result === resultFilter), [inspections, resultFilter])
-  const pg = usePagination(filtered, 'mantenimiento-checklists', (i, c) => [new Date(i.date).getTime(), i.vehicle_plate, i.inspection_type,
+  const pg = usePagination(filtered, 'mantenimiento-checklists', (i, c) => [new Date(i.date).getTime(), i.source, i.vehicle_plate, i.vehicle_type, i.inspection_type, i.template_name,
     RESULT_LABEL[i.global_result] || i.global_result, i.inspector_name || i.driver_name, Number(i.requests_created)][c])
 
   return (
@@ -115,17 +116,17 @@ function Checklists() {
               </select>
               <div className="bg-white border rounded-xl overflow-x-auto">
                 {filtered.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">Sin inspecciones registradas.</p> : (
-                  <><DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+                  <><DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
                     <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-                      <th className="text-left p-3">Fecha</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Tipo / plantilla</th>
+                      <th className="text-left p-3">Fecha</th><th className="text-left p-3">Origen</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Tipo de unidad</th><th className="text-left p-3">Tipo</th><th className="text-left p-3">Plantilla</th>
                       <th className="text-left p-3">Resultado</th><th className="text-left p-3">Inspector</th><th className="text-right p-3">Fallas generadas</th>
                     </tr></thead>
                     <tbody className="divide-y">
                       {pg.pageRows.map(i => (
                         <tr key={i.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => setDetail(i)}>
-                          <td className="p-3">{format(new Date(i.date), 'dd/MM/yyyy HH:mm')}<div className="text-[11px] text-slate-400">{i.source}</div></td>
-                          <td className="p-3 font-semibold">{i.vehicle_plate}<div className="text-[11px] text-slate-500 font-normal">{i.vehicle_type}</div></td>
-                          <td className="p-3">{i.inspection_type}<div className="text-xs text-slate-500">{i.template_name}</div></td>
+                          <td className="p-3">{format(new Date(i.date), 'dd/MM/yyyy HH:mm')}</td><td className="p-3 text-slate-500">{i.source || '—'}</td>
+                          <td className="p-3 font-semibold">{i.vehicle_plate}</td><td className="p-3 text-slate-600">{i.vehicle_type || '—'}</td>
+                          <td className="p-3">{i.inspection_type}</td><td className="p-3"><Cut max="max-w-64">{i.template_name || '—'}</Cut></td>
                           <td className="p-3"><span className={`px-2 py-1 rounded text-xs font-bold ${RESULT_STYLE[i.global_result] || ''}`}>{RESULT_LABEL[i.global_result] || i.global_result}</span></td>
                           <td className="p-3 text-slate-600">{i.inspector_name || i.driver_name || '—'}</td>
                           <td className="p-3 text-right">{i.requests_created}</td>

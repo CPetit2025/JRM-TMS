@@ -1,5 +1,6 @@
 'use client'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { protectedFileHref } from '@/lib/protected-files'
 import { DataTable } from '@/components/ui/data-table'
 import { cellValue, usePagination } from '@/lib/use-pagination'
@@ -145,7 +146,7 @@ function Cumplimiento() {
             <Section action={puedeEditar ? () => setModal('ddoc') : undefined} label="Registrar documento">
               <Table rows={data.ddocs} empty="Sin documentos de conductores" cols={[
                 ['Conductor', r => `${r.drivers?.first_name ?? ''} ${r.drivers?.last_name ?? ''}`], ['Documento', r => r.doc_type.replace(/_/g, ' ')],
-                ['Número / categoría', r => [r.doc_number, r.category].filter(Boolean).join(' · ') || '—'], ['Vence', r => d(r.expiry_date)],
+                ['Número', r => r.doc_number || '—'], ['Categoría', r => r.category || '—'], ['Vence', r => d(r.expiry_date)],
                 ['Estado', r => <Badge v={new Date(`${r.expiry_date}T23:59:59`) < new Date() ? 'VENCIDO' : 'VIGENTE'} />]]} />
             </Section>
           )}
@@ -154,7 +155,7 @@ function Cumplimiento() {
             <Section action={puedeEditar ? () => setModal('fine') : undefined} label="Registrar multa/papeleta">
               <Table rows={data.fines} empty="Sin multas registradas" cols={[
                 ['Fecha', r => d(r.infraction_date)], ['Unidad', r => r.vehicle_plate], ['Conductor', r => r.drivers ? `${r.drivers.first_name} ${r.drivers.last_name}` : '—'],
-                ['Entidad / N°', r => `${r.entity} · ${r.ticket_number}`], ['Código', r => r.infraction_code || '—'], ['Importe', r => money(r.amount)],
+                ['Entidad', r => r.entity || '—'], ['N° papeleta', r => r.ticket_number || '—'], ['Código', r => r.infraction_code || '—'], ['Importe', r => money(r.amount)],
                 ['Vence', r => d(r.due_date)], ['Responsable', r => r.responsibility.replace('_', ' ')], ['Estado', r => <Badge v={r.status} />],
                 ['', r => puedeEditar && FINE_NEXT[r.status]?.length ? (
                   <select className="border rounded px-1 py-0.5 text-xs" value="" onChange={e => e.target.value && transitionFine(r, e.target.value)}>
@@ -167,7 +168,7 @@ function Cumplimiento() {
             <Section action={puedeEditar ? () => setModal('incident') : undefined} label="Registrar siniestro/incidente">
               <Table rows={data.incidents} empty="Sin siniestros registrados" cols={[
                 ['Fecha', r => d(r.occurred_at)], ['Unidad', r => r.vehicle_plate], ['Tipo', r => r.incident_type], ['Criticidad', r => r.severity],
-                ['Descripción', r => <span className="line-clamp-2 max-w-xs block">{r.description}</span>], ['Costo final', r => r.final_cost != null ? money(r.final_cost) : `est. ${money(r.estimated_cost)}`],
+                ['Descripción', r => r.description || '—'], ['Costo', r => money(r.final_cost ?? r.estimated_cost)], ['Tipo de costo', r => r.final_cost != null ? 'Final' : 'Estimado'],
                 ['Seguro', r => money(r.insurance_coverage)], ['Responsable', r => r.responsibility.replace('_', ' ')], ['Estado', r => <Badge v={r.status} />],
                 ['', r => puedeEditar && r.status !== 'CERRADO' ? <button onClick={() => setEditIncident(r)} className="px-2 py-1 border rounded text-xs">Gestionar</button> : null]]} />
             </Section>
@@ -189,14 +190,17 @@ function Badge({ v }: { v: string }) {
 function Section({ action, label, children }: { action?: () => void; label: string; children: React.ReactNode }) {
   return <div className="space-y-3">{action && <button onClick={action} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm flex items-center gap-2"><Plus className="w-4 h-4" />{label}</button>}{children}</div>
 }
+// Una línea por celda: el texto largo se corta y se lee completo al pasar el cursor
+const cell = (v: React.ReactNode) => typeof v === 'string' ? <Cut max="max-w-72">{v}</Cut> : v
+
 function Table({ rows, cols, empty }: { rows: Row[]; cols: [string, (r: Row) => React.ReactNode][]; empty: string }) {
   const pg = usePagination(rows, `mantenimiento-documentos:${empty}`, (r, c) => cellValue(cols[c]?.[1](r)))
   if (!rows.length) return <p className="text-sm text-slate-500 p-4">{empty}</p>
   return (
     <div className="bg-white border rounded-xl overflow-x-auto">
-      <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+      <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
         <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{cols.map(([h], i) => <th key={i} className="text-left p-3">{h}</th>)}</tr></thead>
-        <tbody className="divide-y">{pg.pageRows.map((r, i) => <tr key={r.id ?? r.ref_id ?? i}>{cols.map(([, fn], j) => <td key={j} className="p-3">{fn(r)}</td>)}</tr>)}</tbody>
+        <tbody className="divide-y">{pg.pageRows.map((r, i) => <tr key={r.id ?? r.ref_id ?? i}>{cols.map(([, fn], j) => <td key={j} className="p-3">{cell(fn(r))}</td>)}</tr>)}</tbody>
       </DataTable>
       <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="registros" compact />
     </div>

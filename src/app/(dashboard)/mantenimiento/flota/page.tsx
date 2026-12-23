@@ -1,5 +1,6 @@
 "use client"
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
@@ -85,8 +86,9 @@ export default function FlotaPage() {
   const typeOk = !vehicleFilters.type || matchesClass(vehicleFilters.type, fc.clase)
   const filteredVehicles = filterFleetVehicles(classVehicles, drivers, carriers, typeOk ? vehicleFilters : { ...vehicleFilters, type: '' }, limaDay())
   const filteredDrivers = filterFleetDrivers(drivers, vehicles, carriers, driverFilters)
-  const vehiclePg = usePagination(filteredVehicles, 'mantenimiento-flota:vehicles', (v, c) => [v.plate, v.type, Number(v.weight_capacity), v.carriers?.business_name, v.status, null][c])
-  const driverPg = usePagination(filteredDrivers, 'mantenimiento-flota:drivers', (d, c) => [`${d.first_name} ${d.last_name}`, d.document_number, d.license_number, d.license_expiration,
+  const vehiclePg = usePagination(filteredVehicles, 'mantenimiento-flota:vehicles', (v, c) => { const d = drivers.find(x => x.id === v.assigned_driver_id); return [v.plate, d ? `${d.first_name} ${d.last_name}` : null, d ? (d.profile_id ? 'Vinculado' : 'Sin cuenta') : null, v.type, v.brand, v.model, v.year,
+    Number(v.weight_capacity), Number(v.volume_capacity), v.status, v.is_active === false ? 'Inactiva' : 'Activa', v.is_blocked ? 'Sí' : 'No', v.carriers?.business_name, null][c] })
+  const driverPg = usePagination(filteredDrivers, 'mantenimiento-flota:drivers', (d, c) => [`${d.first_name} ${d.last_name}`, vehicles.find(v => v.assigned_driver_id === d.id)?.plate, d.document_number, d.license_number, d.license_category, d.license_expiration,
     d.carriers?.business_name, d.profile_id ? 'Vinculado' : 'Sin cuenta', d.is_active !== false ? 'ACTIVO' : 'INACTIVO', null][c])
 
   // Forms
@@ -667,21 +669,29 @@ export default function FlotaPage() {
           {activeTab === 'vehicles' && (
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
               <div className="overflow-auto max-h-[calc(100vh-220px)]">
-          <DataTable className="w-full text-left border-collapse relative" onSortChange={vehiclePg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-left border-collapse relative" onSortChange={vehiclePg.onSortChange}>
             <thead className="sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
               <tr className="bg-slate-50  border-slate-200">
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Placa</th>
-                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo / Marca</th>
-                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Capacidad</th>
-                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Transportista</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Conductor</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">App</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Marca</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Modelo</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Año</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Carga (kg)</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Volumen (m³)</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Estado</th>
-                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Acciones</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Activa</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Bloqueo</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Transportista</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right sticky right-0 bg-slate-50">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {filteredVehicles.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="p-8 text-center text-slate-500">
+                        <td colSpan={14} className="p-8 text-center text-slate-500">
                           No hay vehículos registrados
                         </td>
                       </tr>
@@ -698,30 +708,29 @@ export default function FlotaPage() {
                         >
                           <td className="p-4 font-bold text-[#1F1D1B] group-hover:text-blue-600 transition-colors">
                             {v.plate}
-                            <div className="mt-1 text-xs font-normal text-slate-500">{v.assigned_driver_id ? (() => { const d = drivers.find(driver => driver.id === v.assigned_driver_id); return d ? `${d.first_name} ${d.last_name} · ${d.profile_id ? 'App vinculado' : 'Sin cuenta de app'}` : 'Conductor asignado' })() : 'Sin conductor asignado'}</div>
                           </td>
-                          <td className="p-4">
-                            <div className="text-sm font-medium text-slate-800">{v.type}</div>
-                            <div className="text-xs text-slate-500">{v.brand} {v.model} ({v.year})</div>
-                          </td>
-                          <td className="p-4">
-                            <div className="text-sm text-slate-600 font-medium">{v.weight_capacity} KG</div>
-                            <div className="text-xs text-slate-500">{v.volume_capacity} M³</div>
-                          </td>
-                          <td className="p-4 text-sm text-slate-600">{v.carriers?.business_name || 'N/A'}</td>
+                          {(() => { const d = drivers.find(driver => driver.id === v.assigned_driver_id); return <>
+                            <td className="p-4 text-slate-600"><Cut max="max-w-48">{d ? `${d.first_name} ${d.last_name}` : v.assigned_driver_id ? 'Conductor asignado' : 'Sin conductor'}</Cut></td>
+                            <td className="p-4 text-slate-600">{d ? (d.profile_id ? 'Vinculado' : 'Sin cuenta') : '—'}</td>
+                          </> })()}
+                          <td className="p-4 font-medium text-slate-800">{v.type}</td>
+                          <td className="p-4 text-slate-600">{v.brand || '—'}</td>
+                          <td className="p-4 text-slate-600"><Cut max="max-w-32">{v.model || '—'}</Cut></td>
+                          <td className="p-4 text-slate-600">{v.year || '—'}</td>
+                          <td className="p-4 text-right text-slate-600">{v.weight_capacity ?? '—'}</td>
+                          <td className="p-4 text-right text-slate-600">{v.volume_capacity ?? '—'}</td>
                           <td className="p-4">
                             <span className={`px-2 py-1 text-xs font-semibold rounded-full ${STATUS_BADGE[v.status] || 'bg-slate-100 text-slate-700'}`}>
                               {v.status?.replace(/_/g, ' ')}
                             </span>
-                            {v.is_active === false && <div className="mt-1 text-[11px] font-semibold text-slate-500">Inactiva</div>}
-                            {v.is_blocked && (
-                              <div className="mt-1 text-[11px] text-red-600" title={v.block_reason || ''}>Bloqueo administrativo</div>
-                            )}
                           </td>
-                          <td className="p-4 text-right">
+                          <td className="p-4 text-slate-600">{v.is_active === false ? <span className="font-semibold text-slate-500">Inactiva</span> : 'Activa'}</td>
+                          <td className="p-4">{v.is_blocked ? <span className="text-red-600" title={v.block_reason || ''}>Administrativo</span> : '—'}</td>
+                          <td className="p-4 text-slate-600"><Cut max="max-w-52">{v.carriers?.business_name || 'N/A'}</Cut></td>
+                          <td className="sticky right-0 bg-white p-4 text-right group-hover:bg-slate-50">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button type="button" onClick={e => { e.stopPropagation(); router.push(fichaHref(v.plate)) }} className="min-h-11 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#1F1D1B] hover:bg-slate-50">Ver ficha</button>
-                              {(puedeEditar || canRelease) && <TableActions label={`Más acciones de ${v.plate}`} actions={[
+                              <button type="button" onClick={e => { e.stopPropagation(); router.push(fichaHref(v.plate)) }} className="h-7 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#1F1D1B] hover:bg-slate-50">Ver ficha</button>
+                              {(puedeEditar || canRelease) && <TableActions compact label={`Más acciones de ${v.plate}`} actions={[
                                 { id: 'edit', label: 'Editar vehículo', icon: <Edit2 className="h-4 w-4" />, onSelect: () => handleEditVehicle(v) },
                                 ...(canRelease ? [{ id: 'release-op', label: 'Liberar para operar', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => void releaseUnitForOperation(v.plate).then(ok => { if (ok) fetchData() }) }] : []),
                                 ...(!canRelease && v.status !== 'DISPONIBLE' ? [{ id: 'release', label: 'Liberar unidad', icon: <ShieldCheck className="h-4 w-4" />, onSelect: () => handleTransitionVehicle(v.plate, 'DISPONIBLE', `¿Liberar ${v.plate}? Se validará su elegibilidad.`) }] : []),
@@ -748,12 +757,14 @@ export default function FlotaPage() {
           {activeTab === 'drivers' && (
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
               <div className="overflow-auto max-h-[calc(100vh-220px)]">
-          <DataTable className="w-full text-left border-collapse relative" onSortChange={driverPg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-left border-collapse relative" onSortChange={driverPg.onSortChange}>
             <thead className="sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
               <tr className="bg-slate-50  border-slate-200">
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Nombre Completo</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Unidad</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Documento (DNI)</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Licencia</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoría</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Vencimiento</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Transportista</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Acceso App</th>
@@ -764,21 +775,18 @@ export default function FlotaPage() {
                   <tbody className="divide-y divide-slate-100">
                     {filteredDrivers.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="p-8 text-center text-slate-500">
+                        <td colSpan={10} className="p-8 text-center text-slate-500">
                           No hay conductores registrados
                         </td>
                       </tr>
                     ) : (
                       driverPg.pageRows.map(d => (
                         <tr key={d.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="p-4 font-bold text-[#1F1D1B]">{d.first_name} {d.last_name}<div className="mt-1 text-xs font-normal text-slate-500">{vehicles.find(v => v.assigned_driver_id === d.id)?.plate || 'Sin unidad asignada'}</div></td>
+                          <td className="p-4 font-bold text-[#1F1D1B]"><Cut max="max-w-64">{`${d.first_name} ${d.last_name}`}</Cut></td>
+                          <td className="p-4 text-slate-600">{vehicles.find(v => v.assigned_driver_id === d.id)?.plate || 'Sin unidad'}</td>
                           <td className="p-4 text-sm text-slate-600">{d.document_number}</td>
-                          <td className="p-4">
-                            <div className="text-sm font-medium text-slate-800">{d.license_number}</div>
-                            <div className="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded inline-block mt-1">
-                              Cat. {d.license_category}
-                            </div>
-                          </td>
+                          <td className="p-4 font-medium text-slate-800">{d.license_number || '—'}</td>
+                          <td className="p-4">{d.license_category ? <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">{d.license_category}</span> : '—'}</td>
                           <td className="p-4">
                             {d.license_expiration ? (
                               (() => {
@@ -794,7 +802,7 @@ export default function FlotaPage() {
                               <span className="text-xs text-slate-400">No reg.</span>
                             )}
                           </td>
-                          <td className="p-4 text-sm text-slate-600">{d.carriers?.business_name || 'N/A'}</td>
+                          <td className="p-4 text-sm text-slate-600"><Cut max="max-w-52">{d.carriers?.business_name || 'N/A'}</Cut></td>
                           <td className="p-4 text-xs text-slate-600">{d.profile_id ? 'Vinculado' : 'Sin cuenta'}</td>
                           <td className="p-4">
                             <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
@@ -807,7 +815,7 @@ export default function FlotaPage() {
                             <div className="flex items-center justify-end gap-2">
                               {puedeEditar && <button
                                 onClick={() => handleEditDriver(d)}
-                                className="p-2 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded-lg hover:bg-slate-100"
+                                className="p-1.5 text-slate-400 hover:text-[#1F1D1B] transition-colors rounded-lg hover:bg-slate-100"
                                 title="Editar Conductor"
                               >
                                 <Edit2 className="w-4 h-4" />
@@ -815,14 +823,14 @@ export default function FlotaPage() {
                               {role === 'admin' && <button
                                 type="button"
                                 onClick={() => openDriverAccess(d)}
-                                className="p-2 text-slate-400 hover:text-emerald-700 transition-colors rounded-lg hover:bg-emerald-50"
+                                className="p-1.5 text-slate-400 hover:text-emerald-700 transition-colors rounded-lg hover:bg-emerald-50"
                                 title={d.profile_id ? 'Restablecer contraseña de la app' : 'Crear acceso a la app'}
                               >
                                 <KeyRound className="w-4 h-4" />
                               </button>}
                               {puedeEditar && <button
                                 onClick={() => handleDeleteDriver(d.id)}
-                                className="p-2 text-slate-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50"
+                                className="p-1.5 text-slate-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50"
                                 title="Eliminar Conductor"
                               >
                                 <Trash2 className="w-4 h-4" />

@@ -1,5 +1,6 @@
 'use client'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
@@ -88,10 +89,10 @@ function Neumaticos() {
 
   const filtered = useMemo(() => scoped.filter(t => (estado === 'TODOS' || t.estado === estado || t.tread_status === estado) &&
     (!search || `${t.codigo_interno} ${t.marca || ''} ${t.medida || ''} ${t.vehicle_plate || ''}`.toLowerCase().includes(search.toLowerCase()))), [scoped, search, estado])
-  const pg = usePagination(filtered, 'mantenimiento-neumaticos', (t, c) => [t.codigo_interno, t.estado, t.vehicle_plate ? `${t.vehicle_plate} · ${t.position}` : null,
-    t.cocada_actual, Number(t.km_total || 0), Number(t.retread_count), Number(t.cost_total ?? 0), t.cost_per_km, null][c])
+  const pg = usePagination(filtered, 'mantenimiento-neumaticos', (t, c) => [t.codigo_interno, t.marca, t.modelo, t.medida, t.dot, t.estado, t.vehicle_plate, t.vehicle_plate ? t.position : null,
+    t.cocada_actual, t.wear_pct, Number(t.km_total || 0), Number(t.retread_count), Number(t.cost_total ?? 0), t.cost_per_km, null][c])
   const historyPg = usePagination(scopedHistory.filter(h => !historyTire || h.tire_id === historyTire), 'mantenimiento-neumaticos:historial', (h, c) => [new Date(h.created_at).getTime(),
-    h.codigo_interno, h.tipo_movimiento, h.vehicle_plate, h.current_odometer, h.cocada, h.km_accumulated, h.cost, [h.reason, h.created_by_name].filter(Boolean).join(' · ')][c])
+    h.codigo_interno, h.tipo_movimiento, h.vehicle_plate, h.position_from, h.position, h.current_odometer, h.cocada, h.km_accumulated, h.cost, h.reason, h.created_by_name][c])
 
 
   const kpis = useMemo(() => {
@@ -145,19 +146,20 @@ function Neumaticos() {
                 </select>
               </div>
               <div className="bg-white border rounded-xl overflow-x-auto">
-                <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+                <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
                   <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-                    <th className="text-left p-3">Neumático</th><th className="text-left p-3">Estado</th><th className="text-left p-3">Ubicación</th>
-                    <th className="text-right p-3">Cocada</th><th className="text-right p-3">Km</th><th className="text-right p-3">Reenc.</th>
+                    <th className="text-left p-3">Neumático</th><th className="text-left p-3">Marca</th><th className="text-left p-3">Modelo</th><th className="text-left p-3">Medida</th><th className="text-left p-3">DOT</th><th className="text-left p-3">Estado</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Posición</th>
+                    <th className="text-right p-3">Cocada</th><th className="text-right p-3">Desgaste</th><th className="text-right p-3">Km</th><th className="text-right p-3">Reenc.</th>
                     <th className="text-right p-3">Costo total</th><th className="text-right p-3">Costo/km</th><th className="p-3"></th>
                   </tr></thead>
                   <tbody className="divide-y">
                     {pg.pageRows.map(t => (
                       <tr key={t.id}>
-                        <td className="p-3"><div className="font-semibold">{t.codigo_interno}</div><div className="text-xs text-slate-500">{[t.marca, t.modelo, t.medida].filter(Boolean).join(' · ')}{t.dot ? ` · DOT ${t.dot}` : ''}</div></td>
+                        <td className="p-3 font-semibold">{t.codigo_interno}</td><td className="p-3">{t.marca || '—'}</td><td className="p-3"><Cut max="max-w-36">{t.modelo || '—'}</Cut></td><td className="p-3">{t.medida || '—'}</td><td className="p-3">{t.dot || '—'}</td>
                         <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${ESTADO_STYLE[t.estado]}`}>{t.estado}</span></td>
-                        <td className="p-3">{t.vehicle_plate ? `${t.vehicle_plate} · ${t.position}` : '—'}</td>
-                        <td className={`p-3 text-right ${TREAD_STYLE[t.tread_status]}`}>{t.cocada_actual ?? '—'} mm{t.wear_pct != null && <div className="text-[11px] text-slate-400">desgaste {t.wear_pct}%</div>}</td>
+                        <td className="p-3">{t.vehicle_plate || '—'}</td><td className="p-3">{(t.vehicle_plate && t.position) || '—'}</td>
+                        <td className={`p-3 text-right ${TREAD_STYLE[t.tread_status]}`}>{t.cocada_actual ?? '—'} mm</td>
+                        <td className="p-3 text-right text-slate-500">{t.wear_pct != null ? `${t.wear_pct}%` : '—'}</td>
                         <td className="p-3 text-right">{Number(t.km_total || 0).toLocaleString('es-PE')}</td>
                         <td className="p-3 text-right">{t.retread_count}/{t.max_retreads}</td>
                         <td className="p-3 text-right">{money(t.cost_total)}</td>
@@ -174,7 +176,7 @@ function Neumaticos() {
                         </td>
                       </tr>
                     ))}
-                    {filtered.length === 0 && <tr><td colSpan={9} className="p-8 text-center text-slate-500">Sin neumáticos con estos filtros.</td></tr>}
+                    {filtered.length === 0 && <tr><td colSpan={15} className="p-8 text-center text-slate-500">Sin neumáticos con estos filtros.</td></tr>}
                   </tbody>
                 </DataTable>
               </div>
@@ -209,10 +211,10 @@ function Neumaticos() {
                 <option value="">Todos los neumáticos</option>{scoped.map(t => <option key={t.id} value={t.id}>{t.codigo_interno}</option>)}
               </select>
               <div className="bg-white border rounded-xl overflow-x-auto">
-                <DataTable className="w-full text-sm" onSortChange={historyPg.onSortChange}>
+                <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={historyPg.onSortChange}>
                   <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-                    <th className="text-left p-3">Fecha</th><th className="text-left p-3">Neumático</th><th className="text-left p-3">Evento</th><th className="text-left p-3">Unidad / posición</th>
-                    <th className="text-right p-3">Odómetro</th><th className="text-right p-3">Cocada</th><th className="text-right p-3">Km</th><th className="text-right p-3">Costo</th><th className="text-left p-3">Detalle</th>
+                    <th className="text-left p-3">Fecha</th><th className="text-left p-3">Neumático</th><th className="text-left p-3">Evento</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Desde</th><th className="text-left p-3">Posición</th>
+                    <th className="text-right p-3">Odómetro</th><th className="text-right p-3">Cocada</th><th className="text-right p-3">Km</th><th className="text-right p-3">Costo</th><th className="text-left p-3">Motivo</th><th className="text-left p-3">Usuario</th>
                   </tr></thead>
                   <tbody className="divide-y">
                     {historyPg.pageRows.map(h => (
@@ -220,12 +222,12 @@ function Neumaticos() {
                         <td className="p-3">{format(new Date(h.created_at), 'dd/MM/yyyy HH:mm')}</td>
                         <td className="p-3">{h.codigo_interno}</td>
                         <td className="p-3 font-medium">{h.tipo_movimiento.replace('_', ' ')}</td>
-                        <td className="p-3">{h.vehicle_plate ? `${h.vehicle_plate} ${h.position_from ? `${h.position_from} → ` : ''}${h.position || ''}` : '—'}</td>
+                        <td className="p-3">{h.vehicle_plate || '—'}</td><td className="p-3">{(h.vehicle_plate && h.position_from) || '—'}</td><td className="p-3">{(h.vehicle_plate && h.position) || '—'}</td>
                         <td className="p-3 text-right">{h.current_odometer ?? '—'}</td>
                         <td className="p-3 text-right">{h.cocada ?? '—'}</td>
                         <td className="p-3 text-right">{h.km_accumulated ?? '—'}</td>
                         <td className="p-3 text-right">{h.cost != null ? money(h.cost) : '—'}</td>
-                        <td className="p-3 text-xs text-slate-500">{[h.reason, h.created_by_name].filter(Boolean).join(' · ')}</td>
+                        <td className="p-3 text-xs text-slate-500"><Cut max="max-w-64">{h.reason || '—'}</Cut></td><td className="p-3 text-xs text-slate-500">{h.created_by_name || '—'}</td>
                       </tr>
                     ))}
                   </tbody>

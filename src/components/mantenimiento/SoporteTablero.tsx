@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -156,13 +157,13 @@ export default function SoporteTablero() {
             <section className="rounded-xl border bg-white p-4">
               <h2 className="mb-2 text-sm font-bold text-slate-800">Respuesta por criticidad (plazos SLA)</h2>
               <div className="overflow-x-auto">
-                <DataTable className="w-full text-sm">
-                  <thead className="text-[11px] uppercase text-slate-500"><tr><th className="p-2 text-left">Criticidad</th><th className="p-2 text-right">Plazo respuesta / solución</th><th className="p-2 text-right">Recibidas</th><th className="p-2 text-right">Respuesta mediana</th><th className="p-2 text-left">Dentro del plazo</th><th className="p-2 text-right">Abiertas</th></tr></thead>
+                <DataTable className="whitespace-nowrap w-full text-sm">
+                  <thead className="text-[11px] uppercase text-slate-500"><tr><th className="p-2 text-left">Criticidad</th><th className="p-2 text-right">Plazo respuesta</th><th className="p-2 text-right">Plazo solución</th><th className="p-2 text-right">Recibidas</th><th className="p-2 text-right">Respuesta mediana</th><th className="p-2 text-left">Dentro del plazo</th><th className="p-2 text-right">Abiertas</th></tr></thead>
                   <tbody className="divide-y">
                     {(d.por_criticidad || []).map((c: Row) => (
                       <tr key={c.criticidad}>
                         <td className="p-2"><span className={`rounded px-2 py-0.5 text-xs font-bold ${SEV[c.criticidad] || ''}`}>{SEV_TXT[c.criticidad] || c.criticidad}</span></td>
-                        <td className="p-2 text-right text-slate-500">{horas(c.sla_respuesta_h)} / {horas(c.sla_solucion_h)}</td>
+                        <td className="p-2 text-right text-slate-500">{horas(c.sla_respuesta_h)}</td><td className="p-2 text-right text-slate-500">{horas(c.sla_solucion_h)}</td>
                         <td className="p-2 text-right font-semibold">{c.recibidas ?? 0}</td>
                         <td className="p-2 text-right">{horas(c.respuesta_mediana_h)}</td>
                         <td className="p-2"><Barra v={c.respuesta_en_sla_pct} /></td>
@@ -198,19 +199,20 @@ export default function SoporteTablero() {
             </div>
             {abiertas.length === 0 ? <p className="p-6 text-center text-sm text-emerald-700">No hay fallas abiertas.</p> : (
               <div className="overflow-x-auto">
-                <DataTable className="w-full min-w-[900px] text-sm">
+                <DataTable className="whitespace-nowrap w-full min-w-[900px] text-sm">
                   <thead className="bg-slate-50 text-[11px] uppercase text-slate-500"><tr>
                     <th className="p-2 text-left">Unidad</th><th className="p-2 text-left">Criticidad</th><th className="p-2 text-left">Falla</th><th className="p-2 text-left">Reportó</th>
-                    <th className="p-2 text-right">Abierta hace</th><th className="p-2 text-left">Estado</th><th className="p-2 text-left">Técnico</th><th className="p-2" />
+                    <th className="p-2 text-right">Abierta hace</th><th className="p-2 text-left">Plazo</th><th className="p-2 text-left">Estado</th><th className="p-2 text-left">Técnico</th><th className="p-2" />
                   </tr></thead>
                   <tbody className="divide-y">
                     {abiertas.map((f: Row) => (
                       <tr key={f.id} className={f.fuera_sla ? 'bg-red-50/50' : ''}>
                         <td className="p-2 font-bold"><MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(f.placa)} className="text-[#1F5C99] hover:underline" title="Abrir la ficha Flota 360°">{f.placa}</MaybeLink></td>
                         <td className="p-2"><span className={`rounded px-2 py-0.5 text-xs font-bold ${SEV[f.criticidad] || ''}`}>{SEV_TXT[f.criticidad] || f.criticidad}</span></td>
-                        <td className="max-w-[320px] p-2 text-xs text-slate-700"><MaybeLink can={canOpen(FALLAS_PATH)} href={fallaHref(f.id)} className="hover:underline" title="Abrir la falla">{f.descripcion}</MaybeLink></td>
+                        <td className="p-2 text-xs text-slate-700"><MaybeLink can={canOpen(FALLAS_PATH)} href={fallaHref(f.id)} className="hover:underline" title="Abrir la falla"><Cut max="max-w-md">{f.descripcion}</Cut></MaybeLink></td>
                         <td className="p-2 text-xs text-slate-500">{f.reporto}</td>
-                        <td className="whitespace-nowrap p-2 text-right">{horas(f.horas_abierta)}{f.fuera_sla && <div className="text-[10px] font-bold text-[#cf152d]">fuera de plazo ({horas(f.sla_respuesta_h)})</div>}</td>
+                        <td className="whitespace-nowrap p-2 text-right">{horas(f.horas_abierta)}</td>
+                        <td className="p-2 text-xs">{f.fuera_sla ? <span className="font-bold text-[#cf152d]">Fuera de plazo ({horas(f.sla_respuesta_h)})</span> : '—'}</td>
                         <td className="p-2 text-xs">{f.estado}</td>
                         <td className="p-2 text-xs">{f.tecnico || <span className="text-amber-700">Sin técnico</span>}</td>
                         <td className="p-2 text-right">
@@ -232,7 +234,7 @@ export default function SoporteTablero() {
             <section className="rounded-xl border bg-white p-4">
               <h2 className="mb-2 text-sm font-bold text-slate-800">Por técnico</h2>
               {(d.por_tecnico || []).length === 0 ? <p className="text-sm text-slate-500">Sin fallas en el periodo.</p> : (
-                <DataTable className="w-full text-sm">
+                <DataTable className="whitespace-nowrap w-full text-sm">
                   <thead className="text-[11px] uppercase text-slate-500"><tr><th className="p-2 text-left">Técnico</th><th className="p-2 text-right">Fallas</th><th className="p-2 text-right">Respuesta mediana</th><th className="p-2 text-left">Dentro del plazo</th><th className="p-2 text-right">Cerradas</th><th className="p-2 text-right">Abiertas</th></tr></thead>
                   <tbody className="divide-y">
                     {d.por_tecnico.map((t: Row) => (

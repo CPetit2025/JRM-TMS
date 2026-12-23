@@ -1,5 +1,6 @@
 "use client"
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -179,8 +180,8 @@ export default function Flota360Page() {
       )}
       {tab === 'neumaticos' && (
         <Table empty="Sin neumáticos montados" rows={data.tires}
-          cols={[['Código', r => txt(r.codigo_interno)], ['Posición', r => txt(r.posicion_actual)], ['Marca / medida', r => `${txt(r.marca)} ${txt(r.medida)}`],
-            ['Cocada (mm)', r => `${txt(r.cocada_actual)} / ${txt(r.cocada_original)}`], ['Km', r => txt(r.total_km_travelled)], ['Estado', r => txt(r.estado)]]} />
+          cols={[['Código', r => txt(r.codigo_interno)], ['Posición', r => txt(r.posicion_actual)], ['Marca', r => txt(r.marca)], ['Medida', r => txt(r.medida)],
+            ['Cocada (mm)', r => txt(r.cocada_actual)], ['Cocada original', r => txt(r.cocada_original)], ['Km', r => txt(r.total_km_travelled)], ['Estado', r => txt(r.estado)]]} />
       )}
       {tab === 'documentos' && (
         <Table empty="Sin documentos en el repositorio (se usan las fechas del maestro)" rows={data.documents}
@@ -189,7 +190,7 @@ export default function Flota360Page() {
       {tab === 'cumplimiento' && (
         <div className="space-y-4">
           <Table empty="Sin multas ni papeletas" rows={data.fines || []}
-            cols={[['Fecha', r => date(r.infraction_date)], ['Entidad / N°', r => `${txt(r.entity)} · ${txt(r.ticket_number)}`], ['Conductor', r => txt(r.driver_name)],
+            cols={[['Fecha', r => date(r.infraction_date)], ['Entidad', r => txt(r.entity)], ['N° papeleta', r => txt(r.ticket_number)], ['Conductor', r => txt(r.driver_name)],
               ['Importe', r => money(r.amount)], ['Responsable', r => txt(r.responsibility)], ['Estado', r => txt(r.status)]]} />
           <Table empty="Sin siniestros ni incidentes" rows={data.incidents || []}
             cols={[['Fecha', r => date(r.occurred_at)], ['Tipo', r => txt(r.incident_type)], ['Criticidad', r => txt(r.severity)], ['Descripción', r => txt(r.description)],
@@ -268,14 +269,17 @@ function Dl({ items }: { items: [string, unknown][] }) {
   )
 }
 
+// Una línea por celda: el texto largo se corta y se lee completo al pasar el cursor
+const cell = (v: React.ReactNode) => typeof v === 'string' ? <Cut max="max-w-72">{v}</Cut> : v
+
 function Table({ rows, cols, empty }: { rows: Row[]; cols: [string, (r: Row) => React.ReactNode][]; empty: string }) {
   if (!rows.length) return <p className="text-sm text-slate-500">{empty}</p>
   return (
     <div className="bg-white border rounded-xl overflow-x-auto">
-      <DataTable className="w-full text-sm">
+      <DataTable className="whitespace-nowrap w-full text-sm">
         <thead className="bg-slate-50 text-xs text-slate-500 uppercase"><tr>{cols.map(([h]) => <th key={h} className="text-left p-2.5">{h}</th>)}</tr></thead>
         <tbody className="divide-y">
-          {rows.map((r, i) => <tr key={String(r.id ?? i)}>{cols.map(([h, fn]) => <td key={h} className="p-2.5">{fn(r)}</td>)}</tr>)}
+          {rows.map((r, i) => <tr key={String(r.id ?? i)}>{cols.map(([h, fn]) => <td key={h} className="p-2.5">{cell(fn(r))}</td>)}</tr>)}
         </tbody>
       </DataTable>
     </div>

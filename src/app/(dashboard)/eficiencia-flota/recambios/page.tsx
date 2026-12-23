@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { Fragment, Suspense, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -160,9 +161,9 @@ function Detalle({ a, puedeEditar, onGuardado }: { a: FeIprActivo; puedeEditar: 
   return (
     <div className="grid gap-3 bg-slate-50 p-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="overflow-x-auto rounded-lg border bg-white">
-        <DataTable className="w-full text-xs">
+        <DataTable className="whitespace-nowrap w-full text-xs">
           <thead className="bg-slate-50 text-[10px] uppercase text-slate-500"><tr>
-            <th className="p-2 text-left">Factor</th><th className="p-2 text-right">Resultado</th><th className="p-2 text-right">Referencia</th>
+            <th className="p-2 text-left">Factor</th><th className="p-2 text-left">Detalle</th><th className="p-2 text-right">Resultado</th><th className="p-2 text-right">Referencia</th>
             <th className="w-32 p-2 text-left">Puntaje</th><th className="p-2 text-right">Peso</th><th className="p-2 text-right">Aporte</th>
           </tr></thead>
           <tbody className="divide-y">
@@ -179,7 +180,8 @@ function Detalle({ a, puedeEditar, onGuardado }: { a: FeIprActivo; puedeEditar: 
                 : f!.codigo === 'seguridad' && d.sistemas ? String(d.sistemas) : ''
               return (
                 <tr key={f!.codigo} className={f!.peso === 0 ? 'text-slate-400' : ''}>
-                  <td className="p-2"><div className="font-semibold text-slate-800">{f!.nombre}</div>{extra && <div className="text-[10px] text-slate-500">{extra}</div>}</td>
+                  <td className="p-2 font-semibold text-slate-800">{f!.nombre}</td>
+                  <td className="p-2 text-slate-500"><Cut max="max-w-md">{extra || '—'}</Cut></td>
                   <td className="whitespace-nowrap p-2 text-right font-semibold">{valorTxt(f!)}</td>
                   <td className="whitespace-nowrap p-2 text-right text-slate-500">{f!.referencia != null ? (f!.unidad.startsWith('S/') ? `S/ ${fmt(f!.referencia, 2)}` : fmt(f!.referencia)) : ''}</td>
                   <td className="p-2">{p == null ? <span className="text-slate-400">sin dato</span> : (
@@ -236,10 +238,11 @@ function Detalle({ a, puedeEditar, onGuardado }: { a: FeIprActivo; puedeEditar: 
 function Tabla({ A, abierto, setAbierto, puedeEditar, onGuardado }: { A: FeIprActivo[]; abierto: string | null; setAbierto: (c: string | null) => void; puedeEditar: boolean; onGuardado: () => void }) {
   return (
     <div className="overflow-x-auto">
-      <DataTable className="w-full min-w-[1000px] text-sm">
+      <DataTable className="whitespace-nowrap [&_th]:!whitespace-normal w-full min-w-[1000px] text-sm">
         <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
           <tr>
-            <th className="w-6 p-2" /><th className="p-2 text-left">Unidad</th><th className="p-2 text-right">IPR</th><th className="p-2 text-left">Decisión</th>
+            <th className="w-6 p-2" /><th className="p-2 text-left">Unidad</th><th className="p-2 text-left">Tipo</th><th className="p-2 text-left">Marca</th><th className="p-2 text-right">Año</th>
+            <th className="p-2 text-right">IPR</th><th className="p-2 text-right">Medido</th><th className="p-2 text-left">Decisión</th><th className="p-2 text-left">Alerta</th><th className="p-2 text-left">Datos</th>
             <th className="p-2 text-right">Técnico</th><th className="p-2 text-right">Económico</th><th className="p-2 text-left">Qué lo empuja</th>
             <th className="p-2 text-right">S/ por km</th><th className="p-2 text-right">S/ por t</th><th className="p-2 text-right">t en 12 m</th><th className="p-2 text-right">Reemplazar ahorra / año</th>
           </tr>
@@ -252,21 +255,25 @@ function Tabla({ A, abierto, setAbierto, puedeEditar, onGuardado }: { A: FeIprAc
             const on = abierto === a.code
             return (
               <Fragment key={a.code}>
-                <tr id={`ipr-${a.code}`} onClick={() => setAbierto(on ? null : a.code)} className={`cursor-pointer align-top hover:bg-slate-50 ${on ? 'bg-slate-50' : ''}`}>
+                <tr id={`ipr-${a.code}`} onClick={() => setAbierto(on ? null : a.code)} className={`cursor-pointer hover:bg-slate-50 ${on ? 'bg-slate-50' : ''}`}>
                   <td className="p-2 text-slate-400">{on ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</td>
-                  <td className="p-2"><div className="font-bold text-[#1F1D1B]">{a.code}</div><div className="text-[11px] text-slate-500">{nombreUnidad(a)}</div></td>
-                  <td className="p-2 text-right text-lg font-black" style={{ color: CAT[a.categoria].color }}>{a.ipr != null ? fmt(a.ipr) : '—'}
-                    {a.cobertura != null && <div className="text-[10px] font-normal text-slate-400">{fmt(a.cobertura)} % medido</div>}</td>
-                  <td className="space-y-1 p-2"><CatPill c={a.categoria} />{a.piso_seguridad != null && <div className="flex items-center gap-1 text-[10px] font-bold text-[#cf152d]"><ShieldAlert className="h-3 w-3" />Seguridad</div>}{a.confianza && <div><ConfianzaPill c={a.confianza} /></div>}</td>
+                  <td className="p-2 font-bold text-[#1F1D1B]"><Cut max="max-w-40">{a.code}</Cut></td>
+                  <td className="p-2 text-slate-600">{(a.clase === 'TRANSPORTE' ? GRUPO_LABEL[a.grupo] : CLASE_LABEL[a.clase]) || '—'}</td>
+                  <td className="p-2 text-slate-600"><Cut max="max-w-28">{a.marca || '—'}</Cut></td><td className="p-2 text-right text-slate-600">{a.anio_fab ?? '—'}</td>
+                  <td className="p-2 text-right text-sm font-black" style={{ color: CAT[a.categoria].color }}>{a.ipr != null ? fmt(a.ipr) : '—'}</td>
+                  <td className="p-2 text-right text-slate-500">{a.cobertura != null ? `${fmt(a.cobertura)} %` : '—'}</td>
+                  <td className="p-2"><CatPill c={a.categoria} /></td>
+                  <td className="p-2">{a.piso_seguridad != null ? <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#cf152d]"><ShieldAlert className="h-3 w-3" />Seguridad</span> : '—'}</td>
+                  <td className="p-2">{a.confianza ? <ConfianzaPill c={a.confianza} /> : '—'}</td>
                   <td className="p-2 text-right">{fmt(a.ipr_tecnico)}</td>
                   <td className="p-2 text-right">{fmt(a.ipr_economico)}</td>
-                  <td className="p-2 text-xs text-slate-600">{ap.map(f => `${FACTOR_CORTO[f.codigo]} +${fmt(f.aporte)}`).join(' · ') || '—'}</td>
+                  <td className="p-2 text-xs text-slate-600"><Cut max="max-w-52">{ap.map(f => `${FACTOR_CORTO[f.codigo]} +${fmt(f.aporte)}`).join(' · ') || '—'}</Cut></td>
                   <td className="whitespace-nowrap p-2 text-right">{a.clase === 'TRANSPORTE' && a.produccion.costo_km != null ? `S/ ${fmt(a.produccion.costo_km, 2)}` : '—'}</td>
                   <td className="whitespace-nowrap p-2 text-right">{a.produccion.costo_ton != null ? `S/ ${fmt(a.produccion.costo_ton, 2)}` : '—'}</td>
                   <td className="whitespace-nowrap p-2 text-right">{a.produccion.ton_12m ? fmt(a.produccion.ton_12m, 1) : '—'}</td>
                   <td className={`whitespace-nowrap p-2 text-right font-bold ${dif == null ? '' : dif > 0 ? 'text-[#cf152d]' : 'text-emerald-700'}`}>{dif == null ? '—' : dif > 0 ? `+${soles(dif)}` : `−${soles(-dif)}`}</td>
                 </tr>
-                {on && <tr><td colSpan={11} className="p-0"><Detalle a={a} puedeEditar={puedeEditar} onGuardado={onGuardado} /></td></tr>}
+                {on && <tr><td colSpan={17} className="whitespace-normal p-0"><Detalle a={a} puedeEditar={puedeEditar} onGuardado={onGuardado} /></td></tr>}
               </Fragment>
             )
           })}

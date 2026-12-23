@@ -129,14 +129,14 @@ function Transporte() {
         </Panel>
         <Panel title="Productividad por viaje" hint="Meses con rutas y peso del periodo · horas y espera de la hoja de rutas">
           <div className="overflow-x-auto">
-            <DataTable className="w-full min-w-[640px] text-sm">
+            <DataTable className="whitespace-nowrap [&_th]:!whitespace-normal w-full min-w-[640px] text-sm">
               <thead className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500"><tr className="border-b border-slate-200">
-                <th className="px-2 py-2">Unidad</th><th className="px-2 py-2 text-right">Toneladas</th><th className="px-2 py-2 text-right">Kg/viaje</th>
+                <th className="px-2 py-2">Unidad</th><th className="px-2 py-2">Tipo</th><th className="px-2 py-2 text-right">Toneladas</th><th className="px-2 py-2 text-right">Kg/viaje</th>
                 <th className="px-2 py-2 text-right">Viajes/mes</th><th className="px-2 py-2 text-right">Horas/viaje</th><th className="px-2 py-2 text-right">Espera/viaje</th>
                 <th className="px-2 py-2 text-right">Programados</th><th className="px-2 py-2 text-right">S/ por t</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {us.filter(u => u.meses_t).map(u => (
-                  <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.tipo}</span></td>
+                  <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}</td><td className="px-2 py-2 text-xs text-slate-500">{u.tipo}</td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.ton)}</td><td className="px-2 py-2 text-right font-mono">{fmt(u.kg_viaje)}</td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.viajes_mes, 1)}</td><td className="px-2 py-2 text-right font-mono">{fmt(u.horas_viaje, 1)} h</td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.espera_viaje, 1)} h</td><td className="px-2 py-2 text-right font-mono">{pct(u.programados_pct)}</td>
@@ -150,25 +150,27 @@ function Transporte() {
 
       <Panel title="¿El costo alto es del vehículo o de la asignación?" hint={`Rendimiento y mantenimiento por km frente a la mediana de su grupo (mismo tipo de unidad); llenado = kg por viaje entre la capacidad (de la ficha, de Flota o práctica: el 95 % de sus viajes pesa menos; con la práctica el llenado típico ronda 50 % y solo cuenta el % de volumen). Umbrales: rendimiento bajo ${pct(d.params.rendimiento_min ?? 0.85)} del grupo, mantenimiento alto ${fmt(d.params.factor_mant ?? 1.5, 1)} veces, llenado bajo ${pct(d.params.volumen_min ?? 0.55)}.`}>
         <div className="overflow-x-auto">
-          <DataTable className="w-full min-w-[980px] text-sm">
+          <DataTable className="whitespace-nowrap w-full min-w-[980px] text-sm">
             <thead className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500"><tr className="border-b border-slate-200">
-              <th className="px-2 py-2">Unidad</th><th className="px-2 py-2">Grupo</th><th className="px-2 py-2 text-right">Km/gal</th><th className="px-2 py-2 text-right">vs grupo</th>
-              <th className="px-2 py-2 text-right">Mant. S/km</th><th className="px-2 py-2 text-right">vs grupo</th><th className="px-2 py-2 text-right">Capacidad</th>
-              <th className="px-2 py-2 text-right">Kg/viaje</th><th className="px-2 py-2 text-right">Llenado</th><th className="px-2 py-2">Diagnóstico</th></tr></thead>
+              <th className="px-2 py-2">Unidad</th><th className="px-2 py-2">Tipo</th><th className="px-2 py-2">Grupo</th><th className="px-2 py-2 text-right">Km/gal</th><th className="px-2 py-2 text-right">vs grupo</th>
+              <th className="px-2 py-2 text-right">Mant. S/km</th><th className="px-2 py-2 text-right">vs grupo</th><th className="px-2 py-2 text-right">Capacidad</th><th className="px-2 py-2">Fuente cap.</th>
+              <th className="px-2 py-2 text-right">Kg/viaje</th><th className="px-2 py-2 text-right">Llenado</th><th className="px-2 py-2 text-right">Volumen</th><th className="px-2 py-2">Diagnóstico</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {us.map(u => {
                 const dg = diagnostico(u, d.params.volumen_min ?? 0.55, d.params.rendimiento_min ?? 0.85, d.params.factor_mant ?? 1.5)
                 const bad = (v: number | null, lo: boolean) => v != null && (lo ? v < (d.params.rendimiento_min ?? 0.85) : v > (d.params.factor_mant ?? 1.5))
                 return (
-                  <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.glp ? 'GLP' : u.tipo}</span></td>
+                  <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}</td><td className="px-2 py-2 text-xs text-slate-500">{u.glp ? 'GLP' : u.tipo}</td>
                     <td className="px-2 py-2 text-xs text-slate-600">{GRUPO_LABEL[u.grupo]}{u.n_grupo ? ` (${u.n_grupo})` : ''}</td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.kmgal, 1)}</td>
                     <td className={`px-2 py-2 text-right font-mono ${bad(u.rend_rel, true) ? 'font-bold text-red-700' : ''}`}>{u.rend_rel == null ? '—' : pct(u.rend_rel)}</td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.mant_km, 2)}</td>
                     <td className={`px-2 py-2 text-right font-mono ${bad(u.mant_rel, false) ? 'font-bold text-red-700' : ''}`}>{u.mant_rel == null ? '—' : `${fmt(u.mant_rel, 1)}×`}</td>
-                    <td className="px-2 py-2 text-right font-mono">{fmt(u.capacidad)}{u.capacidad_fuente && <span className="block text-[10px] font-sans text-slate-400">{CAP_FUENTE[u.capacidad_fuente]}</span>}</td>
+                    <td className="px-2 py-2 text-right font-mono">{fmt(u.capacidad)}</td>
+                    <td className="px-2 py-2 text-xs text-slate-500">{u.capacidad_fuente ? CAP_FUENTE[u.capacidad_fuente] : '—'}</td>
                     <td className="px-2 py-2 text-right font-mono">{fmt(u.kg_viaje)}</td>
-                    <td className={`px-2 py-2 text-right font-mono ${u.ociosa ? 'font-bold text-amber-700' : ''}`}>{pct(u.llenado)}{u.m3 != null && <span className="block text-[10px] font-sans text-slate-400">vol. {pct(u.m3)}</span>}</td>
+                    <td className={`px-2 py-2 text-right font-mono ${u.ociosa ? 'font-bold text-amber-700' : ''}`}>{pct(u.llenado)}</td>
+                    <td className="px-2 py-2 text-right font-mono text-slate-500">{pct(u.m3)}</td>
                     <td className="px-2 py-2 text-xs font-semibold text-slate-700">{dg}</td></tr>
                 )
               })}
@@ -180,17 +182,18 @@ function Transporte() {
 
       <Panel title="Decisión económica de reemplazo" hint={`Costo de seguir un año más = mantenimiento (sin llantas) + combustible + pérdida de valor del año + costo de capital sobre su valor de reventa. Unidad nueva = costo anual equivalente de comprarla y venderla al final de su vida útil, con ${pct(d.params.mejora_nuevo ?? 0.1)} menos combustible y el mantenimiento que tuvieron las unidades del grupo hasta los 4 años. Reventa según avisos de Lima. Tasas de ${pct(d.tasas?.[0])} a ${pct(d.tasas?.[2])} porque la tasa de la empresa es confidencial.`}>
         <div className="overflow-x-auto">
-          <DataTable className="w-full min-w-[1080px] text-sm">
+          <DataTable className="whitespace-nowrap [&_th]:!whitespace-normal w-full min-w-[1080px] text-sm">
             <thead className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500"><tr className="border-b border-slate-200">
-              <th className="px-2 py-2">Unidad</th><th className="px-2 py-2 text-right">Edad</th><th className="px-2 py-2 text-right">Valor nuevo</th><th className="px-2 py-2 text-right">Reventa hoy</th>
+              <th className="px-2 py-2">Unidad</th><th className="px-2 py-2">Grupo</th><th className="px-2 py-2 text-right">Edad</th><th className="px-2 py-2 text-right">Valor nuevo</th><th className="px-2 py-2">Tipo de valor</th><th className="px-2 py-2 text-right">Reventa hoy</th>
               <th className="px-2 py-2 text-right">Seguir 1 año</th><th className="px-2 py-2 text-right">Unidad nueva/año</th>
               <th className="px-2 py-2 text-right">Ahorro {pct(d.tasas?.[0])}</th><th className="px-2 py-2 text-right">Ahorro {pct(d.tasas?.[1])}</th><th className="px-2 py-2 text-right">Ahorro {pct(d.tasas?.[2])}</th>
               <th className="px-2 py-2 text-right">Reemplazo en</th><th className="px-2 py-2">Datos</th><th className="px-2 py-2">Decisión</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {us.map(u => (
-                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{GRUPO_LABEL[u.grupo]}</span></td>
+                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}</td><td className="px-2 py-2 text-xs text-slate-500">{GRUPO_LABEL[u.grupo]}</td>
                   <td className="px-2 py-2 text-right font-mono">{u.edad ?? '—'}</td>
-                  <td className="px-2 py-2 text-right font-mono">{soles(u.valor)}{u.valor_ref && <span className="block text-[10px] font-sans text-amber-700">referencial</span>}</td>
+                  <td className="px-2 py-2 text-right font-mono">{soles(u.valor)}</td>
+                  <td className="px-2 py-2 text-xs">{u.valor_ref ? <span className="text-amber-700">Referencial</span> : '—'}</td>
                   <td className="px-2 py-2 text-right font-mono">{u.valor != null && u.residual != null ? soles(u.valor * u.residual) : '—'}</td>
                   <td className="px-2 py-2 text-right font-mono">{soles(u.econ?.seguir)}</td><td className="px-2 py-2 text-right font-mono">{soles(u.econ?.nuevo)}</td>
                   {[u.econ_bajo, u.econ, u.econ_alto].map((e, i) => <td key={i} className={`px-2 py-2 text-right font-mono ${e && e.ahorro > 0 ? 'font-bold text-red-700' : 'text-slate-600'}`}>{ahorroTxt(e)}</td>)}
@@ -225,12 +228,12 @@ function Transporte() {
             className={`rounded-md px-2.5 py-1 text-xs font-bold ${met === m.k ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{m.label}</button>)}
         </div>}>
         <div className="overflow-x-auto">
-          <DataTable className="w-full min-w-[720px] text-sm">
+          <DataTable className="whitespace-nowrap w-full min-w-[720px] text-sm">
             <thead className="text-[10px] font-bold uppercase tracking-wider text-slate-500"><tr className="border-b border-slate-200">
-              <th className="px-2 py-2 text-left">Unidad</th>{years.map(y => <th key={y} className="px-2 py-2 text-right">{y}</th>)}</tr></thead>
+              <th className="px-2 py-2 text-left">Unidad</th><th className="px-2 py-2 text-left">Tipo</th>{years.map(y => <th key={y} className="px-2 py-2 text-right">{y}</th>)}</tr></thead>
             <tbody className="divide-y divide-slate-100">
               {us.map(u => (
-                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.tipo}</span></td>
+                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}</td><td className="px-2 py-2 text-xs text-slate-500">{u.tipo}</td>
                   {years.map(y => {
                     const a = u.anios.find(z => z.anio === y)
                     const v = a ? (a[met as keyof FeYear] as number | null) : null
@@ -247,15 +250,15 @@ function Transporte() {
 
       <Panel title="Indicadores del periodo" hint="Meses completos de cada unidad dentro del periodo elegido. Total S/km: combustible a precio constante + mantenimiento repartido; pagado: lo efectivamente pagado en esos meses.">
         <div className="overflow-x-auto">
-          <DataTable className="w-full min-w-[1280px] text-sm">
+          <DataTable className="whitespace-nowrap [&_th]:!whitespace-normal w-full min-w-[1280px] text-sm">
             <thead className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500"><tr className="border-b border-slate-200">
-              <th className="px-2 py-2">Unidad</th><th className="px-2 py-2 text-right">Edad</th><th className="px-2 py-2 text-right">Meses</th><th className="px-2 py-2 text-right">Km/año</th>
+              <th className="px-2 py-2">Unidad</th><th className="px-2 py-2">Tipo</th><th className="px-2 py-2 text-right">Edad</th><th className="px-2 py-2 text-right">Meses</th><th className="px-2 py-2 text-right">Km/año</th>
               <th className="px-2 py-2 text-right">Km/gal</th><th className="px-2 py-2 text-right">Comb. S/km</th><th className="px-2 py-2 text-right">Mant. S/km</th>
               <th className="px-2 py-2 text-right">Total S/km</th><th className="px-2 py-2 text-right">S/km pagado</th><th className="px-2 py-2 text-right">S/km con mano de obra</th>
               <th className="px-2 py-2 text-right">S/ por t·km</th><th className="px-2 py-2 text-right">Preventivo a tiempo</th><th className="px-2 py-2">Datos</th><th className="px-2 py-2">Decisión</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {us.map(u => (
-                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}<span className="block text-xs font-normal text-slate-500">{u.glp ? 'GLP' : u.tipo}</span></td>
+                <tr key={u.code}><td className="px-2 py-2 font-bold text-[#1F1D1B]">{u.code}</td><td className="px-2 py-2 text-xs text-slate-500">{u.glp ? 'GLP' : u.tipo}</td>
                   <td className="px-2 py-2 text-right font-mono">{u.edad ?? '—'}</td><td className="px-2 py-2 text-right font-mono">{u.meses_km ?? 0}</td>
                   <td className="px-2 py-2 text-right font-mono">{fmt(u.km_anio)}</td><td className="px-2 py-2 text-right font-mono">{fmt(u.kmgal, 1)}</td>
                   <td className="px-2 py-2 text-right font-mono">{fmt(u.comb_km, 2)}</td><td className="px-2 py-2 text-right font-mono">{fmt(u.mant_km, 2)}</td>

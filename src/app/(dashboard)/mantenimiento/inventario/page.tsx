@@ -1,5 +1,6 @@
 'use client'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { cellValue, usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
@@ -80,8 +81,8 @@ export default function InventarioPage() {
     (statusFilter === 'TODOS' || p.stock_status === statusFilter) &&
     (!search || `${p.internal_code} ${p.name} ${p.brand || ''} ${p.compatibility || ''}`.toLowerCase().includes(search.toLowerCase()))), [stock, search, statusFilter])
 
-  const stockPg = usePagination(filtered, 'mantenimiento-inventario:stock', (p, c) => [p.internal_code, Number(p.current_stock), Number(p.reserved), Number(p.available),
-    Number(p.minimum_stock), Number(p.average_price_pen ?? 0), p.stock_status, null][c])
+  const stockPg = usePagination(filtered, 'mantenimiento-inventario:stock', (p, c) => [p.internal_code, p.name, p.brand, p.location, Number(p.current_stock), p.unit, Number(p.reserved), Number(p.available),
+    Number(p.minimum_stock), p.maximum_stock, Number(p.average_price_pen ?? 0), p.stock_status, p.open_replenishment_id ? Number(p.replenishment_quantity) : null, null][c])
   const kpis = useMemo(() => ({
     value: stock.reduce((s, p) => s + Number(p.stock_value || 0), 0),
     below: stock.filter(p => p.stock_status === 'BAJO_MINIMO').length,
@@ -134,21 +135,22 @@ export default function InventarioPage() {
                 </select>
               </div>
               <div className="bg-white border rounded-xl overflow-x-auto">
-                <DataTable className="w-full text-sm" onSortChange={stockPg.onSortChange}>
+                <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={stockPg.onSortChange}>
                   <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-                    <th className="text-left p-3">Repuesto</th><th className="text-right p-3">Stock</th><th className="text-right p-3">Reservado</th><th className="text-right p-3">Disponible</th>
-                    <th className="text-right p-3">Mín / Máx</th><th className="text-right p-3">Costo prom.</th><th className="text-left p-3">Estado</th><th className="p-3"></th>
+                    <th className="text-left p-3">Código</th><th className="text-left p-3">Repuesto</th><th className="text-left p-3">Marca</th><th className="text-left p-3">Ubicación</th><th className="text-right p-3">Stock</th><th className="text-left p-3">Unidad</th><th className="text-right p-3">Reservado</th><th className="text-right p-3">Disponible</th>
+                    <th className="text-right p-3">Mín.</th><th className="text-right p-3">Máx.</th><th className="text-right p-3">Costo prom.</th><th className="text-left p-3">Estado</th><th className="text-right p-3">Reposición</th><th className="p-3"></th>
                   </tr></thead>
                   <tbody className="divide-y">
                     {stockPg.pageRows.map(p => (
                       <tr key={p.id} className={p.is_active ? '' : 'opacity-50'}>
-                        <td className="p-3"><div className="font-semibold">{p.internal_code}</div><div className="text-xs text-slate-500">{p.name}{p.brand ? ` · ${p.brand}` : ''}{p.location ? ` · ${p.location}` : ''}</div></td>
-                        <td className="p-3 text-right">{p.current_stock} <span className="text-xs text-slate-400">{p.unit}</span></td>
+                        <td className="p-3 font-semibold">{p.internal_code}</td><td className="p-3"><Cut max="max-w-72">{p.name}</Cut></td><td className="p-3 text-slate-600"><Cut max="max-w-36">{p.brand || '—'}</Cut></td><td className="p-3 text-slate-600"><Cut max="max-w-36">{p.location || '—'}</Cut></td>
+                        <td className="p-3 text-right">{p.current_stock}</td><td className="p-3 text-slate-500">{p.unit}</td>
                         <td className="p-3 text-right">{p.reserved}</td>
                         <td className="p-3 text-right font-semibold">{p.available}</td>
-                        <td className="p-3 text-right text-xs">{p.minimum_stock} / {p.maximum_stock ?? '—'}</td>
+                        <td className="p-3 text-right text-xs">{p.minimum_stock}</td><td className="p-3 text-right text-xs">{p.maximum_stock ?? '—'}</td>
                         <td className="p-3 text-right">{money(p.average_price_pen)}</td>
-                        <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${STATUS_STYLE[p.stock_status]}`}>{p.stock_status.replace('_', ' ')}</span>{p.open_replenishment_id && <div className="text-[11px] text-amber-700">Reposición: {p.replenishment_quantity}</div>}</td>
+                        <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${STATUS_STYLE[p.stock_status]}`}>{p.stock_status.replace('_', ' ')}</span></td>
+                        <td className="p-3 text-right">{p.open_replenishment_id ? <span className="font-semibold text-amber-700">{p.replenishment_quantity}</span> : '—'}</td>
                         <td className="p-3">
                           {puedeEditar && <div className="flex gap-1 justify-end">
                             <button title="Ingreso" onClick={() => setMovement({ part: p, type: 'INGRESO' })} className="p-1.5 border rounded-lg"><ArrowDownToLine className="w-4 h-4" /></button>
@@ -158,7 +160,7 @@ export default function InventarioPage() {
                         </td>
                       </tr>
                     ))}
-                    {filtered.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-slate-500">Sin repuestos con estos filtros.</td></tr>}
+                    {filtered.length === 0 && <tr><td colSpan={14} className="p-8 text-center text-slate-500">Sin repuestos con estos filtros.</td></tr>}
                   </tbody>
                 </DataTable>
                 <TablePagination total={stockPg.total} page={stockPg.page} pageSize={stockPg.pageSize} onPageChange={stockPg.setPage} onPageSizeChange={stockPg.setPageSize} itemLabel="repuestos" compact />
@@ -168,29 +170,29 @@ export default function InventarioPage() {
 
           {tab === 'kardex' && (
             <Table rows={kardex} empty="Sin movimientos" cols={[
-              ['Fecha', r => format(new Date(r.created_at), 'dd/MM/yyyy HH:mm')], ['Repuesto', r => `${r.internal_code} · ${r.part_name}`], ['Tipo', r => r.type],
+              ['Fecha', r => format(new Date(r.created_at), 'dd/MM/yyyy HH:mm')], ['Código', r => r.internal_code], ['Repuesto', r => r.part_name], ['Tipo', r => r.type],
               ['Cantidad', r => <span className={r.quantity_signed < 0 ? 'text-red-600' : 'text-emerald-700'}>{r.quantity_signed > 0 ? '+' : ''}{r.quantity_signed}</span>],
               ['Costo unit.', r => money(r.unit_cost)], ['Total', r => money(r.total_cost)], ['Saldo', r => r.balance_after], ['Costo prom.', r => money(r.average_cost_after)],
-              ['Referencia', r => [r.ot_code && `${r.ot_code} (${r.vehicle_plate})`, r.reference_document, r.reason, r.provider_name].filter(Boolean).join(' · ') || '—'],
+              ['OT', r => r.ot_code || '—'], ['Unidad', r => (r.ot_code && r.vehicle_plate) || '—'], ['Documento', r => r.reference_document || '—'], ['Motivo', r => r.reason || '—'], ['Proveedor', r => r.provider_name || '—'],
               ['Usuario', r => r.created_by_name || '—'],
             ]} />
           )}
 
           {tab === 'reposicion' && (
             <Table rows={repl} empty="Sin solicitudes de reposición" cols={[
-              ['Fecha', r => format(new Date(r.created_at), 'dd/MM/yyyy')], ['Repuesto', r => `${r.spare_parts?.internal_code} · ${r.spare_parts?.name}`],
-              ['Disponible al generar', r => r.available_at_request], ['Cantidad sugerida', r => r.suggested_quantity], ['Estado', r => r.status],
+              ['Fecha', r => format(new Date(r.created_at), 'dd/MM/yyyy')], ['Código', r => r.spare_parts?.internal_code || '—'], ['Repuesto', r => r.spare_parts?.name || '—'],
+              ['Disponible al generar', r => r.available_at_request], ['Cantidad sugerida', r => r.suggested_quantity], ['Estado', r => r.status], ['Nota', r => r.notes || '—'],
               ['', r => puedeEditar && (r.status === 'PENDIENTE' || r.status === 'APROBADA') ? (
                 <div className="flex gap-1 justify-end">
                   {r.status === 'PENDIENTE' && <button onClick={() => setReplStatus(r, 'APROBADA')} className="px-2 py-1 border rounded text-xs">Aprobar</button>}
                   <button onClick={() => setReplStatus(r, 'ANULADA')} className="px-2 py-1 border rounded text-xs text-red-600">Anular</button>
-                </div>) : <span className="text-xs text-slate-400">{r.notes}</span>],
+                </div>) : null],
             ]} />
           )}
 
           {tab === 'garantias' && (
             <Table rows={warranties} empty="Sin garantías registradas (configure meses/km de garantía en el repuesto)" cols={[
-              ['Repuesto', r => `${r.internal_code} · ${r.part_name}`], ['Unidad', r => r.vehicle_plate], ['Proveedor', r => r.provider_name || '—'],
+              ['Código', r => r.internal_code], ['Repuesto', r => r.part_name], ['Unidad', r => r.vehicle_plate], ['Proveedor', r => r.provider_name || '—'],
               ['Instalado', r => format(new Date(r.installed_at), 'dd/MM/yyyy')], ['Vence', r => r.expires_at || '—'], ['Km restantes', r => r.km_remaining ?? '—'],
               ['Estado', r => <span className={`px-2 py-0.5 rounded text-xs font-semibold ${r.warranty_status === 'VIGENTE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{r.warranty_status}</span>],
               ['', r => puedeEditar && r.warranty_status === 'VIGENTE' ? <button onClick={() => claimWarranty(r)} className="px-2 py-1 border rounded text-xs flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" />Reclamar</button> : null],
@@ -199,7 +201,7 @@ export default function InventarioPage() {
 
           {tab === 'consumo' && (
             <Table rows={consumption} empty="Sin consumos registrados" cols={[
-              ['Mes', r => format(new Date(`${r.month}T12:00:00`), 'MM/yyyy')], ['Unidad', r => r.vehicle_plate], ['Repuesto', r => `${r.internal_code} · ${r.part_name}`],
+              ['Mes', r => format(new Date(`${r.month}T12:00:00`), 'MM/yyyy')], ['Unidad', r => r.vehicle_plate], ['Código', r => r.internal_code], ['Repuesto', r => r.part_name],
               ['Cantidad', r => r.quantity], ['Costo', r => money(r.cost)], ['OT', r => r.work_orders],
             ]} />
           )}
@@ -212,14 +214,17 @@ export default function InventarioPage() {
   )
 }
 
+// Una línea por celda: el texto largo se corta y se lee completo al pasar el cursor
+const cell = (v: React.ReactNode) => typeof v === 'string' ? <Cut max="max-w-72">{v}</Cut> : v
+
 function Table<T extends { id?: string }>({ rows, cols, empty }: { rows: T[]; cols: [string, (r: T) => React.ReactNode][]; empty: string }) {
   const pg = usePagination(rows, `mantenimiento-inventario:${empty}`, (r, c) => cellValue(cols[c]?.[1](r)))
   if (!rows.length) return <p className="text-sm text-slate-500 p-4">{empty}</p>
   return (
     <div className="bg-white border rounded-xl overflow-x-auto">
-      <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+      <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
         <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{cols.map(([h], i) => <th key={i} className="text-left p-3">{h}</th>)}</tr></thead>
-        <tbody className="divide-y">{pg.pageRows.map((r, i) => <tr key={r.id ?? i}>{cols.map(([, fn], j) => <td key={j} className="p-3">{fn(r)}</td>)}</tr>)}</tbody>
+        <tbody className="divide-y">{pg.pageRows.map((r, i) => <tr key={r.id ?? i}>{cols.map(([, fn], j) => <td key={j} className="p-3">{cell(fn(r))}</td>)}</tr>)}</tbody>
       </DataTable>
       <TablePagination total={pg.total} page={pg.page} pageSize={pg.pageSize} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} itemLabel="registros" compact />
     </div>

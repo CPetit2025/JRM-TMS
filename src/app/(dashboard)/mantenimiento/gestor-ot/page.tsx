@@ -1,5 +1,6 @@
 'use client'
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { protectedFileHref } from '@/lib/protected-files'
 import { DataTable } from '@/components/ui/data-table'
 
@@ -182,7 +183,7 @@ function GestorOTPage() {
     (typeFilter === 'TODOS' || o.order_type === typeFilter) &&
     (!search || `${o.ot_code} ${o.vehicle_plate} ${o.description}`.toLowerCase().includes(search.toLowerCase()))
   ), [scoped, statusFilter, typeFilter, search])
-  const pg = usePagination(filtered, 'mantenimiento-gestor-ot', (o, c) => [o.ot_code, o.vehicle_plate, o.order_type, o.status, o.responsible_name, o.downtime_hours, Number(o.total_cost ?? 0)][c])
+  const pg = usePagination(filtered, 'mantenimiento-gestor-ot', (o, c) => [o.ot_code, o.description, o.vehicle_plate, o.vehicle_status, o.order_type, o.priority, o.status, o.responsible_name, o.downtime_hours, Number(o.total_cost ?? 0)][c])
 
   const kpis = useMemo(() => {
     const monthStart = new Date(loadedAt); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
@@ -279,10 +280,10 @@ function GestorOTPage() {
         ) : filtered.length === 0 ? (
           <div className="p-10 text-center text-slate-500 text-sm">No hay órdenes de trabajo con estos filtros.</div>
         ) : (
-          <><DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+          <><DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
               <tr>
-                <th className="text-left p-3">OT</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Tipo / prioridad</th>
+                <th className="text-left p-3">OT</th><th className="text-left p-3">Descripción</th><th className="text-left p-3">Unidad</th><th className="text-left p-3">Estado unidad</th><th className="text-left p-3">Tipo</th><th className="text-left p-3">Prioridad</th>
                 <th className="text-left p-3">Estado</th><th className="text-left p-3">Responsable</th>
                 <th className="text-right p-3">Indisp. (h)</th><th className="text-right p-3">Costo</th>
               </tr>
@@ -290,11 +291,14 @@ function GestorOTPage() {
             <tbody className="divide-y">
               {pg.pageRows.map(o => (
                 <tr key={o.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedId(o.id)}>
-                  <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{o.ot_code}</div><div className="text-xs text-slate-500 line-clamp-1 max-w-xs">{o.description}</div></td>
-                  <td className="p-3"><MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(o.vehicle_plate)} onClick={e => e.stopPropagation()} className="font-medium text-[#1F5C99] hover:underline" title="Abrir la ficha Flota 360°">{o.vehicle_plate}</MaybeLink><div className="text-xs text-slate-500">{o.vehicle_status?.replace(/_/g, ' ')}</div></td>
-                  <td className="p-3"><div>{o.order_type}</div><div className={`text-xs ${o.priority === 'CRITICA' ? 'text-red-600 font-semibold' : 'text-slate-500'}`}>{o.priority}</div></td>
+                  <td className="p-3 font-semibold text-[#1F1D1B]">{o.ot_code}</td>
+                  <td className="p-3 text-slate-600"><Cut max="max-w-sm">{o.description || '—'}</Cut></td>
+                  <td className="p-3"><MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(o.vehicle_plate)} onClick={e => e.stopPropagation()} className="font-medium text-[#1F5C99] hover:underline" title="Abrir la ficha Flota 360°">{o.vehicle_plate}</MaybeLink></td>
+                  <td className="p-3 text-slate-600">{o.vehicle_status?.replace(/_/g, ' ') || '—'}</td>
+                  <td className="p-3">{o.order_type}</td>
+                  <td className={`p-3 ${o.priority === 'CRITICA' ? 'text-red-600 font-semibold' : 'text-slate-600'}`}>{o.priority}</td>
                   <td className="p-3"><span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[o.status]}`}>{o.status.replace('_', ' ')}</span></td>
-                  <td className="p-3 text-slate-600">{o.responsible_name || '—'}</td>
+                  <td className="p-3 text-slate-600"><Cut max="max-w-44">{o.responsible_name || '—'}</Cut></td>
                   <td className="p-3 text-right">{o.downtime_hours != null ? Number(o.downtime_hours).toFixed(1) : '—'}</td>
                   <td className="p-3 text-right font-medium">{money(o.total_cost)}</td>
                 </tr>
@@ -882,14 +886,20 @@ function WorkOrderDetail({ order, providers, staff, onClose, onChanged }: {
             <Info label="Mano de obra" value={money(order.labor_cost)} /><Info label="Repuestos" value={money(order.parts_cost)} />
             <Info label="Servicios" value={money(order.services_cost)} /><Info label="Total" value={money(order.total_cost)} />
           </div>
-          <DataTable className="w-full text-xs">
+          <DataTable className="whitespace-nowrap w-full text-xs">
+            <thead><tr><th className="text-left">Tipo</th><th className="text-left">Concepto</th><th className="text-right">Cant.</th><th className="text-left">Documento</th><th className="text-left">Etapa</th><th className="text-left">Moneda orig.</th><th className="text-right">T. cambio</th>
+              <th className="text-right">Importe</th><th className="text-right">En etapa</th><th className="text-right">IGV</th><th aria-label="Avanzar etapa" /><th aria-label="Eliminar" /></tr></thead>
             <tbody className="divide-y">
               {costs.map(c => (
                 <tr key={c.id}>
                   <td className="py-1.5">{c.cost_type.replace('_', ' ')}</td>
-                  <td className="py-1.5 text-slate-600">{c.description}{c.quantity ? ` (x${c.quantity})` : ''}{c.document_number ? ` · doc ${c.document_number}` : ''}</td>
-                  <td className="py-1.5"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{c.stage}</span>{c.currency !== 'PEN' ? <span className="ml-1 text-[10px] text-slate-500">{c.currency} {c.original_amount} · TC {c.exchange_rate}</span> : null}</td>
-                  <td className="py-1.5 text-right">{money(c.amount)}{Number(c.amount) === 0 && c[STAGE_COLUMN[c.stage]] != null ? <span className="block text-[10px] text-slate-400">{c.stage.toLowerCase()} {money(Number(c[STAGE_COLUMN[c.stage]]))}</span> : null}{c.igv_amount > 0 ? <span className="block text-[10px] text-slate-400">IGV {money(c.igv_amount)}</span> : null}</td>
+                  <td className="py-1.5 text-slate-600"><Cut max="max-w-48">{c.description || '—'}</Cut></td>
+                  <td className="py-1.5 text-right">{c.quantity || '—'}</td><td className="py-1.5">{c.document_number || '—'}</td>
+                  <td className="py-1.5"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{c.stage}</span></td>
+                  <td className="py-1.5 text-slate-500">{c.currency !== 'PEN' ? `${c.currency} ${c.original_amount}` : '—'}</td><td className="py-1.5 text-right text-slate-500">{c.currency !== 'PEN' ? c.exchange_rate : '—'}</td>
+                  <td className="py-1.5 text-right">{money(c.amount)}</td>
+                  <td className="py-1.5 text-right text-slate-500">{Number(c.amount) === 0 && c[STAGE_COLUMN[c.stage]] != null ? money(Number(c[STAGE_COLUMN[c.stage]])) : '—'}</td>
+                  <td className="py-1.5 text-right text-slate-500">{c.igv_amount > 0 ? money(c.igv_amount) : '—'}</td>
                   <td className="py-1.5 text-right">
                     {!locked && canConsume && c.cost_type !== 'REPUESTOS' && c.stage !== 'PAGADO' && <select aria-label="Avanzar etapa" className="rounded border px-1 py-0.5 text-[11px]" value="" onChange={e => { if (e.target.value) void advanceCost(c, e.target.value as CostStage) }}>
                       <option value="">Etapa…</option>
@@ -963,7 +973,7 @@ function WorkOrderDetail({ order, providers, staff, onClose, onChanged }: {
               {!locked && canConsume && <button disabled={busy} onClick={() => void generateReport('PREVIO')} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm disabled:opacity-50"><FileText className="h-4 w-4" />Emitir informe previo</button>}
               {order.status === 'CERRADA' && <button disabled={busy} onClick={() => void generateReport('CIERRE')} className="inline-flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-3 py-2 text-sm text-white disabled:opacity-50"><FileText className="h-4 w-4" />Emitir informe de cierre</button>}
             </div>
-            {reports.length ? <DataTable className="w-full text-xs"><thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-2">Tipo</th><th className="p-2">Versión</th><th className="p-2">Emitido</th><th className="p-2">Archivo</th></tr></thead><tbody className="divide-y">{reports.map(report => {
+            {reports.length ? <DataTable className="whitespace-nowrap w-full text-xs"><thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-2">Tipo</th><th className="p-2">Versión</th><th className="p-2">Emitido</th><th className="p-2">Archivo</th></tr></thead><tbody className="divide-y">{reports.map(report => {
               const objectUrl = supabase.storage.from(report.storage_bucket).getPublicUrl(report.storage_path).data.publicUrl
               return <tr key={report.id}><td className="p-2">{report.report_type === 'PREVIO' ? 'Informe previo' : 'Informe de cierre'}</td><td className="p-2">v{report.version}</td><td className="p-2">{format(new Date(report.created_at), 'dd/MM/yyyy HH:mm')}</td><td className="p-2"><a href={protectedFileHref(objectUrl)} target="_blank" rel="noreferrer" className="text-blue-700 underline">Abrir PDF</a></td></tr>
             })}</tbody></DataTable> : <div className="rounded-lg border border-dashed p-5 text-center text-xs text-slate-500">Aún no se han emitido informes PDF.</div>}

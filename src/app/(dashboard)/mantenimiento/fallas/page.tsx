@@ -1,6 +1,7 @@
 'use client'
 
 import { PageHeader } from '@/components/ui/page-header'
+import { Cut } from '@/components/ui/cut'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -118,8 +119,8 @@ function FallasBacklog() {
     (!search || `${item.incident_code} ${item.vehicle_plate} ${item.description} ${item.affected_system || ''} ${item.affected_component || ''} ${item.responsible_name || ''} ${item.work_order_code || ''}`.toLowerCase().includes(search.toLowerCase()))
   ), [items, search, severityFilter, statusFilter])
 
-  const pg = usePagination(filtered, 'mantenimiento-fallas', (item, c) => [null, item.incident_code || item.id, item.vehicle_plate, sources[item.source] || item.source, item.affected_system,
-    item.description, item.severity, item.status, item.responsible_name, Number(item.age_days), null][c])
+  const pg = usePagination(filtered, 'mantenimiento-fallas', (item, c) => [null, item.incident_code || item.id, new Date(item.reported_at).getTime(), item.vehicle_plate, item.severity, item.status, item.vehicle_type, item.vehicle_status, sources[item.source] || item.source, item.affected_system,
+    item.affected_component, item.description, item.work_order_code, item.responsible_name, Number(item.age_days), null][c])
   const visible = pg.pageRows
   // Del total: un caso abierto no se cierra solo al cambiar de clase
   const openItem = allItems.find(item => item.id === selectedId) || null
@@ -283,24 +284,27 @@ function FallasBacklog() {
     <div className="overflow-hidden rounded-xl border bg-white">
       {loading ? <div className="flex justify-center py-14"><Loader2 className="h-7 w-7 animate-spin text-slate-400" /></div> : filtered.length === 0 ? <div className="py-14 text-center text-sm text-slate-500">No hay fallas con estos filtros.</div> : <>
         <div className="overflow-x-auto">
-          <DataTable className="w-full min-w-[1160px] text-sm" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full min-w-[1160px] text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr>
               <th className="w-10 p-3">{puedeEditar && <input aria-label="Seleccionar fallas de esta página" type="checkbox" checked={visible.filter(item => item.status !== 'CONVERTIDA_OT').length > 0 && visible.filter(item => item.status !== 'CONVERTIDA_OT').every(item => selectedIds.includes(item.id))} onChange={togglePage} />}</th>
-              <th className="p-3">Código / fecha</th><th className="p-3">Unidad</th><th className="p-3">Origen</th><th className="p-3">Sistema afectado</th><th className="p-3">Descripción</th><th className="p-3">Criticidad</th><th className="p-3">Estado</th><th className="p-3">Responsable</th><th className="p-3">Antigüedad</th><th className="p-3">Acción</th>
+              <th className="p-3">Código</th><th className="p-3">Fecha</th><th className="p-3">Unidad</th><th className="p-3">Criticidad</th><th className="p-3">Estado</th><th className="p-3">Tipo</th><th className="p-3">Estado unidad</th><th className="p-3">Origen</th><th className="p-3">Sistema</th><th className="p-3">Componente</th><th className="p-3">Descripción</th><th className="p-3">OT</th><th className="p-3">Responsable</th><th className="p-3">Días</th><th className="sticky right-0 bg-slate-50 p-3">Acción</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.map(item => <tr key={item.id} className="hover:bg-slate-50/80">
+              {visible.map(item => <tr key={item.id} className="group hover:bg-slate-50/80">
                 <td className="p-3">{puedeEditar && <input aria-label={`Seleccionar ${item.incident_code}`} type="checkbox" disabled={item.status === 'CONVERTIDA_OT'} checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} />}</td>
-                <td className="p-3"><button className="font-semibold text-blue-900 hover:underline" onClick={() => setModal(item.id)}>{item.incident_code || item.id.slice(0, 10)}</button><div className="mt-0.5 text-xs text-slate-500">{safeDate(item.reported_at)}</div></td>
-                <td className="p-3"><MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(item.vehicle_plate)} className="font-medium text-[#1F5C99] hover:underline" title="Abrir la ficha Flota 360°">{item.vehicle_plate}</MaybeLink><div className="text-xs text-slate-500">{item.vehicle_type || 'Unidad'} · {item.vehicle_status?.replace(/_/g, ' ') || '—'}</div></td>
-                <td className="p-3 text-slate-600">{sources[item.source] || item.source}</td>
-                <td className="p-3"><div>{item.affected_system || 'Sin clasificar'}</div><div className="text-xs text-slate-500">{item.affected_component || '—'}</div></td>
-                <td className="max-w-[260px] p-3"><div className="line-clamp-2" title={item.description}>{item.description}</div>{item.work_order_code && item.work_order_id && <MaybeLink can={canOpen(OT_PATH)} href={otHref(item.work_order_id)} className="mt-1 block text-xs text-blue-700 hover:underline">OT {item.work_order_code}</MaybeLink>}</td>
+                <td className="p-3"><button className="font-semibold text-blue-900 hover:underline" onClick={() => setModal(item.id)}>{item.incident_code || item.id.slice(0, 10)}</button></td>
+                <td className="p-3 text-slate-600">{safeDate(item.reported_at)}</td>
+                <td className="p-3"><MaybeLink can={canOpen(FICHA_PATH)} href={fichaHref(item.vehicle_plate)} className="font-medium text-[#1F5C99] hover:underline" title="Abrir la ficha Flota 360°">{item.vehicle_plate}</MaybeLink></td>
                 <td className="p-3"><Badge className={severityStyle[item.severity]}>{item.severity}</Badge></td>
                 <td className="p-3"><Badge className={statusStyle[item.status]}>{item.status.replace(/_/g, ' ')}</Badge></td>
-                <td className="p-3 text-slate-600">{item.responsible_name || 'Sin asignar'}</td>
-                <td className="p-3"><span className={item.age_days > 7 ? 'font-semibold text-orange-700' : 'text-slate-600'}>{item.age_days} d</span><div className="text-xs text-slate-400">{item.age_bucket}</div></td>
-                <td className="p-3"><Button size="sm" variant="outline" onClick={() => setModal(item.id)}>Gestionar</Button></td>
+                <td className="p-3 text-slate-600">{item.vehicle_type || '—'}</td><td className="p-3 text-slate-600">{item.vehicle_status?.replace(/_/g, ' ') || '—'}</td>
+                <td className="p-3 text-slate-600">{sources[item.source] || item.source}</td>
+                <td className="p-3"><Cut max="max-w-36">{item.affected_system || 'Sin clasificar'}</Cut></td><td className="p-3 text-slate-600"><Cut max="max-w-36">{item.affected_component || '—'}</Cut></td>
+                <td className="p-3"><Cut max="max-w-64">{item.description}</Cut></td>
+                <td className="p-3">{item.work_order_code && item.work_order_id ? <MaybeLink can={canOpen(OT_PATH)} href={otHref(item.work_order_id)} className="text-blue-700 hover:underline">{item.work_order_code}</MaybeLink> : '—'}</td>
+                <td className="p-3 text-slate-600"><Cut max="max-w-36">{item.responsible_name || 'Sin asignar'}</Cut></td>
+                <td className="p-3" title={item.age_bucket}><span className={item.age_days > 7 ? 'font-semibold text-orange-700' : 'text-slate-600'}>{item.age_days} d</span></td>
+                <td className="sticky right-0 bg-white p-3 group-hover:bg-slate-50"><Button size="sm" variant="outline" onClick={() => setModal(item.id)}>Gestionar</Button></td>
               </tr>)}
             </tbody>
           </DataTable>

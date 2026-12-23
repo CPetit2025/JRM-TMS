@@ -140,7 +140,7 @@ function ReporteMensual() {
       </div>
 
       <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white"><div className="px-2.5 pt-2.5 text-sm font-semibold text-slate-800">Desempeño por unidad</div>
-        <table className="mt-1.5 min-w-[72rem] text-xs"><thead className="bg-slate-50 text-left text-[10px] uppercase tracking-wide text-slate-600"><tr>
+        <table className="whitespace-nowrap mt-1.5 min-w-[72rem] text-xs"><thead className="bg-slate-50 text-left text-[10px] uppercase tracking-wide text-slate-600"><tr>
           {sortTh('plate', 'Unidad')}{sortTh('driver', 'Conductor principal')}{sortTh('routes', 'Rutas', true)}{sortTh('km_odo', 'Km odómetro', true)}{sortTh('km_gps', 'Km GPS', true)}
           {sortTh('tn', 'Carga', true)}{sortTh('tn_apt', 'APT', true)}{sortTh('cost', 'Costo real', true)}{sortTh('saving', 'Ahorro', true)}{sortTh('status', 'Estado')}{sortTh('incidents', 'Incidencias', true)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{!units.length && <tr><td colSpan={11} className="p-6 text-center text-slate-500">Sin unidades con operación en el mes.</td></tr>}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useFleetClassFilter } from '@/lib/fleet-class'
@@ -63,19 +64,19 @@ export function FallasHistorial({ search }: { search: string }) {
         {rows === null ? <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
           : error ? <p className="px-4 py-6 text-sm text-red-700">No se pudo cargar el historial: {error}</p>
           : visibles.length === 0 ? <p className="px-4 py-6 text-center text-sm text-slate-500">No hay fallas cerradas ni descartadas en este periodo.</p>
-          : <div className="overflow-x-auto"><table className="w-full min-w-[960px] text-sm">
+          : <div className="overflow-x-auto"><table className="whitespace-nowrap w-full min-w-[960px] text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr>
-              <th className="p-3">Código / fecha</th><th className="p-3">Unidad</th><th className="p-3">Descripción</th><th className="p-3">Criticidad</th>
-              <th className="p-3">Resultado</th><th className="p-3">Cierre</th><th className="p-3">OT / motivo</th>
+              <th className="p-3">Código</th><th className="p-3">Fecha</th><th className="p-3">Unidad</th><th className="p-3">Descripción</th><th className="p-3">Diagnóstico</th><th className="p-3">Criticidad</th>
+              <th className="p-3">Resultado</th><th className="p-3">Cierre</th><th className="p-3">OT</th><th className="p-3">Motivo de descarte</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">{visibles.map(r => <tr key={r.id}>
-              <td className="p-3"><div className="font-semibold text-slate-800">{r.incident_code || r.id.slice(0, 10)}</div><div className="text-xs text-slate-500">{fecha(r.reported_at)}</div></td>
+              <td className="p-3 font-semibold text-slate-800">{r.incident_code || r.id.slice(0, 10)}</td><td className="p-3 text-slate-600">{fecha(r.reported_at)}</td>
               <td className="p-3 font-medium">{r.vehicle_plate}</td>
-              <td className="max-w-[280px] p-3"><div className="line-clamp-2" title={r.description}>{r.description}</div>{r.diagnosis && <div className="mt-1 line-clamp-1 text-xs text-slate-500" title={r.diagnosis}>Diagnóstico: {r.diagnosis}</div>}</td>
+              <td className="p-3"><Cut max="max-w-72">{r.description}</Cut></td><td className="p-3 text-slate-600"><Cut max="max-w-64">{r.diagnosis || '—'}</Cut></td>
               <td className="p-3 text-slate-600">{r.severity}</td>
               <td className="p-3"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.status === 'CERRADA' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{r.status === 'CERRADA' ? 'Cerrada' : 'Descartada'}</span></td>
               <td className="p-3 text-slate-600">{fecha(r.closed_at)}</td>
-              <td className="max-w-[240px] p-3 text-slate-600">{r.status === 'DESCARTADA' ? <span className="line-clamp-2" title={r.discard_reason || ''}>{r.discard_reason || '—'}</span> : (r.work_order?.ot_code ? `OT ${r.work_order.ot_code}` : 'Sin OT')}</td>
+              <td className="p-3 text-slate-600">{r.work_order?.ot_code || '—'}</td><td className="p-3 text-slate-600"><Cut max="max-w-56">{(r.status === 'DESCARTADA' && r.discard_reason) || '—'}</Cut></td>
             </tr>)}</tbody>
           </table></div>}
       </div>}
