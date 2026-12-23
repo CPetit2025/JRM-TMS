@@ -13,6 +13,7 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { ClientFormModal, ClientData } from '@/components/forms/ClientFormModal'
 import { foreignCountry, isForeignCountry } from '@/lib/countries'
+import { Cut } from '@/components/ui/cut'
 
 interface Client extends ClientData {}
 
@@ -242,7 +243,7 @@ export default function ClientesPage() {
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-auto max-h-[calc(100vh-220px)]">
-          <DataTable className="w-full text-left border-collapse relative">
+          <DataTable className="whitespace-nowrap w-full text-left border-collapse relative">
             <thead className="sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
               <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider ">
                 <th className="p-4 font-semibold cursor-pointer" aria-sort={sortField === 'business_name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => handleSort('business_name')}>
@@ -251,10 +252,12 @@ export default function ClientesPage() {
                 <th className="p-4 font-semibold cursor-pointer" aria-sort={sortField === 'tax_id' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => handleSort('tax_id')}>
                   <span className="flex items-center">RUC / Documento <SortIcon field="tax_id" /></span>
                 </th>
+                <th className="p-4 font-semibold">País</th>
                 <th className="p-4 font-semibold cursor-pointer" aria-sort={sortField === 'contact_name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => handleSort('contact_name')}>
                   <span className="flex items-center">Contacto <SortIcon field="contact_name" /></span>
                 </th>
-                <th className="p-4 font-semibold">Telefono / Email</th>
+                <th className="p-4 font-semibold">Teléfono</th>
+                <th className="p-4 font-semibold">Correo</th>
                 <th className="p-4 font-semibold cursor-pointer" aria-sort={sortField === 'is_active' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => handleSort('is_active')}>
                   <span className="flex items-center">Estado <SortIcon field="is_active" /></span>
                 </th>
@@ -263,9 +266,9 @@ export default function ClientesPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr><td colSpan={6} className="p-8 text-center text-slate-500"><Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />Cargando clientes...</td></tr>
+                <tr><td colSpan={8} className="p-8 text-center text-slate-500"><Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />Cargando clientes...</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={6} className="p-8 text-center text-slate-500">
+                <tr><td colSpan={8} className="p-8 text-center text-slate-500">
                   {search || filterStatus !== 'all' ? 'No se encontraron clientes con ese criterio.' : 'No hay clientes registrados en el sistema.'}
                 </td></tr>
               ) : (
@@ -277,11 +280,11 @@ export default function ClientesPage() {
                         <span className="font-semibold text-slate-800">{client.business_name}</span>
                       </div>
                     </td>
-                    <td className="p-4 text-sm text-slate-600 font-medium">{client.tax_id}{isForeignCountry(client.country_code) && <span className="mt-1 block w-fit rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-semibold text-violet-800 ring-1 ring-violet-200">Extranjero · {foreignCountry(client.country_code)?.name || client.country_name || client.country_code}</span>}</td>
+                    <td className="p-4 text-sm text-slate-600 font-medium">{client.tax_id}</td>
+                    <td className="p-4 text-sm text-slate-600">{isForeignCountry(client.country_code) ? <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-semibold text-violet-800 ring-1 ring-violet-200">Extranjero · {foreignCountry(client.country_code)?.name || client.country_name || client.country_code}</span> : 'Perú'}</td>
                     <td className="p-4 text-sm text-slate-600">{client.contact_name || '-'}</td>
-                    <td className="p-4 text-sm text-slate-600">
-                      <div className="flex flex-col"><span>{client.phone || '-'}</span><span className="text-xs text-slate-400">{client.email || '-'}</span></div>
-                    </td>
+                    <td className="p-4 text-sm text-slate-600">{client.phone || '-'}</td>
+                    <td className="p-4 text-sm text-slate-600"><Cut>{client.email || '-'}</Cut></td>
                     <td className="p-4">
                       <span className={`px-2 py-1 text-xs font-semibold rounded-md ${client.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                         {client.is_active ? 'Activo' : 'Inactivo'}

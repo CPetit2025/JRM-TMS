@@ -12,6 +12,7 @@ function component(rows, calls, name="Attendance") {
   'next/link': { __esModule: true, default: ({ children }) => React.createElement('a', null, children) },
   sonner: { toast: { success() {} } },
   '@/components/hhee/flujo/context': { Card: wrapper, Field: wrapper, Modal: wrapper, Kpi: wrapper, useFlow: () => ({ctx:{areas:[{id:'area',name:'Distribución',can_request:true}],people:[{id:'person',code:'P01',name:'Colaborador de prueba',active:true,area_id:'area'}]}}) },
+  '@/components/ui/cut': { Cut: wrapper },
   '@/lib/apt/export': { exportAptXlsx() {} },
   '@/lib/hhee/flujo': { today: () => '2026-10-24',fmtDate: String,fmtDateTime: String,fmtHours: String,
    call: async (name,args) => { calls.push({name,args}); if(name==='gp_overview') return {schedules:[]}; if(name==='gp_schedule_batch') return {updated:1}; return name==='gp_day_confirm' ? {...response,day:{id:'day',revision:1,confirmed_at:'2026-10-24'}} : response } },

@@ -326,23 +326,26 @@ export function TerceroDesempeno() {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <DataTable className="w-full text-sm">
+            <DataTable className="whitespace-nowrap w-full text-sm">
               <thead className="text-xs text-slate-500 uppercase bg-slate-50">
                 <tr>
-                  <th className="p-2 text-left">Transportista</th><th className="p-2 text-right">Viajes</th><th className="p-2 text-right">Cerrados</th>
+                  <th className="p-2 text-left">Transportista</th><th className="p-2 text-left">RUC</th><th className="p-2 text-right">Viajes</th><th className="p-2 text-right">Cerrados</th>
                   <th className="p-2 text-right" title={`Salida real hasta ${data.tolerancia_min} min después de la programada`}>Salida puntual</th>
                   <th className="p-2 text-right" title="Entregas hasta la fecha requerida de la solicitud">Entrega a tiempo</th>
+                  <th className="p-2 text-right">Entregas</th>
                   <th className="p-2 text-right">Horas en ruta</th><th className="p-2 text-right">Flete</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {data.proveedores.map(p => (
                   <tr key={p.carrier_id || 'x'}>
-                    <td className="p-2"><div className="font-semibold text-slate-800">{p.proveedor}</div>{p.ruc && <div className="text-[11px] text-slate-500">RUC {p.ruc}</div>}</td>
+                    <td className="p-2 font-semibold text-slate-800">{p.proveedor}</td>
+                    <td className="p-2 text-xs text-slate-500">{p.ruc || '—'}</td>
                     <td className="p-2 text-right tabular-nums">{p.viajes}</td>
                     <td className="p-2 text-right tabular-nums">{p.cerrados}</td>
                     <td className={`p-2 text-right tabular-nums font-semibold ${pctCls(p.salida_puntual_pct)}`}>{p.salida_puntual_pct == null ? 's/d' : `${p.salida_puntual_pct} %`}</td>
-                    <td className={`p-2 text-right tabular-nums font-semibold ${pctCls(p.entrega_a_tiempo_pct)}`}>{p.entrega_a_tiempo_pct == null ? 's/d' : `${p.entrega_a_tiempo_pct} %`} <span className="text-[11px] text-slate-400 font-normal">({p.entregas})</span></td>
+                    <td className={`p-2 text-right tabular-nums font-semibold ${pctCls(p.entrega_a_tiempo_pct)}`}>{p.entrega_a_tiempo_pct == null ? 's/d' : `${p.entrega_a_tiempo_pct} %`}</td>
+                    <td className="p-2 text-right tabular-nums">{p.entregas}</td>
                     <td className="p-2 text-right tabular-nums">{p.horas_ruta ?? '—'}</td>
                     <td className="p-2 text-right tabular-nums">{money(p.flete)}</td>
                   </tr>
@@ -353,13 +356,13 @@ export function TerceroDesempeno() {
           <details>
             <summary className="text-xs text-blue-700 cursor-pointer">Ver viajes ({data.viajes.length})</summary>
             <div className="overflow-x-auto mt-2">
-              <DataTable className="w-full text-xs">
-                <thead className="text-slate-500 bg-slate-50"><tr><th className="p-1.5 text-left">Despacho</th><th className="p-1.5 text-left">Transportista</th><th className="p-1.5 text-left">Placa / chofer</th><th className="p-1.5 text-left">Programado</th><th className="p-1.5 text-left">Salida real</th><th className="p-1.5 text-left">Entrega</th><th className="p-1.5 text-left">Estado</th><th className="p-1.5 text-right">Flete</th></tr></thead>
+              <DataTable className="whitespace-nowrap w-full text-xs">
+                <thead className="text-slate-500 bg-slate-50"><tr><th className="p-1.5 text-left">Despacho</th><th className="p-1.5 text-left">Transportista</th><th className="p-1.5 text-left">Placa</th><th className="p-1.5 text-left">Chofer</th><th className="p-1.5 text-left">Programado</th><th className="p-1.5 text-left">Salida real</th><th className="p-1.5 text-left">Entrega</th><th className="p-1.5 text-left">Estado</th><th className="p-1.5 text-right">Flete</th></tr></thead>
                 <tbody className="divide-y">
                   {data.viajes.map(v => (
                     <tr key={v.id}>
                       <td className="p-1.5 font-semibold text-[#1F1D1B]">{v.numero}</td><td className="p-1.5">{v.proveedor || '—'}</td>
-                      <td className="p-1.5">{v.placa} · {v.conductor || '—'}</td><td className="p-1.5">{fmtDate(v.programado, true)}</td>
+                      <td className="p-1.5">{v.placa || '—'}</td><td className="p-1.5">{v.conductor || '—'}</td><td className="p-1.5">{fmtDate(v.programado, true)}</td>
                       <td className={`p-1.5 ${v.salida_puntual === false ? 'text-red-700 font-semibold' : ''}`}>{v.salida_at ? fmtDate(v.salida_at, true) : '—'}</td>
                       <td className="p-1.5">{v.entrega_at ? fmtDate(v.entrega_at, true) : '—'}</td><td className="p-1.5">{v.estado}</td>
                       <td className="p-1.5 text-right tabular-nums">{money(v.flete)}</td>

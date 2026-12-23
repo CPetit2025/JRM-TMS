@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/modal'
 import { CHARGE_TO, PAYMENT_METHODS, errorMessage, fmtDate, loadAdvanceReasons, money, receiptUrl, rpcOk, type AdvanceReason, type Row } from '@/lib/caja'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { Cut } from '@/components/ui/cut'
 
 // Anticipos (Caja C2–C5): viáticos del viaje (presupuesto según el tarifario) o anticipos por motivo sin viaje
 // (neumático, mecánica, trámites…): solicitud → aprobación del Jefe cuando el motivo lo exige → entrega desde
@@ -93,7 +94,11 @@ export default function AnticiposPage() {
     if (url) window.open(url, '_blank', 'noopener'); else toast.error('No se pudo abrir la evidencia')
   }
 
-  const pg = usePagination(visible, 'caja-anticipos', (r, c) => [r.code, r.reason_label, r.dispatch_number || r.vehicle_plate, r.driver_name, Number(r.amount), r.awaiting_approval ? 'POR APROBAR' : r.status, r.delivered_at, null][c])
+  // Gasto por rubro de un anticipo de viaje, entrega sin viaje y nota que va en Observación
+  const detalleDe = (r: (typeof visible)[number]) => r.charge_to === 'VIAJE' ? Object.entries(r.breakdown || {}).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k.charAt(0) + k.slice(1).toLowerCase()} ${money(v as number, 0)}`).join(' · ') : ''
+  const suelto = (r: (typeof visible)[number]) => !r.dispatch_id && r.status === 'ENTREGADO'
+  const observacionDe = (r: (typeof visible)[number]) => [r.override_reason && `Autorizado: ${r.override_reason}`, r.overdue_flag && r.status === 'SOLICITADO' && `Con vencidos: ${r.overdue_flag}`, r.status === 'ANULADO' && r.cancel_reason && `Anulado: ${r.cancel_reason}`].filter(Boolean).join(' · ')
+  const pg = usePagination(visible, 'caja-anticipos', (r, c) => [r.code, r.requested_at, r.driver_name, r.reason_label, Number(r.amount), r.awaiting_approval ? 'POR APROBAR' : r.status, r.dispatch_id ? r.dispatch_number : 'Sin viaje', r.vehicle_plate, r.dispatch_id ? r.dispatch_status : null, CHARGE_TO[r.charge_to] || r.charge_to, detalleDe(r), r.reason, null, r.source === 'APP' ? 'App conductor' : 'Caja web', overdueOf(r.driver_id) || null, r.approved_at, r.delivered_at, [r.payment_method, r.reference].filter(Boolean).join(' · ') || null, suelto(r) ? Number(r.rendered) : null, suelto(r) ? r.due_at : null, r.settlement_code, observacionDe(r) || null, null][c])
   return (
     <div className="space-y-3">
       <PageHeader showTitle title="Anticipos" description="Dinero entregado al conductor a rendir: viáticos del viaje o anticipos por la unidad u otro motivo (neumático, mecánica, trámites), con sus propias reglas de aprobación y rendición." actions={<>
@@ -129,48 +134,40 @@ export default function AnticiposPage() {
 
       <div className="bg-white border rounded-xl overflow-auto">
         {loading ? <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div> : (
-          <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-              <th className="p-3 text-left">Código</th><th className="p-3 text-left">Motivo</th><th className="p-3 text-left">Viaje / unidad</th><th className="p-3 text-left">Conductor</th>
-              <th className="p-3 text-right">Monto</th><th className="p-3 text-left">Estado</th><th className="p-3 text-left">Entrega / rendición</th><th className="p-3" />
+              <th className="p-3 text-left">Código</th><th className="p-3 text-left">Solicitado</th><th className="p-3 text-left">Conductor</th><th className="p-3 text-left">Motivo</th><th className="p-3 text-right">Monto</th><th className="p-3 text-left">Estado</th><th className="p-3 text-left">Viaje</th><th className="p-3 text-left">Placa</th><th className="p-3 text-left">Estado del viaje</th><th className="p-3 text-left">Cargo</th><th className="p-3 text-left">Detalle</th><th className="p-3 text-left">Sustento</th><th className="p-3 text-left">Evidencia</th>
+              <th className="p-3 text-left">Origen</th><th className="p-3 text-left">Rend. vencidas</th><th className="p-3 text-left">Aprobado</th><th className="p-3 text-left">Entrega</th><th className="p-3 text-left">Forma de pago</th><th className="p-3 text-right">Rendido</th><th className="p-3 text-left">Vence</th><th className="p-3 text-left">Liquidación</th><th className="p-3 text-left">Observación</th><th className="sticky right-0 bg-slate-50 p-3" />
             </tr></thead>
             <tbody className="divide-y">
-              {visible.length === 0 && <tr><td colSpan={8} className="p-10 text-center text-slate-400">Sin anticipos</td></tr>}
+              {visible.length === 0 && <tr><td colSpan={23} className="p-10 text-center text-slate-400">Sin anticipos</td></tr>}
               {pg.pageRows.map(r => {
                 const overdue = overdueOf(r.driver_id)
                 return (
                   <tr key={r.id} className={r.is_emergency && r.status === 'SOLICITADO' ? 'bg-red-50/40' : ''}>
-                    <td className="p-3 font-semibold">
-                      {r.code}
-                      {r.source === 'APP' && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[10px] font-bold align-middle">App conductor</span>}
-                      <div className="text-xs text-slate-500 font-normal">{fmtDate(r.requested_at, true)}</div>
-                      {r.reason && <div className="text-xs text-slate-700 font-normal max-w-56">“{r.reason}”</div>}
-                    </td>
-                    <td className="p-3 text-xs">
-                      <div className="font-semibold text-slate-800">{r.reason_label}</div>
-                      <div className="text-slate-500">Cargo: {CHARGE_TO[r.charge_to] || r.charge_to}</div>
-                      {r.is_emergency && <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold">Emergencia</span>}
-                      {r.charge_to === 'VIAJE' && Object.entries(r.breakdown || {}).filter(([, v]) => Number(v) > 0).length > 0 && (
-                        <div className="text-slate-600">{Object.entries(r.breakdown || {}).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k.charAt(0) + k.slice(1).toLowerCase()} ${money(v, 0)}`).join(' · ')}</div>
-                      )}
-                      {r.evidence_url && <button onClick={() => openEvidence(r)} className="mt-0.5 text-blue-700 flex items-center gap-1"><ImageIcon className="w-3 h-3" />Ver evidencia</button>}
-                      {r.maintenance_request_id && <div className="text-slate-500 flex items-center gap-1"><Wrench className="w-3 h-3" />Falla reportada a Mantenimiento</div>}
-                    </td>
-                    <td className="p-3">{r.dispatch_id ? <>{r.dispatch_number}<div className="text-xs text-slate-500">{r.vehicle_plate} · {r.dispatch_status}</div></>
-                      : <>{r.vehicle_plate || '—'}<div className="text-xs text-slate-500">Sin viaje{r.dispatch_number ? ` (en ruta ${r.dispatch_number})` : ''}</div></>}</td>
-                    <td className="p-3">{r.driver_name || '—'}{overdue > 0 && <div className="text-xs text-red-700 flex items-center gap-1"><AlertTriangle className="w-3 h-3" />{overdue} rendición(es) vencida(s)</div>}</td>
+                    <td className="p-3 font-semibold">{r.code}</td>
+                    <td className="p-3 text-xs">{fmtDate(r.requested_at, true)}</td>
+                    <td className="p-3">{r.driver_name || '—'}</td>
+                    <td className="p-3 text-xs font-semibold text-slate-800">{r.reason_label}{r.is_emergency && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold">Emergencia</span>}{r.maintenance_request_id && <span title="Falla reportada a Mantenimiento"><Wrench className="ml-1.5 inline w-3 h-3 text-slate-500" /></span>}</td>
                     <td className="p-3 text-right font-bold">{money(r.amount)}</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded text-xs font-semibold ${r.awaiting_approval ? 'bg-orange-100 text-orange-800' : STATUS[r.status]}`}>{r.awaiting_approval ? 'POR APROBAR' : r.status}</span>
-                      {r.approved_at && <div className="text-[11px] text-emerald-700 mt-0.5">Aprobado {fmtDate(r.approved_at, true)}</div>}
-                      {r.overdue_flag && r.status === 'SOLICITADO' && <div className="text-[11px] text-red-700 mt-0.5">Con vencidos: {r.overdue_flag}</div>}
-                    </td>
-                    <td className="p-3 text-xs">{r.delivered_at ? <>{fmtDate(r.delivered_at, true)}<div className="text-slate-500">{r.payment_method}{r.reference ? ` · ${r.reference}` : ''}</div></> : '—'}
-                      {!r.dispatch_id && r.status === 'ENTREGADO' && <div className={r.overdue ? 'text-red-700 font-semibold' : 'text-slate-500'}>Rendido {money(r.rendered)} · vence {fmtDate(r.due_at, true)}</div>}
-                      {r.settlement_code && <div className="text-slate-500">Liquidación {r.settlement_code}</div>}
-                      {r.override_reason && <div className="text-red-700">Autorizado: {r.override_reason}</div>}
-                      {r.status === 'ANULADO' && r.cancel_reason && <div className="text-slate-500">Anulado: {r.cancel_reason}</div>}</td>
-                    <td className="p-3 whitespace-nowrap text-right">
+                    <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${r.awaiting_approval ? 'bg-orange-100 text-orange-800' : STATUS[r.status]}`}>{r.awaiting_approval ? 'POR APROBAR' : r.status}</span></td>
+                    <td className="p-3">{r.dispatch_id ? r.dispatch_number : `Sin viaje${r.dispatch_number ? ` (en ruta ${r.dispatch_number})` : ''}`}</td>
+                    <td className="p-3">{r.vehicle_plate || '—'}</td>
+                    <td className="p-3 text-xs">{(r.dispatch_id && r.dispatch_status) || '—'}</td>
+                    <td className="p-3 text-xs">{CHARGE_TO[r.charge_to] || r.charge_to}</td>
+                    <td className="p-3 text-xs"><Cut>{detalleDe(r) || '—'}</Cut></td>
+                    <td className="p-3 text-xs"><Cut>{r.reason || '—'}</Cut></td>
+                    <td className="p-3 text-xs">{r.evidence_url ? <button onClick={() => openEvidence(r)} className="text-blue-700 inline-flex items-center gap-1"><ImageIcon className="w-3 h-3" />Ver evidencia</button> : '—'}</td>
+                    <td className="p-3 text-xs">{r.source === 'APP' ? <span className="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[10px] font-bold">App conductor</span> : 'Caja web'}</td>
+                    <td className="p-3 text-xs">{overdue > 0 ? <span className="text-red-700 inline-flex items-center gap-1"><AlertTriangle className="w-3 h-3" />{overdue}</span> : '—'}</td>
+                    <td className="p-3 text-xs">{r.approved_at ? fmtDate(r.approved_at, true) : '—'}</td>
+                    <td className="p-3 text-xs">{r.delivered_at ? fmtDate(r.delivered_at, true) : '—'}</td>
+                    <td className="p-3 text-xs">{[r.payment_method, r.reference].filter(Boolean).join(' · ') || '—'}</td>
+                    <td className="p-3 text-right text-xs">{suelto(r) ? money(r.rendered) : '—'}</td>
+                    <td className={`p-3 text-xs ${suelto(r) && r.overdue ? 'text-red-700 font-semibold' : ''}`}>{suelto(r) ? fmtDate(r.due_at, true) : '—'}</td>
+                    <td className="p-3 text-xs">{r.settlement_code || '—'}</td>
+                    <td className="p-3 text-xs"><Cut className={r.override_reason || r.overdue_flag ? 'text-red-700' : 'text-slate-500'}>{observacionDe(r) || '—'}</Cut></td>
+                    <td className="sticky right-0 bg-white p-3 text-right">
                       {canApprove && r.awaiting_approval && <>
                         <button onClick={() => review(r, 'APROBAR')} className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg mr-1 inline-flex items-center gap-1"><CheckCircle2 className="w-3 h-3" />Aprobar</button>
                         <button onClick={() => review(r, 'RECHAZAR')} className="text-xs font-semibold text-red-700 bg-red-50 px-3 py-1.5 rounded-lg mr-1">Rechazar</button>

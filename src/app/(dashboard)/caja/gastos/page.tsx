@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { Cut } from '@/components/ui/cut'
 import {
   DOCUMENT_TYPES, EXPENSE_STATUS, alertsOf, errorMessage, fmtDate, groupCategories, isValidRuc, loadCategories, money, parseOcr,
   removeReceipt, todayLima, uploadReceipt, type ExpenseCategory, type Row,
@@ -197,7 +198,9 @@ export default function GastosPage() {
     if (me) void loadMine(me)
   }
 
-  const pg = usePagination(mine, 'caja-gastos-mios', (e, c) => [e.expense_date, e.dispatch?.dispatch_number || 'Sin viaje', catLabel[e.expense_type] || e.expense_type, e.document_type ? `${e.document_type} ${e.document_series || ''}-${e.document_number || ''}` : null, Number(e.amount), (EXPENSE_STATUS[e.status] || { label: e.status }).label, null][c])
+  const aprobadoDistinto = (e: (typeof mine)[number]) => e.status === 'APROBADO' && Number(e.approved_amount) !== Number(e.amount)
+  const comentarioDe = (e: (typeof mine)[number]) => ['OBSERVADO', 'RECHAZADO'].includes(e.status) ? e.review_comment : null
+  const pg = usePagination(mine, 'caja-gastos-mios', (e, c) => [e.expense_date, e.dispatch?.dispatch_number || 'Sin viaje', e.vehicle_plate, catLabel[e.expense_type] || e.expense_type, e.document_type ? `${e.document_type} ${e.document_series || ''}-${e.document_number || ''}` : null, Number(e.amount), aprobadoDistinto(e) ? Number(e.approved_amount) : null, (EXPENSE_STATUS[e.status] || { label: e.status }).label, comentarioDe(e) || null, null][c])
   if (isLoaded && !canWrite('caja-gastos')) return <div className="p-10 text-center text-slate-500">No tiene permiso para registrar gastos.</div>
 
   return (
@@ -364,26 +367,26 @@ export default function GastosPage() {
       ) : (
         <div className="bg-white border border-slate-200 rounded-xl overflow-auto">
           {loadingMine ? <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div> : (
-            <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+            <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
               <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-                <th className="p-3 text-left">Fecha</th><th className="p-3 text-left">Viaje / Unidad</th><th className="p-3 text-left">Categoría</th>
-                <th className="p-3 text-left">Comprobante</th><th className="p-3 text-right">Monto</th><th className="p-3 text-left">Estado</th><th className="p-3" />
+                <th className="p-3 text-left">Fecha</th><th className="p-3 text-left">Viaje</th><th className="p-3 text-left">Unidad</th><th className="p-3 text-left">Categoría</th>
+                <th className="p-3 text-left">Comprobante</th><th className="p-3 text-right">Monto</th><th className="p-3 text-right">Aprobado</th><th className="p-3 text-left">Estado</th><th className="p-3 text-left">Observación</th><th className="p-3" />
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
-                {mine.length === 0 && <tr><td colSpan={7} className="p-10 text-center text-slate-400">Aún no ha registrado gastos</td></tr>}
+                {mine.length === 0 && <tr><td colSpan={10} className="p-10 text-center text-slate-400">Aún no ha registrado gastos</td></tr>}
                 {pg.pageRows.map(e => {
                   const st = EXPENSE_STATUS[e.status] || { label: e.status, cls: '' }
                   return (
                     <tr key={e.id}>
                       <td className="p-3 whitespace-nowrap">{fmtDate(e.expense_date)}</td>
-                      <td className="p-3">{e.dispatch?.dispatch_number || 'Sin viaje'}<div className="text-xs text-slate-500">{e.vehicle_plate}</div></td>
+                      <td className="p-3">{e.dispatch?.dispatch_number || 'Sin viaje'}</td>
+                      <td className="p-3">{e.vehicle_plate || '—'}</td>
                       <td className="p-3">{catLabel[e.expense_type] || e.expense_type}{alertsOf(e).length > 0 && <AlertTriangle className="inline w-3 h-3 ml-1 text-amber-600" />}</td>
                       <td className="p-3 text-xs">{e.document_type ? `${e.document_type} ${e.document_series || ''}-${e.document_number || ''}` : '—'}</td>
-                      <td className="p-3 text-right font-bold">{money(e.amount)}{e.status === 'APROBADO' && Number(e.approved_amount) !== Number(e.amount) && <div className="text-xs text-emerald-700">aprob. {money(e.approved_amount)}</div>}</td>
-                      <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded text-xs font-semibold ${st.cls}`}>{st.label}</span>
-                        {e.review_comment && ['OBSERVADO', 'RECHAZADO'].includes(e.status) && <div className="text-xs text-slate-600 mt-1 max-w-56">“{e.review_comment}”</div>}
-                      </td>
+                      <td className="p-3 text-right font-bold">{money(e.amount)}</td>
+                      <td className="p-3 text-right text-emerald-700">{aprobadoDistinto(e) ? money(e.approved_amount) : '—'}</td>
+                      <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${st.cls}`}>{st.label}</span></td>
+                      <td className="p-3 text-xs text-slate-600"><Cut>{comentarioDe(e) || '—'}</Cut></td>
                       <td className="p-3 whitespace-nowrap text-right">
                         {['PENDIENTE', 'OBSERVADO'].includes(e.status) && <button onClick={() => startEdit(e)} title="Corregir" className="p-1.5 hover:bg-slate-100 rounded"><Pencil className="w-4 h-4 text-blue-600" /></button>}
                         {e.status === 'PENDIENTE' && !e.first_approved_by && <button onClick={() => cancelExpense(e)} title="Anular" className="p-1.5 hover:bg-slate-100 rounded"><Trash2 className="w-4 h-4 text-red-600" /></button>}

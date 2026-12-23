@@ -20,7 +20,8 @@ import { ContractQuickView } from '@/components/contratos/ContractQuickView'
 import { ClaimContractsModal } from '@/components/contratos/ClaimContractsModal'
 import { clientDocLabel } from '@/lib/countries'
 import { InlineClientCreator } from '@/components/contratos/InlineClientCreator'
-import { ErpContratoCelda, ErpConfigModal, ErpCorreccionesModal, ErpCorteAviso, ErpSinAltaModal, useErpContratos, type ErpSinAltaFila } from '@/components/erp/ErpContratos'
+import { ErpContratoCeldas, ErpConfigModal, ErpCorreccionesModal, ErpCorteAviso, ErpSinAltaModal, useErpContratos, type ErpSinAltaFila } from '@/components/erp/ErpContratos'
+import { Cut } from '@/components/ui/cut'
 
 // Documento del ERP para prellenar el alta (misma numeración que el TMS)
 type ErpDoc = { en_erp: boolean; documento?: string; tipo?: string | null; tipo_erp?: string | null; cliente?: string | null; ruc?: string | null
@@ -774,39 +775,41 @@ export default function ContratosPage() {
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div role="region" aria-label="Tabla de contratos" tabIndex={0} className="h-full overflow-auto">
-          <DataTable className="relative w-full min-w-[1040px] table-fixed text-left text-sm">
-            <colgroup>
-              <col className="w-[13%]" />
-              <col />
-              <col className="hidden lg:table-column w-[7%]" />
-              <col className="hidden md:table-column w-[8%]" />
-              <col className="w-[16%]" />
-              <col className="w-[8%]" />
-              <col className="w-[15%]" />
-              {role === 'admin' && <col className="hidden xl:table-column w-[9%]" />}
-              <col className={role === 'admin' ? 'w-[92px]' : 'w-[56px]'} />
-            </colgroup>
+          <DataTable className="whitespace-nowrap relative w-full min-w-[1040px] text-left text-sm">
             <thead className="sticky top-0 z-30 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="px-4 py-3 font-semibold">Contrato</th>
-                <th className="px-4 py-3 font-semibold">Cliente y destino</th>
-                <th className="hidden px-4 py-3 text-right font-semibold lg:table-cell">Carga</th>
-                <th className="hidden px-4 py-3 font-semibold md:table-cell">Alta</th>
-                <th className="px-4 py-3 font-semibold">Partida consolidada</th>
-                <th className="px-4 py-3 font-semibold">Estado</th>
+                <th className="px-4 py-3 font-semibold">Tipo</th>
+                  <th className="px-4 py-3 font-semibold">Estado</th>
+                <th className="px-4 py-3 font-semibold">Cliente</th>
+                <th className="px-4 py-3 font-semibold">Destino</th>
+                <th className="px-4 py-3 text-right font-semibold">Carga (kg)</th>
+                <th className="px-4 py-3 font-semibold">Alta</th>
+                <th className="px-4 py-3 text-right font-semibold">Saldo S/</th>
+                <th className="px-4 py-3 font-semibold">Usado</th>
+                <th className="px-4 py-3 text-right font-semibold">Partida bruta S/</th>
+                <th className="px-4 py-3 text-right font-semibold">Operación %</th>
+                <th className="px-4 py-3 text-right font-semibold">Operación S/</th>
                 <th className="px-4 py-3 font-semibold" title="Verificación con el Actualizable y el Stock del ERP">ERP</th>
-                {role === 'admin' && <th className="hidden px-4 py-3 font-semibold xl:table-cell">Responsable</th>}
+                <th className="px-4 py-3 font-semibold">Actividad ERP</th>
+                <th className="px-4 py-3 font-semibold">Avance ERP</th>
+                <th className="px-4 py-3 text-right font-semibold">Stock ERP</th>
+                <th className="px-4 py-3 font-semibold">Diferencias ERP</th>
+                <th className="px-4 py-3 text-right font-semibold">Sub</th>
+                <th className="px-4 py-3 text-right font-semibold">Errores</th>
+                <th className="px-4 py-3 text-right font-semibold">Solicitudes</th>
+                {role === 'admin' && <th className="px-4 py-3 font-semibold">Responsable</th>}
                 <th className="sticky right-0 z-40 bg-slate-50 px-2 py-3"><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={role === 'admin' ? 9 : 8} className="px-6 py-10 text-center text-slate-500">Cargando contratos...</td>
+                  <td colSpan={role === 'admin' ? 22 : 21} className="px-6 py-10 text-center text-slate-500">Cargando contratos...</td>
                 </tr>
               ) : filteredContracts.length === 0 ? (
                 <tr>
-                  <td colSpan={role === 'admin' ? 9 : 8} className="px-6 py-10 text-center text-slate-500">
+                  <td colSpan={role === 'admin' ? 22 : 21} className="px-6 py-10 text-center text-slate-500">
                     {contracts.length === 0 ? 'No hay contratos en tu cartera.' : 'Ningún contrato coincide con la búsqueda o los filtros.'}
                   </td>
                 </tr>
@@ -823,64 +826,44 @@ export default function ContratosPage() {
                   const responsible = profileNames[assignments.find(item => item.contract_id === contract.id && item.role === 'ADMIN_CONTRATO' && item.active)?.user_id || '']
                   const destination = [contract.destination_district, contract.destination_address].filter(Boolean).join(' · ')
                   return (
-                  <tr key={contract.id} onClick={() => setQuickView(contract)} className="group cursor-pointer align-top transition-colors hover:bg-slate-50">
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[15px] font-bold text-slate-900">{contract.code}</span>
-                        {getTypeBadge(contract.type)}
-                      </div>
-                      {contract.parent_contract_id && <div className="mt-1 text-xs text-slate-400">↳ Derivado de otro contrato</div>}
-                      {(Number(contract.subcontracts_count) > 0 || Number(contract.errors_count) > 0 || Number(contract.requests_count) > 0) && (
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {Number(contract.subcontracts_count) > 0 && <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">{contract.subcontracts_count} sub</span>}
-                          {Number(contract.errors_count) > 0 && <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-medium text-red-700">{contract.errors_count} errores</span>}
-                          {Number(contract.requests_count) > 0 && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">{contract.requests_count} {Number(contract.requests_count) === 1 ? 'solicitud' : 'solicitudes'}</span>}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="truncate font-medium text-[#1F1D1B]" title={contract.clients?.business_name || ''}>
-                        {contract.clients?.business_name || (
-                          <button type="button" onClick={e => { e.preventDefault(); e.stopPropagation(); handleEditClick(contract) }}
-                            className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-100"
-                            title="Esta OT no tiene cliente: asígnelo">
-                            <AlertTriangle className="h-3 w-3" /> Sin cliente · asignar
-                          </button>
-                        )}
-                      </div>
-                      {destination && (
-                        <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500" title={destination}>
-                          <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-                          <span className="truncate">{destination}</span>
-                        </div>
-                      )}
-                    </td>
-                    <td className="hidden px-4 py-3 text-right tabular-nums text-slate-700 lg:table-cell">
-                      {Number(contract.total_weight_kg || 0).toLocaleString('es-PE')} <span className="text-xs text-slate-400">kg</span>
-                    </td>
-                    <td className="hidden px-4 py-3 text-xs text-slate-600 md:table-cell">
-                      {contract.created_at ? new Date(contract.created_at).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className={`font-semibold tabular-nums ${toneText}`}>S/ {money(balance)}</span>
-                        <span className="text-[11px] text-slate-400">{balance < 0 ? 'excedido' : 'saldo'}</span>
-                      </div>
-                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100" title={`Consumido/reservado ${usedPct.toFixed(0)}%`}>
-                        <div className={`h-full rounded-full ${toneBar}`} style={{ width: `${usedPct}%` }} />
-                      </div>
-                      <div className="mt-1 text-[11px] text-slate-500 tabular-nums">
-                        {allocated > 0 ? `Bruto S/ ${money(allocated)} · Operación ${operatingPct}% S/ ${money(operating)}` : 'Sin partida asignada'}
-                      </div>
-                    </td>
+                  <tr key={contract.id} onClick={() => setQuickView(contract)} className="group cursor-pointer transition-colors hover:bg-slate-50">
+                    <td className="px-4 py-3 text-[15px] font-bold text-slate-900" title={contract.parent_contract_id ? 'Derivado de otro contrato' : undefined}>{contract.parent_contract_id && <span className="mr-1 font-normal text-slate-400">↳</span>}{contract.code}</td>
+                    <td className="px-4 py-3">{getTypeBadge(contract.type)}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[contract.status] || 'bg-slate-100 text-slate-600'}`}>
                         {contract.status === 'ACTIVO' && <CheckCircle2 className="h-3 w-3" />}
                         {contract.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3"><ErpContratoCelda info={erp.filas[contract.code]} estado={erp.estado} umbral={erp.config?.umbral_dias} /></td>
-                    {role === 'admin' && <td className="hidden px-4 py-3 text-xs xl:table-cell">
+                    <td className="px-4 py-3 font-medium text-[#1F1D1B]">
+                      {contract.clients?.business_name ? <Cut>{contract.clients.business_name}</Cut> : (
+                        <button type="button" onClick={e => { e.preventDefault(); e.stopPropagation(); handleEditClick(contract) }}
+                          className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-100"
+                          title="Esta OT no tiene cliente: asígnelo">
+                          <AlertTriangle className="h-3 w-3" /> Sin cliente · asignar
+                        </button>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500">{destination ? <span className="flex items-center gap-1"><MapPin className="h-3 w-3 shrink-0 text-slate-400" /><Cut title={destination}>{destination}</Cut></span> : '—'}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-slate-700">{Number(contract.total_weight_kg || 0).toLocaleString('es-PE')}</td>
+                    <td className="px-4 py-3 text-xs text-slate-600">
+                      {contract.created_at ? new Date(contract.created_at).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                    </td>
+                    <td className={`px-4 py-3 text-right font-semibold tabular-nums ${toneText}`} title={balance < 0 ? 'Partida excedida' : allocated > 0 ? 'Saldo de la partida consolidada' : 'Sin partida asignada'}>{money(balance)}</td>
+                    <td className="px-4 py-3" title={`Consumido/reservado ${usedPct.toFixed(0)}%`}>
+                      <span className="flex items-center gap-2 text-xs tabular-nums text-slate-600">
+                        <span className="block h-1.5 w-12 overflow-hidden rounded-full bg-slate-100"><span className={`block h-full rounded-full ${toneBar}`} style={{ width: `${usedPct}%` }} /></span>
+                        {balance < 0 ? <span className="font-semibold text-red-600">excedido</span> : `${usedPct.toFixed(0)}%`}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-slate-600">{allocated > 0 ? money(allocated) : <span className="text-xs text-slate-400">Sin partida</span>}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-slate-600">{allocated > 0 ? `${operatingPct}%` : '—'}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-slate-600">{allocated > 0 ? money(operating) : '—'}</td>
+                    <ErpContratoCeldas className="px-4 py-3" info={erp.filas[contract.code]} estado={erp.estado} umbral={erp.config?.umbral_dias} />
+                    <td className="px-4 py-3 text-right tabular-nums">{Number(contract.subcontracts_count) > 0 ? <span className="rounded bg-purple-50 px-1.5 py-0.5 text-xs font-medium text-purple-700">{contract.subcontracts_count}</span> : '—'}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{Number(contract.errors_count) > 0 ? <span className="rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">{contract.errors_count}</span> : '—'}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{Number(contract.requests_count) > 0 ? <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700">{contract.requests_count}</span> : '—'}</td>
+                    {role === 'admin' && <td className="px-4 py-3 text-xs">
                       {responsible ? <span className="text-slate-700">{responsible}</span> : <span className="text-slate-400">Sin asignar</span>}
                     </td>}
                     <td className="sticky right-0 z-[1] bg-white px-2 py-3 group-hover:bg-slate-50">

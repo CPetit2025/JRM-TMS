@@ -49,4 +49,4 @@ export function FilterBar({ value, onChange }: {
 export function Table({ headers, children }: {
     headers: string[];
     children: ReactNode;
-}) { return <div className="overflow-x-auto rounded-lg border border-slate-200"><table className="w-full text-left text-sm [&_th]:whitespace-nowrap [&_th]:bg-slate-50 [&_th]:p-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:text-slate-500 [&_td]:border-t [&_td]:border-slate-100 [&_td]:p-3"><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>; }
+}) { return <div className="overflow-x-auto rounded-lg border border-slate-200"><table className="w-full whitespace-nowrap text-left text-sm [&_th]:whitespace-nowrap [&_th]:bg-slate-50 [&_th]:p-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:text-slate-500 [&_td]:border-t [&_td]:border-slate-100 [&_td]:p-3"><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>; }

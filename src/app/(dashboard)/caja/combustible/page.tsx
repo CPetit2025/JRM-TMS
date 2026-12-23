@@ -13,6 +13,7 @@ import { EXPENSE_STATUS, daysAgo, errorMessage, exportXlsx, fmtDate, money, rpcO
 import { evidenceLink } from '@/components/evidence/EvidenceGallery'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { Cut } from '@/components/ui/cut'
 
 // Control de combustible (Caja C3): cargas de la app y de Caja web (con o sin viaje), rendimiento por carga
 // y por unidad, grifos con crédito y conciliación de sus facturas contra las cargas registradas.
@@ -63,7 +64,7 @@ function Loads() {
   useEffect(() => { void load() }, [load])
   const visible = rows.filter(r => !f.onlyAlerts || (r.alerts || []).length > 0)
   const tot = visible.filter(r => r.status !== 'RECHAZADO').reduce((a, r) => ({ amount: a.amount + Number(r.amount), gal: a.gal + Number(r.fuel_gallons || 0) }), { amount: 0, gal: 0 })
-  const pg = usePagination(visible, 'caja-combustible', (r, c) => [r.expense_date, r.vehicle_plate, r.station?.name || r.provider_name, r.fuel_gallons ? Number(r.fuel_gallons) : null, Number(r.amount), r.fuel_gallons ? Number(r.amount) / Number(r.fuel_gallons) : null, r.fuel_odometer ? Number(r.fuel_odometer) : null, eff[r.id]?.km_per_gallon, r.paid_by === 'CONDUCTOR' ? 'Conductor' : r.paid_by === 'CAJA' ? 'Caja' : 'Empresa', EXPENSE_STATUS[r.status]?.label][c])
+  const pg = usePagination(visible, 'caja-combustible', (r, c) => [r.expense_date, r.vehicle_plate, r.dispatch?.dispatch_number || 'Sin viaje', r.station?.name || r.provider_name, r.fuel_gallons ? Number(r.fuel_gallons) : null, Number(r.amount), r.fuel_gallons ? Number(r.amount) / Number(r.fuel_gallons) : null, r.fuel_odometer ? Number(r.fuel_odometer) : null, eff[r.id]?.km_since_prev != null ? Number(eff[r.id]?.km_since_prev) : null, eff[r.id]?.km_per_gallon, r.paid_by === 'CONDUCTOR' ? 'Conductor' : r.paid_by === 'CAJA' ? 'Caja' : 'Empresa', EXPENSE_STATUS[r.status]?.label][c])
   return (
     <div className="space-y-3">
       <div className="bg-white border rounded-xl p-3 flex flex-wrap items-end gap-3 text-sm">
@@ -82,26 +83,28 @@ function Loads() {
       </div>
       <div className="bg-white border rounded-xl overflow-auto max-h-[calc(100vh-340px)]">
         {loading ? <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin" /></div> : (
-          <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-xs text-slate-500 sticky top-0"><tr>
-              <th className="p-3 text-left">Fecha</th><th className="p-3 text-left">Unidad / viaje</th><th className="p-3 text-left">Grifo</th><th className="p-3 text-right">Galones</th>
-              <th className="p-3 text-right">Importe</th><th className="p-3 text-right">S/ gal</th><th className="p-3 text-right">Odómetro</th><th className="p-3 text-right">Km/gal</th><th className="p-3 text-left">Pagó</th><th className="p-3 text-left">Estado</th>
+              <th className="p-3 text-left">Fecha</th><th className="p-3 text-left">Unidad</th><th className="p-3 text-left">Viaje</th><th className="p-3 text-left">Grifo</th><th className="p-3 text-right">Galones</th>
+              <th className="p-3 text-right">Importe</th><th className="p-3 text-right">S/ gal</th><th className="p-3 text-right">Odómetro</th><th className="p-3 text-right">Km recorridos</th><th className="p-3 text-right">Km/gal</th><th className="p-3 text-left">Pagó</th><th className="p-3 text-left">Estado</th>
             </tr></thead>
             <tbody className="divide-y">
-              {visible.length === 0 && <tr><td colSpan={10} className="p-8 text-center text-slate-400">Sin cargas en el periodo</td></tr>}
+              {visible.length === 0 && <tr><td colSpan={12} className="p-8 text-center text-slate-400">Sin cargas en el periodo</td></tr>}
               {pg.pageRows.map(r => {
                 const e = eff[r.id]
                 const low = e?.km_per_gallon != null && e.expected_km_per_gallon && Math.abs(e.km_per_gallon - e.expected_km_per_gallon) / e.expected_km_per_gallon > 0.25
                 return (
                   <tr key={r.id}>
                     <td className="p-3 whitespace-nowrap">{fmtDate(r.expense_date)}</td>
-                    <td className="p-3 font-semibold">{r.vehicle_plate}<div className="text-xs text-slate-500 font-normal">{r.dispatch?.dispatch_number || 'Sin viaje'}</div></td>
+                    <td className="p-3 font-semibold">{r.vehicle_plate}</td>
+                    <td className="p-3 text-xs">{r.dispatch?.dispatch_number || 'Sin viaje'}</td>
                     <td className="p-3 text-xs">{r.station?.name || r.provider_name || '—'}</td>
                     <td className="p-3 text-right">{r.fuel_gallons ? Number(r.fuel_gallons).toFixed(2) : <span className="text-red-600">—</span>}</td>
                     <td className="p-3 text-right font-semibold">{money(r.amount)}</td>
                     <td className="p-3 text-right">{r.fuel_gallons ? money(Number(r.amount) / Number(r.fuel_gallons)) : '—'}</td>
                     <td className="p-3 text-right">{r.fuel_odometer ? Number(r.fuel_odometer).toLocaleString('es-PE') : '—'}</td>
-                    <td className={`p-3 text-right font-semibold ${low ? 'text-red-600' : ''}`}>{e?.km_per_gallon ?? '—'}{e?.km_since_prev != null && <div className="text-[10px] text-slate-500 font-normal">{Number(e.km_since_prev)} km</div>}</td>
+                    <td className="p-3 text-right">{e?.km_since_prev != null ? Number(e.km_since_prev).toLocaleString('es-PE') : '—'}</td>
+                    <td className={`p-3 text-right font-semibold ${low ? 'text-red-600' : ''}`}>{e?.km_per_gallon ?? '—'}</td>
                     <td className="p-3 text-xs">{r.paid_by === 'CONDUCTOR' ? 'Conductor' : r.paid_by === 'CAJA' ? 'Caja' : 'Empresa'}</td>
                     <td className="p-3"><span className={`px-2 py-0.5 rounded text-xs font-semibold ${EXPENSE_STATUS[r.status]?.cls}`}>{EXPENSE_STATUS[r.status]?.label}</span>
                       {(r.alerts || []).length > 0 && <AlertTriangle className="inline w-3 h-3 ml-1 text-amber-600" />}</td>
@@ -136,9 +139,9 @@ function Efficiency({ canManage }: { canManage: boolean }) {
     <div className="space-y-3">
       <p className="text-xs text-slate-500">Últimos 90 días. El rendimiento de cada tramo es km desde la carga anterior entre los galones repuestos; configure el rendimiento esperado y la capacidad del tanque por unidad para las alertas.</p>
       <div className="bg-white border rounded-xl overflow-auto">
-        <DataTable className="w-full text-sm">
+        <DataTable className="whitespace-nowrap w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-            <th className="p-3 text-left">Unidad</th><th className="p-3 text-right">Cargas</th><th className="p-3 text-right">Galones</th><th className="p-3 text-right">Importe</th>
+            <th className="p-3 text-left">Unidad</th><th className="p-3 text-left">Tipo</th><th className="p-3 text-right">Cargas</th><th className="p-3 text-right">Galones</th><th className="p-3 text-right">Importe</th>
             <th className="p-3 text-right">S/ por gal</th><th className="p-3 text-right">Km medidos</th><th className="p-3 text-right">Km/gal real</th><th className="p-3 text-right">Esperado</th>
             <th className="p-3 text-right">Combustible/km</th><th className="p-3 text-right">Tanque</th><th className="p-3" />
           </tr></thead>
@@ -149,7 +152,8 @@ function Efficiency({ canManage }: { canManage: boolean }) {
               const dev = r.km_per_gallon && r.expected_km_per_gallon ? (r.km_per_gallon - r.expected_km_per_gallon) / r.expected_km_per_gallon : null
               return (
                 <tr key={p}>
-                  <td className="p-3 font-semibold">{p}<div className="text-xs text-slate-500 font-normal">{u.type}</div></td>
+                  <td className="p-3 font-semibold">{p}</td>
+                  <td className="p-3 text-xs">{u.type || '—'}</td>
                   <td className="p-3 text-right">{r.loads ?? 0}</td>
                   <td className="p-3 text-right">{r.gallons ? Number(r.gallons).toFixed(1) : '—'}</td>
                   <td className="p-3 text-right">{r.amount ? money(r.amount, 0) : '—'}</td>
@@ -204,15 +208,17 @@ function Stations({ canManage }: { canManage: boolean }) {
     <div className="space-y-3">
       {canManage && <button onClick={() => setEdit({ name: '', ruc: '', has_credit: true, billing_cycle: 'MENSUAL', is_active: true })} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nuevo grifo</button>}
       <div className="bg-white border rounded-xl overflow-auto">
-        <DataTable className="w-full text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-3 text-left">Grifo</th><th className="p-3 text-left">RUC</th><th className="p-3 text-left">Crédito</th><th className="p-3 text-left">Facturación</th><th className="p-3 text-left">Estado</th><th className="p-3" /></tr></thead>
+        <DataTable className="whitespace-nowrap w-full text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-3 text-left">Grifo</th><th className="p-3 text-left">Dirección</th><th className="p-3 text-left">RUC</th><th className="p-3 text-left">Crédito</th><th className="p-3 text-right">Línea</th><th className="p-3 text-left">Facturación</th><th className="p-3 text-left">Estado</th><th className="p-3" /></tr></thead>
           <tbody className="divide-y">
-            {rows.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">Sin grifos registrados</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-slate-400">Sin grifos registrados</td></tr>}
             {rows.map(r => (
               <tr key={r.id} className={!r.is_active ? 'opacity-50' : ''}>
-                <td className="p-3 font-semibold flex items-center gap-2"><Store className="w-4 h-4 text-slate-400" />{r.name}<span className="text-xs text-slate-500 font-normal">{r.address}</span></td>
+                <td className="p-3 font-semibold"><Store className="mr-2 inline w-4 h-4 text-slate-400" />{r.name}</td>
+                <td className="p-3 text-xs"><Cut>{r.address || '—'}</Cut></td>
                 <td className="p-3">{r.ruc || '—'}</td>
-                <td className="p-3">{r.has_credit ? `Sí${r.credit_limit ? ` · línea ${money(r.credit_limit, 0)}` : ''}` : 'Contado'}</td>
+                <td className="p-3">{r.has_credit ? 'Sí' : 'Contado'}</td>
+                <td className="p-3 text-right">{r.has_credit && r.credit_limit ? money(r.credit_limit, 0) : '—'}</td>
                 <td className="p-3">{r.billing_cycle}</td>
                 <td className="p-3 text-xs">{r.is_active ? 'Activo' : 'Inactivo'}</td>
                 <td className="p-3">{canManage && <button onClick={() => setEdit(r)}><Pencil className="w-4 h-4 text-blue-600" /></button>}</td>
@@ -277,24 +283,30 @@ function Invoices({ canManage }: { canManage: boolean }) {
       {canManage && <button onClick={() => setForm({ station_id: stations[0]?.id || '', series: '', number: '', issue_date: todayLima(), period_start: '', period_end: todayLima(), amount: '', gallons: '' })}
         className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Registrar factura de grifo</button>}
       <div className="bg-white border rounded-xl overflow-auto">
-        <DataTable className="w-full text-sm">
+        <DataTable className="whitespace-nowrap w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-            <th className="p-3 text-left">Grifo</th><th className="p-3 text-left">Factura</th><th className="p-3 text-left">Periodo</th><th className="p-3 text-right">Facturado</th>
-            <th className="p-3 text-right">Cargas registradas</th><th className="p-3 text-right">Diferencia</th><th className="p-3 text-left">Estado</th><th className="p-3" />
+            <th className="p-3 text-left">Grifo</th><th className="p-3 text-left">Factura</th><th className="p-3 text-left">Emisión</th><th className="p-3 text-left">Desde</th><th className="p-3 text-left">Hasta</th><th className="p-3 text-right">Facturado</th><th className="p-3 text-right">Galones</th>
+            <th className="p-3 text-right">Cargas registradas</th><th className="p-3 text-right">N.° de cargas</th><th className="p-3 text-right">Galones de cargas</th><th className="p-3 text-right">Diferencia</th><th className="p-3 text-left">Estado</th><th className="p-3 text-left">Observación</th><th className="sticky right-0 bg-slate-50 p-3" />
           </tr></thead>
           <tbody className="divide-y">
-            {rows.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-slate-400">Sin facturas</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={14} className="p-8 text-center text-slate-400">Sin facturas</td></tr>}
             {rows.map(r => (
               <tr key={r.id}>
                 <td className="p-3">{r.station?.name}</td>
-                <td className="p-3 font-semibold">{r.document_series}-{r.document_number}<div className="text-xs text-slate-500 font-normal">{fmtDate(r.issue_date)}</div></td>
-                <td className="p-3 text-xs">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</td>
-                <td className="p-3 text-right">{money(r.amount)}{r.gallons && <div className="text-xs text-slate-500">{Number(r.gallons)} gal</div>}</td>
-                <td className="p-3 text-right">{r.loads_amount != null ? <>{money(r.loads_amount)}<div className="text-xs text-slate-500">{r.loads_count} cargas · {Number(r.loads_gallons)} gal</div></> : '—'}</td>
+                <td className="p-3 font-semibold">{r.document_series}-{r.document_number}</td>
+                <td className="p-3 text-xs">{fmtDate(r.issue_date)}</td>
+                <td className="p-3 text-xs">{fmtDate(r.period_start)}</td>
+                <td className="p-3 text-xs">{fmtDate(r.period_end)}</td>
+                <td className="p-3 text-right">{money(r.amount)}</td>
+                <td className="p-3 text-right">{r.gallons ? Number(r.gallons) : '—'}</td>
+                <td className="p-3 text-right">{r.loads_amount != null ? money(r.loads_amount) : '—'}</td>
+                <td className="p-3 text-right">{r.loads_amount != null ? r.loads_count : '—'}</td>
+                <td className="p-3 text-right">{r.loads_amount != null ? Number(r.loads_gallons) : '—'}</td>
                 <td className={`p-3 text-right font-semibold ${Number(r.difference_amount) ? 'text-red-600' : ''}`}>{r.difference_amount != null ? money(r.difference_amount) : '—'}</td>
                 <td className="p-3 text-xs">{r.status === 'CONCILIADA' ? <span className="text-emerald-700 font-semibold flex items-center gap-1"><CheckCircle2 className="w-3 h-3" />Conciliada</span>
-                  : r.status === 'CON_DIFERENCIAS' ? <span className="text-red-700 font-semibold">Con diferencias</span> : 'Pendiente'}{r.notes && <div className="text-slate-500">{r.notes}</div>}</td>
-                <td className="p-3">{canManage && r.status !== 'CONCILIADA' && (
+                  : r.status === 'CON_DIFERENCIAS' ? <span className="text-red-700 font-semibold">Con diferencias</span> : 'Pendiente'}</td>
+                <td className="p-3 text-xs"><Cut>{r.notes || '—'}</Cut></td>
+                <td className="sticky right-0 bg-white p-3">{canManage && r.status !== 'CONCILIADA' && (
                   <button onClick={() => r.status === 'CON_DIFERENCIAS' ? setRecon({ ...r, notes: '' }) : reconcile(r)} className="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg flex items-center gap-1"><Receipt className="w-3 h-3" />Conciliar</button>
                 )}</td>
               </tr>

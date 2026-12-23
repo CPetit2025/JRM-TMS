@@ -10,6 +10,7 @@ import { toast } from "sonner"
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
 import Link from 'next/link'
+import { Cut } from '@/components/ui/cut'
 
 interface Vehicle {
   id: string
@@ -144,7 +145,7 @@ export default function TarifasPage() {
   const withoutRate = vehiclesWithRates.filter(vr => !isLinked(vr.vehicle.plate)).length
   const avgRate = rates.filter(r => r.vehicle_plate).reduce((s, r) => s + r.fixed_cost_per_km + r.driver_cost_per_km, 0) / (rates.filter(r => r.vehicle_plate).length || 1)
 
-  const pg = usePagination(filteredVehiclesWithRates, 'maestros-tarifas', ({ vehicle: v, rate: r }, c) => [v.plate, v.type, Number(v.weight_capacity), v.carriers?.business_name,
+  const pg = usePagination(filteredVehiclesWithRates, 'maestros-tarifas', ({ vehicle: v, rate: r }, c) => [v.plate, v.type, v.brand, v.model, v.year, Number(v.weight_capacity), v.carriers?.business_name,
     r?.fixed_cost_per_km, r?.driver_cost_per_km, r && totalKmCost(r), r?.tolls_estimated_cost, isLinked(v.plate) ? 'Vinculada' : 'Sin tarifa'][c])
   return (
     <div className="w-full space-y-3">
@@ -246,12 +247,15 @@ export default function TarifasPage() {
           {/* Tabla principal */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div className="overflow-auto max-h-[calc(100vh-220px)]">
-          <DataTable className="w-full text-left border-collapse relative" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-left border-collapse relative" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0] border-slate-100">
                   <tr>
                     <th className="p-4 font-semibold">Placa</th>
-                    <th className="p-4 font-semibold">Tipo / Marca</th>
-                    <th className="p-4 font-semibold">Capacidad</th>
+                    <th className="p-4 font-semibold">Tipo</th>
+                    <th className="p-4 font-semibold">Marca</th>
+                    <th className="p-4 font-semibold">Modelo</th>
+                    <th className="p-4 font-semibold">Año</th>
+                    <th className="p-4 font-semibold">Capacidad (kg)</th>
                     <th className="p-4 font-semibold">Transportista</th>
                     <th className="p-4 font-semibold text-right">Costo Fijo/KM</th>
                     <th className="p-4 font-semibold text-right">Costo Chofer/KM</th>
@@ -262,11 +266,11 @@ export default function TarifasPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loadingKm ? (
-                    <tr><td colSpan={10} className="p-8 text-center text-slate-500">
+                    <tr><td colSpan={12} className="p-8 text-center text-slate-500">
                       <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#1F1D1B]" />Cargando flota...
                     </td></tr>
                   ) : filteredVehiclesWithRates.length === 0 ? (
-                    <tr><td colSpan={10} className="p-8 text-center text-slate-500">
+                    <tr><td colSpan={12} className="p-8 text-center text-slate-500">
                       No hay vehículos registrados en Flota. <Link href="/mantenimiento/flota" className="text-[#1F1D1B] underline font-semibold">Ir a Flota →</Link>
                     </td></tr>
                   ) : (
@@ -276,15 +280,13 @@ export default function TarifasPage() {
                           <td className="p-4">
                             <div className="font-bold text-[#1F1D1B] text-sm">{v.plate}</div>
                           </td>
-                          <td className="p-4">
-                            <div className="font-semibold text-slate-700 text-sm">{v.type}</div>
-                            <div className="text-xs text-slate-400">{v.brand} {v.model} {v.year}</div>
-                          </td>
+                          <td className="p-4 text-sm font-semibold text-slate-700">{v.type}</td>
+                          <td className="p-4 text-xs text-slate-600">{v.brand || '—'}</td>
+                          <td className="p-4 text-xs text-slate-600">{v.model || '—'}</td>
+                          <td className="p-4 text-xs text-slate-600">{v.year || '—'}</td>
+                          <td className="p-4 text-xs text-slate-600">{v.weight_capacity}</td>
                           <td className="p-4 text-xs text-slate-600">
-                            <div>{v.weight_capacity} KG</div>
-                          </td>
-                          <td className="p-4 text-xs text-slate-600">
-                            {v.carriers?.business_name || "—"}
+                            <Cut>{v.carriers?.business_name || "—"}</Cut>
                           </td>
                           
                           {editingPlate === v.plate ? (

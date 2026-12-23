@@ -292,11 +292,14 @@ function Metas() {
         </div>
       ) : <>
       <div className="overflow-x-auto rounded-xl border bg-white">
-        <DataTable className="w-full text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-2 text-left">Indicador</th><th className="p-2 text-right">Meta</th><th className="p-2 text-right">Peso</th></tr></thead>
+        <DataTable className="whitespace-nowrap w-full text-sm">
+          <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-2 text-left">Indicador</th><th className="p-2 text-left">Grupo</th><th className="p-2 text-left">Sentido</th><th className="p-2 text-left">Medida</th><th className="p-2 text-right">Meta</th><th className="p-2 text-right">Peso</th></tr></thead>
           <tbody className="divide-y">{vis.map(r => (
             <tr key={r.codigo}>
-              <td className="p-2"><div className="font-medium">{r.nombre}</div><div className="text-[11px] text-slate-500">{r.grupo} · {r.sentido === 'MAYOR' ? 'mayor es mejor' : 'menor es mejor'} · {r.unidad === '%' ? 'porcentaje' : r.unidad === 'h' ? 'horas' : 'cantidad'}</div></td>
+              <td className="p-2 font-medium">{r.nombre}</td>
+              <td className="p-2 text-xs text-slate-500">{r.grupo}</td>
+              <td className="p-2 text-xs text-slate-500">{r.sentido === 'MAYOR' ? 'Mayor es mejor' : 'Menor es mejor'}</td>
+              <td className="p-2 text-xs text-slate-500">{r.unidad === '%' ? 'Porcentaje' : r.unidad === 'h' ? 'Horas' : 'Cantidad'}</td>
               <td className="p-2 text-right"><input type="number" step="0.1" className={field} value={r.meta} onChange={e => set(r.codigo, 'meta', e.target.value)} /></td>
               <td className="p-2 text-right"><input type="number" min={0} className={field} value={r.peso} onChange={e => set(r.codigo, 'peso', e.target.value)} /></td>
             </tr>

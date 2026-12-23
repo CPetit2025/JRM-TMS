@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/modal'
 import { DataTable } from '@/components/ui/data-table'
 import { TrackingEmailComposer } from './TrackingEmailComposer'
 import { otKind } from '@/lib/tracking-portal'
+import { Cut } from '@/components/ui/cut'
 
 // Accesos de seguimiento para clientes: quién recibe el enlace, qué puede consultar (un cliente completo, OT
 // específicas o toda la sede) y qué verá (calendario, ruta del día con guías y Packing List). Solo lectura.
@@ -249,12 +250,12 @@ export function TrackingPortalManager({ open, onClose }: { open: boolean; onClos
         <div className="flex items-center justify-between gap-2"><p className="text-sm text-slate-600">Cada acceso funciona hasta que se revoque. Cambiar el código invalida el anterior.</p><button disabled={loading || busy} onClick={() => void refresh()} className="inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm"><RefreshCw className="h-4 w-4" />Actualizar</button></div>
         {loading ? <p role="status" className="p-4 text-sm text-slate-500">Consultando accesos…</p>
           : !links.length ? <p className="rounded-lg border border-dashed p-6 text-center text-sm text-slate-500">Todavía no hay accesos. Crea el primero en «Nuevo acceso».</p>
-          : <div className="overflow-x-auto rounded-xl border border-slate-200"><DataTable className="w-full"><thead><tr><th>Destinatario</th><th>Alcance</th><th>Creado</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{links.map(link => <tr key={link.token}>
+          : <div className="overflow-x-auto rounded-xl border border-slate-200"><DataTable className="whitespace-nowrap w-full"><thead><tr><th>Destinatario</th><th>Alcance</th><th>Creado</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{links.map(link => <tr key={link.token}>
             <td className="font-semibold text-[#1F1D1B]">{link.label || <span className="font-normal italic text-slate-400">Sin nombre</span>}</td>
-            <td className="max-w-72 text-xs text-slate-600"><span className="line-clamp-2" title={scopeText(link)}>{scopeText(link)}</span></td>
+            <td className="text-xs text-slate-600"><Cut max="max-w-md">{scopeText(link)}</Cut></td>
             <td className="whitespace-nowrap text-sm">{fmt(link.created_at)}</td>
             <td><span className={`rounded-full px-2 py-1 text-xs font-semibold ${link.revoked_at ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700'}`}>{link.revoked_at ? 'Revocado' : 'Activo'}</span></td>
-            <td><div className="flex flex-wrap gap-1.5">{!link.revoked_at && <>
+            <td><div className="flex gap-1.5">{!link.revoked_at && <>
               <button disabled={busy} onClick={() => void copy(url(link.token), 'Enlace copiado (el código no se guarda: cámbialo si se perdió)')} className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"><Link2 className="h-3.5 w-3.5" />Copiar enlace</button>
               <button disabled={busy} onClick={() => void manage(link, 'ROTATE_PIN')} className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"><KeyRound className="h-3.5 w-3.5" />Nuevo código</button>
               <button disabled={busy} onClick={() => void manage(link, 'REVOKE')} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-red-200 px-2.5 text-xs font-semibold text-red-700"><XCircle className="h-3.5 w-3.5" />Revocar</button>

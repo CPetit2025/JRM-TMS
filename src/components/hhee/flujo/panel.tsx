@@ -145,7 +145,7 @@ export function Panel() {
                 <Bar dataKey="hours" name="Horas" fill={NAVY} radius={[0, 4, 4, 0]} />
               </ComposedChart>
             </ResponsiveContainer> : <p className="py-10 text-center text-sm text-slate-400">Sin datos.</p>}
-            {pareto.length > 0 && <table className="mt-3 w-full text-xs"><thead className="text-[10px] uppercase text-slate-500"><tr><th className="text-left">Causa</th><th className="text-right">Horas</th><th className="text-right">%</th><th className="text-right">% acum.</th><th className="text-right">Solic.</th>{d.cost_visible && <th className="text-right">Costo</th>}</tr></thead>
+            {pareto.length > 0 && <table className="whitespace-nowrap mt-3 w-full text-xs"><thead className="text-[10px] uppercase text-slate-500"><tr><th className="text-left">Causa</th><th className="text-right">Horas</th><th className="text-right">%</th><th className="text-right">% acum.</th><th className="text-right">Solic.</th>{d.cost_visible && <th className="text-right">Costo</th>}</tr></thead>
               <tbody className="divide-y divide-slate-100">{pareto.map(c => <tr key={c.id}><td className="py-1">{c.name}</td><td className="text-right">{fmtNum(c.hours)}</td><td className="text-right">{c.share} %</td><td className={`text-right ${c.cum <= 80 ? 'font-semibold text-[#1F1D1B]' : ''}`}>{c.cum} %</td><td className="text-right">{c.requests}</td>{d.cost_visible && <td className="text-right">{fmtMoney(c.cost)}</td>}</tr>)}</tbody></table>}
           </Card>
           <Card title="Causas por mes" subtitle="Horas autorizadas por causa (recurrencia de las causas en el tiempo)">
@@ -161,7 +161,7 @@ export function Panel() {
         </div>
         <div className="grid gap-4 xl:grid-cols-2">
           <Card title="Por supervisor solicitante">
-            <table className="w-full text-sm"><thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1 text-left">Supervisor</th><th className="text-right">Solicitudes</th><th className="text-right">Horas</th>{d.cost_visible && <th className="text-right">Costo aprox.</th>}</tr></thead>
+            <table className="whitespace-nowrap w-full text-sm"><thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1 text-left">Supervisor</th><th className="text-right">Solicitudes</th><th className="text-right">Horas</th>{d.cost_visible && <th className="text-right">Costo aprox.</th>}</tr></thead>
               <tbody className="divide-y divide-slate-100">{d.supervisors.map(s => <tr key={s.id}><td className="py-1.5">{s.name}</td><td className="text-right">{s.requests}</td><td className="text-right">{fmtNum(s.hours)}</td>{d.cost_visible && <td className="text-right">{fmtMoney(s.cost)}</td>}</tr>)}</tbody></table>
             {!d.supervisors.length && <p className="py-4 text-center text-sm text-slate-400">Sin datos.</p>}
           </Card>
@@ -177,9 +177,9 @@ export function Panel() {
           </Card>
         </div>
         <Card title="Trabajadores con más horas" subtitle={`Recurrente: ${d.recurrence_events} o más días con HHEE autorizadas en los últimos ${d.recurrence_days} días del período (riesgo de fatiga y dependencia)`}>
-          <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-sm"><thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1 text-left">Trabajador</th><th className="text-right">Horas</th><th className="text-right">Días con HHEE</th><th className="text-right">Días recientes</th>{d.cost_visible && <th className="text-right">Costo aprox.</th>}<th /></tr></thead>
+          <div className="overflow-x-auto"><table className="whitespace-nowrap w-full min-w-[560px] text-sm"><thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1 text-left">Trabajador</th><th className="text-left">Código</th><th className="text-right">Horas</th><th className="text-right">Días con HHEE</th><th className="text-right">Días recientes</th>{d.cost_visible && <th className="text-right">Costo aprox.</th>}<th /></tr></thead>
             <tbody className="divide-y divide-slate-100">{d.people.map(p => <tr key={p.id} className={p.recurrent ? 'bg-amber-50/60' : ''}>
-              <td className="py-1.5"><p className="font-semibold">{p.name}</p><p className="text-[10px] text-slate-500">{p.code}</p></td><td className="text-right">{fmtNum(p.hours)}</td><td className="text-right">{p.days}</td><td className="text-right">{p.recent_days}</td>
+              <td className="py-1.5 font-semibold">{p.name}</td><td className="text-xs text-slate-500">{p.code}</td><td className="text-right">{fmtNum(p.hours)}</td><td className="text-right">{p.days}</td><td className="text-right">{p.recent_days}</td>
               {d.cost_visible && <td className="text-right">{fmtMoney(p.cost)}</td>}
               <td className="pl-2">{p.recurrent && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">Recurrente</span>}</td></tr>)}</tbody></table>
             {!d.people.length && <p className="py-4 text-center text-sm text-slate-400">Sin datos.</p>}</div>

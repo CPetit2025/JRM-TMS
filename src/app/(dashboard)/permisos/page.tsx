@@ -213,10 +213,11 @@ function TmsPermisosPage() {
       {view === 'matriz' ? <RoleMatrix roles={filteredList} onEdit={writable ? id => { const r = roles.find(x => x.id === id); if (r) openEditor(r) } : undefined} /> : (
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-auto max-h-[calc(100vh-220px)]">
-          <DataTable className="w-full text-left border-collapse relative">
+          <DataTable className="whitespace-nowrap w-full text-left border-collapse relative">
             <thead className="sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
               <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider ">
                 <th className="p-4 font-semibold">Rol</th>
+                <th className="p-4 font-semibold">Clase</th>
                 <th className="p-4 font-semibold">Descripción</th>
                 <th className="p-4 font-semibold hidden md:table-cell">Permisos</th>
                 <th className="p-4 font-semibold text-right">Acciones</th>
@@ -224,9 +225,9 @@ function TmsPermisosPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr><td colSpan={4} className="p-8 text-center text-slate-500"><Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />Cargando roles...</td></tr>
+                <tr><td colSpan={5} className="p-8 text-center text-slate-500"><Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />Cargando roles...</td></tr>
               ) : filteredList.length === 0 ? (
-                <tr><td colSpan={4} className="p-8 text-center text-slate-500">{roles.length === 0 ? 'No hay roles registrados.' : 'No hay roles que coincidan con la búsqueda.'}</td></tr>
+                <tr><td colSpan={5} className="p-8 text-center text-slate-500">{roles.length === 0 ? 'No hay roles registrados.' : 'No hay roles que coincidan con la búsqueda.'}</td></tr>
               ) : filteredList.map(role => {
                 const base = isBaseRole(role.name)
                 const perms = asList(role.permissions)
@@ -235,21 +236,20 @@ function TmsPermisosPage() {
                     <td className="p-4">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded bg-blue-100 text-[#1F1D1B] flex items-center justify-center"><Shield className="w-4 h-4" /></div>
-                        <div>
                           <span className="font-semibold text-slate-800">{role.name}</span>
-                          {base && <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-slate-500"><Lock className="h-3 w-3" />Rol base</span>}
                         </div>
-                      </div>
-                    </td>
+                        </td>
+                        <td className="p-4 text-xs text-slate-500">{base ? <span className="inline-flex items-center gap-1 font-semibold"><Lock className="h-3 w-3" />Rol base</span> : 'Personalizado'}</td>
                     <td className="p-4 text-sm text-slate-600 max-w-xs truncate" title={role.description || undefined}>{role.description}</td>
                     <td className="p-4 text-sm text-slate-600 hidden md:table-cell">
                       {isSystemAdminRole(role.name) ? <span className="text-xs font-semibold text-[#1F1D1B]">Acceso total</span>
                         : perms.length > 0 ? (
-                          <div className="flex flex-wrap gap-1">
-                            {perms.map(p => {
+                          <div className="flex items-center gap-1" title={perms.map(p => { const d = describePermission(p); return `${d.label}${CHIP_SUFFIX[d.level]}` }).join('\n')}>
+                            {perms.slice(0, 3).map(p => {
                               const d = describePermission(p)
-                              return <span key={p} title={p} className={`px-2 py-0.5 rounded text-xs border ${CHIP[d.level]}`}>{d.label}{CHIP_SUFFIX[d.level]}</span>
+                              return <span key={p} className={`px-2 py-0.5 rounded text-xs border ${CHIP[d.level]}`}>{d.label}{CHIP_SUFFIX[d.level]}</span>
                             })}
+                            {perms.length > 3 && <span className="text-xs font-semibold text-slate-500">+{perms.length - 3} más</span>}
                           </div>
                         ) : <span className="text-slate-400 italic">Sin permisos de módulos</span>}
                     </td>

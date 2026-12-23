@@ -76,34 +76,33 @@ export function useErpContratos(codes: string[]) {
   return state.key === key ? { ...state, reload } : { estado: 'cargando' as ErpContratosEstado, filas: {} as Record<string,ErpContratoInfo>, config: null, error:null, reload }
 }
 
-// Celda compacta para la lista de Contratos
-export function ErpContratoCelda({ info, estado, umbral }: { info?: ErpContratoInfo; estado: ErpContratosEstado; umbral?: number }) {
-  if (estado === 'cargando') return <span className="text-[11px] text-slate-400">Consultando…</span>
-  if (estado === 'pendiente') return <span className="text-[11px] font-semibold text-indigo-700" title="La base aún no tiene esta consulta: se activa con la migración del despliegue">Pendiente de activar</span>
-  if (estado !== 'listo' || !info) return <span className="text-[11px] text-slate-400">—</span>
-  if (!info.aplica) return <span className="text-[11px] text-slate-400" title="La OT independiente no tiene documento en el ERP">No aplica</span>
-  // «No está en el ERP» ya se ve en la primera etiqueta
+// Cinco columnas de la lista de Contratos: ERP, actividad, avance, stock y diferencias
+export function ErpContratoCeldas({ info, estado, umbral, className = '' }: { info?: ErpContratoInfo; estado: ErpContratosEstado; umbral?: number; className?: string }) {
+  const td = `text-[11px] ${className}`
+  const vacio = <span className="text-slate-400">—</span>
+  if (estado !== 'listo' || !info || !info.aplica) return <>
+    <td className={td}>{estado === 'cargando' ? <span className="text-slate-400">Consultando…</span>
+      : estado === 'pendiente' ? <span className="font-semibold text-indigo-700" title="La base aún no tiene esta consulta: se activa con la migración del despliegue">Pendiente de activar</span>
+      : estado === 'listo' && info ? <span className="text-slate-400" title="La OT independiente no tiene documento en el ERP">No aplica</span> : vacio}</td>
+    <td className={td}>{vacio}</td><td className={td}>{vacio}</td><td className={`${td} text-right`}>{vacio}</td><td className={td}>{vacio}</td>
+  </>
+  // «No está en el ERP» ya se ve en la primera columna
   const difs = (info.diferencias || []).filter(d => d !== 'NO_EN_ERP')
-  return (
-    <div className="flex min-w-0 flex-col gap-1 text-[11px]">
-      <div className="flex flex-wrap items-center gap-1">
-        {info.en_erp
-          ? <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-200" title={`${info.tipo_erp || ''} ${info.documento || ''}`}><CheckCircle2 className="h-3 w-3" aria-hidden="true" />ERP</span>
-          : <span className="inline-flex items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-700 ring-1 ring-rose-200"><XCircle className="h-3 w-3" aria-hidden="true" />No en ERP</span>}
-        <ActividadBadge info={info} umbral={umbral} />
-      </div>
-      {info.en_erp && <span className="text-slate-600" title={info.unidades && info.unidades > 1 ? `${info.unidades} unidades distintas: el avance no se suma entre unidades` : undefined}>
-        {info.estado_erp === 'SIN DATOS' ? 'Cantidades ausentes' : `${(info.estado_erp || '').toLowerCase()}${info.avance != null ? ` · ${fmtPct(info.avance * 100)}` : info.unidades && info.unidades > 1 ? ` · ${info.unidades} unidades` : ''}`}
-        {info.stock_listo ? <span className="ml-1 text-emerald-700" title="Stock en lote de este documento, mismo producto y unidad, con pendiente">· stock {fmtQty(info.stock_listo)}</span> : null}
-      </span>}
-      {difs.length > 0 && <span className="flex flex-wrap gap-1">
-        {difs.map(d => <span key={d} className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1 py-0.5 font-semibold text-amber-800 ring-1 ring-amber-200"
-          title={d === 'CLIENTE_DISTINTO' ? `ERP: ${info.cliente_erp || '—'} (RUC ${info.ruc_erp || '—'}) · TMS: ${info.cliente_tms || 'sin cliente'}`
-            : d === 'HIJOS_SIN_ALTA' ? info.hijos_sin_alta.join(', ') : d === 'RUC_INVALIDO' ? `RUC en el ERP: ${info.ruc_erp || '—'}` : DIFERENCIA_LABEL[d]}>
-          <AlertTriangle className="h-3 w-3" aria-hidden="true" />{d === 'HIJOS_SIN_ALTA' ? `${info.hijos_sin_alta.length} sin alta` : CHIP_LABEL[d]}</span>)}
-      </span>}
-    </div>
-  )
+  return <>
+    <td className={td}>{info.en_erp
+      ? <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-200" title={`${info.tipo_erp || ''} ${info.documento || ''}`}><CheckCircle2 className="h-3 w-3" aria-hidden="true" />ERP</span>
+      : <span className="inline-flex items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-700 ring-1 ring-rose-200"><XCircle className="h-3 w-3" aria-hidden="true" />No en ERP</span>}</td>
+    <td className={td}>{info.activa == null ? vacio : <ActividadBadge info={info} umbral={umbral} />}</td>
+    <td className={`${td} text-slate-600`} title={info.unidades && info.unidades > 1 ? `${info.unidades} unidades distintas: el avance no se suma entre unidades` : undefined}>
+      {!info.en_erp ? vacio : info.estado_erp === 'SIN DATOS' ? 'Cantidades ausentes' : `${(info.estado_erp || '').toLowerCase()}${info.avance != null ? ` · ${fmtPct(info.avance * 100)}` : info.unidades && info.unidades > 1 ? ` · ${info.unidades} unidades` : ''}`}</td>
+    <td className={`${td} text-right tabular-nums text-emerald-700`} title="Stock en lote de este documento, mismo producto y unidad, con pendiente">{info.en_erp && info.stock_listo ? fmtQty(info.stock_listo) : vacio}</td>
+    <td className={td}>{difs.length ? <span className="flex items-center gap-1">
+      {difs.map(d => <span key={d} className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1 py-0.5 font-semibold text-amber-800 ring-1 ring-amber-200"
+        title={d === 'CLIENTE_DISTINTO' ? `ERP: ${info.cliente_erp || '—'} (RUC ${info.ruc_erp || '—'}) · TMS: ${info.cliente_tms || 'sin cliente'}`
+          : d === 'HIJOS_SIN_ALTA' ? info.hijos_sin_alta.join(', ') : d === 'RUC_INVALIDO' ? `RUC en el ERP: ${info.ruc_erp || '—'}` : DIFERENCIA_LABEL[d]}>
+        <AlertTriangle className="h-3 w-3" aria-hidden="true" />{d === 'HIJOS_SIN_ALTA' ? `${info.hijos_sin_alta.length} sin alta` : CHIP_LABEL[d]}</span>)}
+    </span> : vacio}</td>
+  </>
 }
 
 export function ActividadBadge({ info, umbral }: { info: ErpContratoInfo; umbral?: number }) {
@@ -413,19 +412,20 @@ export function useErpGuiasLote(items: Array<{ id: string; ot: string | null | u
   return state.key === key ? state : { estado: 'cargando' as ErpContratosEstado, items: state.items }
 }
 
-// Celda de Registro de Servicios: guías contra el ERP y actividad de la OT
-export function ErpServicioCelda({ guias, ot, estado, umbral }: { guias?: ErpGuiasConteo; ot?: ErpContratoInfo; estado: ErpContratosEstado; umbral?: number }) {
-  if (estado === 'cargando') return <span className="text-[11px] text-slate-400">…</span>
-  if (estado === 'pendiente') return <span className="text-[11px] font-semibold text-indigo-700" title="La base aún no tiene esta consulta: se activa con la migración del despliegue">Pendiente</span>
-  if (!guias && !ot) return <span className="text-[11px] text-slate-400">—</span>
-  return (
-    <div className="flex flex-col gap-0.5 text-[11px]">
-      {guias && <span className="flex flex-wrap gap-1" title={`${guias.total} guía(s): ${guias.en_erp} en el ERP, ${guias.otra_ot} de otra OT, ${guias.no_erp} no están en el ERP`}>
-        {guias.en_erp - guias.otra_ot > 0 && <span className="inline-flex items-center gap-0.5 font-semibold text-emerald-700"><CheckCircle2 className="h-3 w-3" aria-hidden="true" />{guias.en_erp - guias.otra_ot}</span>}
-        {guias.otra_ot > 0 && <span className="inline-flex items-center gap-0.5 font-semibold text-amber-700"><AlertTriangle className="h-3 w-3" aria-hidden="true" />{guias.otra_ot} otra OT</span>}
-        {guias.no_erp > 0 && <span className="inline-flex items-center gap-0.5 font-semibold text-rose-700"><XCircle className="h-3 w-3" aria-hidden="true" />{guias.no_erp} no ERP</span>}
-      </span>}
-      {ot && ot.aplica && <ActividadBadge info={ot} umbral={umbral} />}
-    </div>
-  )
+// Dos columnas del Registro de Servicios: guías contra el ERP y actividad de la OT
+export function ErpServicioCeldas({ guias, ot, estado, umbral }: { guias?: ErpGuiasConteo; ot?: ErpContratoInfo; estado: ErpContratosEstado; umbral?: number }) {
+  const vacio = <span className="text-slate-400">—</span>
+  if (estado === 'cargando' || estado === 'pendiente') return <>
+    <td className="text-[11px]">{estado === 'cargando' ? <span className="text-slate-400">…</span>
+      : <span className="font-semibold text-indigo-700" title="La base aún no tiene esta consulta: se activa con la migración del despliegue">Pendiente</span>}</td>
+    <td className="text-[11px]">{vacio}</td>
+  </>
+  return <>
+    <td className="text-[11px]">{guias ? <span className="flex gap-1.5" title={`${guias.total} guía(s): ${guias.en_erp} en el ERP, ${guias.otra_ot} de otra OT, ${guias.no_erp} no están en el ERP`}>
+      {guias.en_erp - guias.otra_ot > 0 && <span className="inline-flex items-center gap-0.5 font-semibold text-emerald-700"><CheckCircle2 className="h-3 w-3" aria-hidden="true" />{guias.en_erp - guias.otra_ot}</span>}
+      {guias.otra_ot > 0 && <span className="inline-flex items-center gap-0.5 font-semibold text-amber-700"><AlertTriangle className="h-3 w-3" aria-hidden="true" />{guias.otra_ot} otra OT</span>}
+      {guias.no_erp > 0 && <span className="inline-flex items-center gap-0.5 font-semibold text-rose-700"><XCircle className="h-3 w-3" aria-hidden="true" />{guias.no_erp} no ERP</span>}
+    </span> : vacio}</td>
+    <td className="text-[11px]">{ot?.aplica && ot.activa != null ? <ActividadBadge info={ot} umbral={umbral} /> : vacio}</td>
+  </>
 }

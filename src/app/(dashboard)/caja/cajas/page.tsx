@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
 import { Modal } from '@/components/ui/modal'
 import { PAYMENT_METHODS, errorMessage, exportXlsx, fmtDate, money, rpcOk, todayLima, type Row } from '@/lib/caja'
+import { Cut } from '@/components/ui/cut'
 
 // Cajas y libro de movimientos (Caja C2). Todo ingreso/egreso queda en cash_movements (inmutable);
 // el arqueo cuadra el sistema contra el conteo físico y registra la diferencia.
@@ -118,19 +119,20 @@ export default function CajasPage() {
             </>}
           </div>
           <div className="overflow-auto max-h-[28rem]">
-            <DataTable className="w-full text-sm">
+            <DataTable className="whitespace-nowrap w-full text-sm">
               <thead className="bg-slate-50 text-xs text-slate-500 sticky top-0"><tr>
                 <th className="p-3 text-left">Fecha</th><th className="p-3 text-left">Tipo</th><th className="p-3 text-left">Descripción</th>
-                <th className="p-3 text-left">Forma / referencia</th><th className="p-3 text-right">Ingreso</th><th className="p-3 text-right">Egreso</th>
+                <th className="p-3 text-left">Forma</th><th className="p-3 text-left">Referencia</th><th className="p-3 text-right">Ingreso</th><th className="p-3 text-right">Egreso</th>
               </tr></thead>
               <tbody className="divide-y">
-                {movements.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">Sin movimientos en el periodo</td></tr>}
+                {movements.length === 0 && <tr><td colSpan={7} className="p-8 text-center text-slate-400">Sin movimientos en el periodo</td></tr>}
                 {movements.map(m => (
                   <tr key={m.id} className={m.movement_type === 'REVERSION' ? 'bg-slate-50 text-slate-500' : ''}>
                     <td className="p-3 whitespace-nowrap">{fmtDate(m.created_at, true)}</td>
                     <td className="p-3">{m.direction === 1 ? <ArrowDownLeft className="inline w-3 h-3 text-emerald-600 mr-1" /> : <ArrowUpRight className="inline w-3 h-3 text-red-600 mr-1" />}{TYPES[m.movement_type] || m.movement_type}</td>
-                    <td className="p-3">{m.description || '—'}</td>
-                    <td className="p-3 text-xs">{[m.payment_method, m.reference].filter(Boolean).join(' · ') || '—'}</td>
+                    <td className="p-3"><Cut max="max-w-md">{m.description || '—'}</Cut></td>
+                    <td className="p-3 text-xs">{m.payment_method || '—'}</td>
+                    <td className="p-3 text-xs">{m.reference || '—'}</td>
                     <td className="p-3 text-right text-emerald-700 font-semibold">{m.direction === 1 ? money(m.amount) : ''}</td>
                     <td className="p-3 text-right text-red-700 font-semibold">{m.direction === -1 ? money(m.amount) : ''}</td>
                   </tr>
@@ -305,8 +307,8 @@ function Reposicion({ box, onClose }: { box: Row; onClose: () => void }) {
       <div className="space-y-3 text-sm">
         <p>Egresos desde {since ? fmtDate(since.toISOString(), true) : 'la apertura'}: <b>{outs.length}</b> movimientos por <b>{money(total)}</b>. {box.max_balance && <>Para volver al fondo fijo ({money(box.max_balance)}) se requiere <b>{money(target)}</b>.</>}</p>
         <div className="max-h-80 overflow-auto border rounded-lg">
-          <DataTable className="w-full text-xs"><tbody className="divide-y">
-            {outs.map(m => <tr key={m.id}><td className="p-2">{fmtDate(m.created_at)}</td><td className="p-2">{TYPES[m.movement_type]}</td><td className="p-2">{m.description}</td><td className="p-2 text-right">{money(m.amount)}</td></tr>)}
+          <DataTable className="whitespace-nowrap w-full text-xs"><tbody className="divide-y">
+            {outs.map(m => <tr key={m.id}><td className="p-2">{fmtDate(m.created_at)}</td><td className="p-2">{TYPES[m.movement_type]}</td><td className="p-2"><Cut>{m.description}</Cut></td><td className="p-2 text-right">{money(m.amount)}</td></tr>)}
           </tbody></DataTable>
         </div>
         <div className="flex justify-end gap-2">

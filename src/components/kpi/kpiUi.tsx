@@ -4,6 +4,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { Fragment, useMemo } from 'react'
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Minus } from 'lucide-react'
 import { fmt } from '@/lib/fleet/api'
+import { Cut } from '@/components/ui/cut'
 
 // Piezas comunes del módulo Indicadores (KPI): /desempeno (tablero, equipo, mi avance) y el widget de Inicio.
 
@@ -102,24 +103,26 @@ export function TablaKpis({ k }: { k: Row }) {
   }, [k])
   return (
     <div className="overflow-x-auto rounded-xl border bg-white">
-      <DataTable className="w-full text-sm">
+      <DataTable className="whitespace-nowrap w-full text-sm">
         <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-          <th className="p-2 text-left">Indicador</th><th className="p-2 text-right">Resultado</th><th className="p-2 text-right">Meta</th><th className="p-2 text-right">Peso</th><th className="w-40 p-2 text-left">Puntaje</th>
+          <th className="p-2 text-left">Indicador</th><th className="p-2 text-left">Descripción</th><th className="p-2 text-right">Resultado</th><th className="p-2 text-left">Contexto</th><th className="p-2 text-right">Meta</th><th className="p-2 text-right">Peso</th><th className="w-40 p-2 text-left">Puntaje</th>
         </tr></thead>
         <tbody>
           {grupos.map(([g, rows]) => (
             <Fragment key={g}>
-              <tr className="bg-slate-50/60"><td colSpan={5} className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[#1F1D1B]">{g}</td></tr>
+              <tr className="bg-slate-50/60"><td colSpan={7} className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[#1F1D1B]">{g}</td></tr>
               {rows.map(x => {
                 const p = x.puntaje == null ? null : Number(x.puntaje)
                 return (
                   <tr key={x.codigo} className="border-t">
-                    <td className="p-2"><div className="font-medium text-slate-800">{x.nombre}</div><div className="text-[11px] text-slate-500">{x.descripcion}</div></td>
-                    <td className="whitespace-nowrap p-2 text-right font-semibold">{valorTxt(x)}{x.contexto && <div className="text-[10px] font-normal text-slate-400">{x.contexto}</div>}</td>
+                    <td className="p-2 font-medium text-slate-800">{x.nombre}</td>
+                    <td className="p-2 text-xs text-slate-500"><Cut max="max-w-xs">{x.descripcion || '—'}</Cut></td>
+                    <td className="p-2 text-right font-semibold">{valorTxt(x)}</td>
+                    <td className="p-2 text-xs text-slate-500"><Cut>{x.contexto || '—'}</Cut></td>
                     <td className="whitespace-nowrap p-2 text-right text-slate-500">{x.peso > 0 ? metaTxt(x) : 'informativo'}</td>
                     <td className="p-2 text-right text-slate-500">{x.peso > 0 ? `${fmt(x.peso)}` : '—'}</td>
                     <td className="p-2">{p == null ? <span className="text-xs text-slate-400">{x.peso > 0 ? 'sin datos' : ''}</span> : (
-                      <div className="flex items-center gap-2"><div className="h-1.5 flex-1 rounded bg-slate-100"><div className={`h-1.5 rounded ${puntajeColor(p)}`} style={{ width: `${p}%` }} /></div><span className="w-9 text-right text-xs font-semibold">{fmt(p)}</span></div>
+                      <div className="flex items-center gap-2"><div className="h-1.5 min-w-16 flex-1 rounded bg-slate-100"><div className={`h-1.5 rounded ${puntajeColor(p)}`} style={{ width: `${p}%` }} /></div><span className="w-9 text-right text-xs font-semibold">{fmt(p)}</span></div>
                     )}</td>
                   </tr>
                 )

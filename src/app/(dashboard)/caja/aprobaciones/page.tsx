@@ -12,6 +12,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { ExpenseReview } from '@/components/caja/ExpenseReview'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { Cut } from '@/components/ui/cut'
 import {
   EXPENSE_STATUS, alertsOf, errorMessage, fmtDate, loadCategories, money, rpcOk,
   type ExpenseCategory, type Row,
@@ -119,7 +120,9 @@ export default function AprobacionesPage() {
     } catch (e) { toast.error(errorMessage(e)) } finally { setBusy(false) }
   }
 
-  const pg = usePagination(visible, 'caja-aprobaciones', (r, c) => [null, r.expense_date, r.dispatch?.dispatch_number || 'Sin viaje', people[r.driver_id], catLabel[r.expense_type] || r.expense_type, r.document_type ? `${r.document_type} ${r.document_series}-${r.document_number}` : r.receipt_url ? 'Foto adjunta' : 'Sin comprobante', Number(r.amount), alertsOf(r).length || null, r.source === 'WEB' ? 'Caja web' : 'App', (EXPENSE_STATUS[r.status] || { label: r.status }).label, null][c])
+  const esCarga = (r: (typeof visible)[number]) => r.expense_type === 'COMBUSTIBLE' && !!r.fuel_gallons
+  const aprobadoDistinto = (r: (typeof visible)[number]) => r.status === 'APROBADO' && r.approved_amount != null && Number(r.approved_amount) !== Number(r.amount)
+  const pg = usePagination(visible, 'caja-aprobaciones', (r, c) => [null, r.expense_date, r.dispatch?.dispatch_number || 'Sin viaje', r.vehicle_plate, people[r.driver_id], catLabel[r.expense_type] || r.expense_type, Number(r.amount), aprobadoDistinto(r) ? Number(r.approved_amount) : null, (EXPENSE_STATUS[r.status] || { label: r.status }).label, alertsOf(r).length || null, r.document_type ? `${r.document_type} ${r.document_series}-${r.document_number}` : r.receipt_url ? 'Foto adjunta' : 'Sin comprobante', r.provider_name || r.provider_ruc, esCarga(r) ? Number(r.fuel_gallons) : null, esCarga(r) ? Number(r.amount) / Number(r.fuel_gallons) : null, esCarga(r) ? Number(r.fuel_odometer || 0) : null, r.advance?.code, r.source === 'WEB' ? 'Caja web' : 'App', null][c])
   if (!isLoaded) return <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>
   if (!allowed) return (
     <div className="p-10 max-w-lg mx-auto text-center">
@@ -187,7 +190,7 @@ export default function AprobacionesPage() {
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-auto max-h-[calc(100vh-380px)]">
         {loading ? <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div> : (
-          <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-xs text-slate-500 sticky top-0 z-10">
               <tr>
                 <th className="p-3 w-8">
@@ -195,13 +198,13 @@ export default function AprobacionesPage() {
                     checked={bulkable.length > 0 && bulkable.every(r => selected.has(r.id))}
                     onChange={e => setSelected(e.target.checked ? new Set(bulkable.map(r => r.id)) : new Set())} />
                 </th>
-                <th className="p-3 text-left">Fecha</th><th className="p-3 text-left">Despacho / Placa</th><th className="p-3 text-left">Conductor</th>
-                <th className="p-3 text-left">Categoría</th><th className="p-3 text-left">Comprobante</th><th className="p-3 text-right">Monto</th>
-                <th className="p-3 text-left">Alertas</th><th className="p-3 text-left">Origen</th><th className="p-3 text-left">Estado</th><th className="p-3" />
+                <th className="p-3 text-left">Fecha</th><th className="p-3 text-left">Despacho</th><th className="p-3 text-left">Placa</th><th className="p-3 text-left">Conductor</th><th className="p-3 text-left">Categoría</th>
+                <th className="p-3 text-right">Monto</th><th className="p-3 text-right">Aprobado</th><th className="p-3 text-left">Estado</th><th className="p-3 text-left">Alertas</th><th className="p-3 text-left">Comprobante</th><th className="p-3 text-left">Proveedor</th><th className="p-3 text-right">Galones</th><th className="p-3 text-right">S/ gal</th>
+                <th className="p-3 text-right">Odómetro</th><th className="p-3 text-left">Rinde anticipo</th><th className="p-3 text-left">Origen</th><th className="p-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.length === 0 && <tr><td colSpan={11} className="p-10 text-center text-slate-400">No hay gastos con estos filtros</td></tr>}
+              {visible.length === 0 && <tr><td colSpan={18} className="p-10 text-center text-slate-400">No hay gastos con estos filtros</td></tr>}
               {pg.pageRows.map(r => {
                 const al = alertsOf(r)
                 const st = EXPENSE_STATUS[r.status] || { label: r.status, cls: 'bg-slate-100' }
@@ -211,30 +214,26 @@ export default function AprobacionesPage() {
                       <input type="checkbox" disabled={!canBulk(r)} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
                     </td>
                     <td className="p-3 whitespace-nowrap">{fmtDate(r.expense_date)}</td>
-                    <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{r.dispatch?.dispatch_number || 'Sin viaje'}</div><div className="text-xs text-slate-500">{r.vehicle_plate}</div>
-                      {r.advance?.code && <div className="text-xs text-violet-700">Rinde {r.advance.code}</div>}</td>
+                    <td className="p-3 font-semibold text-[#1F1D1B]">{r.dispatch?.dispatch_number || 'Sin viaje'}</td>
+                    <td className="p-3">{r.vehicle_plate || '—'}</td>
                     <td className="p-3">{people[r.driver_id] || '—'}</td>
+                    <td className="p-3">{catLabel[r.expense_type] || r.expense_type}</td>
+                    <td className="p-3 text-right font-bold">{money(r.amount)}</td>
+                    <td className="p-3 text-right text-emerald-700">{aprobadoDistinto(r) ? money(r.approved_amount) : '—'}</td>
                     <td className="p-3">
-                      {catLabel[r.expense_type] || r.expense_type}
-                      {r.expense_type === 'COMBUSTIBLE' && r.fuel_gallons && (
-                        <div className="text-xs text-slate-500">{Number(r.fuel_gallons)} gal · {money(Number(r.amount) / Number(r.fuel_gallons))}/gal · {Number(r.fuel_odometer || 0).toLocaleString('es-PE')} km</div>
-                      )}
-                    </td>
-                    <td className="p-3 text-xs">
-                      {r.document_type ? <>{r.document_type} {r.document_series}-{r.document_number}<div className="text-slate-500 truncate max-w-40">{r.provider_name || r.provider_ruc}</div></> : r.receipt_url ? 'Foto adjunta' : <span className="text-red-600">Sin comprobante</span>}
-                    </td>
-                    <td className="p-3 text-right font-bold whitespace-nowrap">
-                      {money(r.amount)}
-                      {r.approved_amount != null && Number(r.approved_amount) !== Number(r.amount) && r.status === 'APROBADO' && <div className="text-xs text-emerald-700">aprob. {money(r.approved_amount)}</div>}
+                      <span className={`px-2 py-0.5 rounded text-xs font-semibold ${st.cls}`}>{st.label}</span>
+                      {r.status === 'PENDIENTE' && r.first_approved_by && <span className="ml-1.5 text-[10px] font-semibold text-violet-700">Pre-aprobado</span>}
                     </td>
                     <td className="p-3">
                       {al.length ? <span title={al.map(a => a.message).join('\n')} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${al.some(a => a.level === 'ALTA') ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}><AlertTriangle className="w-3 h-3" />{al.length}</span> : <span className="text-xs text-slate-400">—</span>}
                     </td>
+                    <td className="p-3 text-xs">{r.document_type ? `${r.document_type} ${r.document_series}-${r.document_number}` : r.receipt_url ? 'Foto adjunta' : <span className="text-red-600">Sin comprobante</span>}</td>
+                    <td className="p-3 text-xs"><Cut>{(r.document_type && (r.provider_name || r.provider_ruc)) || '—'}</Cut></td>
+                    <td className="p-3 text-right">{esCarga(r) ? Number(r.fuel_gallons) : '—'}</td>
+                    <td className="p-3 text-right">{esCarga(r) ? money(Number(r.amount) / Number(r.fuel_gallons)) : '—'}</td>
+                    <td className="p-3 text-right">{esCarga(r) ? Number(r.fuel_odometer || 0).toLocaleString('es-PE') : '—'}</td>
+                    <td className="p-3 text-xs text-violet-700">{r.advance?.code || '—'}</td>
                     <td className="p-3 text-xs">{r.source === 'WEB' ? 'Caja web' : 'App'}</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded text-xs font-semibold ${st.cls}`}>{st.label}</span>
-                      {r.status === 'PENDIENTE' && r.first_approved_by && <div className="text-[10px] text-violet-700 mt-0.5">Pre-aprobado</div>}
-                    </td>
                     <td className="p-3"><Eye className="w-4 h-4 text-slate-400" /></td>
                   </tr>
                 )

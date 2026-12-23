@@ -68,7 +68,7 @@ export default function LiquidacionesPage() {
     return !s || [r.dispatch_number, r.vehicle_plate, people[r.driver_id]].some(v => String(v || '').toLowerCase().includes(s))
   }), [rows, view, q, people])
 
-  const pg = usePagination(visible, 'caja-liquidaciones', (r, c) => [r.dispatch_number, people[r.driver_id], dispatchStatusLabel(r.dispatch_status), Number(r.advances_delivered), Number(r.driver_approved), Number(r.company_approved), Number(r.balance), r.pending_count + r.observed_count || null, r.settlement_status === 'CERRADA' ? r.settlement_code : r.overdue ? 'Vencida' : r.settlement_status === 'REABIERTA' ? 'Reabierta' : 'Abierta', null][c])
+  const pg = usePagination(visible, 'caja-liquidaciones', (r, c) => [r.dispatch_number, r.vehicle_plate, people[r.driver_id], dispatchStatusLabel(r.dispatch_status), Number(r.balance), r.balance > 0 ? 'devuelve' : r.balance < 0 ? 'reembolso' : null, r.settlement_status === 'CERRADA' ? r.settlement_code : r.overdue ? 'Vencida' : r.settlement_status === 'REABIERTA' ? 'Reabierta' : 'Abierta', Number(r.advances_delivered), Number(r.advances_requested), Number(r.driver_approved), Number(r.driver_pending), Number(r.company_approved), r.pending_count || null, r.observed_count || null, r.departure_at, r.returned_at, r.driver_ack_at, null][c])
   return (
     <div className="space-y-3">
       <PageHeader showTitle title="Liquidación de viajes" description={<>Cuadre de anticipos contra gastos aprobados y cierre con devolución, reembolso o descuento por planilla. La aprobación de cada gasto se hace en <Link href="/caja/aprobaciones" className="text-blue-600 hover:underline">Aprobación de gastos</Link>.</>} actions={<>
@@ -89,39 +89,42 @@ export default function LiquidacionesPage() {
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-auto max-h-[calc(100vh-280px)]">
         {loading ? <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div> : (
-          <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-xs text-slate-500 sticky top-0"><tr>
-              <th className="p-3 text-left">Despacho / Placa</th><th className="p-3 text-left">Conductor</th><th className="p-3 text-left">Viaje</th>
-              <th className="p-3 text-right">Anticipos</th><th className="p-3 text-right">Gastos conductor</th><th className="p-3 text-right">Pagado por caja/empresa</th>
-              <th className="p-3 text-right">Saldo</th><th className="p-3 text-left">Pendientes</th><th className="p-3 text-left">Liquidación</th><th className="p-3" />
+              <th className="p-3 text-left">Despacho</th><th className="p-3 text-left">Placa</th><th className="p-3 text-left">Conductor</th><th className="p-3 text-left">Viaje</th><th className="p-3 text-right">Saldo</th><th className="p-3 text-left">Situación</th>
+              <th className="p-3 text-left">Liquidación</th><th className="p-3 text-right">Anticipos</th><th className="p-3 text-right">Por entregar</th><th className="p-3 text-right">Gastos conductor</th><th className="p-3 text-right">Gastos por aprobar</th>
+              <th className="p-3 text-right">Pagado por caja/empresa</th><th className="p-3 text-right">Por aprobar</th><th className="p-3 text-right">Observados</th><th className="p-3 text-left">Salida</th><th className="p-3 text-left">Retorno</th><th className="p-3 text-left">Conforme conductor</th><th className="sticky right-0 bg-slate-50 p-3" />
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.length === 0 && <tr><td colSpan={10} className="p-10 text-center text-slate-400">No hay viajes en esta vista</td></tr>}
+              {visible.length === 0 && <tr><td colSpan={18} className="p-10 text-center text-slate-400">No hay viajes en esta vista</td></tr>}
               {pg.pageRows.map(r => (
                 <tr key={r.dispatch_id} className="hover:bg-slate-50">
-                  <td className="p-3"><div className="font-semibold text-[#1F1D1B]">{r.dispatch_number}</div><div className="text-xs text-slate-500">{r.vehicle_plate}</div></td>
+                  <td className="p-3 font-semibold text-[#1F1D1B]">{r.dispatch_number}</td>
+                  <td className="p-3">{r.vehicle_plate || '—'}</td>
                   <td className="p-3">{people[r.driver_id] || '—'}</td>
-                  <td className="p-3 text-xs">{dispatchStatusLabel(r.dispatch_status)}<div className="text-slate-500">{r.returned_at ? `Retorno ${fmtDate(r.returned_at)}` : fmtDate(r.departure_at)}</div></td>
-                  <td className="p-3 text-right">{money(r.advances_delivered)}{r.advances_requested_count > 0 && <div className="text-[10px] text-amber-700">+{money(r.advances_requested)} por entregar</div>}</td>
-                  <td className="p-3 text-right">{money(r.driver_approved)}{r.driver_pending > 0 && <div className="text-[10px] text-slate-500">+{money(r.driver_pending)} por aprobar</div>}</td>
-                  <td className="p-3 text-right">{money(r.company_approved)}</td>
+                  <td className="p-3 text-xs">{dispatchStatusLabel(r.dispatch_status)}</td>
                   <td className={`p-3 text-right font-bold ${r.balance > 0 ? 'text-amber-700' : r.balance < 0 ? 'text-blue-700' : 'text-slate-500'}`}>
-                    {money(Math.abs(r.balance))}<div className="text-[10px] font-normal">{r.balance > 0 ? 'devuelve el conductor' : r.balance < 0 ? 'se reembolsa' : ''}</div>
-                  </td>
-                  <td className="p-3 text-xs">
-                    {r.pending_count > 0 && <div>{r.pending_count} por aprobar</div>}
-                    {r.observed_count > 0 && <div className="text-amber-700">{r.observed_count} observados</div>}
-                    {r.pending_count + r.observed_count === 0 && <span className="text-slate-400">—</span>}
-                  </td>
+                      {money(Math.abs(r.balance))}
+                    </td>
+                  <td className="p-3 text-xs">{r.balance > 0 ? 'Devuelve el conductor' : r.balance < 0 ? 'Se reembolsa' : '—'}</td>
                   <td className="p-3 text-xs">
                     {r.settlement_status === 'CERRADA'
                       ? <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">{r.settlement_code}</span>
                       : r.overdue ? <span className="px-2 py-0.5 rounded bg-red-100 text-red-700 font-semibold">Vencida</span>
                       : r.settlement_status === 'REABIERTA' ? <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Reabierta</span>
                       : <span className="text-slate-400">Abierta</span>}
-                    {r.driver_ack_at && <div className="text-emerald-700 mt-0.5">Conforme el conductor</div>}
-                  </td>
-                  <td className="p-3"><button onClick={() => setOpen(r)} className="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100">{r.settlement_status === 'CERRADA' ? 'Ver' : 'Liquidar'}</button></td>
+                    </td>
+                  <td className="p-3 text-right">{money(r.advances_delivered)}</td>
+                  <td className="p-3 text-right text-amber-700">{r.advances_requested_count > 0 ? money(r.advances_requested) : '—'}</td>
+                  <td className="p-3 text-right">{money(r.driver_approved)}</td>
+                  <td className="p-3 text-right text-slate-500">{r.driver_pending > 0 ? money(r.driver_pending) : '—'}</td>
+                  <td className="p-3 text-right">{money(r.company_approved)}</td>
+                    <td className="p-3 text-right text-xs">{r.pending_count > 0 ? r.pending_count : '—'}</td>
+                    <td className="p-3 text-right text-xs text-amber-700">{r.observed_count > 0 ? r.observed_count : '—'}</td>
+                    <td className="p-3 text-xs">{r.departure_at ? fmtDate(r.departure_at) : '—'}</td>
+                  <td className="p-3 text-xs">{r.returned_at ? fmtDate(r.returned_at) : '—'}</td>
+                    <td className="p-3 text-xs text-emerald-700">{r.driver_ack_at ? fmtDate(r.driver_ack_at) : '—'}</td>
+                  <td className="sticky right-0 bg-white p-3"><button onClick={() => setOpen(r)} className="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100">{r.settlement_status === 'CERRADA' ? 'Ver' : 'Liquidar'}</button></td>
                 </tr>
               ))}
             </tbody>
@@ -257,7 +260,7 @@ function SettlementModal({ trip, driverName, canClose, isAdmin, onClose, onDone 
           <div className="grid md:grid-cols-2 gap-4">
             <div>
               <h4 className="text-xs font-bold uppercase text-slate-500 mb-1">Anticipos</h4>
-              <DataTable className="w-full text-xs border rounded-lg overflow-hidden">
+              <DataTable className="whitespace-nowrap w-full text-xs border rounded-lg overflow-hidden">
                 <tbody className="divide-y">
                   {advances.length === 0 && <tr><td className="p-2 text-slate-400">Sin anticipos</td></tr>}
                   {advances.map(a => <tr key={a.id}><td className="p-2">{a.code}</td><td className="p-2">{a.status}</td><td className="p-2">{a.payment_method || '—'}</td><td className="p-2 text-right font-semibold">{money(a.amount)}</td></tr>)}
@@ -267,7 +270,7 @@ function SettlementModal({ trip, driverName, canClose, isAdmin, onClose, onDone 
             <div>
               <h4 className="text-xs font-bold uppercase text-slate-500 mb-1">Gastos ({expenses.length})</h4>
               <div className="max-h-48 overflow-auto border rounded-lg">
-                <DataTable className="w-full text-xs">
+                <DataTable className="whitespace-nowrap w-full text-xs">
                   <tbody className="divide-y">
                     {expenses.map(e => (
                       <tr key={e.id}>

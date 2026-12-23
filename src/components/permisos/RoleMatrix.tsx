@@ -32,14 +32,15 @@ export function RoleMatrix({ roles, onEdit }: Props) {
         </div>
       </div>
       <div className="max-h-[calc(100vh-260px)] overflow-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full min-w-[900px] border-collapse text-sm">
+        <table className="whitespace-nowrap w-full min-w-[900px] border-collapse text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50">
             <tr>
               <th className="sticky left-0 z-20 min-w-64 border-b border-slate-200 bg-slate-50 px-4 py-3 text-left text-xs font-semibold text-slate-500">Módulo</th>
+                <th className="border-b border-slate-200 px-2 py-3 text-left text-xs font-semibold text-slate-500">Código</th>
               {roles.map(r => (
                 <th key={r.id} className="border-b border-slate-200 px-2 py-2 align-bottom">
                   <button type="button" onClick={() => onEdit?.(r.id)} disabled={!onEdit}
-                    className="mx-auto flex max-w-28 flex-col items-center gap-0.5 text-xs font-bold leading-tight text-slate-800 hover:text-[#1F1D1B] disabled:hover:text-slate-800">
+                    className="mx-auto flex max-w-28 flex-col items-center gap-0.5 text-xs font-bold whitespace-normal leading-tight text-slate-800 hover:text-[#1F1D1B] disabled:hover:text-slate-800">
                     <span className="text-center">{r.name}</span>
                     {isBaseRole(r.name) && <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500"><Lock className="h-2.5 w-2.5" />Base</span>}
                   </button>
@@ -51,14 +52,12 @@ export function RoleMatrix({ roles, onEdit }: Props) {
             {groups.map(g => (
               <Fragment key={g.title}>
                 <tr>
-                  <td colSpan={roles.length + 1} className="sticky left-0 border-t border-slate-200 bg-slate-50 px-4 pb-1.5 pt-3 text-[11px] font-bold uppercase tracking-wider text-[#1F1D1B]">{g.title}</td>
+                  <td colSpan={roles.length + 2} className="sticky left-0 border-t border-slate-200 bg-slate-50 px-4 pb-1.5 pt-3 text-[11px] font-bold uppercase tracking-wider text-[#1F1D1B]">{g.title}</td>
                 </tr>
                 {g.modules.map(m => (
                   <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50/60">
-                    <td className="sticky left-0 bg-white px-4 py-2">
-                      <span className="block font-medium text-slate-800">{m.label}</span>
-                      <span className="block font-mono text-[11px] text-slate-500">{m.id}</span>
-                    </td>
+                    <td className="sticky left-0 bg-white px-4 py-2 font-medium text-slate-800">{m.label}</td>
+                    <td className="px-2 py-2 font-mono text-[11px] text-slate-500">{m.id}</td>
                     {roles.map(r => {
                       const perms = Array.isArray(r.permissions) ? r.permissions : []
                       const kind = isSystemAdminRole(r.name) ? (m.mode === 'toggle' ? 'on' : 'write')

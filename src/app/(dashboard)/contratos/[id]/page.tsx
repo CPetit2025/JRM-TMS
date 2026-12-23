@@ -13,6 +13,7 @@ import { createClient } from '@/lib/supabase/client'
 import { MAX_TONS, checkVolume, kgHint, tonsToKg } from '@/lib/contract-weight'
 import { usePermissions } from '@/hooks/usePermissions'
 import Link from 'next/link'
+import { Cut } from '@/components/ui/cut'
 
 export default function ContratoDetallePage({ params }: { params: Promise<{ id: string }> }) {
   const unwrappedParams = use(params)
@@ -313,7 +314,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <DataTable className="w-full text-sm text-left">
+                <DataTable className="whitespace-nowrap w-full text-sm text-left">
                   <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-3 font-semibold">Código</th>
@@ -382,10 +383,11 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <DataTable className="w-full text-sm text-left">
+                <DataTable className="whitespace-nowrap w-full text-sm text-left">
                   <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-3 font-semibold">Código</th>
+                        <th className="px-4 py-3 font-semibold">De garantía</th>
                       <th className="px-4 py-3 font-semibold text-right">Partida de transporte (S/)</th>
                       <th className="px-4 py-3 font-semibold">Estado</th>
                       {canEditBudget && <th className="px-4 py-3 font-semibold text-right">Acciones</th>}
@@ -394,8 +396,8 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
                   <tbody className="divide-y divide-slate-100">
                     {childrenContracts.filter(c => c.type === 'ERROR').map((child) => (
                       <tr key={child.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-3 font-semibold text-slate-900">{child.code}
-                          {child.garantia_id && <span className="ml-2 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800">de garantía {childrenContracts.find(c => c.id === child.garantia_id)?.code || ''}</span>}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">{child.code}</td>
+                        <td className="px-4 py-3">{child.garantia_id ? <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800">{childrenContracts.find(c => c.id === child.garantia_id)?.code || 'Sí'}</span> : '—'}</td>
                         <td className="px-4 py-3 font-medium text-red-600 text-right">
                           S/ {child.allocated_pen?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
                         </td>
@@ -475,7 +477,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <DataTable className="w-full text-sm text-left">
+                <DataTable className="whitespace-nowrap w-full text-sm text-left">
                   <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-3 font-semibold">N° Solicitud</th>
@@ -525,13 +527,17 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <DataTable className="w-full text-sm text-left">
+                <DataTable className="whitespace-nowrap w-full text-sm text-left">
                   <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-3 font-semibold">Fecha</th>
                       <th className="px-4 py-3 font-semibold">Contrato</th>
+                        <th className="px-4 py-3 font-semibold">Clase</th>
                       <th className="px-4 py-3 font-semibold">Tipo</th>
+                        <th className="px-4 py-3 text-right font-semibold">Horas</th>
                       <th className="px-4 py-3 font-semibold">Detalle</th>
+                        <th className="px-4 py-3 font-semibold">Proveedor</th>
+                        <th className="px-4 py-3 font-semibold">Motivo de anulación</th>
                       <th className="px-4 py-3 font-semibold text-right">Monto</th>
                       <th className="px-4 py-3 font-semibold">Estado</th>
                     </tr>
@@ -540,15 +546,14 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
                     {expenses.map((exp) => (
                       <tr key={exp.id} className="hover:bg-slate-50 transition-colors">
                         <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{exp.service_date ? new Date(`${exp.service_date}T12:00:00`).toLocaleDateString('es-PE') : '—'}</td>
-                        <td className="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">{exp.contracts?.code || '—'}
-                          {exp.contracts?.type === 'SUBCONTRATO' && <span className="ml-1 rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800">Sub</span>}
-                          {exp.contracts?.type === 'ERROR' && <span className="ml-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-800">Error</span>}
-                        </td>
-                        <td className="px-4 py-3 text-slate-700">{exp.service_type}{exp.hours ? ` · ${exp.hours} h` : ''}</td>
-                        <td className="px-4 py-3 text-slate-600">
-                          {exp.description || '—'}{exp.provider_name ? ` · ${exp.provider_name}` : ''}
-                          {exp.status === 'ANULADO' && exp.void_reason && <span className="block text-xs text-red-600">Anulado: {exp.void_reason}</span>}
-                        </td>
+                        <td className="px-4 py-3 font-medium text-slate-800">{exp.contracts?.code || '—'}</td>
+                        <td className="px-4 py-3">{exp.contracts?.type === 'SUBCONTRATO' ? <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800">Sub</span>
+                          : exp.contracts?.type === 'ERROR' ? <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-800">Error</span> : '—'}</td>
+                        <td className="px-4 py-3 text-slate-700">{exp.service_type}</td>
+                        <td className="px-4 py-3 text-right text-slate-700">{exp.hours ? `${exp.hours} h` : '—'}</td>
+                        <td className="px-4 py-3 text-slate-600"><Cut>{exp.description || '—'}</Cut></td>
+                        <td className="px-4 py-3 text-slate-600"><Cut>{exp.provider_name || '—'}</Cut></td>
+                        <td className="px-4 py-3 text-xs text-red-600"><Cut>{(exp.status === 'ANULADO' && exp.void_reason) || '—'}</Cut></td>
                         <td className={`px-4 py-3 text-right font-semibold whitespace-nowrap ${exp.status === 'ANULADO' ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
                           S/ {Number(exp.amount_pen || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                         </td>
@@ -562,7 +567,7 @@ export default function ContratoDetallePage({ params }: { params: Promise<{ id: 
                   </tbody>
                   <tfoot>
                     <tr className="border-t border-slate-200 bg-slate-50">
-                      <td colSpan={4} className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Total vigente</td>
+                      <td colSpan={8} className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Total vigente</td>
                       <td className="px-4 py-2 text-right font-bold text-slate-800 whitespace-nowrap">
                         S/ {expenses.filter(exp => exp.status !== 'ANULADO').reduce((sum, exp) => sum + Number(exp.amount_pen || 0), 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </td>

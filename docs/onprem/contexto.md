@@ -757,3 +757,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 23-dic-2026 · Tablas de una línea, bloque 4 (APT en TMS y WMS: inventario, ERP, contratos, flujo, clásico y analítica). Un dato por columna; medido en vistas previas (3099 y 3098): 0 celdas con más de
   una línea, salvo textos de consulta (Reglas y Diccionario del ERP), impresos y la celda del código de barras. PUBLICADO 23-dic 10:34 (TMS ssHziuxVvqi5-LId1kEWv, anterior EJ0zSHbwbj8eyi1uwx2C3; WMS vv9EDNZSjkWT1zObDFaaK, anterior IJ56m21Ao2xj4B4ESmLbo; robots sin cambios).
   Pruebas SQL de APT no corridas (piden docker en Windows); test-apt-analitica falla por la fecha (un día de diferencia); check:guards del WMS falla por migraciones no tocadas aquí. Sigue caja, horas extra, maestros y administración.
+- 23-dic-2026 · Tablas de una línea, bloque 5 y último (caja, horas extra y personal, contratos, clientes, maestros, administración, reportes, proveedores y Seguimiento). Un dato por columna; monto y estado
+  adelantados en Anticipos, Aprobaciones, Liquidaciones y Contratos. Medido en vista previa (3099): 39 pantallas, 0 celdas con más de una línea; caja no tiene datos y se probó con filas simuladas en el navegador
+  (sin escribir en la base). SIN PUBLICAR (compilado: TMS B0RGhSevJFVK69UMYGpFK). El WMS no cambia en este bloque.

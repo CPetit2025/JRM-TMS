@@ -122,22 +122,24 @@ export function TableroEjecutivo({ kpis, onSelect }: { kpis: KpiResultado[]; onS
         {onSelect && <p className="text-xs text-slate-500">Seleccione una fila para ver el detalle por registro y proponer correcciones.</p>}
       </div>
       {!evaluados.length ? <p className="p-6 text-center text-sm text-slate-500">Ningún indicador tiene datos suficientes para evaluarse en este periodo.</p>
-        : <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-sm">
+        : <div className="overflow-x-auto"><table className="whitespace-nowrap w-full min-w-[820px] text-sm">
           <thead className="bg-slate-50 text-left text-xs text-slate-600"><tr>
-            <th className="p-3">Equipo</th><th className="p-3">Indicador</th><th className="p-3 text-right">Resultado</th><th className="p-3">Meta</th>
-            <th className="p-3">Estado</th><th className="p-3">Vs. anterior</th><th className="w-40 p-3">Tendencia</th><th className="p-3 text-right">Registros</th></tr></thead>
+            <th className="p-3">Equipo</th><th className="p-3">Indicador</th><th className="p-3">Código</th><th className="p-3 text-right">Resultado</th><th className="p-3">Meta</th>
+            <th className="p-3">Estado</th><th className="p-3">Vs. anterior</th><th className="w-40 p-3">Tendencia</th><th className="p-3 text-right">Registros</th><th className="p-3 text-right">Correcciones pend.</th></tr></thead>
           <tbody>{EQUIPOS.flatMap(([id, label]) => evaluados.filter(k => k.equipo === id).map((k, i) =>
             <tr key={k.codigo} className={`${fila} ${onSelect ? 'cursor-pointer' : ''}`} onClick={onSelect ? () => onSelect(k) : undefined}
               onKeyDown={onSelect ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(k) } } : undefined}
               tabIndex={onSelect ? 0 : undefined} aria-label={onSelect ? `Ver ficha de ${k.nombre}` : undefined}>
               <td className="p-3 text-xs text-slate-500">{i === 0 ? label : ''}</td>
-              <td className="p-3"><p className="font-semibold text-[#1F1D1B]">{k.nombre}</p><p className="text-xs text-slate-400">{k.codigo}{k.correcciones_pendientes ? ` · ${k.correcciones_pendientes} corrección(es) pendiente(s)` : ''}</p></td>
+              <td className="p-3 font-semibold text-[#1F1D1B]">{k.nombre}</td>
+              <td className="p-3 text-xs text-slate-500">{k.codigo}</td>
               <td className="p-3 text-right text-lg font-bold tabular-nums text-slate-900">{valorTxt(k.valor, k.unidad)}</td>
               <td className="p-3 text-xs text-slate-600">{metaTxt(k)}</td>
               <td className="p-3"><EstadoBadge estado={k.estado} /></td>
               <td className="p-3 text-xs"><Variacion k={k} /></td>
               <td className="p-2"><Tendencia kpi={k} alto={36} /></td>
               <td className="p-3 text-right text-xs text-slate-500 tabular-nums">{k.n != null ? `${k.n_con_dato}/${k.n}` : "—"}</td>
+                  <td className="p-3 text-right text-xs text-slate-500 tabular-nums">{k.correcciones_pendientes || '—'}</td>
             </tr>))}</tbody></table></div>}
     </section>
 

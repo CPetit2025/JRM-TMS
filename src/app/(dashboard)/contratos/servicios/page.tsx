@@ -21,9 +21,10 @@ import { Modal } from '@/components/ui/modal'
 import { GuiaDetalleModal } from '@/components/guias/GuiaDetalleModal'
 import { ErpGuiasValidacion } from '@/components/erp/ErpReferencia'
 import { DetailSection, StatTile, InfoRow, GuiasTrazabilidad, SituacionContractualErp } from '@/components/contratos/ServicioDetalle'
-import { ErpServicioCelda, useErpContratos, useErpGuiasLote } from '@/components/erp/ErpContratos'
+import { ErpServicioCeldas, useErpContratos, useErpGuiasLote } from '@/components/erp/ErpContratos'
 import { useDropzone } from 'react-dropzone'
 import * as XLSX from 'xlsx'
+import { Cut } from '@/components/ui/cut'
 
 interface Contract {
   id: string
@@ -708,7 +709,7 @@ export default function ContractServicesPage() {
       {/* Lista de Servicios */}
       <div className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
         <div className="overflow-auto max-h-[calc(100vh-250px)]">
-          <DataTable dense className="relative w-full border-collapse text-left 2xl:[&_td]:!px-3 2xl:[&_th]:!px-3 [&_td]:!px-2 [&_th]:!px-2">
+          <DataTable dense className="whitespace-nowrap relative w-full border-collapse text-left 2xl:[&_td]:!px-3 2xl:[&_th]:!px-3 [&_td]:!px-2 [&_th]:!px-2">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="hidden w-12 text-center font-semibold 2xl:table-cell">N°</th>
@@ -718,10 +719,12 @@ export default function ContractServicesPage() {
                 {sortHeader('Servicio', 'servicio')}
                 {sortHeader('Placa', 'placa')}
                 {sortHeader('Guía', 'guia')}
-                <th className="font-semibold" title="Guías contra el Actualizable del ERP y actividad de la OT (solo lectura)">ERP</th>
+                <th className="font-semibold" title="Guías contra el Actualizable del ERP (solo lectura)">Guías en ERP</th>
+                <th className="font-semibold" title="Actividad de la OT según el ERP (solo lectura)">Actividad OT</th>
                 {sortHeader('TON', 'ton', 'text-right')}
                 {sortHeader('Monto S/', 'monto', 'text-right')}
                 {sortHeader('Saldo OT S/', 'saldo', 'text-right')}
+                <th className="font-semibold" title="OT madre que paga el servicio">OT que paga</th>
                 {sortHeader('Despacho', 'traza')}
                 {sortHeader('Estado', 'estado', 'text-center')}
               </tr>
@@ -729,14 +732,14 @@ export default function ContractServicesPage() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={13} className="p-8 text-center text-slate-500">
+                  <td colSpan={15} className="p-8 text-center text-slate-500">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
                     Cargando servicios...
                   </td>
                 </tr>
               ) : filteredServices.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="p-8 text-center text-slate-500">
+                  <td colSpan={15} className="p-8 text-center text-slate-500">
                     No hay servicios registrados o que coincidan con los filtros.
                   </td>
                 </tr>
@@ -778,9 +781,9 @@ export default function ContractServicesPage() {
                         </span>
                       })() : <span className="text-slate-400">-</span>}
                     </td>
-                    <td><ErpServicioCelda guias={erpGuias.items[srv.id]} ot={srv.contracts?.code ? erpOts.filas[srv.contracts.code] : undefined}
+                    <ErpServicioCeldas guias={erpGuias.items[srv.id]} ot={srv.contracts?.code ? erpOts.filas[srv.contracts.code] : undefined}
                       estado={erpGuias.estado === 'pendiente' || erpOts.estado === 'pendiente' ? 'pendiente' : erpGuias.estado === 'cargando' || erpOts.estado === 'cargando' ? 'cargando' : 'listo'}
-                      umbral={erpOts.config?.umbral_dias} /></td>
+                      umbral={erpOts.config?.umbral_dias} />
                     <td className="text-right text-sm font-medium text-slate-800">
                       {(() => {
                         if (pesoAptError) return <span className="text-[11px] text-amber-600" title={pesoAptError}>Peso no disponible</span>
@@ -806,12 +809,10 @@ export default function ContractServicesPage() {
                         const partida = partidaOf(srv.contract_id)
                         if (!partida) return <span className="text-xs text-slate-400" title="La OT no tiene partida de transporte activa">Sin partida</span>
                         const tone = partida.balance <= 0 || partida.level === 'BLOQUEO' || partida.level === 'EXCEDIDO' ? 'text-red-700' : partida.level === 'ALERTA' || (partida.operating > 0 && partida.balance < partida.operating * 0.1) ? 'text-amber-700' : 'text-emerald-700'
-                        return <span title={`Disponible actual de la OT ${partida.owner.code}: margen operativo menos reservas y consumos. No es el saldo histórico del servicio.`}>
-                          <span className={`font-bold ${tone}`}>{partida.balance.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
-                          {partida.owner.id !== srv.contract_id && <span className="block text-[11px] text-slate-500">vía OT madre {partida.owner.code}</span>}
-                        </span>
-                      })()}
+                          return <span className={`font-bold ${tone}`} title={`Disponible actual de la OT ${partida.owner.code}: margen operativo menos reservas y consumos. No es el saldo histórico del servicio.`}>{partida.balance.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
+                        })()}
                     </td>
+                    <td className="text-sm text-slate-600">{partidaOf(srv.contract_id)?.owner.code || '—'}</td>
                     <td className="text-sm">
                       {context?.dispatch_number ? <a href={`/torre-control?despacho=${srv.dispatch_id}`} onClick={e => e.stopPropagation()} title={context.request_numbers?.length ? `Solicitudes: ${context.request_numbers.join(' · ')}` : undefined} className="whitespace-nowrap font-semibold text-[#1F1D1B] underline">{context.dispatch_number}</a> : <span className="whitespace-nowrap text-slate-400">Sin despacho</span>}
                     </td>
@@ -840,12 +841,14 @@ export default function ContractServicesPage() {
             Restablece el vínculo económico de fletes ya imputados a una partida. No vuelve a reservar ni consumir el monto. Las imputaciones inconsistentes requieren revisión y no se regularizan automáticamente.
           </p>
           <div className="overflow-auto max-h-[500px]">
-            <DataTable className="w-full text-left border-collapse">
+            <DataTable className="whitespace-nowrap w-full text-left border-collapse">
               <thead className="bg-slate-50 text-slate-500 text-xs sticky top-0 uppercase">
                 <tr>
                   <th className="p-3 font-semibold">Despacho</th>
                   <th className="p-3 font-semibold">Contrato</th>
-                  <th className="p-3 font-semibold">Unidad / Chofer</th>
+                  <th className="p-3 font-semibold">Cliente</th>
+                  <th className="p-3 font-semibold">Unidad</th>
+                  <th className="p-3 font-semibold">Chofer</th>
                   <th className="p-3 font-semibold text-right">Flete Detectado</th>
                   <th className="p-3 font-semibold text-right">Acción</th>
                 </tr>
@@ -853,7 +856,7 @@ export default function ContractServicesPage() {
               <tbody className="divide-y divide-slate-100">
                 {orphanDispatches.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-slate-500">
+                    <td colSpan={7} className="p-6 text-center text-slate-500">
                       No hay vínculos de flete pendientes de regularización.
                     </td>
                   </tr>
@@ -863,14 +866,10 @@ export default function ContractServicesPage() {
                       <td className="p-3">
                         <span className="font-bold text-[#1F1D1B] text-sm">{d.dispatch_number}</span>
                       </td>
-                      <td className="p-3 text-sm">
-                        <div className="font-semibold text-slate-800">{d.contracts?.code}</div>
-                        <div className="text-xs text-slate-500">{d.contracts?.clients?.business_name}</div>
-                      </td>
-                      <td className="p-3 text-sm">
-                        <div className="font-semibold text-slate-800">{d.vehicle_plate}</div>
-                        <div className="text-xs text-slate-500">{d.driver_name}</div>
-                      </td>
+                      <td className="p-3 text-sm font-semibold text-slate-800">{d.contracts?.code || '—'}</td>
+                      <td className="p-3 text-xs text-slate-500"><Cut>{d.contracts?.clients?.business_name || '—'}</Cut></td>
+                      <td className="p-3 text-sm font-semibold text-slate-800">{d.vehicle_plate || '—'}</td>
+                      <td className="p-3 text-xs text-slate-500">{d.driver_name || '—'}</td>
                       <td className="p-3 text-sm font-bold text-right text-emerald-700">
                         S/ {Number(d.freight_cost || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </td>

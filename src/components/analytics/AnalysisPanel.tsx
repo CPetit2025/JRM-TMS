@@ -8,6 +8,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { exportReport } from '@/lib/analytics/export'
 import { formatValue, groups, type AnalysisRow, type Dataset, type Filters, type Metric, type Perspective } from '@/lib/analytics/model'
 import { dispatchStatusLabel } from '@/lib/dispatch-status'
+import { Cut } from '@/components/ui/cut'
 
 export function MetricCard({ metric: m, previous, onClick }: { metric: Metric; previous?: Metric; onClick?: () => void }) {
   const delta = m.value != null && previous?.value != null ? m.value - previous.value : null
@@ -98,15 +99,15 @@ export function AnalysisPanel({ section, title, data, previous, filters, blocked
         </section>
         <section id="analytics-detail" className="overflow-hidden rounded-xl border bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4"><h2 className="text-sm font-semibold text-slate-800">Detalle verificable</h2><span className="text-xs text-slate-500">{sorted.length} registros · pulse las columnas para ordenar</span></div>
-          <div role="region" aria-label="Tabla de detalle analítico" tabIndex={0} className="max-w-full overflow-auto"><DataTable className="w-full text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>
+          <div role="region" aria-label="Tabla de detalle analítico" tabIndex={0} className="max-w-full overflow-auto"><DataTable className="whitespace-nowrap w-full text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>
             <th className="p-3">{sortHeader('code', 'Código')}</th><th className="p-3">{sortHeader('date', 'Fecha')}</th><th className="p-3">{sortHeader('status', 'Estado')}</th>
-            {['transporte', 'costos'].includes(section) && <><th className="p-3">Unidad · conductor</th><th className="p-3">Contrato / ruta / sede</th></>}
+            {['transporte', 'costos'].includes(section) && <><th className="p-3">Unidad</th><th className="p-3">Conductor</th><th className="p-3">Contrato</th><th className="p-3">Ruta / sede</th></>}
             {valueKeys.map(k => <th key={k} className="p-3">{sortHeader(k, VALUE_LABELS[k] || k)}</th>)}<th className="p-3">Sustento</th>
           </tr></thead><tbody>{sorted.slice(currentPage * 25, currentPage * 25 + 25).map(r => <tr key={r.id} className="border-t hover:bg-slate-50">
             <td className="p-3 font-semibold text-[#1F1D1B]">{r.code}</td><td className="whitespace-nowrap p-3">{r.date || '—'}</td><td className="p-3">{section === 'transporte' || section === 'costos' ? dispatchStatusLabel(r.status) : r.status}</td>
-            {['transporte', 'costos'].includes(section) && <><td className="p-3">{r.plate || '—'}<div className="text-slate-500">{r.driver || 'Sin conductor'}</div></td><td className="max-w-64 p-3">{r.contract || '—'}<div className="text-slate-500">{r.route || r.site}</div></td></>}
+            {['transporte', 'costos'].includes(section) && <><td className="p-3">{r.plate || '—'}</td><td className="p-3">{r.driver || 'Sin conductor'}</td><td className="p-3">{r.contract || '—'}</td><td className="p-3"><Cut>{r.route || r.site || '—'}</Cut></td></>}
             {valueKeys.map(k => <td key={k} className="whitespace-nowrap p-3 text-right">{r.values[k] == null ? 'Sin dato' : r.values[k]?.toLocaleString('es-PE', { maximumFractionDigits: ['cost_km', 'cost_tkm', 'cost_hour'].includes(k) ? 4 : 2 })}</td>)}
-            <td className="p-3"><button onClick={() => setDetail(r)} className="min-h-11 whitespace-nowrap font-semibold text-[#1F1D1B]">Ver detalle</button></td>
+            <td className="p-3"><button onClick={() => setDetail(r)} className="whitespace-nowrap font-semibold text-[#1F1D1B]">Ver detalle</button></td>
           </tr>)}</tbody></DataTable></div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3 text-xs"><button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} className="min-h-11 rounded border px-3 py-1 disabled:opacity-30 sm:min-h-0">Anterior</button><span>Página {currentPage + 1} de {pages}</span><button disabled={currentPage + 1 >= pages} onClick={() => setPage(currentPage + 1)} className="min-h-11 rounded border px-3 py-1 disabled:opacity-30 sm:min-h-0">Siguiente</button></div>
         </section>

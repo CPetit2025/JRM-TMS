@@ -13,6 +13,7 @@ import { trackingEmailUrl, type EmailClient } from '@/lib/tracking-email'
 import { readCache, writeCache } from '@/lib/use-cached'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { Cut } from '@/components/ui/cut'
 
 // Solicitudes y aprobación: el supervisor registra y presenta; el Jefe de Distribución o el Administrador aprueba,
 // observa o rechaza. Cada aprobación guarda una versión del informe (PDF y correo).
@@ -80,12 +81,12 @@ export function Solicitudes() {
         </div>
         {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : !rows ? <p className="text-sm text-slate-500">Cargando…</p> : (
           <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full min-w-[1040px] text-left text-sm [&_th]:whitespace-nowrap">
+            <table className="whitespace-nowrap w-full min-w-[1040px] text-left text-sm [&_th]:whitespace-nowrap">
               <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr>
                 <th className="w-10 p-2.5"><input type="checkbox" aria-label="Seleccionar las aprobadas visibles" className="h-4 w-4" disabled={!visibleSelectable.length} checked={allVisible}
                   onChange={() => setSelected(m => { const n = new Map(m); visibleSelectable.forEach(r => (allVisible ? n.delete(r.id) : n.set(r.id, r))); return n })} /></th>
-                <th className="p-2.5">N.°</th><th className="p-2.5">Fecha</th><th className="p-2.5">Actividad / causa</th><th className="p-2.5">Trabajadores</th>
-                <th className="p-2.5">Placa</th><th className="p-2.5">Referencia</th><th className="p-2.5 text-right">Horas</th>{ctx.caps.costs && <th className="p-2.5 text-right">Costo aprox.</th>}<th className="p-2.5">Estado</th>
+                <th className="p-2.5">N.°</th><th className="p-2.5">Fecha</th><th className="p-2.5">Actividad</th><th className="p-2.5">Causa</th><th className="p-2.5">Área</th><th className="p-2.5">Origen</th><th className="p-2.5">Trabajadores</th>
+                <th className="p-2.5">Placa</th><th className="p-2.5">Referencia</th><th className="p-2.5 text-right">Horas</th>{ctx.caps.costs && <><th className="p-2.5 text-right">Costo aprox.</th><th className="p-2.5 text-right">Costos pendientes</th></>}<th className="p-2.5">Estado</th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {pg.pageRows.map(r => { const st = STATUS[statusOf(r)]; return <tr key={r.id} className={`cursor-pointer hover:bg-slate-50 ${selected.has(r.id) ? 'bg-blue-50/60' : ''}`} onClick={() => setOpen(r.id)}>
@@ -93,13 +94,15 @@ export function Solicitudes() {
                     checked={selected.has(r.id)} onChange={() => toggle(r)} />}</td>
                   <td className="whitespace-nowrap p-2.5 font-mono text-xs font-semibold text-[#1F1D1B]">HE-{String(r.sequence).padStart(5, '0')}</td>
                   <td className="whitespace-nowrap p-2.5">{fmtDate(r.work_date)}</td>
-                  <td className="p-2.5"><p className="max-w-72 truncate font-medium text-slate-800">{isPendingText(r.activity) ? <span className="text-amber-800">Completar actividad y motivo</span> : r.activity}</p>
-                    <p className="text-[11px] text-slate-500">{r.cause} · {r.area}{r.auto_dispatch_id && <span className="ml-1.5 rounded-full bg-blue-50 px-1.5 py-0.5 font-semibold text-blue-800">Automática · ruta {r.auto_dispatch_number}</span>}</p></td>
+                  <td className="p-2.5 font-medium text-slate-800">{isPendingText(r.activity) ? <span className="text-amber-800">Completar actividad y motivo</span> : <Cut max="max-w-72">{r.activity}</Cut>}</td>
+                  <td className="p-2.5 text-xs"><Cut>{r.cause || '—'}</Cut></td>
+                  <td className="p-2.5 text-xs">{r.area || '—'}</td>
+                  <td className="p-2.5 text-[11px]">{r.auto_dispatch_id ? <span className="rounded-full bg-blue-50 px-1.5 py-0.5 font-semibold text-blue-800">Automática · ruta {r.auto_dispatch_number}</span> : 'Manual'}</td>
                   <td className="p-2.5 text-xs"><PeopleCell people={r.people ?? []} total={r.workers} /></td>
                   <td className="whitespace-nowrap p-2.5 font-mono text-xs">{r.plates?.length ? r.plates.join(', ') : <span className="text-slate-400">—</span>}</td>
                   <td className="whitespace-nowrap p-2.5 text-xs">{referenceLabel(r.reference_type, r.reference_code) || <span className="text-slate-400">—</span>}</td>
                   <td className="whitespace-nowrap p-2.5 text-right tabular-nums">{fmtHours(r.minutes)}</td>
-                  {ctx.caps.costs && <td className="p-2.5 text-right tabular-nums">{r.cost != null ? fmtMoney(r.cost) : '—'}{r.pending_cost ? <span className="block text-[10px] text-amber-700">{r.pending_cost} pendiente</span> : null}</td>}
+                  {ctx.caps.costs && <><td className="p-2.5 text-right tabular-nums">{r.cost != null ? fmtMoney(r.cost) : '—'}</td><td className="p-2.5 text-right tabular-nums text-amber-700">{r.pending_cost || '—'}</td></>}
                   <td className="whitespace-nowrap p-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.tone}`}>{st.label}</span>{r.revisions > 1 && <span className="ml-1 text-[10px] text-slate-500">v{r.revisions}</span>}</td>
                 </tr> })}
               </tbody>
@@ -117,12 +120,14 @@ export function Solicitudes() {
 }
 
 // Nombres de quienes generan horas extras (los 3 primeros y «+n»; el resto en el título)
+const tramosDe = (l: Line) => l.work_plan?.parts.map(p => `${fmtDate(p.date)} ${fmtTime(p.start)}–${fmtTime(p.end)}`).join(' / ') ?? ''
+
 function PeopleCell({ people, total }: { people: string[]; total: number }) {
   if (!people.length) return <span className="text-slate-400">—</span>
-  const shown = people.slice(0, 3), more = Math.max(total, people.length) - shown.length
-  return <span title={people.join('\n')} className="block max-w-64">
-    {shown.map(n => <span key={n} className="block truncate font-medium text-slate-800">{n}</span>)}
-    {more > 0 && <span className="text-[11px] font-semibold text-slate-500">+{more} más</span>}
+  const shown = people.slice(0, 2), more = Math.max(total, people.length) - shown.length
+  return <span title={people.join('\n')} className="flex max-w-80 items-center gap-1">
+    <span className="truncate font-medium text-slate-800">{shown.join(', ')}</span>
+    {more > 0 && <span className="shrink-0 text-[11px] font-semibold text-slate-500">+{more} más</span>}
   </span>
 }
 
@@ -191,11 +196,15 @@ function RequestDetail({ id, onClose, onChanged, onEdit }: { id: string; onClose
         </Card>
         <Card title="Quiénes y cuántas horas" subtitle={`${r.workers} trabajador(es) · ${fmtHours(r.minutes)}${d.cost_visible ? ` · ${fmtMoney(r.cost)} aprox.` : ''}`}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-xs">
-              <thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1.5">Trabajador</th><th>Horario</th><th className="text-right">25 %</th><th className="text-right">35 %</th><th className="text-right">100 %</th><th className="text-right">Total</th>{d.cost_visible && <th className="text-right">Costo</th>}</tr></thead>
+            <table className="whitespace-nowrap w-full min-w-[520px] text-left text-xs [&_td]:pr-3 [&_th]:pr-3">
+              <thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1.5">Trabajador</th><th>Código</th><th>DNI</th><th>Cargo</th><th>Placa</th><th>Horario</th><th>Descanso</th><th>Tramos de HHEE</th><th className="text-right">25 %</th><th className="text-right">35 %</th><th className="text-right">100 %</th><th className="text-right">Total</th>{d.cost_visible && <th className="text-right">Costo</th>}</tr></thead>
               <tbody className="divide-y divide-slate-100">{d.lines.map(l => <tr key={l.person_id}>
-                <td className="py-1.5"><p className="font-semibold">{l.name}</p><p className="text-[10px] text-slate-500">{l.code}{l.document_number ? ` · DNI ${l.document_number}` : ''}{l.position ? ` · ${l.position}` : ''}{l.rest_day ? ' · día de descanso' : ''}</p>{l.plate_source && <p className={`text-[10px] font-semibold ${l.plate_source === 'MANUAL' ? 'text-amber-800' : 'text-blue-800'}`}>{plateLabel(l)}</p>}</td>
-                <td>{fmtTime(l.start)}–{fmtTime(l.end)}{l.break_minutes ? ` (−${l.break_minutes}m)` : ''}{l.work_plan && <small className="block">Tramos HHEE: {l.work_plan.parts.map(p=>`${fmtDate(p.date)} ${fmtTime(p.start)}–${fmtTime(p.end)}`).join(' / ')}</small>}</td>
+                <td className="py-1.5 font-semibold">{l.name}{l.rest_day && <span className="ml-1.5 text-[10px] font-normal text-slate-500">día de descanso</span>}</td>
+                <td>{l.code}</td><td>{l.document_number || '—'}</td><td>{l.position || '—'}</td>
+                <td className={l.plate_source === 'MANUAL' ? 'text-amber-800' : 'text-blue-800'}>{l.plate_source ? plateLabel(l) : '—'}</td>
+                <td>{fmtTime(l.start)}–{fmtTime(l.end)}</td>
+                <td>{l.break_minutes ? `${l.break_minutes} min` : '—'}</td>
+                <td><Cut>{l.work_plan ? tramosDe(l) : '—'}</Cut></td>
                 <td className="text-right">{fmtHours(l.minutes_25)}</td><td className="text-right">{fmtHours(l.minutes_35)}</td><td className="text-right">{fmtHours(l.minutes_100)}</td>
                 <td className="text-right font-semibold">{fmtHours(l.minutes)}</td>
                 {d.cost_visible && <td className="text-right">{l.cost == null ? <span className="text-amber-700">Pendiente</span> : fmtMoney(l.cost)}</td>}
@@ -234,13 +243,15 @@ function ExecCard({ d, canPay, canClose, busy, act }: { d: Detail; canPay: boole
   const open = d.lines.filter(l => !l.actual_end)
   return <Card title="Ejecutado y validación" subtitle={open.length ? `${open.length} trabajador(es) con horas extras abiertas: las cierra el conductor desde el app, la salida de la base o el registro del supervisor.` : 'Horas extras cerradas. El saldo compensable se genera después de la validación.'}>
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-xs [&_td]:px-2 [&_th]:px-2">
-        <thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1.5">Trabajador</th><th>Fin real</th><th className="text-right">Autorizado</th><th className="text-right">Ejecutado</th><th>Cierre</th><th>Pago o descanso</th>{d.cost_visible && <th className="text-right">Costo ejecutado</th>}</tr></thead>
+      <table className="whitespace-nowrap w-full min-w-[640px] text-left text-xs [&_td]:px-2 [&_th]:px-2">
+        <thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1.5">Trabajador</th><th>Tramos de HHEE</th><th>Fin real</th><th className="text-right">Autorizado</th><th className="text-right">Ejecutado</th><th>Desglose</th><th>Cierre</th><th>Pago o descanso</th>{d.cost_visible && <th className="text-right">Costo ejecutado</th>}</tr></thead>
         <tbody className="divide-y divide-slate-100">{d.lines.map(l => <tr key={l.person_id}>
-          <td className="py-1.5 font-semibold">{l.name}{l.work_plan && <span className="block font-normal">HHEE: {l.work_plan.parts.map(p=>`${fmtDate(p.date)} ${fmtTime(p.start)}–${fmtTime(p.end)}`).join(' / ')}{l.work_plan.meal_pending && !l.actual_meal && <b className="block text-amber-800">Refrigerio pendiente de revisión</b>}{canClose && !d.execution_validated && <button className="block text-blue-800 underline" type="button" onClick={()=>setPlanClose(l)}>{l.actual_end?'Corregir ejecución':'Registrar ejecución por tramos'}</button>}</span>}</td>
+          <td className="py-1.5 font-semibold">{l.name}</td>
+          <td>{l.work_plan ? <span className="flex items-center gap-2"><Cut>{tramosDe(l)}</Cut>{l.work_plan.meal_pending && !l.actual_meal && <b className="text-amber-800">Refrigerio pendiente de revisión</b>}{canClose && !d.execution_validated && <button className="text-blue-800 underline" type="button" onClick={()=>setPlanClose(l)}>{l.actual_end?'Corregir ejecución':'Registrar ejecución por tramos'}</button>}</span> : '—'}</td>
           <td>{l.actual_end ? fmtTime(l.actual_end) : <span className="text-amber-700">Abierta</span>}</td>
           <td className="text-right">{fmtHours(l.minutes)}</td>
-          <td className="text-right font-semibold">{l.actual_end ? <>{fmtHours(l.actual_minutes)}<span className="block text-[10px] font-normal text-slate-500">{[[l.exec_minutes_25, '25'], [l.exec_minutes_35, '35'], [l.exec_minutes_100, '100']].filter(([m]) => Number(m) > 0).map(([m, p]) => `${fmtHours(Number(m))} al ${p} %`).join(' · ')}</span></> : '—'}</td>
+          <td className="text-right font-semibold">{l.actual_end ? fmtHours(l.actual_minutes) : '—'}</td>
+          <td className="text-slate-500">{(l.actual_end && [[l.exec_minutes_25, '25'], [l.exec_minutes_35, '35'], [l.exec_minutes_100, '100']].filter(([m]) => Number(m) > 0).map(([m, p]) => `${fmtHours(Number(m))} al ${p} %`).join(' · ')) || '—'}</td>
           <td>{l.closed_by ? <span title={l.close_reason || undefined}>{CLOSED_BY[l.closed_by]}</span> : '—'}</td>
           <td>{canPay && l.id && !d.execution_validated ? <select aria-label={`Pago o compensación de ${l.name}`} className="rounded border border-slate-300 px-1 py-0.5" disabled={busy} value={l.compensation ? 'C' : 'P'}
               onChange={e => void act(() => call('hhee_line_set_compensation', { p_line: l.id, p_compensation: e.target.value === 'C' }), e.target.value === 'C' ? 'Se compensará con descanso' : 'Se pagará')}>
@@ -289,9 +300,9 @@ function ConsolidatedModal({ ids, onClose }: { ids: string[]; onClose: () => voi
           <span>{fmtDate(s.request.work_date)}{s.holiday ? ` · feriado` : ''}</span><span className="text-slate-600">{s.cause} · {s.request.activity}</span><span className="ml-auto tabular-nums">{fmtHours(s.totals.minutes)}</span></li>)}</ul>
       </Card>
       <Card title="Resumen por trabajador">
-        <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-xs">
-          <thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1.5">Trabajador</th><th>DNI</th><th className="text-right">Días</th><th className="text-right">25 %</th><th className="text-right">35 %</th><th className="text-right">100 %</th><th className="text-right">Total</th>{withCost && <th className="text-right">Costo</th>}</tr></thead>
-          <tbody className="divide-y divide-slate-100">{c.workers.map(w => <tr key={w.code}><td className="py-1.5"><p className="font-semibold">{w.name}</p><p className="text-[10px] text-slate-500">{w.code}{w.position ? ` · ${w.position}` : ''}</p></td>
+        <div className="overflow-x-auto"><table className="whitespace-nowrap w-full min-w-[640px] text-left text-xs">
+          <thead className="text-[10px] uppercase text-slate-500"><tr><th className="py-1.5">Trabajador</th><th>Código</th><th>Cargo</th><th>DNI</th><th className="text-right">Días</th><th className="text-right">25 %</th><th className="text-right">35 %</th><th className="text-right">100 %</th><th className="text-right">Total</th>{withCost && <th className="text-right">Costo</th>}</tr></thead>
+          <tbody className="divide-y divide-slate-100">{c.workers.map(w => <tr key={w.code}><td className="py-1.5 font-semibold">{w.name}</td><td>{w.code}</td><td>{w.position || '—'}</td>
             <td>{w.doc || '—'}</td><td className="text-right">{w.days.size}</td><td className="text-right">{fmtHours(w.m25)}</td><td className="text-right">{fmtHours(w.m35)}</td><td className="text-right">{fmtHours(w.m100)}</td>
             <td className="text-right font-semibold">{fmtHours(w.m)}</td>{withCost && <td className="text-right">{fmtMoney(w.cost)}{w.pending ? <span className="text-amber-700"> +pend.</span> : null}</td>}</tr>)}</tbody>
         </table></div>

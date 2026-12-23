@@ -10,6 +10,7 @@ import type { Accion, Detalle, FilaDetalle, KpiResultado } from '@/lib/indicador
 import { dimsTxt, equipoTxt, estadoNota,fechaTxt, metaTxt, MOTIVOS, motivoTxt, num, valorTxt } from '@/lib/indicadores/format'
 import { EstadoBadge, Tendencia } from './KpiCard'
 import { aplicarFiltros, DesgloseKpi, resumen, type Filtros } from './DesgloseKpi'
+import { Cut } from '@/components/ui/cut'
 
 const ORIGEN: Record<string, string> = { AUTO: 'bg-slate-100 text-slate-700', CORREGIDO: 'bg-blue-50 text-blue-800', EXCLUIDO: 'bg-amber-50 text-amber-800' }
 const CORR: Record<string, string> = { PROPUESTA: 'Propuesta', APROBADA: 'Aprobada', RECHAZADA: 'Rechazada' }
@@ -119,15 +120,17 @@ export function FichaKpi({ kpi, desde, hasta, cerrado, onClose, onChange }: { kp
           : !data ? <p role="status" className="flex items-center gap-2 text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Cargando detalle…</p>
           : !data.filas.length ? <p className="text-slate-500">Sin registros en el periodo.</p>
           : <div className="space-y-3"><DesgloseKpi kpi={kpi} filas={data.filas} filtros={filtros} onFiltros={setFiltros} />
-          <div className="max-h-[50vh] overflow-auto rounded-lg border"><DataTable dense className="w-full min-w-[960px] text-xs">
-            <thead className="sticky top-0 bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Referencia</th><th className="p-2">Fecha</th><th className="p-2">Etiqueta</th><th className="p-2">Resultado</th><th className="p-2">Detalle</th><th className="p-2">Origen</th><th className="p-2">Responsable</th><th className="p-2">Corrección</th><th className="p-2"><span className="sr-only">Acciones</span></th></tr></thead>
+          <div className="max-h-[50vh] overflow-auto rounded-lg border"><DataTable dense className="whitespace-nowrap w-full min-w-[960px] text-xs">
+            <thead className="sticky top-0 bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Referencia</th><th className="p-2">Fecha</th><th className="p-2">Etiqueta</th><th className="p-2">Resultado</th><th className="p-2">Detalle</th><th className="p-2">Origen</th><th className="p-2">Responsable</th><th className="p-2">Corrección</th><th className="p-2">Motivo</th><th className="p-2">Propuesto por</th><th className="p-2"><span className="sr-only">Acciones</span></th></tr></thead>
             <tbody>{filas.map(f => <tr key={`${f.ref}|${f.fecha}`} className="border-t">
               <td className="p-2 font-mono">{f.ref}</td><td className="whitespace-nowrap p-2">{fechaTxt(f.fecha)}</td><td className="p-2">{f.etiqueta}</td>
               <td className="p-2">{f.origen === 'CORREGIDO' && (f.num_orig != null || f.den_orig != null) ? <>{resultadoFila({ num: f.num_orig, den: f.den_orig, con_dato: true }, kpi.unidad)} → <b>{resultadoFila(f, kpi.unidad)}</b></> : resultadoFila(f, kpi.unidad)}</td>
-              <td className="max-w-[260px] p-2 text-slate-600">{dimsTxt(f.dims).join(' · ') || '—'}</td>
+              <td className="max-w-[260px] p-2 text-slate-600"><Cut>{dimsTxt(f.dims).join(' · ') || '—'}</Cut></td>
               <td className="p-2"><span className={`rounded-full px-2 py-0.5 font-semibold ${ORIGEN[f.origen] || ORIGEN.AUTO}`}>{f.origen === 'AUTO' ? 'Automático' : f.origen === 'CORREGIDO' ? 'Corregido' : 'Excluido'}</span></td>
               <td className="p-2">{f.responsable_nombre || '—'}</td>
-              <td className="p-2">{f.correccion ? <span title={f.correccion.detalle || undefined}>{CORR[f.correccion.estado]} · {f.correccion.accion === 'EXCLUIR' ? 'Excluir' : `→ ${resultadoFila({ num: f.correccion.num_nuevo, den: f.correccion.den_nuevo, con_dato: true }, kpi.unidad)}`} · {motivoTxt(f.correccion.motivo)}<br /><span className="text-slate-500">{f.correccion.propuesto_por_nombre}</span></span> : '—'}</td>
+              <td className="p-2">{f.correccion ? <span title={f.correccion.detalle || undefined}>{CORR[f.correccion.estado]} · {f.correccion.accion === 'EXCLUIR' ? 'Excluir' : `→ ${resultadoFila({ num: f.correccion.num_nuevo, den: f.correccion.den_nuevo, con_dato: true }, kpi.unidad)}`}</span> : '—'}</td>
+              <td className="p-2">{f.correccion ? motivoTxt(f.correccion.motivo) : '—'}</td>
+              <td className="p-2 text-slate-500">{f.correccion?.propuesto_por_nombre || '—'}</td>
               <td className="p-2">{f.puede_proponer && !f.cerrado && !bloqueado &&<button onClick={() => setFila(f)} className="flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 font-semibold text-[#1F1D1B]"><PencilLine className="h-3.5 w-3.5" aria-hidden />Proponer corrección</button>}</td>
             </tr>)}</tbody>
           </DataTable></div></div>}

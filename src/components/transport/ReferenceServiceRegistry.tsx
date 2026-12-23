@@ -86,7 +86,7 @@ export function ReferenceServiceRegistry() {
 
     <div className="overflow-hidden rounded-jrm border border-jrm-line bg-jrm-surface shadow-jrm-card">
       <div className="max-h-[calc(100vh-250px)] overflow-auto">
-        <DataTable dense onSortChange={pg.onSortChange} className="relative w-full border-collapse text-left 2xl:[&_td]:!px-3 2xl:[&_th]:!px-3 [&_td]:!px-2 [&_th]:!px-2">
+        <DataTable dense onSortChange={pg.onSortChange} className="whitespace-nowrap relative w-full border-collapse text-left 2xl:[&_td]:!px-3 2xl:[&_th]:!px-3 [&_td]:!px-2 [&_th]:!px-2">
           <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 shadow-[0_1px_0_0_#e2e8f0]">
             <tr>{['Fecha', 'Referencia', 'Solicitud', 'Servicio', 'Placa', 'Conductor', 'Proveedor', 'Monto S/', 'Despacho', 'Estado'].map(label =>
               <th key={label} className={`whitespace-nowrap font-semibold ${label === 'Monto S/' ? 'text-right' : label === 'Estado' ? 'text-center' : ''}`}>{label}</th>)}</tr>

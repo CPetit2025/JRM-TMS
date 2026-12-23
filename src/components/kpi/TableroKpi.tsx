@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { informesDelPeriodo, revisarInforme } from '@/lib/kpi/reportReview'
 import { fmt } from '@/lib/fleet/api'
 import { CALIF, CALIF_BAR, Calif, INFORME, MiniBarras, ROLES, ROL_COLOR, ROL_CORTO, Row, mesCorto, mesTxt, valorTxt } from './kpiUi'
+import { Cut } from '@/components/ui/cut'
 
 // Tablero de KPI (kpi_tablero): Jefe de Distribución y Administrador. Tablero, Equipo e Informes usan la misma respuesta.
 
@@ -161,7 +162,7 @@ export function Equipo({ t, rol, setRol, onVer }: { t: Row; rol: string; setRol:
       <div className="text-sm text-slate-600">{miembros.length} integrante(s){r?.promedio != null ? ` · índice promedio ${fmt(r.promedio)}` : ''}</div>
       <div className="overflow-x-auto rounded-xl border bg-white">
         {miembros.length === 0 ? <p className="p-6 text-center text-sm text-slate-500">Nadie registrado en este rol. Se mide a quien tiene el rol o el permiso correspondiente en Usuarios (conductores: maestro de conductores; Soporte: permiso «mantenimiento-soporte»).</p> : (
-          <DataTable className="w-full text-sm">
+          <DataTable className="whitespace-nowrap w-full text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
               <th className="p-2 text-left">#</th><th className="p-2 text-left">Nombre</th><th className="p-2 text-right">Índice</th><th className="w-32 p-2"></th><th className="p-2 text-left">Por mejorar</th>{r?.informe && <th className="p-2 text-left">Informe</th>}<th className="p-2"></th>
             </tr></thead>
@@ -173,8 +174,8 @@ export function Equipo({ t, rol, setRol, onVer }: { t: Row; rol: string; setRol:
                     <td className="p-2 text-slate-400">{m.indice != null ? i + 1 : ''}</td>
                     <td className="p-2 font-semibold">{m.nombre}</td>
                     <td className="whitespace-nowrap p-2 text-right"><b>{m.indice ?? '—'}</b> <Calif c={m.calificacion} className="ml-1 text-[10px]" /></td>
-                    <td className="p-2">{m.indice != null && <div className="h-1.5 rounded bg-slate-100"><div className="h-1.5 rounded" style={{ width: `${m.indice}%`, background: CALIF_BAR[m.calificacion] || '#94a3b8' }} /></div>}</td>
-                    <td className="p-2 text-xs text-slate-600">{(m.por_mejorar || []).length ? m.por_mejorar.map((x: Row) => `${x.nombre} (${valorTxt(x)})`).join(' · ') : '—'}</td>
+                    <td className="p-2">{m.indice != null && <div className="h-1.5 w-24 rounded bg-slate-100"><div className="h-1.5 rounded" style={{ width: `${m.indice}%`, background: CALIF_BAR[m.calificacion] || '#94a3b8' }} /></div>}</td>
+                    <td className="p-2 text-xs text-slate-600"><Cut max="max-w-md">{(m.por_mejorar || []).length ? m.por_mejorar.map((x: Row) => `${x.nombre} (${valorTxt(x)})`).join(' · ') : '—'}</Cut></td>
                     {r?.informe && <td className={`p-2 text-xs ${ecls}`}>{est}{m.informe?.dias_atraso ? ` · ${m.informe.dias_atraso} d` : ''}</td>}
                     <td className="p-2"><button onClick={() => onVer(m)} className="rounded-lg border px-2 py-1 text-xs font-semibold text-[#1F1D1B]">Ver detalle</button></td>
                   </tr>

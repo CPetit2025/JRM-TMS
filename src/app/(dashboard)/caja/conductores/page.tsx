@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui/modal'
 import { fmtDate, money, type Row } from '@/lib/caja'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { Cut } from '@/components/ui/cut'
 
 // Cuenta corriente del conductor (Caja C2): anticipos (cargo) − gastos aprobados, devoluciones y descuentos (abono)
 // + reembolsos. Saldo > 0: el conductor tiene dinero por rendir o devolver; < 0: la empresa le debe.
@@ -52,7 +53,8 @@ export default function ConductoresCajaPage() {
   const owed = rows.filter(r => Number(r.balance) > 0).reduce((s, r) => s + Number(r.balance), 0)
   const owing = rows.filter(r => Number(r.balance) < 0).reduce((s, r) => s - Number(r.balance), 0)
 
-  const pg = usePagination(visible, 'caja-conductores', (r, c) => [r.driver_name, Number(r.total_debit), Number(r.total_credit), Number(r.balance), Number(r.pending_expenses), Number(r.balance) > 0 ? ageBucket(r.oldest_open_advance_at) : null, r.overdue_trips > 0 ? r.overdue_trips : null, null][c])
+  const situacion = (r: (typeof visible)[number]) => Number(r.balance) > 0 ? 'Por rendir' : Number(r.balance) < 0 ? 'A favor del conductor' : 'Al día'
+  const pg = usePagination(visible, 'caja-conductores', (r, c) => [r.driver_name, r.last_movement_at, Number(r.total_debit), Number(r.total_credit), Number(r.balance), situacion(r), Number(r.pending_expenses), Number(r.balance) > 0 ? ageBucket(r.oldest_open_advance_at) : null, r.overdue_trips > 0 ? r.overdue_trips : null, null][c])
   return (
     <div className="space-y-3">
       <PageHeader showTitle title="Cuenta corriente de conductores" description="Saldo de cada conductor: anticipos recibidos contra gastos aprobados, devoluciones, reembolsos y descuentos." actions={<>
@@ -75,24 +77,25 @@ export default function ConductoresCajaPage() {
 
       <div className="bg-white border rounded-xl overflow-auto">
         {loading ? <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div> : (
-          <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-              <th className="p-3 text-left">Conductor</th><th className="p-3 text-right">Anticipos y reembolsos</th><th className="p-3 text-right">Gastos, devoluciones y descuentos</th>
-              <th className="p-3 text-right">Saldo</th><th className="p-3 text-right">Gastos por aprobar</th><th className="p-3 text-left">Antigüedad</th><th className="p-3 text-left">Alertas</th><th className="p-3" />
+              <th className="p-3 text-left">Conductor</th><th className="p-3 text-left">Último movimiento</th><th className="p-3 text-right">Anticipos y reembolsos</th><th className="p-3 text-right">Gastos, devoluciones y descuentos</th>
+              <th className="p-3 text-right">Saldo</th><th className="p-3 text-left">Situación</th><th className="p-3 text-right">Gastos por aprobar</th><th className="p-3 text-left">Antigüedad</th><th className="p-3 text-left">Rend. vencidas</th><th className="p-3" />
             </tr></thead>
             <tbody className="divide-y">
-              {visible.length === 0 && <tr><td colSpan={8} className="p-10 text-center text-slate-400">Sin conductores con movimientos</td></tr>}
+              {visible.length === 0 && <tr><td colSpan={10} className="p-10 text-center text-slate-400">Sin conductores con movimientos</td></tr>}
               {pg.pageRows.map(r => (
                 <tr key={r.driver_id} className="hover:bg-slate-50">
-                  <td className="p-3 font-semibold">{r.driver_name || '—'}<div className="text-xs text-slate-500 font-normal">Último movimiento {fmtDate(r.last_movement_at)}</div></td>
+                  <td className="p-3 font-semibold">{r.driver_name || '—'}</td>
+                  <td className="p-3 text-xs">{fmtDate(r.last_movement_at)}</td>
                   <td className="p-3 text-right">{money(r.total_debit)}</td>
                   <td className="p-3 text-right">{money(r.total_credit)}</td>
                   <td className={`p-3 text-right font-bold ${Number(r.balance) > 0 ? 'text-amber-700' : Number(r.balance) < 0 ? 'text-blue-700' : 'text-slate-500'}`}>
-                    {money(Math.abs(Number(r.balance)))}<div className="text-[10px] font-normal">{Number(r.balance) > 0 ? 'por rendir' : Number(r.balance) < 0 ? 'a favor del conductor' : 'al día'}</div>
-                  </td>
+                    {money(Math.abs(Number(r.balance)))}</td>
+                    <td className="p-3 text-xs">{situacion(r)}</td>
                   <td className="p-3 text-right">{money(r.pending_expenses)}</td>
                   <td className="p-3 text-xs">{Number(r.balance) > 0 ? ageBucket(r.oldest_open_advance_at) || '—' : '—'}</td>
-                  <td className="p-3 text-xs">{r.overdue_trips > 0 ? <span className="text-red-700 flex items-center gap-1"><AlertTriangle className="w-3 h-3" />{r.overdue_trips} rendición(es) vencida(s)</span> : '—'}</td>
+                  <td className="p-3 text-xs">{r.overdue_trips > 0 ? <span className="text-red-700 inline-flex items-center gap-1"><AlertTriangle className="w-3 h-3" />{r.overdue_trips}</span> : '—'}</td>
                   <td className="p-3"><button onClick={() => setDetail(r)} className="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg">Estado de cuenta</button></td>
                 </tr>
               ))}
@@ -127,9 +130,9 @@ function Statement({ account, onClose }: { account: Row; onClose: () => void }) 
   return (
     <Modal isOpen onClose={onClose} title={`Estado de cuenta · ${account.driver_name}`} maxWidth="max-w-3xl">
       {!rows ? <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div> : (
-        <DataTable className="w-full text-sm">
+        <DataTable className="whitespace-nowrap w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-            <th className="p-2 text-left">Fecha</th><th className="p-2 text-left">Concepto</th><th className="p-2 text-left">Viaje</th>
+            <th className="p-2 text-left">Fecha</th><th className="p-2 text-left">Concepto</th><th className="p-2 text-left">Referencia</th><th className="p-2 text-left">Viaje</th>
             <th className="p-2 text-right">Cargo</th><th className="p-2 text-right">Abono</th><th className="p-2 text-right">Saldo</th>
           </tr></thead>
           <tbody className="divide-y">
@@ -137,7 +140,8 @@ function Statement({ account, onClose }: { account: Row; onClose: () => void }) 
               return (
                 <tr key={`${r.kind}-${r.ref_id}`}>
                   <td className="p-2 whitespace-nowrap">{fmtDate(r.at)}</td>
-                  <td className="p-2">{KIND[r.kind] || r.kind}<div className="text-xs text-slate-500">{r.reference}</div></td>
+                  <td className="p-2">{KIND[r.kind] || r.kind}</td>
+                  <td className="p-2 text-xs"><Cut>{r.reference || '—'}</Cut></td>
                   <td className="p-2">{trips[r.dispatch_id] || '—'}</td>
                   <td className="p-2 text-right">{Number(r.debit) ? money(r.debit) : ''}</td>
                   <td className="p-2 text-right">{Number(r.credit) ? money(r.credit) : ''}</td>

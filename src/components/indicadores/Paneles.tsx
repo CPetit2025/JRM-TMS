@@ -9,6 +9,7 @@ import * as api from '@/lib/indicadores/api'
 import { urlPublica } from '@/lib/url-publica'
 import type { CorreccionBandeja, DefCambio, Enlace, Equipo, EstadoCorreccion, KpiDefConfig } from '@/lib/indicadores/api'
 import { EQUIPOS, equipoTxt, ESTADOS_DATOS, fechaHoraTxt, fechaTxt, motivoTxt, num } from '@/lib/indicadores/format'
+import { Cut } from '@/components/ui/cut'
 
 const msg = (e: unknown, def: string) => e instanceof Error ? e.message : def
 const boton = 'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1F1D1B] disabled:opacity-50'
@@ -49,16 +50,24 @@ export function CorreccionesPanel({ onChange }: { onChange: () => void }) {
         <option value="PROPUESTA">Propuestas</option><option value="APROBADA">Aprobadas</option><option value="RECHAZADA">Rechazadas</option><option value="ANULADA">Anuladas o revertidas</option><option value="TODAS">Todas</option></select></div>
     {!items ? <p role="status" className="flex items-center gap-2 p-6 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Cargando…</p>
       : !items.length ? <p className="rounded-xl border bg-white p-8 text-center text-sm text-slate-500">No hay correcciones en este estado.</p>
-      : <div className="overflow-x-auto rounded-xl border bg-white"><DataTable dense className="w-full min-w-[900px] text-xs">
-        <thead className="bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Indicador</th><th className="p-2">Registro</th><th className="p-2">Cambio</th><th className="p-2">Motivo</th><th className="p-2">Propuesto</th><th className="p-2">Estado</th><th className="p-2"><span className="sr-only">Acciones</span></th></tr></thead>
-        <tbody>{items.map(c => <tr key={c.id} className="border-t align-top">
-          <td className="p-2"><p className="font-semibold text-[#1F1D1B]">{c.kpi_nombre}</p><p className="text-slate-500">{equipoTxt(c.equipo)}</p></td>
-          <td className="p-2"><p className="font-mono">{c.ref}</p><p>{c.etiqueta} · {fechaTxt(c.fecha)}</p></td>
+      : <div className="overflow-x-auto rounded-xl border bg-white"><DataTable dense className="whitespace-nowrap w-full min-w-[900px] text-xs">
+        <thead className="bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Indicador</th><th className="p-2">Equipo</th><th className="p-2">Registro</th><th className="p-2">Etiqueta</th><th className="p-2">Fecha</th><th className="p-2">Cambio</th><th className="p-2">Motivo</th><th className="p-2">Detalle</th><th className="p-2">Propuesto por</th><th className="p-2">Propuesto el</th><th className="p-2">Estado</th><th className="p-2">Resuelto por</th><th className="p-2">Resuelto el</th><th className="p-2">Comentario</th><th className="p-2"><span className="sr-only">Acciones</span></th></tr></thead>
+        <tbody>{items.map(c => <tr key={c.id} className="border-t">
+          <td className="p-2 font-semibold text-[#1F1D1B]">{c.kpi_nombre}</td>
+          <td className="p-2 text-slate-500">{equipoTxt(c.equipo)}</td>
+          <td className="p-2 font-mono">{c.ref}</td>
+          <td className="p-2">{c.etiqueta}</td>
+          <td className="p-2">{fechaTxt(c.fecha)}</td>
           <td className="p-2">{c.accion === 'EXCLUIR' ? 'Excluir del cálculo' : `${valorCorr(c.num_orig, c.den_orig)} → ${valorCorr(c.num_nuevo, c.den_nuevo)}`}</td>
-          <td className="p-2"><p>{motivoTxt(c.motivo)}</p>{c.detalle && <p className="text-slate-500">{c.detalle}</p>}</td>
-          <td className="p-2"><p>{c.propuesto_por_nombre}</p><p className="text-slate-500">{fechaHoraTxt(c.propuesto_at)}</p></td>
-          <td className="p-2"><p className="font-semibold">{c.estado === 'PROPUESTA' ? 'Pendiente' : c.estado === 'APROBADA' ? 'Aprobada' : c.estado === 'ANULADA' ? 'Anulada' : 'Rechazada'}</p>{c.resuelto_por_nombre && <p className="text-slate-500">{c.resuelto_por_nombre} · {fechaHoraTxt(c.resuelto_at)}</p>}{c.comentario && <p className="text-slate-500">«{c.comentario}»</p>}</td>
-          <td className="p-2"><div className="flex flex-wrap gap-1">
+          <td className="p-2">{motivoTxt(c.motivo)}</td>
+          <td className="p-2 text-slate-500"><Cut>{c.detalle || '—'}</Cut></td>
+          <td className="p-2">{c.propuesto_por_nombre}</td>
+          <td className="p-2 text-slate-500">{fechaHoraTxt(c.propuesto_at)}</td>
+          <td className="p-2 font-semibold">{c.estado === 'PROPUESTA' ? 'Pendiente' : c.estado === 'APROBADA' ? 'Aprobada' : c.estado === 'ANULADA' ? 'Anulada' : 'Rechazada'}</td>
+          <td className="p-2 text-slate-500">{c.resuelto_por_nombre || '—'}</td>
+          <td className="p-2 text-slate-500">{c.resuelto_por_nombre ? fechaHoraTxt(c.resuelto_at) : '—'}</td>
+          <td className="p-2 text-slate-500"><Cut>{c.comentario || '—'}</Cut></td>
+          <td className="p-2"><div className="flex gap-1">
             {c.puede_resolver && <><button disabled={!!busy} onClick={() => ejecutar(c.id, () => api.resolver(c.id, true, ''), 'Corrección aprobada.')} className={`${boton} border-emerald-300 text-emerald-800`}><Check className="h-3.5 w-3.5" aria-hidden />Aprobar</button>
               <button disabled={!!busy} onClick={() => { setComentario(''); setRevertir(false); setRechazo(c) }} className={`${boton} border-red-300 text-red-800`}><X className="h-3.5 w-3.5" aria-hidden />Rechazar</button></>}
             {c.puede_revertir && <button disabled={!!busy} onClick={() => { setComentario(''); setRevertir(true); setRechazo(c) }} className={`${boton} border-amber-300 text-amber-800`}><Undo2 className="h-3.5 w-3.5" aria-hidden />Revertir</button>}
@@ -121,12 +130,12 @@ export function EnlacesPanel({ equipos }: { equipos: Equipo[] }) {
     </div>}
     {!items ? <p role="status" className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Cargando enlaces…</p>
       : !items.length ? <p className="text-sm text-slate-500">Aún no hay enlaces.</p>
-      : <div className="overflow-x-auto rounded-xl border bg-white"><DataTable dense className="w-full min-w-[640px] text-xs">
+      : <div className="overflow-x-auto rounded-xl border bg-white"><DataTable dense className="whitespace-nowrap w-full min-w-[640px] text-xs">
         <thead className="bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Etiqueta</th><th className="p-2">Equipos</th><th className="p-2">Creado</th><th className="p-2">Visitas</th><th className="p-2">Última visita</th><th className="p-2">Estado</th></tr></thead>
         <tbody>{items.map(l => <tr key={l.token} className="border-t">
-          <td className="p-2 font-semibold">{l.etiqueta}</td><td className="p-2">{l.equipos.map(equipoTxt).join(', ')}</td><td className="p-2">{fechaHoraTxt(l.created_at)}</td>
+          <td className="p-2 font-semibold">{l.etiqueta}</td><td className="p-2"><Cut>{l.equipos.map(equipoTxt).join(', ')}</Cut></td><td className="p-2">{fechaHoraTxt(l.created_at)}</td>
           <td className="p-2">{l.visitas}</td><td className="p-2">{fechaHoraTxt(l.ultima_visita)}</td>
-          <td className="p-2">{l.revoked_at ? <span className="text-slate-500">Revocado {fechaTxt(l.revoked_at)}</span> : <div className="flex flex-wrap gap-1">
+          <td className="p-2">{l.revoked_at ? <span className="text-slate-500">Revocado {fechaTxt(l.revoked_at)}</span> : <div className="flex gap-1">
             <button onClick={() => copiar(urlDe(l.token))} className={boton}><Copy className="h-3.5 w-3.5" aria-hidden />Copiar enlace</button>
             <button onClick={() => revocar(l)} className={`${boton} border-red-300 text-red-800`}>Revocar</button></div>}</td>
         </tr>)}</tbody>
@@ -164,15 +173,19 @@ function ConfigEditor({ kpis, onSaved }: { kpis: KpiDefConfig[]; onSaved: () => 
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-slate-500">Todos los indicadores, sin importar la frecuencia. Los cambios aplican a los periodos abiertos.</p>
       <button onClick={guardar} disabled={busy || !cambiadas.length} className="inline-flex items-center gap-2 rounded-lg bg-[#1F1D1B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" aria-hidden />}Guardar{cambiadas.length ? ` (${cambiadas.length})` : ''}</button></div>
-    <div className="overflow-x-auto rounded-xl border bg-white"><DataTable dense sortable={false} className="w-full min-w-[1000px] text-xs">
-      <thead className="bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Indicador</th><th className="p-2">Meta</th><th className="p-2">Tolerancia</th><th className="p-2">Responsable</th><th className="p-2">Estado de datos</th><th className="p-2">Nota de datos</th></tr></thead>
-      <tbody>{filas.map(f => <tr key={f.codigo} className="border-t align-top">
-        <td className="p-2"><p className="font-semibold text-[#1F1D1B]">{f.nombre}</p><p className="text-slate-500">{equipoTxt(f.equipo)} · {f.unidad} · {f.frecuencias}</p>{f.actualizado && <p className="text-slate-400">{f.actualizado}</p>}</td>
-        <td className="w-24 p-2"><input aria-label={`Meta de ${f.nombre}`} inputMode="decimal" className={campo} value={f.meta} onChange={e => set(f.codigo, { meta: e.target.value })} /></td>
-        <td className="w-24 p-2"><input aria-label={`Tolerancia de ${f.nombre}`} inputMode="decimal" className={campo} value={f.tolerancia} onChange={e => set(f.codigo, { tolerancia: e.target.value })} /></td>
-        <td className="w-40 p-2"><input aria-label={`Responsable de ${f.nombre}`} className={campo} maxLength={120} value={f.responsable} onChange={e => set(f.codigo, { responsable: e.target.value })} /></td>
-        <td className="w-44 p-2"><select aria-label={`Estado de datos de ${f.nombre}`} className={campo} value={f.estado_datos} onChange={e => set(f.codigo, { estado_datos: e.target.value as FilaDef['estado_datos'] })}>{ESTADOS_DATOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td>
-        <td className="p-2"><textarea aria-label={`Nota de datos de ${f.nombre}`} rows={2} className={campo} maxLength={500} value={f.nota_datos} onChange={e => set(f.codigo, { nota_datos: e.target.value })} /></td>
+    <div className="overflow-x-auto rounded-xl border bg-white"><DataTable dense sortable={false} className="whitespace-nowrap w-full min-w-[1000px] text-xs">
+      <thead className="bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Indicador</th><th className="p-2">Equipo</th><th className="p-2">Unidad</th><th className="p-2">Frecuencia</th><th className="p-2">Actualizado</th><th className="p-2">Meta</th><th className="p-2">Tolerancia</th><th className="p-2">Responsable</th><th className="p-2">Estado de datos</th><th className="p-2">Nota de datos</th></tr></thead>
+      <tbody>{filas.map(f => <tr key={f.codigo} className="border-t">
+        <td className="p-2 font-semibold text-[#1F1D1B]">{f.nombre}</td>
+        <td className="p-2 text-slate-500">{equipoTxt(f.equipo)}</td>
+        <td className="p-2 text-slate-500">{f.unidad}</td>
+        <td className="p-2 text-slate-500">{f.frecuencias}</td>
+        <td className="p-2 text-slate-400">{f.actualizado || '—'}</td>
+        <td className="min-w-20 p-2"><input aria-label={`Meta de ${f.nombre}`} inputMode="decimal" className={campo} value={f.meta} onChange={e => set(f.codigo, { meta: e.target.value })} /></td>
+        <td className="min-w-20 p-2"><input aria-label={`Tolerancia de ${f.nombre}`} inputMode="decimal" className={campo} value={f.tolerancia} onChange={e => set(f.codigo, { tolerancia: e.target.value })} /></td>
+        <td className="min-w-40 p-2"><input aria-label={`Responsable de ${f.nombre}`} className={campo} maxLength={120} value={f.responsable} onChange={e => set(f.codigo, { responsable: e.target.value })} /></td>
+        <td className="min-w-44 p-2"><select aria-label={`Estado de datos de ${f.nombre}`} className={campo} value={f.estado_datos} onChange={e => set(f.codigo, { estado_datos: e.target.value as FilaDef['estado_datos'] })}>{ESTADOS_DATOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td>
+        <td className="min-w-72 p-2"><textarea aria-label={`Nota de datos de ${f.nombre}`} rows={1} className={campo} maxLength={500} value={f.nota_datos} onChange={e => set(f.codigo, { nota_datos: e.target.value })} /></td>
       </tr>)}</tbody>
     </DataTable></div>
   </div>

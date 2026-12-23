@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
 import { Modal } from '@/components/ui/modal'
 import { CHARGE_TO, errorMessage, loadAdvanceReasons, money, rpcOk, type AdvanceReason, type Row } from '@/lib/caja'
+import { Cut } from '@/components/ui/cut'
 
 // Tarifario y reglas (Caja C3/C5): viáticos por ruta (presupuesto del viaje), motivos de anticipo (quién aprueba,
 // tope, evidencia y plazo de rendición), categorías de gasto (tope, comprobante, cuenta contable) y parámetros de caja.
@@ -56,19 +57,25 @@ function Rates({ canEdit }: { canEdit: boolean }) {
       {canEdit && <button onClick={() => setEdit({ ...EMPTY_RATE })} className="px-4 py-2 bg-[#1F1D1B] text-white rounded-lg text-sm font-semibold flex items-center gap-2"><Plus className="w-4 h-4" />Nueva tarifa</button>}
       <div className="bg-white border rounded-xl overflow-auto">
         {loading ? <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin" /></div> : (
-          <DataTable className="w-full text-sm">
+          <DataTable className="whitespace-nowrap w-full text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-              <th className="p-3 text-left">Ruta</th><th className="p-3 text-right">Km (ida)</th><th className="p-3 text-left">Duración</th><th className="p-3 text-right">Peajes</th>
+              <th className="p-3 text-left">Ruta</th><th className="p-3 text-left">Código</th><th className="p-3 text-left">Origen</th><th className="p-3 text-left">Destino</th><th className="p-3 text-right">Km (ida)</th><th className="p-3 text-left">Ida y vuelta</th><th className="p-3 text-right">Días</th><th className="p-3 text-right">Noches</th><th className="p-3 text-right">Peajes</th><th className="p-3 text-left">Peajes por tipo</th>
               <th className="p-3 text-right">Alimentación/día</th><th className="p-3 text-right">Hospedaje/noche</th><th className="p-3 text-right">Otros</th><th className="p-3 text-left">Estado</th><th className="p-3" />
             </tr></thead>
             <tbody className="divide-y">
-              {rows.length === 0 && <tr><td colSpan={9} className="p-8 text-center text-slate-400">Sin tarifas. Cree las rutas frecuentes para presupuestar anticipos.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={15} className="p-8 text-center text-slate-400">Sin tarifas. Cree las rutas frecuentes para presupuestar anticipos.</td></tr>}
               {rows.map(r => (
                 <tr key={r.id} className={!r.is_active ? 'opacity-50' : ''}>
-                  <td className="p-3 font-semibold">{r.name}<div className="text-xs text-slate-500 font-normal">{r.code}{r.origin && ` · ${r.origin} → ${r.destination || ''}`}</div></td>
-                  <td className="p-3 text-right">{Number(r.distance_km)}{r.round_trip && <div className="text-[10px] text-slate-500">ida y vuelta</div>}</td>
-                  <td className="p-3">{r.days} día(s) / {r.nights} noche(s)</td>
-                  <td className="p-3 text-right">{money(r.toll_amount)}{Object.keys(r.toll_by_type || {}).length > 0 && <div className="text-[10px] text-slate-500">{Object.entries(r.toll_by_type).map(([k, v]) => `${k} ${v}`).join(' · ')}</div>}</td>
+                  <td className="p-3 font-semibold">{r.name}</td>
+                  <td className="p-3 text-xs">{r.code}</td>
+                  <td className="p-3 text-xs">{r.origin || '—'}</td>
+                  <td className="p-3 text-xs">{r.destination || '—'}</td>
+                  <td className="p-3 text-right">{Number(r.distance_km)}</td>
+                  <td className="p-3">{r.round_trip ? 'Sí' : 'No'}</td>
+                  <td className="p-3 text-right">{r.days}</td>
+                  <td className="p-3 text-right">{r.nights}</td>
+                  <td className="p-3 text-right">{money(r.toll_amount)}</td>
+                  <td className="p-3 text-xs"><Cut>{Object.entries(r.toll_by_type || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</Cut></td>
                   <td className="p-3 text-right">{money(r.meal_per_day)}</td>
                   <td className="p-3 text-right">{money(r.lodging_per_night)}</td>
                   <td className="p-3 text-right">{money(r.other_amount)}</td>
@@ -166,15 +173,17 @@ function Categories({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="space-y-3">
       <div className="bg-white border rounded-xl overflow-auto">
-        <DataTable className="w-full text-sm">
+        <DataTable className="whitespace-nowrap w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-            <th className="p-3 text-left">Categoría</th><th className="p-3 text-left">Costo en TCO</th><th className="p-3 text-left">Presupuesto</th>
+            <th className="p-3 text-left">Categoría</th><th className="p-3 text-left">Código</th><th className="p-3 text-left">Grupo</th><th className="p-3 text-left">Costo en TCO</th><th className="p-3 text-left">Presupuesto</th>
             <th className="p-3 text-center">Comprobante obligatorio</th><th className="p-3 text-right">Tope por gasto (S/)</th><th className="p-3 text-left">Cuenta contable</th><th className="p-3 text-center">Activa</th>
           </tr></thead>
           <tbody className="divide-y">
             {rows.map(r => (
               <tr key={r.code}>
-                <td className="p-3 font-semibold">{r.label}<div className="text-xs text-slate-500 font-normal">{r.code} · {r.group_label}</div></td>
+                <td className="p-3 font-semibold">{r.label}</td>
+                <td className="p-3 text-xs">{r.code}</td>
+                <td className="p-3 text-xs">{r.group_label}</td>
                 <td className="p-3">{LEDGER[r.ledger_category]}</td>
                 <td className="p-3">{BUDGET[r.budget_key] || r.budget_key}</td>
                 <td className="p-3 text-center"><input type="checkbox" disabled={!canEdit} checked={!!r.requires_receipt} onChange={e => change(r.code, { requires_receipt: e.target.checked })} /></td>
@@ -247,15 +256,16 @@ function Reasons({ canEdit }: { canEdit: boolean }) {
       <p className="text-sm text-slate-500">Cada motivo define si exige ruta, a qué se carga el costo, quién aprueba y en cuánto tiempo se rinde. Los montos mayores al tope pasan a aprobación del Jefe de Distribución.</p>
       <div className="bg-white border rounded-xl overflow-auto">
         {loading ? <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin" /></div> : (
-          <DataTable className="w-full text-sm">
+          <DataTable className="whitespace-nowrap w-full text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-              <th className="p-3 text-left">Motivo</th><th className="p-3 text-left">Requiere ruta</th><th className="p-3 text-left">Cargo</th><th className="p-3 text-left">Aprueba</th>
+              <th className="p-3 text-left">Motivo</th><th className="p-3 text-left">Descripción</th><th className="p-3 text-left">Requiere ruta</th><th className="p-3 text-left">Cargo</th><th className="p-3 text-left">Aprueba</th>
               <th className="p-3 text-right">Tope</th><th className="p-3 text-left">Rendir en</th><th className="p-3 text-left">Evidencia</th><th className="p-3 text-left">Emergencia</th><th className="p-3 text-left">Estado</th><th className="p-3" />
             </tr></thead>
             <tbody className="divide-y">
               {rows.map(r => (
                 <tr key={r.code} className={r.is_active ? '' : 'opacity-50'}>
-                  <td className="p-3"><div className="font-semibold">{r.label}</div><div className="text-xs text-slate-500">{r.description}</div></td>
+                  <td className="p-3 font-semibold">{r.label}</td>
+                  <td className="p-3 text-xs"><Cut>{r.description || '—'}</Cut></td>
                   <td className="p-3">{r.requires_trip ? 'Sí' : 'No'}</td>
                   <td className="p-3">{CHARGE_TO[r.charge_to]}</td>
                   <td className="p-3">{r.approval_by === 'JEFE' ? 'Jefe de Distribución' : 'Caja'}</td>

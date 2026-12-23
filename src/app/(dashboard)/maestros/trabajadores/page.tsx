@@ -141,7 +141,7 @@ export default function TrabajadoresPage() {
   }
 
   const pg = usePagination(filteredList, 'maestros-trabajadores', (t, c) => [`${t.last_name}, ${t.first_name}`, t.document_number, t.employee_type,
-    t.employee_type === 'Conductor' ? t.license_type : null, t.is_active ? 'Activo' : 'Inactivo', null][c])
+    t.employee_type === 'Conductor' ? t.license_type : null, t.employee_type === 'Conductor' ? t.license_expiration : null, t.is_active ? 'Activo' : 'Inactivo', null][c])
   return (
     <div className="space-y-3">
       <PageHeader showTitle title="Personal Interno" description="Trabajadores propios que se asignan a tareos, HHEE y rutas; separado del personal de empresas proveedoras." actions={<>
@@ -205,13 +205,14 @@ export default function TrabajadoresPage() {
             No hay trabajadores operativos registrados.
           </div>
         ) : (
-          <DataTable className="w-full text-sm text-left" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-sm text-left" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b">
               <tr>
                 <th className="p-4 font-semibold">Apellidos y Nombres</th>
                 <th className="p-4 font-semibold">DNI</th>
                 <th className="p-4 font-semibold">Puesto</th>
                 <th className="p-4 font-semibold">Licencia</th>
+                <th className="p-4 font-semibold">Vencimiento</th>
                 <th className="p-4 font-semibold text-center">Estado</th>
                 <th className="p-4 font-semibold text-right">Acciones</th>
               </tr>
@@ -230,16 +231,8 @@ export default function TrabajadoresPage() {
                       {t.employee_type}
                     </span>
                   </td>
-                  <td className="px-6 py-4">
-                    {t.employee_type === 'Conductor' && t.license_type ? (
-                      <div>
-                        <div className="font-semibold text-slate-800">{t.license_type}</div>
-                        <div className="text-xs text-slate-500">Vence: {new Date(t.license_expiration).toLocaleDateString()}</div>
-                      </div>
-                    ) : (
-                      <span className="text-slate-400">-</span>
-                    )}
-                  </td>
+                  <td className="px-6 py-4">{t.employee_type === 'Conductor' && t.license_type ? <span className="font-semibold text-slate-800">{t.license_type}</span> : <span className="text-slate-400">-</span>}</td>
+                  <td className="px-6 py-4 text-slate-600">{t.employee_type === 'Conductor' && t.license_type && t.license_expiration ? new Date(t.license_expiration).toLocaleDateString() : '-'}</td>
                   <td className="px-6 py-4 text-center">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${t.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                       {t.is_active ? 'Activo' : 'Inactivo'}

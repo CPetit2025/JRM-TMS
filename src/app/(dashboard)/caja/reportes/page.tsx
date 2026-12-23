@@ -102,7 +102,7 @@ export default function ReportesCajaPage() {
     })),
   })
 
-  const pg = usePagination(trips, 'caja-reportes-viajes', (t, c) => [t.dispatch_number, people[t.driver_id], Number(t.freight), Number(t.fuel), Number(t.tolls), Number(t.per_diem), Number(t.other_ops) + Number(t.maintenance), Number(t.expenses), t.budget != null ? Number(t.budget) : null, Number(t.margin), t.cost_per_km != null ? Number(t.cost_per_km) : null][c])
+  const pg = usePagination(trips, 'caja-reportes-viajes', (t, c) => [t.dispatch_number, t.vehicle_plate, t.departure_at, people[t.driver_id], Number(t.freight), Number(t.billable) || null, Number(t.fuel), Number(t.tolls), Number(t.per_diem), Number(t.other_ops) + Number(t.maintenance), Number(t.expenses), t.budget != null ? Number(t.budget) : null, Number(t.margin), t.margin_pct != null ? Number(t.margin_pct) : null, t.cost_per_km != null ? Number(t.cost_per_km) : null][c])
   return (
     <div className="space-y-3">
       <PageHeader showTitle title="Reportes de caja" description="Rentabilidad por viaje con gastos aprobados, presupuesto contra real y exportación contable." actions={<>
@@ -146,26 +146,30 @@ export default function ReportesCajaPage() {
 
       <div className="bg-white border rounded-xl overflow-auto max-h-[calc(100vh-420px)]">
         {loading ? <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div> : (
-          <DataTable className="w-full text-sm" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-sm" onSortChange={pg.onSortChange}>
             <thead className="bg-slate-50 text-xs text-slate-500 sticky top-0"><tr>
-              <th className="p-3 text-left">Despacho</th><th className="p-3 text-left">Conductor</th><th className="p-3 text-right">Flete</th><th className="p-3 text-right">Combustible</th>
+              <th className="p-3 text-left">Despacho</th><th className="p-3 text-left">Placa</th><th className="p-3 text-left">Salida</th><th className="p-3 text-left">Conductor</th><th className="p-3 text-right">Flete</th><th className="p-3 text-right">Refacturable</th><th className="p-3 text-right">Combustible</th>
               <th className="p-3 text-right">Peajes</th><th className="p-3 text-right">Viáticos</th><th className="p-3 text-right">Otros</th><th className="p-3 text-right">Gasto</th>
-              <th className="p-3 text-right">Presupuesto</th><th className="p-3 text-right">Margen</th><th className="p-3 text-right">Costo/km</th>
+              <th className="p-3 text-right">Presupuesto</th><th className="p-3 text-right">Margen</th><th className="p-3 text-right">Margen %</th><th className="p-3 text-right">Costo/km</th>
             </tr></thead>
             <tbody className="divide-y">
-              {trips.length === 0 && <tr><td colSpan={11} className="p-10 text-center text-slate-400">Sin viajes con flete o gastos en el periodo</td></tr>}
+              {trips.length === 0 && <tr><td colSpan={15} className="p-10 text-center text-slate-400">Sin viajes con flete o gastos en el periodo</td></tr>}
               {pg.pageRows.map(t => (
                 <tr key={t.dispatch_id}>
-                  <td className="p-3 font-semibold">{t.dispatch_number}<div className="text-xs text-slate-500 font-normal">{t.vehicle_plate} · {fmtDate(t.departure_at)}</div></td>
+                  <td className="p-3 font-semibold">{t.dispatch_number}</td>
+                  <td className="p-3">{t.vehicle_plate || '—'}</td>
+                  <td className="p-3">{fmtDate(t.departure_at)}</td>
                   <td className="p-3">{people[t.driver_id] || '—'}</td>
-                  <td className="p-3 text-right">{money(t.freight, 0)}{Number(t.billable) > 0 && <div className="text-[10px] text-emerald-700">+{money(t.billable, 0)} refact.</div>}</td>
+                  <td className="p-3 text-right">{money(t.freight, 0)}</td>
+                  <td className="p-3 text-right text-emerald-700">{Number(t.billable) > 0 ? money(t.billable, 0) : '—'}</td>
                   <td className="p-3 text-right">{money(t.fuel, 0)}</td>
                   <td className="p-3 text-right">{money(t.tolls, 0)}</td>
                   <td className="p-3 text-right">{money(t.per_diem, 0)}</td>
                   <td className="p-3 text-right">{money(Number(t.other_ops) + Number(t.maintenance), 0)}</td>
                   <td className="p-3 text-right font-semibold">{money(t.expenses, 0)}</td>
                   <td className={`p-3 text-right ${t.budget != null && Number(t.expenses) > Number(t.budget) ? 'text-red-600 font-semibold' : ''}`}>{t.budget != null ? money(t.budget, 0) : '—'}</td>
-                  <td className={`p-3 text-right font-bold ${Number(t.margin) < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(t.margin, 0)}{t.margin_pct != null && <div className="text-[10px] font-normal">{t.margin_pct}%</div>}</td>
+                  <td className={`p-3 text-right font-bold ${Number(t.margin) < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(t.margin, 0)}</td>
+                  <td className="p-3 text-right">{t.margin_pct != null ? `${t.margin_pct}%` : '—'}</td>
                   <td className="p-3 text-right">{t.cost_per_km != null ? `S/ ${t.cost_per_km}` : '—'}</td>
                 </tr>
               ))}

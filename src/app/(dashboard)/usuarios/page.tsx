@@ -124,7 +124,7 @@ function TmsUsuariosPage() {
     }
   }
 
-  const pg = usePagination(filteredList, 'usuarios', (user, c) => [`${user.first_name} ${user.last_name}`, user.document_number, user.phone, user.area, user.roles?.name || 'Sin rol',
+  const pg = usePagination(filteredList, 'usuarios', (user, c) => [`${user.first_name} ${user.last_name}`, user.username, user.document_number, user.phone, user.area, user.roles?.name || 'Sin rol', user.roles?.permissions?.length || null,
     user.is_active ? 'Activo' : isPending(user) ? 'Pendiente de aprobación' : 'Inactivo', null][c])
   return (
     <div className="space-y-3 max-w-7xl mx-auto">
@@ -189,14 +189,16 @@ function TmsUsuariosPage() {
       </div>
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-auto max-h-[calc(100vh-220px)]">
-          <DataTable className="w-full text-left border-collapse relative" onSortChange={pg.onSortChange}>
+          <DataTable className="whitespace-nowrap w-full text-left border-collapse relative" onSortChange={pg.onSortChange}>
             <thead className="sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
               <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider ">
                 <th className="p-4 font-semibold">Usuario</th>
+                <th className="p-4 font-semibold">Correo</th>
                 <th className="p-4 font-semibold">Documento</th>
                 <th className="p-4 font-semibold">Teléfono</th>
                 <th className="p-4 font-semibold">Área</th>
                 <th className="p-4 font-semibold">Rol</th>
+                <th className="p-4 font-semibold">Permisos</th>
                 <th className="p-4 font-semibold">Estado</th>
                 <th className="p-4 font-semibold text-right">Acciones</th>
               </tr>
@@ -204,14 +206,14 @@ function TmsUsuariosPage() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-500">
+                  <td colSpan={9} className="p-8 text-center text-slate-500">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
                     Cargando usuarios...
                   </td>
                 </tr>
               ) : filteredList.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-500">
+                  <td colSpan={9} className="p-8 text-center text-slate-500">
                     {users.length === 0 ? 'No hay usuarios registrados.' : 'No hay usuarios que coincidan con los filtros.'}
                   </td>
                 </tr>
@@ -225,28 +227,21 @@ function TmsUsuariosPage() {
                         </div>
                         <span className="font-semibold text-slate-800">{user.first_name} {user.last_name}</span>
                       </div>
-                      {user.username && (
-                        <div className="text-xs text-slate-500 mt-1 ml-11">{user.username}</div>
-                      )}
-                    </td>
+                      </td>
+                      <td className="p-4 text-xs text-slate-500">{user.username || '—'}</td>
                     <td className="p-4 text-sm text-slate-600">{user.document_number}</td>
                     <td className="p-4 text-sm text-slate-600">{user.phone}</td>
                     <td className="p-4 text-sm text-slate-600">{user.area || '—'}</td>
+                    <td className="p-4"><span className="text-sm font-medium text-slate-700 bg-slate-100 px-2 py-1 rounded">{user.roles?.name || 'Sin rol'}</span></td>
                     <td className="p-4">
-                      <div className="flex flex-col gap-1">
-                        <span className="text-sm font-medium text-slate-700 bg-slate-100 px-2 py-1 rounded w-max">
-                          {user.roles?.name || 'Sin rol'}
-                        </span>
-                        {user.roles?.permissions && user.roles.permissions.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-1">
-                            {user.roles.permissions.map(p => (
-                              <span key={p} className="bg-blue-50 text-blue-700 border border-blue-100 px-1.5 py-0.5 rounded text-[10px] uppercase font-semibold">
-                                {p}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      {user.roles?.permissions?.length ? (
+                        <div className="flex items-center gap-1" title={user.roles.permissions.join('\n')}>
+                          {user.roles.permissions.slice(0, 2).map(p => (
+                            <span key={p} className="bg-blue-50 text-blue-700 border border-blue-100 px-1.5 py-0.5 rounded text-[10px] uppercase font-semibold">{p}</span>
+                          ))}
+                          {user.roles.permissions.length > 2 && <span className="text-xs font-semibold text-slate-500">+{user.roles.permissions.length - 2} más</span>}
+                        </div>
+                      ) : '—'}
                     </td>
                     <td className="p-4">
                       <span className={`px-2 py-1 text-xs font-semibold rounded-md ${

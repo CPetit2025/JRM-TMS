@@ -11,6 +11,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { Modal } from '@/components/ui/modal'
 import { usePagination } from '@/lib/use-pagination'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { Cut } from '@/components/ui/cut'
 
 // Tarifario de Transporte (freight_rates): flete por destino y tipo de unidad, paradas adicionales y descarga.
 // Alcance general / cliente / contrato, vigencias y un solo monto: la tarifa sin IGV. Las tarifas no se borran: se desactivan o se
@@ -217,7 +218,8 @@ export function TransportTariffManager() {
   const set = (patch: Partial<typeof EMPTY>) => setForm(f => (f ? { ...f, ...patch } : f))
   const scopeLabel = (r: Rate) => r.scope === 'CLIENTE' ? `Cliente: ${clientName(r.client_id)}` : r.scope === 'CONTRATO' ? `Contrato ${contractName(r.contract_id)}` : 'General'
 
-  const pg = usePagination(visible, "tarifas-transporte", (r, c) => [CONCEPTS[r.concept] || r.concept, r.district, r.vehicle_class, scopeLabel(r), r.rate, r.client_price, r.valid_from][c])
+  const transportista = (r: Rate) => r.carrier_id ? tariffCarriers.find(c => c.id === r.carrier_id)?.name || 'Tercero' : 'Flota propia'
+  const pg = usePagination(visible, "tarifas-transporte", (r, c) => [CONCEPTS[r.concept] || r.concept, BASIS[r.rate_basis] || r.rate_basis, r.district, r.zone, r.vehicle_class, r.plate_number, transportista(r), scopeLabel(r), tarifa(r), r.valid_from, r.valid_to || 'vigente', r.is_active ? 'Activa' : 'Inactiva', null][c])
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -253,26 +255,31 @@ export function TransportTariffManager() {
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <DataTable onSortChange={pg.onSortChange} className="w-full text-left text-sm">
+        <DataTable onSortChange={pg.onSortChange} className="whitespace-nowrap w-full text-left text-sm">
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-3 py-2.5">Concepto</th><th className="px-3 py-2.5">Destino</th><th className="px-3 py-2.5">Unidad</th>
-              <th className="px-3 py-2.5">Alcance</th><th className="px-3 py-2.5 text-right">Tarifa S/ (sin IGV)</th>
-              <th className="px-3 py-2.5">Vigencia</th><th className="px-3 py-2.5" />
+              <th className="px-3 py-2.5">Concepto</th><th className="px-3 py-2.5">Base</th><th className="px-3 py-2.5">Destino</th><th className="px-3 py-2.5">Zona</th><th className="px-3 py-2.5">Unidad</th><th className="px-3 py-2.5">Placa (excepción)</th><th className="px-3 py-2.5">Transportista</th><th className="px-3 py-2.5">Alcance</th>
+              <th className="px-3 py-2.5 text-right">Tarifa S/ (sin IGV)</th><th className="px-3 py-2.5">Desde</th><th className="px-3 py-2.5">Hasta</th><th className="px-3 py-2.5">Estado</th><th className="px-3 py-2.5" />
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {rates === null ? <tr><td colSpan={7} className="p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-400" /></td></tr>
-              : visible.length === 0 ? <tr><td colSpan={7} className="p-6 text-center text-slate-400">Sin tarifas con estos filtros.</td></tr>
+            {rates === null ? <tr><td colSpan={13} className="p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-400" /></td></tr>
+              : visible.length === 0 ? <tr><td colSpan={13} className="p-6 text-center text-slate-400">Sin tarifas con estos filtros.</td></tr>
               : pg.pageRows.map(r => {
                 return (
                   <tr key={r.id} className={isCurrent(r) ? '' : 'bg-slate-50 text-slate-400'}>
-                    <td className="px-3 py-2"><div className="font-medium text-slate-800">{CONCEPTS[r.concept] || r.concept}</div><div className="text-[11px] text-slate-400">{BASIS[r.rate_basis] || r.rate_basis}</div></td>
-                    <td className="px-3 py-2">{r.district || <span className="text-slate-400">Cualquier destino</span>}{r.zone && <div className="text-[11px] text-slate-400">{r.zone}</div>}</td>
-                    <td className="px-3 py-2">{r.vehicle_class || <span className="text-slate-400">Cualquiera</span>}{r.plate_number && <div className="text-[11px] font-semibold text-amber-700">Placa {r.plate_number} (excepción)</div>}<div className={`text-[11px] ${r.carrier_id ? 'font-semibold text-blue-700' : 'text-slate-400'}`}>{r.carrier_id ? `Tercero: ${tariffCarriers.find(c => c.id === r.carrier_id)?.name || 'transportista'}` : 'Flota propia'}</div></td>
-                    <td className="px-3 py-2 text-xs">{scopeLabel(r)}</td>
+                    <td className="px-3 py-2 font-medium text-slate-800">{CONCEPTS[r.concept] || r.concept}</td>
+                    <td className="px-3 py-2 text-xs text-slate-500">{BASIS[r.rate_basis] || r.rate_basis}</td>
+                    <td className="px-3 py-2">{r.district || <span className="text-slate-400">Cualquier destino</span>}</td>
+                    <td className="px-3 py-2 text-xs text-slate-500">{r.zone || '—'}</td>
+                    <td className="px-3 py-2">{r.vehicle_class || <span className="text-slate-400">Cualquiera</span>}</td>
+                    <td className="px-3 py-2 text-xs font-semibold text-amber-700">{r.plate_number || '—'}</td>
+                    <td className={`px-3 py-2 text-xs ${r.carrier_id ? 'font-semibold text-blue-700' : 'text-slate-500'}`}><Cut>{transportista(r)}</Cut></td>
+                    <td className="px-3 py-2 text-xs"><Cut>{scopeLabel(r)}</Cut></td>
                     <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">{money(tarifa(r))}</td>
-                    <td className="px-3 py-2 text-xs">{r.valid_from}{r.valid_to ? ` → ${r.valid_to}` : ' → vigente'}{!r.is_active && <div className="font-semibold text-red-500">Inactiva</div>}</td>
+                    <td className="px-3 py-2 text-xs">{r.valid_from}</td>
+                    <td className="px-3 py-2 text-xs">{r.valid_to || 'Vigente'}</td>
+                    <td className={`px-3 py-2 text-xs ${r.is_active ? '' : 'font-semibold text-red-500'}`}>{r.is_active ? 'Activa' : 'Inactiva'}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-right">
                       {editable && <>
                         <button onClick={() => openVersion(r)} className="rounded p-1 text-slate-500 hover:bg-blue-50 hover:text-[#1F1D1B]" title="Nueva versión (cambio de precio desde hoy)"><History className="h-4 w-4" /></button>

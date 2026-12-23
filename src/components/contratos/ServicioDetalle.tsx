@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, Database, FileText, Lock } fr
 import { useErpOt, type ErpRefGrupo } from '@/components/erp/ErpReferencia'
 import { fmtN, fmtQty } from '@/lib/inventario/format'
 import { fmtDate, fmtDateTime, fmtPct } from '@/lib/apt/format'
+import { Cut } from '@/components/ui/cut'
 
 // Piezas de presentación del modal «Detalles del Servicio Registrado». Solo muestran datos: no cambian registros.
 
@@ -85,16 +86,15 @@ export function GuiasTrazabilidad({ ot, onGuia, children }: { ot: string | null 
               <Indicador n={sinRuta} label={<span className="inline-flex items-center gap-1"><AlertTriangle className="h-3 w-3 text-amber-600" aria-hidden />Sin ruta TMS</span>} tone={sinRuta ? 'warning' : 'success'} />
             </div>
             {data.guias.length > 0 && <div className="max-h-72 overflow-auto rounded-lg border border-jrm-line">
-              <table className="w-full text-left text-sm">
+              <table className="whitespace-nowrap w-full text-left text-sm">
                 <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
-                  <tr><th className="px-3 py-2 font-semibold">Guía de remisión</th><th className="px-3 py-2 font-semibold">Fecha ERP</th><th className="px-3 py-2 font-semibold">Trazabilidad (TMS)</th></tr>
+                  <tr><th className="px-3 py-2 font-semibold">Guía de remisión</th><th className="px-3 py-2 font-semibold">Documento</th><th className="px-3 py-2 text-right font-semibold">Cantidad</th><th className="px-3 py-2 font-semibold">Fecha ERP</th><th className="px-3 py-2 font-semibold">Trazabilidad (TMS)</th></tr>
                 </thead>
                 <tbody>
                   {data.guias.map(g => <tr key={g.guia} className="border-t border-slate-100">
-                    <td className="px-3 py-1.5">
-                      <button type="button" onClick={() => onGuia(g.guia)} title="Ver los SKUs de la guía" className="font-semibold text-blue-700 hover:underline">{g.guia}</button>
-                      <span className="block text-[11px] text-slate-500">{[g.documentos, fmtQty(g.cantidad)].filter(Boolean).join(' · ')}</span>
-                    </td>
+                    <td className="px-3 py-1.5"><button type="button" onClick={() => onGuia(g.guia)} title="Ver los SKUs de la guía" className="font-semibold text-blue-700 hover:underline">{g.guia}</button></td>
+                    <td className="px-3 py-1.5 text-xs text-slate-500"><Cut max="max-w-40">{g.documentos || '—'}</Cut></td>
+                    <td className="px-3 py-1.5 text-right text-xs tabular-nums text-slate-500">{fmtQty(g.cantidad)}</td>
                     <td className="whitespace-nowrap px-3 py-1.5 tabular-nums text-slate-700">{fmtDate(g.fecha_erp)}{g.fecha_erp_exacta === false && <span className="text-slate-400"> (aprox.)</span>}</td>
                     <td className="px-3 py-1.5">{g.rutas
                       ? <span title={g.fecha_tms ? `TMS ${fmtDate(g.fecha_tms)}${g.placas ? ` · ${g.placas}` : ''}` : g.placas ?? undefined} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200"><CheckCircle2 className="h-3 w-3" aria-hidden />Ruta {g.rutas}</span>
@@ -156,13 +156,13 @@ export function SituacionContractualErp({ ot }: { ot: string | null | undefined 
               <ChevronDown className="h-4 w-4 -rotate-90 transition-transform group-open:rotate-0" aria-hidden />Ver detalle contractual ({fmtN(ok.grupos.length)} registros)
             </summary>
             <div className="overflow-x-auto border-t border-blue-100">
-              <table className="w-full text-left text-[11px]">
-                <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th className="px-1.5 py-1.5">Tipo · unidad</th><th className="px-1.5 py-1.5 text-right">Contratado</th>
+              <table className="whitespace-nowrap w-full text-left text-[11px]">
+                <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th className="px-1.5 py-1.5">Tipo</th><th className="px-1.5 py-1.5">Unidad</th><th className="px-1.5 py-1.5 text-right">Contratado</th>
                   <th className="px-1.5 py-1.5 text-right">Despachado</th><th className="px-1.5 py-1.5 text-right">Pendiente</th><th className="px-1.5 py-1.5 text-right">Avance</th>
                   <th className="px-1.5 py-1.5 text-right">Stock</th><th className="px-1.5 py-1.5 text-right">Cobertura</th></tr></thead>
                 <tbody>
                   {ok.grupos.map(g => <tr key={`${g.tipo_documento}|${g.unidad}`} className="border-t border-slate-100">
-                    <td className="whitespace-nowrap px-1.5 py-1.5">{tipo(g)} · <b>{g.unidad}</b>{g.incompletas > 0 && <span className="ml-1 font-semibold text-amber-700" title="Filas con cantidades ausentes: fuera de las sumas y porcentajes">parcial</span>}</td>
+                    <td className="whitespace-nowrap px-1.5 py-1.5">{tipo(g)}</td><td className="px-1.5 py-1.5"><b>{g.unidad}</b>{g.incompletas > 0 && <span className="ml-1 font-semibold text-amber-700" title="Filas con cantidades ausentes: fuera de las sumas y porcentajes">parcial</span>}</td>
                     <td className="px-1.5 py-1.5 text-right tabular-nums">{cantidad(g, g.contratado)}</td><td className="px-1.5 py-1.5 text-right tabular-nums">{cantidad(g, g.despachado)}</td>
                     <td className="px-1.5 py-1.5 text-right font-semibold tabular-nums">{cantidad(g, g.pendiente)}</td><td className="px-1.5 py-1.5 text-right tabular-nums">{pct(g.avance)}</td>
                     <td className="px-1.5 py-1.5 text-right tabular-nums">{g.stock_coincidente == null ? '—' : fmtQty(g.stock_coincidente)}</td><td className="px-1.5 py-1.5 text-right tabular-nums">{pct(g.cobertura)}</td>

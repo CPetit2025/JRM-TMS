@@ -262,10 +262,11 @@ function DashboardEjecutivo() {
             </Link>
           </div>
           <div className="flex-1 overflow-x-auto">
-            <DataTable className="w-full border-collapse text-left text-sm">
+            <DataTable className="whitespace-nowrap w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="bg-[#FAF9F7] text-xs uppercase tracking-[0.04em] text-[#5E5954]">
                   <th scope="col" className="border-y border-[#E2DED9] px-5 py-2.5 font-semibold">Despacho</th>
+                    <th scope="col" className="border-y border-[#E2DED9] px-3 py-2.5 text-right font-semibold">OT</th>
                   <th scope="col" className="border-y border-[#E2DED9] px-3 py-2.5 font-semibold">Salida</th>
                   <th scope="col" className="border-y border-[#E2DED9] px-3 py-2.5 font-semibold">Placa</th>
                   <th scope="col" className="border-y border-[#E2DED9] px-3 py-2.5 font-semibold">Estado</th>
@@ -273,15 +274,13 @@ function DashboardEjecutivo() {
               </thead>
               <tbody className="text-[#1F1D1B]">
                 {loading ? (
-                  <tr><td colSpan={4} className="px-5 py-8 text-center text-[#6B655F]">Cargando…</td></tr>
+                  <tr><td colSpan={5} className="px-5 py-8 text-center text-[#6B655F]">Cargando…</td></tr>
                 ) : recentDispatches.length === 0 ? (
-                  <tr><td colSpan={4} className="px-5 py-8 text-center text-[#6B655F]">No hay despachos recientes</td></tr>
+                  <tr><td colSpan={5} className="px-5 py-8 text-center text-[#6B655F]">No hay despachos recientes</td></tr>
                 ) : recentDispatches.map(dispatch => (
                   <tr key={dispatch.id} className="border-b border-[#E2DED9] last:border-b-0 hover:bg-[#F7F5F2]">
-                    <td className="px-5 py-2.5">
-                      <span className="block whitespace-nowrap font-medium">{dispatch.dispatch_number}</span>
-                      <span className="text-xs text-[#6B655F]">{dispatch.dispatch_requests?.length || 0} OT</span>
-                    </td>
+                    <td className="px-5 py-2.5 font-medium">{dispatch.dispatch_number}</td>
+                    <td className="px-3 py-2.5 text-right text-[#45413D]">{dispatch.dispatch_requests?.length || 0}</td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-[#45413D]">
                       {new Date(dispatch.scheduled_departure).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                     </td>

@@ -18,6 +18,7 @@ import {
   Clock
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Cut } from '@/components/ui/cut'
 
 export default function DriverProfile360() {
   const params = useParams()
@@ -231,7 +232,7 @@ export default function DriverProfile360() {
             
             {dispatches.length > 0 ? (
               <div className="overflow-x-auto">
-                <DataTable className="w-full text-left text-sm">
+                <DataTable className="whitespace-nowrap w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold">
                     <tr>
                       <th className="px-5 py-3">Fecha</th>
@@ -246,7 +247,7 @@ export default function DriverProfile360() {
                           {new Date(dispatch.created_at).toLocaleDateString()}
                         </td>
                         <td className="px-5 py-3 text-slate-800 font-medium">
-                          {dispatch.route_name || dispatch.destination || dispatch.route_id || 'Ruta no especificada'}
+                          <Cut max="max-w-md">{dispatch.route_name || dispatch.destination || dispatch.route_id || 'Ruta no especificada'}</Cut>
                         </td>
                         <td className="px-5 py-3">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${

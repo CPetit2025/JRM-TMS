@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileUp, Link2, Loader2, Plus, Search, Trash2, Truck } from 'lucide-react'
 import * as XLSX from 'xlsx'
 import { usePagination } from '@/lib/use-pagination'
+import { Cut } from '@/components/ui/cut'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { Card, Field, Modal, btn2Cls, btnCls, inputCls, useFlow } from './context'
 import { RECARGOS, baseRate, call, fmtDate, fmtDateTime, fmtHours, fmtMoney, fmtNum, today, type CompList, type Concept, type Person, type UnifyIssue, type UnifyReport } from '@/lib/hhee/flujo'
@@ -49,27 +50,31 @@ export function Personal() {
             <option value="activos">Activos</option><option value="pendientes">Con costo pendiente</option><option value="todos">Todos (incluye inactivos)</option></select></Field>
         </div>
         <div className="overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="whitespace-nowrap w-full min-w-[760px] text-left text-sm">
             <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr>
-              <SortTh sort={sort} onSort={toggle} k="code" label="Código" /><SortTh sort={sort} onSort={toggle} k="name" label="Trabajador" /><SortTh sort={sort} onSort={toggle} k="position" label="Cargo / área" /><SortTh sort={sort} onSort={toggle} k="monthly_hours" label="Jornada" />
+              <SortTh sort={sort} onSort={toggle} k="code" label="Código" /><SortTh sort={sort} onSort={toggle} k="name" label="Trabajador" /><th className="p-2.5">Documento</th><th className="p-2.5">Enlazado a</th><SortTh sort={sort} onSort={toggle} k="position" label="Cargo" /><th className="p-2.5">Área</th><th className="p-2.5 text-right">Jornada</th><SortTh sort={sort} onSort={toggle} k="monthly_hours" label="Divisor" right /><th className="p-2.5">Confirmación</th>
               {showPay && <><SortTh sort={sort} onSort={toggle} k="rate" label="Hora normal" right />{RECARGOS.map(r => <SortTh key={r.key} sort={sort} onSort={toggle} k="rate" label={`HHEE ${r.label}`} right />)}</>}
-              <SortTh sort={sort} onSort={toggle} k="comp" label="Bolsa de horas" right /><SortTh sort={sort} onSort={toggle} k="status" label="Estado" /><th className="p-2.5" />
+              <SortTh sort={sort} onSort={toggle} k="comp" label="Bolsa de horas" right /><SortTh sort={sort} onSort={toggle} k="status" label="Estado" /><th className="sticky -right-px bg-slate-50 p-2.5" />
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
               {pg.pageRows.map(p => <tr key={p.id} className={p.active ? 'hover:bg-slate-50' : 'bg-slate-50 text-slate-400'}>
                 <td className="p-2.5 font-mono text-xs">{p.code}</td>
-                <td className="p-2.5"><p className="font-semibold text-slate-800">{p.name}</p><p className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">{p.document_number ? `DNI ${p.document_number}` : 'Sin documento'}
-                  {p.master === 'FLOTA' && <span title="Nombre y DNI enlazados al conductor de Flota" className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 font-semibold text-blue-800"><Truck className="h-3 w-3" /> Conductor · Flota</span>}
-                  {p.master === 'MAESTROS' && <span title="Nombre y DNI enlazados al trabajador de Maestros" className="rounded-full bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">Maestros</span>}</p></td>
-                <td className="p-2.5"><p>{p.position || '—'}</p><p className="text-[11px] text-slate-500">{p.area_name}</p></td>
-                <td className="p-2.5 text-xs">{fmtNum(p.daily_hours, 2)} h/día · divisor {fmtNum(p.monthly_hours, 2)} h<p className={p.divisor_confirmed ? 'text-emerald-700' : 'font-semibold text-amber-700'}>{p.divisor_confirmed ? 'Divisor confirmado' : 'Divisor sin confirmar'}</p></td>
+                <td className="p-2.5 font-semibold text-slate-800">{p.name}</td>
+                <td className="p-2.5 text-xs">{p.document_number ? `DNI ${p.document_number}` : 'Sin documento'}</td>
+                <td className="p-2.5 text-[11px]">{p.master === 'FLOTA' ? <span title="Nombre y DNI enlazados al conductor de Flota" className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 font-semibold text-blue-800"><Truck className="h-3 w-3" /> Conductor · Flota</span>
+                  : p.master === 'MAESTROS' ? <span title="Nombre y DNI enlazados al trabajador de Maestros" className="rounded-full bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">Maestros</span> : '—'}</td>
+                <td className="p-2.5">{p.position || '—'}</td>
+                <td className="p-2.5 text-xs">{p.area_name || '—'}</td>
+                <td className="p-2.5 text-right text-xs">{fmtNum(p.daily_hours, 2)} h/día</td>
+                <td className="p-2.5 text-right text-xs">{fmtNum(p.monthly_hours, 2)} h</td>
+                <td className={`p-2.5 text-xs ${p.divisor_confirmed ? 'text-emerald-700' : 'font-semibold text-amber-700'}`}>{p.divisor_confirmed ? 'Confirmado' : 'Sin confirmar'}</td>
                 {showPay && <><td className="p-2.5 text-right tabular-nums">{p.rate_ready ? fmtMoney(p.base_hour_cost) : '—'}</td>
                   {RECARGOS.map(r => <td key={r.key} className="p-2.5 text-right tabular-nums">{p.rate_ready && p.base_hour_cost != null ? fmtMoney(p.base_hour_cost * r.factor) : '—'}</td>)}</>}
                 <td className="p-2.5 text-right tabular-nums">{p.comp_balance ? <button type="button" className="font-semibold text-[#1F1D1B] underline" onClick={() => setBank(p)}>{fmtHours(p.comp_balance)}</button> : <span className="text-slate-400">—</span>}</td>
                 <td className="p-2.5">{!p.active ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold">Inactivo</span>
                   : p.rate_ready ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">Ficha completa</span>
                   : <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">Costo pendiente: completar ficha</span>}</td>
-                <td className="p-2.5 text-right"><div className="flex justify-end gap-1">
+                <td className={`sticky -right-px p-2.5 text-right ${p.active ? 'bg-white' : 'bg-slate-50'}`}><div className="flex justify-end gap-1">
                   {ctx.caps.people && <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-[#1F1D1B] underline" onClick={() => setEdit(p)}>Editar ficha</button>}
                   {showPay && <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-[#1F1D1B] underline" onClick={() => setHistory(p)}>Historial</button>}
                   <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-[#1F1D1B] underline" onClick={() => setBank(p)}>Bolsa</button>
@@ -322,12 +327,14 @@ function UnifyModal({ onClose, onDone }: { onClose: () => void; onDone: () => Pr
           actions={<select aria-label="Tipo de diferencia" className={`${inputCls} w-56`} value={kind} onChange={e => setKind(e.target.value as typeof kind)}>
             <option value="">Todas</option>{(Object.keys(KINDS) as UnifyIssue['kind'][]).map(k => <option key={k} value={k}>{KINDS[k].label} ({s!.by_kind[k] ?? 0})</option>)}</select>}>
           {rows.length ? <div className="max-h-[50vh] overflow-auto rounded-lg border border-slate-200">
-            <table className="w-full min-w-[680px] text-left text-xs">
-              <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th className="p-2">Caso</th><th className="p-2">DNI</th><th className="p-2">Ficha de personal</th><th className="p-2">Conductor en Flota</th></tr></thead>
+            <table className="whitespace-nowrap w-full min-w-[680px] text-left text-xs">
+              <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th className="p-2">Caso</th><th className="p-2">DNI</th><th className="p-2">Ficha de personal</th><th className="p-2">Código</th><th className="p-2">Área</th><th className="p-2">Conductor en Flota</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{rows.map((r, i) => <tr key={i}>
                 <td className="p-2"><span title={KINDS[r.kind].hint} className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${KINDS[r.kind].tone}`}>{KINDS[r.kind].label}</span></td>
                 <td className="p-2 font-mono">{r.doc ?? '—'}</td>
-                <td className="p-2">{r.name ? <><p className="font-semibold">{r.name}</p><p className="text-[10px] text-slate-500">{r.code} · {r.area}</p></> : '—'}</td>
+                <td className="p-2 font-semibold">{r.name || '—'}</td>
+                <td className="p-2">{(r.name && r.code) || '—'}</td>
+                <td className="p-2">{(r.name && r.area) || '—'}</td>
                 <td className="p-2">{r.driver_name ?? '—'}</td>
               </tr>)}</tbody>
             </table>
@@ -410,14 +417,14 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: () => P
       <Card title="2. Suba el archivo">
         <input type="file" accept=".xlsx,.xls,.csv" onChange={e => { const file = e.target.files?.[0]; if (file) void read(file) }} className="text-sm" />
         {rows.length > 0 && <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full min-w-[640px] text-left text-xs">
+          <table className="whitespace-nowrap w-full min-w-[640px] text-left text-xs">
             <thead className="bg-slate-50 uppercase text-slate-500"><tr><th className="p-2">Fila</th><th className="p-2">Código</th><th className="p-2">Nombre</th><th className="p-2">Documento</th><th className="p-2">Divisor</th><th className="p-2 text-right">Base computable</th><th className="p-2">Acción</th></tr></thead>
             <tbody className="divide-y divide-slate-100">{rows.slice(0, 200).map((r, i) => {
               const res = result?.rows[i]
               const concepts = r.remuneration_concepts as Concept[]
               return <tr key={i}><td className="p-2">{i + 2}</td><td className="p-2 font-mono">{String(r.code)}</td><td className="p-2">{String(r.name)}</td><td className="p-2">{String(r.document_number || '—')}</td>
                 <td className="p-2">{String(r.monthly_hours)} h {r.divisor_confirmed ? '✓' : '(sin confirmar)'}</td><td className="p-2 text-right">{fmtMoney(concepts.filter(c => c.computable).reduce((t, c) => t + c.amount, 0))}</td>
-                <td className="p-2">{res ? (res.ok ? <span className="text-emerald-700">{res.updated ? 'Actualizado' : 'Registrado'}</span> : <span className="text-red-700">{res.error}</span>)
+                <td className="p-2">{res ? (res.ok ? <span className="text-emerald-700">{res.updated ? 'Actualizado' : 'Registrado'}</span> : <Cut className="text-red-700" title={res.error || undefined}>{res.error}</Cut>)
                   : existing.has(String(r.code).toUpperCase()) ? 'Actualizará' : 'Nuevo'}</td></tr>
             })}</tbody>
           </table>

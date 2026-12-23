@@ -9,6 +9,7 @@ import { useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import { FalseFreightQuestion, falseFreightError, type FalseFreightValue } from '@/components/despacho/FalseFreight'
+import { Cut } from '@/components/ui/cut'
 
 export type RouteClosePreview = {
   success: boolean; error?: string; dispatch_id: string; dispatch_number: string; status: string
@@ -69,14 +70,14 @@ export function RouteCloseDialog({ preview, onClose, onConfirm, onVoid }: {
       </div>}
 
       <div className="overflow-x-auto rounded-lg border border-slate-200">
-        <table className="w-full text-xs">
-          <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="px-2 py-1.5">Solicitud</th><th className="px-2 py-1.5">Cliente</th><th className="px-2 py-1.5">Parada</th></tr></thead>
+        <table className="whitespace-nowrap w-full text-xs">
+          <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="px-2 py-1.5">Solicitud</th><th className="px-2 py-1.5">Cliente</th><th className="px-2 py-1.5">Parada</th><th className="px-2 py-1.5">Detalle</th><th className="px-2 py-1.5">Alerta</th></tr></thead>
           <tbody>{preview.stops.map(s => <tr key={s.request_id} className="border-t border-slate-100">
             <td className="px-2 py-1.5 font-semibold text-slate-800">{s.request_number}</td>
-            <td className="px-2 py-1.5 text-slate-600">{s.client || '—'}</td>
-            <td className="px-2 py-1.5"><span className={`rounded px-1.5 py-0.5 font-semibold ${STATE_LABEL[s.state]?.cls}`}>{STATE_LABEL[s.state]?.label || s.state}</span>
-              <span className="ml-1 text-slate-500">{s.state === 'RECHAZADA' ? s.rejection : s.state === 'PENDIENTE' ? CONFORMITY_LABEL[s.conformity] || s.conformity : ''}</span>
-              {s.false_freight && <span className="ml-1 rounded bg-orange-100 px-1.5 py-0.5 font-semibold text-orange-800">Posible falso flete</span>}</td>
+            <td className="px-2 py-1.5 text-slate-600"><Cut>{s.client || '—'}</Cut></td>
+            <td className="px-2 py-1.5"><span className={`rounded px-1.5 py-0.5 font-semibold ${STATE_LABEL[s.state]?.cls}`}>{STATE_LABEL[s.state]?.label || s.state}</span></td>
+            <td className="px-2 py-1.5 text-slate-500"><Cut>{(s.state === 'RECHAZADA' ? s.rejection : s.state === 'PENDIENTE' ? CONFORMITY_LABEL[s.conformity] || s.conformity : '') || '—'}</Cut></td>
+            <td className="px-2 py-1.5">{s.false_freight ? <span className="rounded bg-orange-100 px-1.5 py-0.5 font-semibold text-orange-800">Posible falso flete</span> : '—'}</td>
           </tr>)}</tbody>
         </table>
       </div>

@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { receiptUrl } from '@/lib/caja'
 import { buildDispatchDashboard, trackingRange, type DashboardRoute, type DashboardStop, type PortalStop, type ReportDay, type TrackingMode, type UnitReport } from '@/lib/dispatch-tracking'
 import { openPortalDocument, type PortalAccess } from '@/lib/tracking-portal'
+import { Cut } from '@/components/ui/cut'
 
 type Props = { site: string; rows: PortalStop[]; anchor: string; onAnchor: (day: string) => void; refreshKey: number; onRefresh: () => void }
 type Plate = { plate: string; type: string | null; status: string | null; site_id: string }
@@ -88,31 +89,33 @@ function DocumentButtons({ row, access }: { row: PortalStop; access: PortalAcces
 function ServiceDetail({ route, access, onPhoto }: { route: DashboardRoute; access: PortalAccess; onPhoto: (path: string) => void }) {
   const stops = route.stops
   return <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-    <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[1380px] table-fixed text-left text-xs">
+    <div className="hidden overflow-x-auto md:block"><table className="whitespace-nowrap w-full min-w-[1380px] text-left text-xs">
       <thead className="bg-slate-100 text-[11px] font-bold text-slate-700"><tr>
-        {['N.º', 'Solicitud', 'Tipo', 'OT', 'Referencia / proveedor', 'Cliente', 'Origen', 'Destino', 'Km tramo', 'Fuente km', 'Odómetro / foto', 'Guía', 'Peso', 'Estado'].map((title, index) => <th key={title} className={`px-2 py-2 ${[0, 8, 12].includes(index) ? 'text-right' : ''}`} style={{ width: [42, 100, 82, 80, 160, 150, 170, 190, 85, 95, 145, 130, 85, 125][index] }}>{title}</th>)}
+        {['N.º', 'Solicitud', 'Tipo', 'OT', 'Referencia', 'Proveedor', 'Cliente', 'Origen', 'Destino', 'Km tramo', 'Fuente km', 'Odómetro', 'Foto', 'Guía', 'Peso', 'Estado'].map((title, index) => <th key={title} className={`px-2 py-2 ${[0, 9, 11, 14].includes(index) ? 'text-right' : ''}`}>{title}</th>)}
       </tr></thead>
       <tbody className="divide-y divide-slate-100">{stops.map((stop, index) => {
         const supplier = stop.reference_supplier || stop.portal?.supplier_name
         const ref = stop.ref_type && stop.ref_number ? `${stop.ref_type} ${stop.ref_number}` : stop.portal?.purchase_order || '—'
         const source = stop.km_source === 'ODOMETRO' ? 'Odómetro' : stop.km_source === 'GPS_COMPLETO' ? 'GPS completo' : stop.km_source === 'GPS_PARCIAL' ? 'GPS parcial' : 'Sin dato'
         const state = stateTone(route, [stop])
-        return <tr key={`${route.key}/${stop.request_number}`} className="align-top hover:bg-slate-50">
+        return <tr key={`${route.key}/${stop.request_number}`} className="hover:bg-slate-50">
           <td className="px-2 py-2 text-right tabular-nums">{stop.portal?.sequence_order || stop.sequence || index + 1}</td>
           <td className="px-2 py-2 font-semibold text-[#1F1D1B]">{stop.request_number}</td>
           <td className="px-2 py-2">{stop.type || stop.portal?.request_type || '—'}</td>
           <td className="px-2 py-2">{stop.ot || stop.portal?.ot_code || '—'}</td>
-          <td className="px-2 py-2"><span className="block font-medium">{ref}</span><span className="block truncate text-slate-500" title={supplier || undefined}>{supplier || 'Proveedor —'}</span></td>
-          <td className="px-2 py-2"><span className="line-clamp-2" title={stop.client || stop.portal?.client_name || undefined}>{stop.client || stop.portal?.client_name || '—'}</span></td>
-          <td className="px-2 py-2"><details><summary className="cursor-pointer line-clamp-2" title={stop.origin || stop.portal?.pickup_address || undefined}>{stop.origin || stop.portal?.pickup_address || '—'}</summary><p className="max-w-56 whitespace-normal pt-1 text-slate-600">{stop.origin || stop.portal?.pickup_address || '—'}</p></details></td>
-          <td className="px-2 py-2"><details><summary className="cursor-pointer line-clamp-2" title={stop.destination || stop.portal?.delivery_address || undefined}>{stop.destination || stop.portal?.delivery_address || '—'}</summary><p className="max-w-56 whitespace-normal pt-1 text-slate-600">{stop.destination || stop.portal?.delivery_address || '—'}</p></details></td>
+          <td className="px-2 py-2 font-medium">{ref}</td>
+          <td className="px-2 py-2 text-slate-500"><Cut>{supplier || '—'}</Cut></td>
+          <td className="px-2 py-2"><Cut>{stop.client || stop.portal?.client_name || '—'}</Cut></td>
+          <td className="px-2 py-2"><Cut>{stop.origin || stop.portal?.pickup_address || '—'}</Cut></td>
+          <td className="px-2 py-2"><Cut>{stop.destination || stop.portal?.delivery_address || '—'}</Cut></td>
           <td className="px-2 py-2 text-right tabular-nums">{km(stop.km_leg)}</td><td className="px-2 py-2">{source}</td>
-          <td className="px-2 py-2"><span className="block tabular-nums">{stop.odo_reading == null ? '—' : Number(stop.odo_reading).toLocaleString('es-PE')}</span><EvidenceButton path={stop.odo_photo} label="Foto odómetro" onOpen={onPhoto} /></td>
-          <td className="px-2 py-2">{stop.portal ? <DocumentButtons row={stop.portal} access={access} /> : stop.guide || '—'}</td>
+          <td className="px-2 py-2 text-right tabular-nums">{stop.odo_reading == null ? '—' : Number(stop.odo_reading).toLocaleString('es-PE')}</td>
+          <td className="px-2 py-2"><EvidenceButton path={stop.odo_photo} label="Foto odómetro" onOpen={onPhoto} /></td>
+          <td className="px-2 py-2 [&>div]:flex-nowrap">{stop.portal ? <DocumentButtons row={stop.portal} access={access} /> : stop.guide || '—'}</td>
           <td className="px-2 py-2 text-right tabular-nums">{stop.kg == null ? '—' : `${(Number(stop.kg) / 1000).toLocaleString('es-PE', { maximumFractionDigits: 2 })} t`}</td>
           <td className="px-2 py-2"><StatusTag label={state.label} cls={state.cls} /></td>
         </tr>
-      })}{!stops.length && <tr><td colSpan={14} className="p-5 text-center text-slate-500">La ruta no tiene servicios asociados.</td></tr>}</tbody>
+      })}{!stops.length && <tr><td colSpan={16} className="p-5 text-center text-slate-500">La ruta no tiene servicios asociados.</td></tr>}</tbody>
     </table></div>
     <div className="divide-y md:hidden">{stops.map((stop, index) => {
       const state = stateTone(route, [stop])
@@ -257,8 +260,8 @@ export function DispatchTrackingDashboard({ site, rows, anchor, onAnchor, refres
 
     {!!dashboard.groups.length && <>
       <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm lg:block">
-        <table className="w-full min-w-[1430px] border-collapse text-left text-xs">
-          <thead className="bg-[#14547f] text-white"><tr>{['', 'Fecha', 'Conductor', 'Checklist', 'Odómetro', 'Km recorridos', 'Km GPS', 'Rutas', 'Servicios', 'OT', 'Peso (TN)', 'Costos', 'Alerta / Estado'].map((title, index) => <th key={title || 'expand'} className={`px-2.5 py-2.5 ${[5, 6, 7, 8, 10, 11].includes(index) ? 'text-right' : ''}`}>{title}</th>)}</tr></thead>
+        <table className="whitespace-nowrap w-full min-w-[1430px] border-collapse text-left text-xs">
+          <thead className="bg-[#14547f] text-white"><tr>{['', 'Fecha', 'Conductor', 'Checklist', 'Odómetro', 'Km recorridos', 'Km GPS', 'Rutas', 'Servicios', 'OT', 'Peso (TN)', 'Costos', 'Costos pend.', 'Estado', 'Alertas'].map((title, index) => <th key={title || 'expand'} className={`px-2.5 py-2.5 ${[5, 6, 7, 8, 10, 11, 12].includes(index) ? 'text-right' : ''}`}>{title}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{dashboard.groups.map(group => {
             const expanded = !!open[group.key]
             const summary = group.routes.length ? stateTone(group.routes[0], group.stops) : group.checklists ? { label: 'Sin ruta', cls: 'border-slate-200 bg-slate-100 text-slate-700' } : { label: 'Programado', cls: 'border-blue-200 bg-blue-50 text-blue-800' }
@@ -266,14 +269,16 @@ export function DispatchTrackingDashboard({ site, rows, anchor, onAnchor, refres
               <td className="w-8 px-2 py-2"><button type="button" aria-label={`${expanded ? 'Ocultar' : 'Mostrar'} rutas de ${group.driver}`} aria-expanded={expanded} onClick={() => setOpen(previous => ({ ...previous, [group.key]: !previous[group.key] }))} className="grid h-8 w-8 place-items-center rounded-md hover:bg-white">{expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</button></td>
               <td className="whitespace-nowrap px-2.5 py-2 font-semibold">{shortDate(group.date)}</td><td className="min-w-36 px-2.5 py-2 font-medium text-[#10294d]">{group.driver}</td>
               <td className="px-2.5 py-2">{group.checklists ? <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 ${group.operative === false ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}><CheckCircle2 className="h-3.5 w-3.5" />{group.checklists} {group.operative === false ? 'observada' : 'operativa'}</span> : <span className="text-slate-400">Pendiente</span>}</td>
-              <td className="max-w-56 px-2.5 py-2 tabular-nums" title={group.odometerLabel}>{group.odometerLabel}</td>
+              <td className="px-2.5 py-2 tabular-nums" title={group.odometerLabel}><Cut>{group.odometerLabel}</Cut></td>
               <td className="px-2.5 py-2 text-right font-semibold tabular-nums">{km(group.kmOdo)}</td><td className="px-2.5 py-2 text-right tabular-nums">{km(group.kmGps)}</td>
               <td className="px-2.5 py-2 text-right tabular-nums">{group.routes.length}</td><td className="px-2.5 py-2 text-right tabular-nums">{group.serviceCount}</td>
-              <td className="max-w-44 px-2.5 py-2"><span className="line-clamp-2" title={group.ots.join(' · ')}>{group.ots.join(' · ') || '—'}</span></td>
+              <td className="px-2.5 py-2"><Cut max="max-w-44">{group.ots.join(' · ') || '—'}</Cut></td>
               <td className="px-2.5 py-2 text-right tabular-nums">{group.weightTn == null ? '—' : group.weightTn.toLocaleString('es-PE', { maximumFractionDigits: 2 })}</td>
-              <td className="px-2.5 py-2 text-right tabular-nums">{cost(group.costsApplied)}{group.costsPending > 0 && <span className="block text-amber-800">+ {cost(group.costsPending)} pend.</span>}</td>
-              <td className="min-w-60 px-2.5 py-2"><div className="space-y-1"><StatusTag label={summary.label} cls={summary.cls} /><AlertTags alerts={group.alerts} /></div></td>
-            </tr>{expanded && <tr className="bg-slate-50"><td colSpan={13} className="px-3 py-2"><GroupDetails group={group} site={site} onPhoto={path => void openPhoto(path)} /></td></tr>}</Fragment>
+              <td className="px-2.5 py-2 text-right tabular-nums">{cost(group.costsApplied)}</td>
+              <td className="px-2.5 py-2 text-right tabular-nums text-amber-800">{group.costsPending > 0 ? cost(group.costsPending) : '—'}</td>
+              <td className="px-2.5 py-2"><StatusTag label={summary.label} cls={summary.cls} /></td>
+              <td className="px-2.5 py-2 [&>div]:flex-nowrap"><AlertTags alerts={group.alerts} /></td>
+            </tr>{expanded && <tr className="bg-slate-50"><td colSpan={15} className="whitespace-normal px-3 py-2"><GroupDetails group={group} site={site} onPhoto={path => void openPhoto(path)} /></td></tr>}</Fragment>
           })}</tbody>
         </table>
       </div>

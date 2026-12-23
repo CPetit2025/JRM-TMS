@@ -10,6 +10,7 @@ import { ArrowLeft, Check, ClipboardList, Gauge, Loader2, RefreshCw, Send, Setti
 import { createClient } from '@/lib/supabase/client'
 import { usePermissions } from '@/hooks/usePermissions'
 import { fmt } from '@/lib/fleet/api'
+import { Cut } from '@/components/ui/cut'
 
 // Soporte Mecánico (migración 20261005150000): capacidad de respuesta frente al SLA, índice de eficiencia,
 // informe mensual (vence el día 3; el atraso baja el índice) y vista del equipo para el supervisor.
@@ -161,20 +162,23 @@ function Desempeno({ mes, usuario, onVolver }: { mes: string; usuario: { id: str
       <div className="overflow-x-auto rounded-xl border bg-white">
         <div className="border-b px-3 py-2 text-sm font-semibold text-slate-800">Fallas atendidas en el mes</div>
         {(k.detalle || []).length === 0 ? <p className="p-6 text-center text-sm text-slate-500">Sin fallas atendidas en el mes.</p> : (
-          <DataTable className="w-full text-sm">
+          <DataTable className="whitespace-nowrap w-full text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-              <th className="p-2 text-left">Reportada</th><th className="p-2 text-left">Unidad</th><th className="p-2 text-left">Criticidad</th><th className="p-2 text-left">Reportó</th>
-              <th className="p-2 text-right">Respuesta</th><th className="p-2 text-right">Solución</th><th className="p-2 text-left">Estado</th>
+              <th className="p-2 text-left">Reportada</th><th className="p-2 text-left">Unidad</th><th className="p-2 text-left">Descripción</th><th className="p-2 text-left">Criticidad</th><th className="p-2 text-left">Reportó</th>
+              <th className="p-2 text-right">Respuesta</th><th className="p-2 text-right">Plazo resp.</th><th className="p-2 text-right">Solución</th><th className="p-2 text-right">Plazo sol.</th><th className="p-2 text-left">Estado</th>
             </tr></thead>
             <tbody className="divide-y">
               {k.detalle.map((d: Row) => (
                 <tr key={d.id}>
                   <td className="whitespace-nowrap p-2">{fechaHora(d.reportada)}</td>
-                  <td className="p-2"><b>{d.placa}</b><div className="max-w-[260px] truncate text-xs text-slate-500">{d.descripcion}</div></td>
+                  <td className="p-2 font-bold">{d.placa}</td>
+                  <td className="p-2 text-xs text-slate-500"><Cut>{d.descripcion || '—'}</Cut></td>
                   <td className="p-2 text-xs">{d.criticidad}</td>
                   <td className="p-2 text-xs text-slate-600">{d.reporto}</td>
-                  <td className={`p-2 text-right ${d.respuesta_ok === false ? 'font-semibold text-[#cf152d]' : ''}`}>{horas(d.respuesta_h)}<div className="text-[10px] text-slate-400">plazo {horas(d.sla_respuesta_h)}</div></td>
-                  <td className={`p-2 text-right ${d.solucion_ok === false ? 'font-semibold text-[#cf152d]' : ''}`}>{horas(d.solucion_h)}<div className="text-[10px] text-slate-400">plazo {horas(d.sla_solucion_h)}</div></td>
+                  <td className={`p-2 text-right ${d.respuesta_ok === false ? 'font-semibold text-[#cf152d]' : ''}`}>{horas(d.respuesta_h)}</td>
+                  <td className="p-2 text-right text-xs text-slate-500">{horas(d.sla_respuesta_h)}</td>
+                  <td className={`p-2 text-right ${d.solucion_ok === false ? 'font-semibold text-[#cf152d]' : ''}`}>{horas(d.solucion_h)}</td>
+                  <td className="p-2 text-right text-xs text-slate-500">{horas(d.sla_solucion_h)}</td>
                   <td className="p-2 text-xs">{String(d.estado || '').replace('_', ' ')}</td>
                 </tr>
               ))}
@@ -319,7 +323,7 @@ function Equipo({ mes, setMes, onVer }: { mes: string; setMes: (m: string) => vo
         {(d.tecnicos || []).length === 0 ? (
           <p className="p-6 text-center text-sm text-slate-500">No hay usuarios con el rol Soporte Mecánico. Asígnelo en Usuarios (rol «Soporte Mecánico»).</p>
         ) : (
-          <DataTable className="w-full text-sm">
+          <DataTable className="whitespace-nowrap w-full text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
               <th className="p-2 text-left">Técnico</th><th className="p-2 text-right">Índice</th><th className="p-2 text-right">Atendidas</th><th className="p-2 text-right">Respuesta en plazo</th>
               <th className="p-2 text-right">Solución en plazo</th><th className="p-2 text-right">Reincid.</th><th className="p-2 text-right">Backlog</th><th className="p-2 text-left">Informe</th><th className="p-2"></th>
@@ -390,7 +394,7 @@ function Plazos() {
   return (
     <div className="max-w-3xl space-y-4">
       <div className="overflow-x-auto rounded-xl border bg-white">
-        <DataTable className="w-full text-sm">
+        <DataTable className="whitespace-nowrap w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-2 text-left">Criticidad</th><th className="p-2 text-right">Plazo de respuesta (h)</th><th className="p-2 text-right">Plazo de solución (h)</th></tr></thead>
           <tbody className="divide-y">{sla.map((s, i) => (
             <tr key={s.severidad}>
