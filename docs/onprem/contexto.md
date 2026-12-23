@@ -767,3 +767,5 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
 - 23-dic-2026 · Configuración del Sistema rehecha: cuatro pestañas en una línea (Empresa, Plazos, Aprobación, Firma), cada una guarda solo lo suyo y avisa si la base rechaza. Datos de la empresa ahora en system_settings
   (company_name, company_ruc, company_address: las claves que ya leía la liquidación mensual de alquileres); los guarda el usuario. Se quitaron Operaciones y Facturación (solo vivían en localStorage, nadie las leía; decisión
   del usuario). RUC con dígito verificador (src/lib/ruc.ts). SIN PUBLICAR (compilado: TMS -UZALc-2--Rf2OnAf6QYW).
+- 23-dic-2026 11:14 · PUBLICADO el TMS -UZALc-2--Rf2OnAf6QYW (Configuración del Sistema), con aprobación del usuario. PUBLICAR_APP_OK, ROBOTS SIN CAMBIOS; cuatro pestañas sin errores. Pendiente: que el usuario confirme la
+  dirección y pulse «Guardar datos» (company_* aún vacío en la base).
