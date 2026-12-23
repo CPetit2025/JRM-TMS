@@ -77,10 +77,11 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
       id: r.id, day: scheduledDay(r), scheduled: Boolean(stop), request_number: r.request_number,
       reference: family.mother ? `OT ${family.mother}` : portalReference(r), family: family.mother ? family.summary : '',
       party: portalParty(r).name || '', service: serviceLabel(r),
-      origin: [r.pickup_address, r.pickup_district].filter(Boolean).join(' · '), destination: r.delivery_address || '', district: district(r),
+      origin: r.pickup_address?.toUpperCase().includes((r.pickup_district || '').toUpperCase()) ? r.pickup_address : [r.pickup_address, r.pickup_district].filter(Boolean).join(' · '), destination: r.delivery_address || '', district: district(r),
       attention: r.required_at ? portalTime(r.required_at) : `${r.required_date ? dayLabel(r.required_date.slice(0, 10)) : '—'} · sin hora`,
       departure: stop ? hourLima(stop.scheduled_departure) : '', route: stop?.dispatch_number || '',
-      unit: stop ? `${stop.plate && stop.plate !== 'EXTERNO' ? stop.plate : 'Unidad por asignar'} · ${stop.driver_name || 'Conductor por asignar'}` : '',
+      plate: !stop ? '' : stop.plate && stop.plate !== 'EXTERNO' ? stop.plate : stop.modalidad === 'RECOJO_CLIENTE' ? 'Del cliente' : 'Por asignar',
+      driver: !stop ? '' : stop.driver_name || (stop.modalidad === 'RECOJO_CLIENTE' ? 'Del cliente' : 'Por asignar'),
       status: portalStatus(stop, r.status).label,
     }
   }

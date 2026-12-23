@@ -788,3 +788,6 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   en marcha y hubo archivos rotos unos minutos hasta reiniciar (tools/reiniciar-app.ps1, fuera de git). Compilar SIEMPRE con ONPREM_DIST_DIR.
   OJO: .next-nuevo (MIRVsVmnfIgeOIMyNTICH) es ANTERIOR a lo publicado: recompilar antes de usar admin-publicar-app.ps1 o se pierde el
   cambio del odómetro. .next-anterior es FaCONTcp8s9bk6ZxKeA-P (11:02), no la publicada a las 11:14.
+- 23-dic-2026 · PDF «Programación de transporte» (Seguimiento) con el membrete corporativo y una línea por servicio (lib/tracking-programacion-pdf.ts): cada dato en su columna, ancho según contenido; lo que no
+  entra se corta con «...» y va completo en «Textos completos». Solicitud, OT, ruta, placa y estado no se recortan. Prueba: scripts/test-programacion-pdf.cjs. Sin cambios en la base.
+  SIN PUBLICAR (compilado: TMS 8ekgpdkf23LINYtq1h9uh en .next-nuevo, posterior a lo publicado).
