@@ -783,3 +783,8 @@ Reiniciar solo en minuto :10–:50 y sin tareas JRM* en Running. Después, sin i
   jornada del día (misma unidad) o lo supera en más de 50 km, pide confirmar; no bloquea y sin señal no avisa (lib/odometer-check.ts).
   2) QueuedGuide: guía en cola rechazada por odómetro → «Corregir odómetro» y enviar con las mismas fotos y operación. Probado: rechazo
   y corrección con la misma operación en la base (ROLLBACK) y cola del celular en Node, incluso corrigiendo durante un envío.
+- 23-dic-2026 15:33 · PUBLICADO TMS y1sz-2Wo-fkjQD4KyX0yX: odómetro del conductor + modal «Liberar unidad» (9f8c6846), autorizado por el
+  usuario. Login de oficina y conductores con todos sus archivos 200, robots sin cambios. Error mío: compilé con `npm run build` sobre .next
+  en marcha y hubo archivos rotos unos minutos hasta reiniciar (tools/reiniciar-app.ps1, fuera de git). Compilar SIEMPRE con ONPREM_DIST_DIR.
+  OJO: .next-nuevo (MIRVsVmnfIgeOIMyNTICH) es ANTERIOR a lo publicado: recompilar antes de usar admin-publicar-app.ps1 o se pierde el
+  cambio del odómetro. .next-anterior es FaCONTcp8s9bk6ZxKeA-P (11:02), no la publicada a las 11:14.
