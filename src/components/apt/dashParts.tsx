@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import type { ReactNode } from 'react'
 import Link from 'next/link'
@@ -113,12 +114,13 @@ export function LiberarTable({ rows, aging, alert, filters }: { rows: AptLoteTop
   const max = sorted[0]?.tn_dias || 0
   return (
     <div className="overflow-x-auto">
-      <DataTable className="w-full min-w-[720px] text-xs">
+      <DataTable className="whitespace-nowrap w-full min-w-[720px] text-xs">
         <thead className="sticky top-0 bg-white">
           <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-400">
             <th className="px-2 py-2 text-left font-semibold">#</th>
             <th className="px-2 py-2 text-left font-semibold">Lote</th>
             <th className="px-2 py-2 text-left font-semibold">Glosa principal</th>
+            <th className="px-2 py-2 text-right font-semibold">Productos</th>
             <th className="px-2 py-2 text-right font-semibold">Saldo TN</th>
             <th className="px-2 py-2 text-center font-semibold">Días</th>
             <th className="px-2 py-2 text-left font-semibold">TN×Días</th>
@@ -136,10 +138,8 @@ export function LiberarTable({ rows, aging, alert, filters }: { rows: AptLoteTop
                   {r.tipo !== 'CONTRATO' && <TipoBadge tipo={r.tipo} />}
                 </div>
               </td>
-              <td className="max-w-[220px] px-2 py-1.5 text-slate-600" title={r.glosa || ''}>
-                <span className="line-clamp-1">{r.glosa || '—'}</span>
-                {r.productos > 1 && <span className="text-[10px] text-slate-400">+{r.productos - 1} productos</span>}
-              </td>
+              <td className="px-2 py-1.5 text-slate-600"><Cut max="max-w-[220px]">{r.glosa || '—'}</Cut></td>
+              <td className="px-2 py-1.5 text-right tabular-nums text-slate-600">{r.productos}</td>
               <td className="px-2 py-1.5 text-right font-semibold tabular-nums text-slate-800">{fmtTn(r.tn_saldo)}</td>
               <td className="px-2 py-1.5 text-center"><DiasBadge dias={r.dias} alert={alert} /></td>
               <td className="px-2 py-1.5">

@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import { Cut } from '@/components/ui/cut'
 import { Download } from 'lucide-react'
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartCard, ErrorBlock, KpiCard, LoadingBlock } from '@/components/apt/ui'
 import { Table, td, tdNum, th } from '@/components/inventario/parts'
-import { AlmacenTag, ProductoCell } from '@/components/inventario/ambito'
+import { AlmacenTag } from '@/components/inventario/ambito'
 import { useInvQuery } from '@/components/inventario/useInvQuery'
 import { invApi } from '@/lib/inventario/api'
 import { CLASE_LABEL, fmtN, fmtPeso, fmtQty } from '@/lib/inventario/format'
@@ -60,18 +61,18 @@ export function Kardex({ ot, productos, producto, onProducto }: {
             <Line dataKey="saldo_kg" name="Saldo" stroke="#1F1D1B" strokeWidth={2} dot={false} type="stepAfter" />
           </ComposedChart>
         </ResponsiveContainer>}
-        <Table empty={!d.movimientos.length} head={<tr><th className={th}>Fecha</th><th className={th}>Documento</th><th className={th}>Almacén</th>{!producto && <th className={th}>ID / glosa</th>}
-          <th className={th}>Lote</th><th className={th}>Cliente / proveedor</th><th className={`${th} text-right`}>Entrada</th><th className={`${th} text-right`}>Salida</th><th className={`${th} text-right`}>Saldo</th></tr>}>
+        <Table empty={!d.movimientos.length} head={<tr><th className={th}>Fecha</th><th className={th}>Documento</th><th className={th}>Clase</th><th className={th}>Almacén</th>{!producto && <><th className={th}>ID</th><th className={th}>Glosa</th></>}
+          <th className={th}>Lote</th><th className={th}>Cliente / proveedor</th><th className={`${th} text-right`}>Entrada</th><th className={`${th} text-right`}>Peso entr.</th><th className={`${th} text-right`}>Salida</th><th className={`${th} text-right`}>Peso sal.</th><th className={`${th} text-right`}>Saldo</th></tr>}>
           {d.movimientos.map((m, i) => <tr key={i} className={m.interno ? 'bg-slate-50 text-slate-400' : 'hover:bg-slate-50'}>
             <td className={td}>{fmtDate(m.fecha)}</td>
-            <td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(m.numero)}`} className="font-semibold text-[#1F1D1B] underline">{m.numero}</Link>
-              <p className="text-[10px] text-slate-500">{CLASE_LABEL[m.clase] ?? m.clase}{m.interno ? ' · interno' : ''}</p></td>
+            <td className={td}><Link href={`/apt/trazabilidad?q=${encodeURIComponent(m.numero)}`} className="font-semibold text-[#1F1D1B] underline">{m.numero}</Link></td>
+            <td className={td}>{CLASE_LABEL[m.clase] ?? m.clase}{m.interno ? ' · interno' : ''}</td>
             <td className={td}><AlmacenTag almacen={m.almacen} /></td>
-            {!producto && <td className={td}><button type="button" onClick={() => { onProducto(m.producto) }} className="text-left"><ProductoCell producto={m.producto} glosa={m.glosa} /></button></td>}
+            {!producto && <><td className={td}><button type="button" onClick={() => { onProducto(m.producto) }} title="Ver solo este ID" className="font-mono text-[11px] hover:underline">{m.producto}</button></td><td className={td}><Cut max="max-w-72">{m.glosa ?? '—'}</Cut></td></>}
             <td className={td}>{m.lote ?? '—'}</td>
             <td className={td}><p className="max-w-48 truncate" title={m.tercero ?? ''}>{m.tercero ?? '—'}</p></td>
-            <td className={tdNum}>{m.entrada !== null ? <>{fmtQty(m.entrada)}<p className="text-[10px] text-slate-500">{fmtPeso(m.kg_entrada)}</p></> : ''}</td>
-            <td className={tdNum}>{m.salida !== null ? <>{fmtQty(m.salida)}<p className="text-[10px] text-slate-500">{fmtPeso(m.kg_salida)}</p></> : ''}</td>
+            <td className={tdNum}>{m.entrada !== null ? fmtQty(m.entrada) : ''}</td><td className={tdNum}>{m.entrada !== null ? fmtPeso(m.kg_entrada) : ''}</td>
+            <td className={tdNum}>{m.salida !== null ? fmtQty(m.salida) : ''}</td><td className={tdNum}>{m.salida !== null ? fmtPeso(m.kg_salida) : ''}</td>
             <td className={`${tdNum} font-semibold`}>{producto ? `${fmtQty(m.saldo_qty)} ${m.unidad ?? ''}` : fmtPeso(m.saldo_kg)}</td>
           </tr>)}
         </Table>

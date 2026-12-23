@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { cellValue, usePagination } from '@/lib/use-pagination'
 
@@ -297,10 +298,10 @@ function LoteView({ data, alert, producto, setProducto, onOrigen }: {
           <ChartCard className="xl:col-span-2" title="Saldo por producto" bodyClassName="p-0"
             subtitle={producto ? <>Filtrando tablas por <b className="font-mono">{producto}</b> · <button type="button" className="font-semibold text-[#cf152d] hover:underline" onClick={() => setProducto(null)}>quitar</button></> : 'Clic en un producto para filtrar las tablas de abajo'}>
             <div className="max-h-72 overflow-auto">
-              <DataTable className="w-full border-separate border-spacing-0 text-xs">
+              <DataTable className="whitespace-nowrap w-full border-separate border-spacing-0 text-xs">
                 <thead>
-                  <tr>{['Producto', 'Saldo TN', 'Días', 'TN×Días', 'Estado'].map((h, i) => (
-                    <th key={h} className={`sticky top-0 z-10 border-b border-slate-200 bg-slate-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 ${i === 0 ? 'text-left' : i === 4 ? 'text-left' : 'text-right'}`}>{h}</th>
+                  <tr>{['Producto', 'Glosa', 'Saldo TN', 'Ingresado TN', 'Días', 'TN×Días', 'Estado'].map((h, i) => (
+                    <th key={h} className={`sticky top-0 z-10 border-b border-slate-200 bg-slate-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 ${i < 2 || i === 6 ? 'text-left' : 'text-right'}`}>{h}</th>
                   ))}</tr>
                 </thead>
                 <tbody>
@@ -309,15 +310,15 @@ function LoteView({ data, alert, producto, setProducto, onOrigen }: {
                     return (
                       <tr key={p.clave} onClick={() => setProducto(sel ? null : p.clave)}
                         className={`cursor-pointer ${sel ? 'bg-[#1F1D1B]/5' : 'hover:bg-slate-50'}`}>
-                        <td className="max-w-[220px] border-b border-slate-100 px-3 py-2">
+                        <td className="border-b border-slate-100 px-3 py-2">
                           <p className={`font-mono text-[11px] font-semibold ${sel ? 'text-[#cf152d]' : 'text-[#1F1D1B]'}`}>{p.clave}</p>
-                          <p className="truncate text-[11px] text-slate-500" title={p.etiqueta || ''}>{p.etiqueta || '—'}</p>
                         </td>
-                        <td className="min-w-[90px] border-b border-slate-100 px-3 py-2 text-right tabular-nums">
-                          <span className="font-semibold text-slate-800">{fmtTn(p.tn_saldo)}</span>
-                          {p.tn_saldo > 0 && <div className="mt-1"><InlineBar value={p.tn_saldo} max={maxSaldo} /></div>}
-                          <p className="text-[10px] text-slate-400">de {fmtTn(p.tn_in)}</p>
+                        <td className="border-b border-slate-100 px-3 py-2 text-slate-600"><Cut max="max-w-56">{p.etiqueta || '—'}</Cut></td>
+                        <td className="border-b border-slate-100 px-3 py-2 tabular-nums">
+                          <div className="flex items-center justify-end gap-2"><span className="font-semibold text-slate-800">{fmtTn(p.tn_saldo)}</span>
+                            <div className="w-10">{p.tn_saldo > 0 && <InlineBar value={p.tn_saldo} max={maxSaldo} />}</div></div>
                         </td>
+                        <td className="border-b border-slate-100 px-3 py-2 text-right tabular-nums text-slate-500">{fmtTn(p.tn_in)}</td>
                         <td className="border-b border-slate-100 px-3 py-2 text-right"><DiasBadge dias={p.dias} alert={alert} /></td>
                         <td className="border-b border-slate-100 px-3 py-2 text-right tabular-nums">{fmtTn(p.tn_dias)}</td>
                         <td className="border-b border-slate-100 px-3 py-2"><EstadoBadge estado={p.estado} /></td>
@@ -442,7 +443,7 @@ function Table<T>({ pageKey, rows, cols, rowKey, rowClass }: {
   return (
     <>
     <div className="max-h-[480px] overflow-auto">
-      <DataTable className="w-full border-separate border-spacing-0 text-xs" onSortChange={pg.onSortChange}>
+      <DataTable className="whitespace-nowrap w-full border-separate border-spacing-0 text-xs" onSortChange={pg.onSortChange}>
         <thead>
           <tr>
             {cols.map((c, i) => (

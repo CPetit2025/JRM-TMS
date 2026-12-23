@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
@@ -62,12 +63,12 @@ export function SincProponer({ ot, cliente, filas, ots, puedeAutorizar, onClose,
       {ots && ' Cada OT queda con su propia acta y todas comparten el número de bloque (acta consolidada).'}</p>
     {ots
       ? <Table paginate={false} head={<tr><th className={th}>OT</th><th className={th}>Cliente</th><th className={th}>Productos</th><th className={`${th} text-right`}>Stock en el APT</th></tr>}>
-          {ots.map(o => <tr key={o.ot}><td className={`${td} font-semibold`}>{o.ot}</td><td className={td}>{o.cliente ?? '—'}</td><td className={td}><p className="max-w-64 truncate font-mono text-[11px]" title={o.productos?.join(', ')}>{o.productos ? o.productos.join(', ') : 'Todos'}</p></td><td className={tdNum}>{fmtPeso(o.kg)}</td></tr>)}
+          {ots.map(o => <tr key={o.ot}><td className={`${td} font-semibold`}>{o.ot}</td><td className={td}><Cut max="max-w-64">{o.cliente ?? '—'}</Cut></td><td className={td}><p className="max-w-64 truncate font-mono text-[11px]" title={o.productos?.join(', ')}>{o.productos ? o.productos.join(', ') : 'Todos'}</p></td><td className={tdNum}>{fmtPeso(o.kg)}</td></tr>)}
         </Table>
-      : <Table paginate={false} head={<tr><th className={th}>Bodega</th><th className={th}>Producto · lote</th><th className={`${th} text-right`}>Stock sistema</th><th className={`${th} text-right`}>A sincerar</th></tr>}>
+      : <Table paginate={false} head={<tr><th className={th}>Bodega</th><th className={th}>Lote</th><th className={th}>Producto</th><th className={th}>Glosa</th><th className={`${th} text-right`}>Stock sistema</th><th className={`${th} text-right`}>A sincerar</th></tr>}>
           {lotes.map(f => <tr key={key(f)}>
             <td className={td}>{f.bodega}</td>
-            <td className={td}><p className="font-semibold">{f.lote}</p><p className="font-mono text-[11px] text-slate-500">{f.producto}</p><p className="max-w-80 text-slate-700">{f.glosa ?? '—'}</p></td>
+            <td className={td}><span className="font-semibold">{f.lote}</span></td><td className={`${td} font-mono text-[11px]`}>{f.producto}</td><td className={td}><Cut max="max-w-64">{f.glosa ?? '—'}</Cut></td>
             <td className={tdNum}>{fmtQty(f.qty)} <span className="text-slate-400">{f.unidad ?? ''}</span></td>
             <td className={tdNum}><input type="number" min={0} max={f.qty} step="any" value={cant[key(f)]} aria-label={`Cantidad a sincerar del lote ${f.lote}`}
               onChange={e => setCant(c => ({ ...c, [key(f)]: e.target.value }))}

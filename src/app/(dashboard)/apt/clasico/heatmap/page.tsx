@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -96,12 +97,13 @@ export default function AptHeatmapPage() {
           actions={<ExportButton onClick={exportar} />} bodyClassName="p-0">
           <div className={`transition-opacity ${q.loading ? 'opacity-60' : ''}`}>
             <div className="max-h-[680px] overflow-auto" onMouseLeave={() => setHover(null)}>
-              <DataTable className="w-full min-w-[960px] border-separate border-spacing-0 text-xs">
+              <DataTable className="whitespace-nowrap w-full min-w-[960px] border-separate border-spacing-0 text-xs">
                 <thead>
                   <tr>
                     <th className="sticky left-0 top-0 z-30 min-w-[220px] border-b border-slate-200 bg-slate-50 px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">
                       {DIMS.find(x => x.value === dim)!.label}
                     </th>
+                    {showSub && <th className="sticky top-0 z-20 border-b border-slate-200 bg-slate-50 px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">Glosa</th>}
                     {d.rangos.map((rg, i) => (
                       <th key={rg} className="sticky top-0 z-20 border-b border-slate-200 bg-slate-50 px-1 py-2 text-center text-[11px] font-bold text-slate-600">
                         <span className="mx-auto mb-1 block h-1 w-10 rounded-full" style={{ background: m.colors[i] }} />
@@ -118,8 +120,8 @@ export default function AptHeatmapPage() {
                     <tr key={r.clave} onClick={() => open(r)} className="group cursor-pointer">
                       <td className="sticky left-0 z-10 max-w-[260px] border-b border-slate-100 bg-white px-3 py-1.5 group-hover:bg-slate-50">
                         <p className="truncate font-semibold text-[#1F1D1B]" title={r.clave}>{r.clave}</p>
-                        {showSub && r.etiqueta && <p className="truncate text-[10px] text-slate-400" title={r.etiqueta}>{r.etiqueta}</p>}
                       </td>
+                      {showSub && <td className="border-b border-slate-100 px-3 py-1.5 text-slate-500 group-hover:bg-slate-50"><Cut max="max-w-56">{r.etiqueta || '—'}</Cut></td>}
                       {r.celdas.map((c, i) => {
                         const st = cellStyle(m.colors[i], intensity(c.tn, m.maxCell))
                         return (
@@ -132,8 +134,8 @@ export default function AptHeatmapPage() {
                         )
                       })}
                       <td className="border-b border-l border-slate-100 px-3 py-1.5 text-right group-hover:bg-slate-50">
-                        <p className="font-bold tabular-nums text-slate-900">{fmtTn(r.tn)}</p>
-                        <InlineBar value={r.tn} max={m.maxRow} />
+                        <div className="flex items-center justify-end gap-2"><span className="font-bold tabular-nums text-slate-900">{fmtTn(r.tn)}</span>
+                          <div className="w-12"><InlineBar value={r.tn} max={m.maxRow} /></div></div>
                       </td>
                       <td className="border-b border-slate-100 px-3 py-1.5 text-right tabular-nums text-slate-700 group-hover:bg-slate-50">{fmtInt(r.tn_dias)}</td>
                       <td className="border-b border-slate-100 px-3 py-1.5 text-right tabular-nums text-slate-700 group-hover:bg-slate-50">
@@ -145,10 +147,11 @@ export default function AptHeatmapPage() {
                 <tfoot>
                   <tr className="font-bold">
                     <td className="sticky bottom-0 left-0 z-20 border-t-2 border-slate-300 bg-slate-100 px-3 py-2 text-[11px] uppercase tracking-wide text-slate-600">Total top {fmtInt(d.rows.length)}</td>
+                    {showSub && <td className="sticky bottom-0 z-10 border-t-2 border-slate-300 bg-slate-100" />}
                     {m.colTot.map((v, i) => (
                       <td key={i} className="sticky bottom-0 z-10 border-t-2 border-slate-300 bg-slate-100 px-1 py-2 text-center tabular-nums text-slate-800">
                         {fmtTn(v)}
-                        <span className="block text-[10px] font-semibold text-slate-500">{fmtPct(m.tn > 0 ? (100 * v) / m.tn : null)}</span>
+                        <span className="ml-1 text-[10px] font-semibold text-slate-500">{fmtPct(m.tn > 0 ? (100 * v) / m.tn : null)}</span>
                       </td>
                     ))}
                     <td className="sticky bottom-0 z-10 border-l border-t-2 border-slate-300 bg-slate-100 px-3 py-2 text-right tabular-nums">{fmtTn(m.tn)}</td>

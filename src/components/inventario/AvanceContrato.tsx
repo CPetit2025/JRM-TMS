@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { ChevronDown, ChevronRight, Download, SlidersHorizontal, X } from 'lucide-react'
 import { ChartCard, ErrorBlock, LoadingBlock } from '@/components/apt/ui'
 import { DataTable } from '@/components/ui/data-table'
@@ -66,18 +67,19 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
   const totales = (t: AvanceTotal) => <>
     {tpair(t.contratado, t.tContratado, t.mixta)}{tpair(t.despachado, t.tDespachado, t.mixta)}{tpair(t.saldo, t.tSaldo, t.mixta)}
     {[0, 1, 2].map(i => <Fragment key={i}>{tpair(t.apt[i], t.tApt[i], t.mixta)}</Fragment>)}{tpair(t.porProducir, t.tPorProducir, t.mixta)}
-    <td className="px-2 py-1.5"><Bar d={t.tDespachado} a={t.tApt[0] + t.tApt[1] + t.tApt[2]} c={t.tContratado} /><span className="text-[10px]">{pct(t.tDespachado, t.tContratado)}</span></td><td />
+    <td className="px-2 py-1.5"><div className="flex items-center gap-1.5"><Bar d={t.tDespachado} a={t.tApt[0] + t.tApt[1] + t.tApt[2]} c={t.tContratado} /><span className="text-[10px]">{pct(t.tDespachado, t.tContratado)}</span></div></td><td />
   </>
-  const fila = (x: AvanceFila) => <tr key={x.item} className="border-b border-slate-100 align-top hover:bg-slate-50">
+  const fila = (x: AvanceFila) => <tr key={x.item} className="border-b border-slate-100 hover:bg-slate-50">
     {!agrupar && <td className="px-2 py-1.5 whitespace-nowrap">{x.lote}</td>}
     <td className="px-2 py-1.5 whitespace-nowrap font-semibold text-[#1F1D1B]">{x.item}</td>
-    <td className="px-2 py-1.5"><p className="font-mono text-[11px] text-slate-500">{x.producto}{x.pesoFuente === 'APT' && <span title="Peso promedio del ID en el APT (el ERP no tiene peso unitario)"> · peso APT</span>}{x.pesoFuente === 'ERP/100' && <span title="El ERP da el peso por ciento con unidad UND: se usa el peso por unidad (÷100)"> · peso ERP ÷100</span>}
-      {x.unidadDistinta && <span className="font-semibold text-amber-700" title="El APT lleva este ID en otra unidad: el stock no se asigna al ítem"> · otra unidad en APT</span>}</p>
-      <p className="max-w-80 text-slate-800">{x.glosa ?? '—'}</p>
-      {onKardex && <button type="button" onClick={() => onKardex(x.producto)} className="text-[11px] font-semibold text-[#1F1D1B] underline decoration-dotted">Kardex del ID</button>}</td>
+    <td className="px-2 py-1.5 font-mono text-[11px] text-slate-600">{x.producto}</td>
+    <td className="px-2 py-1.5"><Cut max="max-w-64" className="text-slate-800">{x.glosa ?? '—'}</Cut></td>
+    <td className="px-2 py-1.5 text-slate-500">{x.pesoFuente === 'APT' ? <span title="Peso promedio del ID en el APT (el ERP no tiene peso unitario)">APT</span> : x.pesoFuente === 'ERP/100' ? <span title="El ERP da el peso por ciento con unidad UND: se usa el peso por unidad (÷100)">ERP ÷100</span> : x.peso ? 'ERP' : '—'}</td>
+    <td className="px-2 py-1.5">{x.unidadDistinta ? <span className="font-semibold text-amber-700" title="El APT lleva este ID en otra unidad: el stock no se asigna al ítem">Otra unidad en APT</span> : '—'}</td>
+    {onKardex && <td className="px-2 py-1.5"><button type="button" onClick={() => onKardex(x.producto)} title="Ver el kardex del ID" className="text-[11px] font-semibold text-[#1F1D1B] underline decoration-dotted">Ver</button></td>}
     {pair(x.contratado, x.peso, true, x.unidad)}{pair(x.despachado, x.peso, true, x.unidad)}{pair(x.saldo, x.peso, true, x.unidad)}
     {pair(x.apt[0], x.peso, true, x.unidad)}{pair(x.apt[1], x.peso, true, x.unidad)}{pair(x.apt[2], x.peso, true, x.unidad)}{pair(x.porProducir, x.peso, true, x.unidad)}
-    <td className="px-2 py-1.5"><Bar d={x.despachado} a={x.enApt} c={x.contratado} /><span className="text-[10px] text-slate-500">{Math.round(x.avance * 100)} %</span></td>
+    <td className="px-2 py-1.5"><div className="flex items-center gap-1.5"><Bar d={x.despachado} a={x.enApt} c={x.contratado} /><span className="text-[10px] text-slate-500">{Math.round(x.avance * 100)} %</span></div></td>
     <td className="px-2 py-1.5"><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${ESTADO_CLS[x.estado]}`}>{x.estado}</span></td>
   </tr>
 
@@ -133,9 +135,9 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
         </div>
       </div>
       <div className="max-h-[36rem] overflow-auto border-t border-slate-200">
-        <DataTable dense sortable={false} className="min-w-[1400px] text-xs">
+        <DataTable dense sortable={false} className="whitespace-nowrap min-w-[1400px] text-xs">
           <thead>
-            <tr>{!agrupar && <th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Lote</th>}<th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Ítem</th><th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>ID + glosa</th>
+            <tr>{!agrupar && <th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Lote</th>}<th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Ítem</th><th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>ID</th><th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Glosa</th><th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Peso</th><th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Nota</th>{onKardex && <th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Kardex</th>}
               {GRUPOS.map(([g, c]) => <th key={g} scope="colgroup" colSpan={span} className={`${thc} top-0 text-center ${c}`}>{g}</th>)}
               <th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Avance</th><th scope="col" rowSpan={2} className={`${thc} top-0 bg-slate-50 text-left`}>Estado</th></tr>
             <tr>{GRUPOS.map(([g]) => <Fragment key={g}>{und && <th scope="col" className={`${thc} top-7 bg-slate-50 text-right`}>Cant.</th>}{ton && <th scope="col" className={`${thc} top-7 bg-slate-50 text-right`}>TN</th>}</Fragment>)}</tr>
@@ -145,13 +147,13 @@ export function AvanceContrato({ q, ot, cliente, productos, onKardex }: { q: str
             {agrupar ? lotesVista.map(l => { const g = filas.filter(x => x.lote === l), cerrado = cerrados.has(l)
               return <Fragment key={l}>
                 <tr className="cursor-pointer border-b border-slate-200 bg-slate-100 font-bold text-[#1F1D1B]" onClick={() => setCerrados(s => { const n = new Set(s); if (n.has(l)) n.delete(l); else n.add(l); return n })}>
-                  <td colSpan={2} className="px-2 py-1.5"><button type="button" aria-expanded={!cerrado} className="flex items-center gap-1">{cerrado ? <ChevronRight className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}{l} · {fmtN(g.length)} ítems</button></td>
+                  <td colSpan={onKardex ? 6 : 5} className="px-2 py-1.5"><button type="button" aria-expanded={!cerrado} className="flex items-center gap-1">{cerrado ? <ChevronRight className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}{l} · {fmtN(g.length)} ítems</button></td>
                   {totales(totalAvance(g))}
                 </tr>
                 {!cerrado && g.map(fila)}
               </Fragment> }) : filas.map(fila)}
           </tbody>
-          <tfoot><tr className="sticky bottom-0 bg-[#1F1D1B] font-bold text-white"><td colSpan={agrupar ? 2 : 3} className="px-2 py-1.5">Total filtrado · {fmtN(TF.n)} ítems</td>{totales(TF)}</tr></tfoot>
+          <tfoot><tr className="sticky bottom-0 bg-[#1F1D1B] font-bold text-white"><td colSpan={(agrupar ? 5 : 6) + (onKardex ? 1 : 0)} className="px-2 py-1.5">Total filtrado · {fmtN(TF.n)} ítems</td>{totales(TF)}</tr></tfoot>
         </DataTable>
       </div>
     </ChartCard>

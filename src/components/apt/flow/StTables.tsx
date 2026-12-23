@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { usePagination } from '@/lib/use-pagination'
 
@@ -92,11 +93,13 @@ export function StDetenidoTable({ rows }: { rows: Det[] }) {
         <ExportButton onClick={exportar} disabled={!shown.length} />
       </>}>
       <div className="max-h-[520px] overflow-auto">
-        <DataTable className="w-full min-w-[900px] text-xs">
+        <DataTable className="whitespace-nowrap w-full min-w-[900px] text-xs">
           <thead>
             <tr>
               <SortTh label="Lote" k="lote" sort={sort} desc={desc} onSort={onSort} align="left" />
+              <SortTh label="Documento" k="documento" sort={sort} desc={desc} onSort={onSort} align="left" />
               <SortTh label="Producto" k="producto" sort={sort} desc={desc} onSort={onSort} align="left" />
+              <SortTh label="Glosa" k="glosa" sort={sort} desc={desc} onSort={onSort} align="left" />
               <SortTh label="Cliente" k="cliente" sort={sort} desc={desc} onSort={onSort} align="left" />
               <SortTh label="Llegó desde" k="desde" sort={sort} desc={desc} onSort={onSort} align="center" />
               <SortTh label="Fecha llegada" k="fecha_llegada" sort={sort} desc={desc} onSort={onSort} align="center" />
@@ -109,12 +112,10 @@ export function StDetenidoTable({ rows }: { rows: Det[] }) {
               <tr key={r.layer_id} className={`border-b border-slate-100 ${rowTone(r.dias)}`}>
                 <td className="whitespace-nowrap px-3 py-2">
                   <Link href={traceHref(r.lote)} className="font-bold text-[#1F1D1B] hover:text-[#cf152d] hover:underline">{r.lote}</Link>
-                  {r.documento && <p className="text-[10px] text-slate-400">Doc. {r.documento}</p>}
                 </td>
-                <td className="max-w-[320px] px-3 py-2">
-                  <p className="font-mono text-[11px] text-slate-700">{r.producto}</p>
-                  <p className="truncate text-[11px] text-slate-500" title={r.glosa || ''}>{r.glosa || '—'}</p>
-                </td>
+                <td className="px-3 py-2 text-slate-600">{r.documento || '—'}</td>
+                <td className="px-3 py-2 font-mono text-[11px] text-slate-700">{r.producto}</td>
+                <td className="px-3 py-2 text-slate-600"><Cut max="max-w-72">{r.glosa || '—'}</Cut></td>
                 <td className="max-w-[200px] truncate px-3 py-2 text-slate-600" title={r.cliente || ''}>
                   {r.cliente || <span className="italic text-slate-400">Sin cliente</span>}
                 </td>
@@ -132,12 +133,12 @@ export function StDetenidoTable({ rows }: { rows: Det[] }) {
                 <td className="px-3 py-2 text-right font-bold tabular-nums text-[#1F1D1B]">{fmtTn(r.tn)}</td>
               </tr>
             ))}
-            {!shown.length && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Sin material detenido con estos criterios</td></tr>}
+            {!shown.length && <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-400">Sin material detenido con estos criterios</td></tr>}
           </tbody>
           {shown.length > 0 && (
             <tfoot>
               <tr className="sticky bottom-0 border-t-2 border-slate-300 bg-slate-100 font-bold">
-                <td className="px-3 py-2" colSpan={6}>Total</td>
+                <td className="px-3 py-2" colSpan={8}>Total</td>
                 <td className="px-3 py-2 text-right tabular-nums text-[#1F1D1B]">{fmtTn(tn)}</td>
               </tr>
             </tfoot>
@@ -177,12 +178,15 @@ export function StRetornosTable({ rows, extra }: { rows: Ret[]; extra?: ReactNod
       info="Material que se pasó a ST para guiar y volvió a 647/540 sin despacharse: doble manipuleo y señal de programación de despacho fallida."
       actions={<>{extra}<SearchBox value={search} onChange={setSearch} /><ExportButton onClick={exportar} disabled={!shown.length} /></>}>
       <div className="max-h-[460px] overflow-auto">
-        <DataTable className="w-full min-w-[720px] text-xs">
+        <DataTable className="whitespace-nowrap w-full min-w-[720px] text-xs">
           <thead>
             <tr>
               <SortTh label="Fecha" k="fecha" sort={sort} desc={desc} onSort={onSort} align="center" />
               <SortTh label="Lote" k="lote" sort={sort} desc={desc} onSort={onSort} align="left" />
+              <SortTh label="Lote destino" k="lote_destino" sort={sort} desc={desc} onSort={onSort} align="left" />
               <SortTh label="Producto" k="producto" sort={sort} desc={desc} onSort={onSort} align="left" />
+              <SortTh label="Glosa" k="glosa" sort={sort} desc={desc} onSort={onSort} align="left" />
+              <SortTh label="Cliente" k="cliente" sort={sort} desc={desc} onSort={onSort} align="left" />
               <SortTh label="Hacia" k="hacia" sort={sort} desc={desc} onSort={onSort} align="center" />
               <SortTh label="TN" k="tn" sort={sort} desc={desc} onSort={onSort} />
               <SortTh label="Días en ST" k="dias_st" sort={sort} desc={desc} onSort={onSort} align="center" />
@@ -195,14 +199,11 @@ export function StRetornosTable({ rows, extra }: { rows: Ret[]; extra?: ReactNod
                 <td className="whitespace-nowrap px-3 py-2 text-center tabular-nums">{fmtDate(r.fecha)}</td>
                 <td className="whitespace-nowrap px-3 py-2">
                   <Link href={traceHref(r.lote)} className="font-bold text-[#1F1D1B] hover:text-[#cf152d] hover:underline">{r.lote}</Link>
-                  {r.lote_destino && r.lote_destino !== r.lote && <p className="text-[10px] text-slate-500">→ {r.lote_destino}</p>}
                 </td>
-                <td className="max-w-[280px] px-3 py-2">
-                  <p className="font-mono text-[11px] text-slate-700">{r.producto}</p>
-                  <p className="truncate text-[11px] text-slate-500" title={[r.glosa, r.cliente].filter(Boolean).join(' · ')}>
-                    {r.cliente ? <b className="font-semibold text-slate-600">{r.cliente} · </b> : null}{r.glosa || ''}
-                  </p>
-                </td>
+                <td className="px-3 py-2 text-slate-600">{r.lote_destino && r.lote_destino !== r.lote ? r.lote_destino : '—'}</td>
+                <td className="px-3 py-2 font-mono text-[11px] text-slate-700">{r.producto}</td>
+                <td className="px-3 py-2 text-slate-600"><Cut max="max-w-64">{r.glosa || '—'}</Cut></td>
+                <td className="px-3 py-2 text-slate-600"><Cut max="max-w-48">{r.cliente || '—'}</Cut></td>
                 <td className="px-3 py-2 text-center"><StAlmacenChip a={r.hacia} /></td>
                 <td className="px-3 py-2 text-right font-bold tabular-nums text-[#1F1D1B]">{fmtTn(r.tn)}</td>
                 <td className="px-3 py-2 text-center">
@@ -213,7 +214,7 @@ export function StRetornosTable({ rows, extra }: { rows: Ret[]; extra?: ReactNod
                 <td className="px-3 py-2 tabular-nums text-slate-600">{r.documento || '—'}</td>
               </tr>
             ))}
-            {!shown.length && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Sin retornos en el periodo</td></tr>}
+            {!shown.length && <tr><td colSpan={10} className="px-3 py-8 text-center text-slate-400">Sin retornos en el periodo</td></tr>}
           </tbody>
         </DataTable>
       </div>

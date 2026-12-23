@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowRight, GitBranch, Search } from 'lucide-react'
@@ -85,23 +86,23 @@ export default function InventarioTrazabilidadPage() {
             </Table>
           </ChartCard>}
           {(d.saldo?.length ?? 0) > 0 && <ChartCard title="Saldo actual de estos lotes" subtitle="Lo que todavía está en alguna bodega">
-            <Table head={<tr><th className={th}>Bodega</th><th className={th}>Producto</th><th className={th}>Lote</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Peso</th><th className={th}>Ingreso</th></tr>}>
-              {d.saldo!.map((s, i) => <tr key={i}><td className={td}>{s.bodega}</td><td className={td}><p className="font-mono text-[11px] text-slate-500">{s.producto}</p><p className="max-w-72 text-slate-700">{d.movimientos?.find(m => m.producto === s.producto && m.glosa)?.glosa ?? '—'}</p></td><td className={td}>{s.lote ?? '—'}</td>
-                <td className={tdNum}>{fmtQty(s.qty)}{s.inferido > 0 && <span className="ml-1 text-[10px] text-amber-700">({fmtQty(s.inferido)} inferido)</span>}</td>
+            <Table head={<tr><th className={th}>Bodega</th><th className={th}>Producto</th><th className={th}>Glosa</th><th className={th}>Lote</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Inferido</th><th className={`${th} text-right`}>Peso</th><th className={th}>Ingreso</th></tr>}>
+              {d.saldo!.map((s, i) => <tr key={i}><td className={td}>{s.bodega}</td><td className={`${td} font-mono text-[11px] text-slate-600`}>{s.producto}</td><td className={td}><Cut max="max-w-72">{d.movimientos?.find(m => m.producto === s.producto && m.glosa)?.glosa ?? '—'}</Cut></td><td className={td}>{s.lote ?? '—'}</td>
+                <td className={tdNum}>{fmtQty(s.qty)}</td><td className={`${tdNum} text-amber-700`}>{s.inferido > 0 ? fmtQty(s.inferido) : '—'}</td>
                 <td className={tdNum}>{fmtPeso(s.kg)}</td><td className={td}>{s.fecha_ingreso ? fmtDate(s.fecha_ingreso) : 'Saldo inicial'}</td></tr>)}
             </Table>
           </ChartCard>}
           <ChartCard title="Movimientos" subtitle={bodega ? `Solo ${bodega} · toque la tarjeta otra vez para ver todos` : 'En orden cronológico · toque una bodega para filtrar'}>
-            <Table empty={!moves.length} head={<tr><th className={th}>Fecha</th><th className={th}>Bodega</th><th className={th}>Movimiento</th><th className={th}>Documento</th><th className={th}>Producto</th><th className={th}>Lote</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Peso</th><th className={th}>Cliente / proveedor</th></tr>}>
+            <Table empty={!moves.length} head={<tr><th className={th}>Fecha</th><th className={th}>Bodega</th><th className={th}>Movimiento</th><th className={th}>Tipo doc.</th><th className={th}>Documento</th><th className={th}>Referencia</th><th className={th}>Producto</th><th className={th}>Glosa</th><th className={th}>Lote</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Peso</th><th className={th}>Cliente / proveedor</th></tr>}>
               {moves.map(m => <tr key={m.id} className="hover:bg-slate-50">
                 <td className={`${td} whitespace-nowrap`}>{fmtDate(m.fecha)}</td><td className={td}>{m.bodega}</td>
-                <td className={td}><span className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold text-white" style={{ background: CLASE_COLOR[m.clase] ?? '#94a3b8' }}>{m.side === 'E' ? '↓' : '↑'} {CLASE_LABEL[m.clase] ?? m.clase}</span>
-                  <p className="mt-0.5 text-[10px] text-slate-500">{m.tipodocto}</p></td>
-                <td className={td}>{m.numero}{m.num_rel && <p className="text-[10px] text-slate-500">{m.doc_rel ? `${m.doc_rel}: ` : 'Ref.: '}{m.num_rel}</p>}</td>
-                <td className={td}><p className="font-mono text-[11px] text-slate-500">{m.producto}</p><p className="max-w-72 text-slate-700">{m.glosa}</p></td>
+                <td className={td}><span className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold text-white" style={{ background: CLASE_COLOR[m.clase] ?? '#94a3b8' }}>{m.side === 'E' ? '↓' : '↑'} {CLASE_LABEL[m.clase] ?? m.clase}</span></td>
+                <td className={td}>{m.tipodocto || '—'}</td>
+                <td className={td}>{m.numero}</td><td className={td}>{m.num_rel ? `${m.doc_rel ? `${m.doc_rel}: ` : ''}${m.num_rel}` : '—'}</td>
+                <td className={`${td} font-mono text-[11px] text-slate-600`}>{m.producto}</td><td className={td}><Cut max="max-w-72">{m.glosa ?? '—'}</Cut></td>
                 <td className={td}>{m.lote ?? '—'}</td>
                 <td className={`${tdNum} ${m.cantidad < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{fmtQty(m.cantidad)} <span className="text-slate-400">{m.unidad}</span></td>
-                <td className={tdNum}>{m.kg ? fmtPeso(m.kg) : '—'}</td><td className={td}>{m.razon_social ?? '—'}</td>
+                <td className={tdNum}>{m.kg ? fmtPeso(m.kg) : '—'}</td><td className={td}><Cut max="max-w-56">{m.razon_social ?? '—'}</Cut></td>
               </tr>)}
             </Table>
           </ChartCard>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { Download, Search } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
@@ -80,14 +81,14 @@ function Doc({ documento }: { documento: string }) {
 function Docs({ filas }: { filas: InvReprocesoDoc[] }) {
   return (
     <Table empty={!filas.length} head={<tr>
-      <th className={th}>OT</th><th className={th}>Documento</th><th className={th}>Material</th><th className={th}>Und.</th>
+      <th className={th}>OT</th><th className={th}>Documento</th><th className={th}>Estado</th><th className={th}>Fecha contrato</th><th className={th}>Código</th><th className={th}>Glosa</th><th className={th}>Und.</th>
       <th className={`${th} text-right`}>Contratado</th><th className={`${th} text-right`}>Pendiente ERP</th>
       <th className={`${th} text-right`}>Producido</th><th className={`${th} text-right`}>Kg prod.</th>
       <th className={`${th} text-right`}>Despachado</th><th className={`${th} text-right`}>Kg desp.</th><th className={th}>Guías</th></tr>}>
       {filas.map(x => <tr key={`${x.documento}|${x.producto}`} className="hover:bg-slate-50">
         <td className={`${td} font-bold`}>{x.ot ?? '—'}</td>
-        <td className={td}><Doc documento={x.documento} />{x.estado && <span className="block text-[10px] text-slate-500">{x.estado} · {dmy(x.fecha_contrato)}</span>}</td>
-        <td className={`${td} max-w-80`}><span className="block truncate" title={x.glosa ?? ''}>{x.glosa ?? '—'}</span><span className="text-[10px] text-slate-500">{x.producto}</span></td>
+        <td className={td}><Doc documento={x.documento} /></td><td className={td}>{x.estado || '—'}</td><td className={td}>{x.estado ? dmy(x.fecha_contrato) : '—'}</td>
+        <td className={`${td} font-mono text-[11px]`}>{x.producto}</td><td className={td}><Cut max="max-w-72">{x.glosa ?? '—'}</Cut></td>
         <td className={td}>{x.unidad ?? '—'}</td>
         <td className={tdNum}>{cant(x.contratado)}</td><td className={tdNum}>{cant(x.pendiente)}</td>
         <td className={tdNum}>{x.prod_cant ? cant(x.prod_cant) : '—'}</td><td className={tdNum}>{kg(x.prod_kg)}</td>
@@ -102,12 +103,12 @@ function Movs({ filas }: { filas: InvReprocesoMov[] }) {
   return (
     <Table empty={!filas.length} head={<tr>
       <th className={th}>Fecha</th><th className={th}>Tipo</th><th className={th}>Bodega</th><th className={th}>Documento</th><th className={th}>Guía / número</th>
-      <th className={th}>Material</th><th className={`${th} text-right`}>Cantidad</th><th className={th}>Und.</th><th className={`${th} text-right`}>Kg</th></tr>}>
+      <th className={th}>Código</th><th className={th}>Glosa</th><th className={`${th} text-right`}>Cantidad</th><th className={th}>Und.</th><th className={`${th} text-right`}>Kg</th></tr>}>
       {filas.map((x, i) => <tr key={i} className="hover:bg-slate-50">
         <td className={td}>{dmy(x.fecha)}</td>
         <td className={td}><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${x.tipo === 'DESPACHO' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'}`}>{x.tipo === 'DESPACHO' ? 'Despacho' : 'Producción'}</span></td>
         <td className={`${td} text-xs`}>{x.bodega}</td><td className={td}><Doc documento={x.documento} /></td><td className={`${td} text-xs`}>{x.numero}</td>
-        <td className={`${td} max-w-80`}><span className="block truncate" title={x.glosa ?? ''}>{x.glosa ?? '—'}</span><span className="text-[10px] text-slate-500">{x.producto}</span></td>
+        <td className={`${td} font-mono text-[11px]`}>{x.producto}</td><td className={td}><Cut max="max-w-72">{x.glosa ?? '—'}</Cut></td>
         <td className={tdNum}>{cant(x.cantidad)}</td><td className={td}>{x.unidad ?? '—'}</td><td className={tdNum}>{kg(x.kg)}</td>
       </tr>)}
     </Table>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { AlertTriangle, CheckCircle2, Clock, Database, History, RefreshCw, Undo2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -252,7 +253,7 @@ export function ErpSinAltaModal({ open, onClose, onAlta, onAuto }: {
         {estado === 'error' && <p className="rounded-lg bg-rose-50 p-3 text-rose-800">No se pudo consultar el ERP.</p>}
         {estado !== 'pendiente' && estado !== 'error' && (
           <div className="max-h-[60vh] overflow-auto rounded-lg border border-slate-200">
-            <table className="w-full text-left text-xs">
+            <table className="whitespace-nowrap w-full text-left text-xs">
               <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase text-slate-500"><tr>
                 <th className="px-3 py-2">Documento</th><th className="px-3 py-2">Tipo</th><th className="px-3 py-2">Cliente</th><th className="px-3 py-2">Contrato</th>
                 <th className="px-3 py-2">Último despacho</th><th className="px-3 py-2">OT</th><th className="px-3 py-2"><span className="sr-only">Acción</span></th></tr></thead>
@@ -348,19 +349,19 @@ export function ErpCorreccionesModal({ open, onClose, canSync, onChanged }: { op
         {estado === 'error' && <p className="rounded-lg bg-rose-50 p-3 text-rose-800">No se pudo consultar el historial.</p>}
         {estado === 'listo' && (
           <div className="max-h-[55vh] overflow-auto rounded-lg border border-slate-200">
-            <table className="w-full text-left text-xs">
+            <table className="whitespace-nowrap w-full text-left text-xs">
               <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase text-slate-500"><tr>
-                <th className="px-3 py-2">Fecha</th><th className="px-3 py-2">OT</th><th className="px-3 py-2">Antes → Ahora</th><th className="px-3 py-2">Solicitudes</th>
+                <th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Registró</th><th className="px-3 py-2">OT</th><th className="px-3 py-2">Antes</th><th className="px-3 py-2">Ahora</th><th className="px-3 py-2">RUC</th><th className="px-3 py-2">Cliente nuevo</th><th className="px-3 py-2">Corregidas</th><th className="px-3 py-2">Conservadas</th><th className="px-3 py-2">Aplicadas después</th>
                 <th className="px-3 py-2">Estado</th>{admin && <th className="px-3 py-2"><span className="sr-only">Acciones</span></th>}</tr></thead>
               <tbody className="divide-y divide-slate-100">
-                {!rows?.length && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">Sin correcciones registradas.</td></tr>}
+                {!rows?.length && <tr><td colSpan={12} className="px-3 py-6 text-center text-slate-400">Sin correcciones registradas.</td></tr>}
                 {pg.pageRows.map(c => (
                   <tr key={c.id}>
-                    <td className="whitespace-nowrap px-3 py-2">{fmtDateTime(c.created_at)}<span className="block text-[10px] text-slate-400">{c.creado_por || ''}</span></td>
+                    <td className="whitespace-nowrap px-3 py-2">{fmtDateTime(c.created_at)}</td><td className="px-3 py-2">{c.creado_por || '—'}</td>
                     <td className="px-3 py-2 font-semibold text-[#1F1D1B]">{c.ot}</td>
-                    <td className="px-3 py-2">{c.old_client_name || 'Sin cliente'} → <strong>{c.new_client_name || c.cliente_erp}</strong>
-                      <span className="block text-[10px] text-slate-500">RUC {c.ruc_erp}{c.client_created ? ' · cliente registrado desde el ERP' : ''}</span></td>
-                    <td className="px-3 py-2">{c.abiertas} corregidas · {c.conservadas} conservadas{c.closed_applied_at ? ` · ${c.closed_applied ?? 0} aplicadas después` : ''}</td>
+                    <td className="px-3 py-2"><Cut max="max-w-44">{c.old_client_name || 'Sin cliente'}</Cut></td><td className="px-3 py-2"><Cut max="max-w-44" className="font-bold">{c.new_client_name || c.cliente_erp}</Cut></td>
+                    <td className="px-3 py-2">{c.ruc_erp}</td><td className="px-3 py-2">{c.client_created ? 'Sí, desde el ERP' : 'No'}</td>
+                    <td className="px-3 py-2">{c.abiertas}</td><td className="px-3 py-2">{c.conservadas}</td><td className="px-3 py-2">{c.closed_applied_at ? c.closed_applied ?? 0 : '—'}</td>
                     <td className="px-3 py-2">{c.reverted_at ? <span className="text-slate-500" title={c.revert_motivo || ''}><History className="mr-0.5 inline h-3 w-3" aria-hidden="true" />Revertida {fmtDate(c.reverted_at)}</span>
                       : c.closed_applied_at ? <span title={c.closed_motivo || ''}>Aplicada a cerradas</span> : 'Vigente'}</td>
                     {admin && <td className="whitespace-nowrap px-3 py-2 text-right">{!c.reverted_at && <>

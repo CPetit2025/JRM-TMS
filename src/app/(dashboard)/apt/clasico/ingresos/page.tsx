@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { Download, Filter, Loader2, PackagePlus, RotateCcw, Search, X } from 'lucide-react'
@@ -124,7 +125,7 @@ export default function AptIngresosPage() {
 
       <details className="rounded-xl border border-slate-200 bg-white" open>
         <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-[#1F1D1B]">Ingresos por cliente <span className="font-normal text-slate-500">· clic en un cliente para filtrar</span></summary>
-        <div className={`overflow-x-auto border-t border-slate-100 ${loading ? 'opacity-60' : ''}`}><table className="w-full text-sm">
+        <div className={`overflow-x-auto border-t border-slate-100 ${loading ? 'opacity-60' : ''}`}><table className="whitespace-nowrap w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500">
             <tr><th className="px-3 py-2 text-left">Cliente</th><th className="px-3 py-2 text-right">OT</th><th className="px-3 py-2 text-right">Lotes</th><th className="px-3 py-2 text-right">Cantidad</th><th className="px-3 py-2 text-right">TN</th></tr>
             <tr>{filterCell('cliente', 'Buscar cliente…')}<th colSpan={4} /></tr>
@@ -150,33 +151,34 @@ export default function AptIngresosPage() {
             <span className="text-slate-500">{fmtInt(d.totales.filas)} filas</span>
           </div>
         </div>
-        <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}><table className="w-full text-sm">
+        <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}><table className="whitespace-nowrap w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500">
             <tr>
               {vista === 'detalle' && <th className="px-3 py-2 text-left">Fecha</th>}
-              <th className="px-3 py-2 text-left">OT</th><th className="px-3 py-2 text-left">Lote</th><th className="px-3 py-2 text-left">Cliente</th><th className="px-3 py-2 text-left">Glosa</th>
+              <th className="px-3 py-2 text-left">OT</th><th className="px-3 py-2 text-left">Lote</th><th className="px-3 py-2 text-left">Cliente</th><th className="px-3 py-2 text-left">Glosa</th><th className="px-3 py-2 text-left">Producto</th>
               <th className="px-3 py-2 text-right">Cantidad</th><th className="px-3 py-2 text-right">Peso (kg)</th>
-              {vista === 'resumen' ? <th className="px-3 py-2 text-left">Ingresó</th> : <th className="px-3 py-2 text-left">Documento</th>}
+              {vista === 'resumen' ? <><th className="px-3 py-2 text-left">Primer ingreso</th><th className="px-3 py-2 text-left">Último ingreso</th><th className="px-3 py-2 text-right">Ingresos</th></> : <th className="px-3 py-2 text-left">Documento</th>}
             </tr>
             <tr>
               {vista === 'detalle' && <th />}
               {filterCell('ot', '16533')}{filterCell('lote', 'S001')}{filterCell('cliente', 'Razón social')}{filterCell('glosa', 'Poste, marco…')}
-              <th /><th />
-              {vista === 'detalle' ? filterCell('documento', 'N.° documento') : <th />}
+              <th /><th /><th />
+              {vista === 'detalle' ? filterCell('documento', 'N.° documento') : <><th /><th /><th /></>}
             </tr>
           </thead>
           <tbody>
-            {!d.rows.length && <tr><td colSpan={8} className="px-3 py-8"><EmptyState title="Sin ingresos para estos filtros"><button type="button" onClick={clearColumns} className="font-semibold text-[#1F1D1B] underline">Quitar filtros</button>{' · '}<Link href="/apt/clasico/cargas" className="font-semibold text-[#1F1D1B] underline">Revisar cargas</Link></EmptyState></td></tr>}
+            {!d.rows.length && <tr><td colSpan={10} className="px-3 py-8"><EmptyState title="Sin ingresos para estos filtros"><button type="button" onClick={clearColumns} className="font-semibold text-[#1F1D1B] underline">Quitar filtros</button>{' · '}<Link href="/apt/clasico/cargas" className="font-semibold text-[#1F1D1B] underline">Revisar cargas</Link></EmptyState></td></tr>}
             {d.rows.map((r, i) => <tr key={`${r.lote}-${r.producto}-${r.fecha ?? ''}-${i}`} className="border-t border-slate-100 align-top">
               {vista === 'detalle' && <td className="whitespace-nowrap px-3 py-2">{fmtDate(r.fecha)}</td>}
               <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#1F1D1B]">{r.ot}</td>
               <td className="whitespace-nowrap px-3 py-2"><Link href={`/apt/clasico/lote/${encodeURIComponent(r.lote)}`} className="hover:underline">{r.lote}</Link></td>
-              <td className={`min-w-40 px-3 py-2 ${r.cliente === SIN_CLIENTE ? 'italic text-amber-800' : ''}`}>{r.cliente}</td>
-              <td className="min-w-64 px-3 py-2">{r.glosa || '—'}<span className="block text-[11px] text-slate-400">{r.producto}</span></td>
+              <td className={`px-3 py-2 ${r.cliente === SIN_CLIENTE ? 'italic text-amber-800' : ''}`}><Cut max="max-w-72">{r.cliente}</Cut></td>
+              <td className="px-3 py-2"><Cut max="max-w-80">{r.glosa || '—'}</Cut></td>
+              <td className="px-3 py-2 font-mono text-xs text-slate-600">{r.producto}</td>
               <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums">{qty(r.cantidad)} <span className="text-xs font-normal text-slate-500">{r.unidad || ''}</span></td>
               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{kg(r.kg)}</td>
               {vista === 'resumen'
-                ? <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-600">{r.primera === r.ultima ? fmtDate(r.primera) : `${fmtDate(r.primera)} – ${fmtDate(r.ultima)}`}{(r.ingresos ?? 0) > 1 && <span className="block text-slate-400">{r.ingresos} ingresos</span>}</td>
+                ? <><td className="px-3 py-2 text-xs text-slate-600">{fmtDate(r.primera)}</td><td className="px-3 py-2 text-xs text-slate-600">{fmtDate(r.ultima)}</td><td className="px-3 py-2 text-right text-xs tabular-nums text-slate-600">{r.ingresos ?? '—'}</td></>
                 : <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-600">{r.documento || '—'}</td>}
             </tr>)}
           </tbody>

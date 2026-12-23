@@ -56,10 +56,10 @@ export function VerificationPanel({ v, full = false }: { v: InvVerify; full?: bo
       </ul>
       {full && <div className="mt-4">
         <p className="mb-2 text-xs text-slate-500">Cuadre por bodega, en cantidades: saldo calculado = saldo inicial + entradas − salidas del archivo; debe ser igual al saldo del modelo (diferencia 0).</p>
-        <Table empty={!v.cuadre.length} head={<tr><th className={th}>Bodega</th><th className={`${th} text-right`}>Inicial</th><th className={`${th} text-right`}>Entradas</th><th className={`${th} text-right`}>Salidas</th><th className={`${th} text-right`}>Saldo calculado</th><th className={`${th} text-right`}>Saldo modelo</th><th className={`${th} text-right`}>Diferencia</th><th className={th}>Cuadra</th></tr>}>
+        <Table empty={!v.cuadre.length} head={<tr><th className={th}>Bodega</th><th className={th}>Tipo</th><th className={`${th} text-right`}>Inicial</th><th className={`${th} text-right`}>Inicial inferido</th><th className={`${th} text-right`}>Entradas</th><th className={`${th} text-right`}>Salidas</th><th className={`${th} text-right`}>Saldo calculado</th><th className={`${th} text-right`}>Saldo modelo</th><th className={`${th} text-right`}>Diferencia</th><th className={th}>Cuadra</th></tr>}>
           {v.cuadre.map(r => <tr key={r.bodega} className={r.ok ? '' : 'bg-red-50'}>
-            <td className={td}><p className="font-semibold text-slate-800">{r.bodega}</p><KindBadge kind={r.kind} /></td>
-            <td className={tdNum}>{fmtQty(r.saldo_inicial_foto + r.saldo_inicial_inferido)}{r.saldo_inicial_inferido > 0 && <p className="text-[10px] text-amber-700">{fmtQty(r.saldo_inicial_inferido)} inferido</p>}</td>
+            <td className={td}><span className="font-semibold text-slate-800">{r.bodega}</span></td><td className={td}><KindBadge kind={r.kind} /></td>
+            <td className={tdNum}>{fmtQty(r.saldo_inicial_foto + r.saldo_inicial_inferido)}</td><td className={`${tdNum} text-amber-700`}>{r.saldo_inicial_inferido > 0 ? fmtQty(r.saldo_inicial_inferido) : '—'}</td>
             <td className={tdNum}>{fmtQty(r.entradas_archivo)}</td><td className={tdNum}>{fmtQty(r.salidas_archivo)}</td>
             <td className={tdNum}>{fmtQty(r.saldo_calculado)}</td><td className={tdNum}>{fmtQty(r.saldo_modelo)}</td>
             <td className={`${tdNum} ${r.diferencia ? 'font-bold text-red-700' : ''}`}>{fmtQty(r.diferencia)}</td>

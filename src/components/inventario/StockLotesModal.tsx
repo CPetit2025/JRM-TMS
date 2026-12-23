@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { Download, Loader2, Printer, Search } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import { ErrorBlock, LoadingBlock } from '@/components/apt/ui'
@@ -16,12 +17,12 @@ import { conItems, type StockItemFila } from '@/lib/inventario/avance-contrato'
 import { imprimirHoja } from './imprimir'
 import { SincProponer } from './SincProponer'
 
-const COLS: Array<{ k: keyof StockItemFila; l: string; left?: boolean }> = [
-  { k: 'bodega', l: 'Bodega', left: true }, { k: 'items', l: 'Ítem', left: true }, { k: 'producto', l: 'Producto', left: true }, { k: 'lote', l: 'Lote', left: true },
+const COLS: Array<{ k: keyof StockItemFila | 'almacen'; l: string; left?: boolean }> = [
+  { k: 'bodega', l: 'Bodega', left: true }, { k: 'almacen', l: 'Almacén', left: true }, { k: 'items', l: 'Ítem', left: true }, { k: 'producto', l: 'Producto', left: true }, { k: 'glosa', l: 'Glosa', left: true }, { k: 'lote', l: 'Lote', left: true },
   { k: 'qty', l: 'Stock' }, { k: 'kg', l: 'Peso' }, { k: 'despachado', l: 'Despachado' }, { k: 'pendiente', l: 'Pendiente' },
   { k: 'ultimo_despacho', l: 'Último despacho', left: true }, { k: 'fecha_ingreso', l: 'Ingreso', left: true }, { k: 'dias_bodega', l: 'En bodega' },
 ]
-const TEXTO = ['bodega', 'items', 'producto', 'lote']
+const TEXTO = ['bodega', 'almacen', 'items', 'producto', 'glosa', 'lote']
 
 export function StockLotesModal({ ot, cliente, producto, alms, onClose, onFicha }: {
   ot: string; cliente?: string | null; producto?: string; alms: string[]; onClose: () => void; onFicha: () => void
@@ -46,7 +47,7 @@ export function StockLotesModal({ ot, cliente, producto, alms, onClose, onFicha 
       && (!alms.length || alms.includes(aptAlmacen(f.bodega) ?? '')))
     const t = q.trim().toUpperCase()
     const out = conItems(base, li.data?.lineas ?? []).filter(f => !t || `${f.bodega} ${f.items} ${f.producto} ${f.glosa ?? ''} ${f.lote ?? ''}`.toUpperCase().includes(t))
-    const val = (f: StockItemFila) => f[sort.k as keyof StockItemFila] as string | number | null
+    const val = (f: StockItemFila) => sort.k === 'almacen' ? aptAlmacen(f.bodega) : f[sort.k as keyof StockItemFila] as string | number | null
     // Vacíos al final; empate por peso
     return out.sort((a, b) => {
       const x = val(a), y = val(b)
@@ -82,9 +83,9 @@ export function StockLotesModal({ ot, cliente, producto, alms, onClose, onFicha 
         <Table empty={!filas.length} head={<tr>{puede && <th className={th}><span className="sr-only">Elegir para sincerar</span></th>}{COLS.map(c => <SortTh key={c.k} label={c.l} k={c.k} sort={sort.k} desc={sort.desc} onSort={onSort} align={c.left ? 'left' : 'right'} />)}</tr>}>
           {filas.map(f => <tr key={kf(f)} className={sel.has(kf(f)) ? 'bg-red-50' : 'hover:bg-slate-50'}>
             {puede && <td className={td}><input type="checkbox" checked={sel.has(kf(f))} disabled={!f.lote} onChange={() => toggle(kf(f))} aria-label={`Sincerar el lote ${f.lote ?? ''} de ${f.bodega}`} className="h-4 w-4" /></td>}
-            <td className={td}><p className="font-semibold text-slate-800">{f.bodega}</p><AlmacenTag almacen={aptAlmacen(f.bodega)} /></td>
+            <td className={td}><span className="font-semibold text-slate-800">{f.bodega}</span></td><td className={td}><AlmacenTag almacen={aptAlmacen(f.bodega)} /></td>
             <td className={`${td} font-semibold text-[#1F1D1B]`}>{f.items || <span className="font-normal text-slate-400">Sin ítem</span>}</td>
-            <td className={td}><p className="font-mono text-[11px] text-slate-500">{f.producto}</p><p className="max-w-72 text-slate-800">{f.glosa ?? '—'}</p></td>
+            <td className={td}><span className="font-mono text-[11px] text-slate-600">{f.producto}</span></td><td className={td}><Cut max="max-w-72">{f.glosa ?? '—'}</Cut></td>
             <td className={td}><p className="font-semibold">{f.lote ?? '—'}</p></td>
             <td className={tdNum}>{fmtQty(f.qty)} <span className="text-slate-400">{f.unidad ?? ''}</span></td>
             <td className={tdNum}>{f.kg_conocido ? fmtPeso(f.kg) : <span className="text-slate-400">Sin peso</span>}</td>

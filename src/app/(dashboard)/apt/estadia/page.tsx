@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { EstadiaPor, VerPor } from '@/components/inventario/EstadiaPor'
 import { EstadiaContratos } from '@/components/inventario/EstadiaContratos'
 import Link from 'next/link'
@@ -8,7 +9,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { ChartCard, ErrorBlock, KpiCard, LoadingBlock } from '@/components/apt/ui'
 import { DiasPill, KindBadge, PeriodBar, Table, td, tdNum, th } from '@/components/inventario/parts'
 import { useInvQuery } from '@/components/inventario/useInvQuery'
-import { AlmacenTag, ProductoCell, aptAlmacen, useAmbito } from '@/components/inventario/ambito'
+import { AlmacenTag, aptAlmacen, useAmbito } from '@/components/inventario/ambito'
 import { invApi } from '@/lib/inventario/api'
 import { CLASE_LABEL, fmtDias, fmtN, fmtPeso, fmtQty } from '@/lib/inventario/format'
 import type { InvDwell } from '@/lib/inventario/types'
@@ -106,9 +107,9 @@ function EstadiaBodegas() {
           </Table>
         </ChartCard>
         <ChartCard title="Stock más antiguo" subtitle="Productos·lote con más días en su bodega (prioridad para liberar)">
-          <Table empty={!d.mas_antiguos.length} head={<tr><th className={th}>Bodega</th><th className={th}>Producto</th><th className={th}>Lote</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Peso</th><th className={th}>Ingreso</th><th className={th}>Días</th></tr>}>
+          <Table empty={!d.mas_antiguos.length} head={<tr><th className={th}>Bodega</th><th className={th}>Producto</th><th className={th}>Glosa</th><th className={th}>Lote</th><th className={`${th} text-right`}>Cantidad</th><th className={`${th} text-right`}>Peso</th><th className={th}>Ingreso</th><th className={th}>Días</th></tr>}>
             {d.mas_antiguos.map((o, i) => <tr key={i} className="hover:bg-slate-50">
-              <td className={td}>{o.bodega}</td><td className={td}><ProductoCell producto={o.producto} glosa={o.glosa} /></td>
+              <td className={td}>{o.bodega}</td><td className={`${td} font-mono text-[11px] text-slate-600`}>{o.producto}</td><td className={td}><Cut max="max-w-72">{o.glosa ?? '—'}</Cut></td>
               <td className={td}>{o.lote ? <Link href={`/apt/trazabilidad?q=${encodeURIComponent(o.lote)}`} className="text-[#1F1D1B] underline">{o.lote}</Link> : '—'}</td>
               <td className={tdNum}>{fmtQty(o.qty)}</td><td className={tdNum}>{fmtPeso(o.kg)}</td><td className={td}>{fmtDate(o.fecha_ingreso)}</td><td className={td}><DiasPill dias={o.dias} /></td>
             </tr>)}

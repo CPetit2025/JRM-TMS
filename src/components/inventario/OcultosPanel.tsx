@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { EyeOff } from 'lucide-react'
 import { ChartCard, ErrorBlock } from '@/components/apt/ui'
 import { Table, td, tdNum, th } from '@/components/inventario/parts'
@@ -42,7 +43,7 @@ export function OcultosPanel() {
         {msg && <p role="status" className={`text-xs font-semibold ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</p>}
         <Table empty={!q.loading && !q.data?.filas.length} head={<tr><th className={th}>Contrato / OT</th><th className={th}>Motivo</th><th className={th}>Ocultó</th><th className={th}>Fecha</th><th className={`${th} text-right`}>Stock en APT</th>{puede && <th className={th} />}</tr>}>
           {q.data?.filas.map(o => <tr key={o.codigo} className="hover:bg-slate-50">
-            <td className={`${td} font-semibold text-slate-800`}>{o.codigo}</td><td className={td}>{o.motivo}</td>
+            <td className={`${td} font-semibold text-slate-800`}>{o.codigo}</td><td className={td}><Cut max="max-w-md">{o.motivo}</Cut></td>
             <td className={td}>{o.usuario ?? '—'}</td><td className={`${td} whitespace-nowrap`}>{fmtDateTime(o.fecha)}</td><td className={tdNum}>{fmtPeso(o.stock_kg)}</td>
             {puede && <td className={td}><button type="button" disabled={busy} onClick={() => guardar({ codigo: o.codigo, ocultar: false })} className="min-h-8 rounded-lg border border-slate-300 px-2 text-xs font-semibold text-[#1F1D1B] disabled:opacity-50">Mostrar de nuevo</button></td>}
           </tr>)}

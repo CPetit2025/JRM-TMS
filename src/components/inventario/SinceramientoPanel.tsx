@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { Download, FileText, Loader2, Search } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import { ChartCard, ErrorBlock, KpiCard, LoadingBlock } from '@/components/apt/ui'
@@ -66,30 +67,30 @@ export function SinceramientoPanel() {
       <p className="mb-3 text-xs text-slate-500">En Contratos / OT: abra la OT y marque sus lotes, o marque varias OT en la lista para sincerarlas en bloque. Cuando una carga del ERP ya trae ese saldo ajustado, el acta pasa sola a «Regularizada en ERP».
         {d && !d.puede_proponer && ' Su usuario no puede proponer (permiso «APT: proponer sinceramiento»).'}</p>
       {vista === 'sf'
-        ? <Table empty={!filas.length} head={<tr><th className={th}>Acta</th><th className={th}>OT</th><th className={th}>Bodega de origen</th><th className={th}>Producto · lote</th><th className={`${th} text-right`}>En SF</th><th className={`${th} text-right`}>Regularizado en ERP</th><th className={`${th} text-right`}>Peso en SF</th><th className={th}>Autorizado</th></tr>}>
+        ? <Table empty={!filas.length} head={<tr><th className={th}>Acta</th><th className={th}>OT</th><th className={th}>Cliente</th><th className={th}>Bodega de origen</th><th className={th}>Lote</th><th className={th}>Producto</th><th className={th}>Glosa</th><th className={`${th} text-right`}>En SF</th><th className={`${th} text-right`}>Regularizado en ERP</th><th className={`${th} text-right`}>Peso en SF</th><th className={th}>Autorizado</th><th className={th}>Autorizó</th></tr>}>
             {filas.flatMap(s => s.lineas.map((l, i) => <tr key={`${s.id}|${i}`} className="hover:bg-slate-50">
               <td className={td}><button type="button" onClick={() => setActa(s)} className="font-semibold text-[#1F1D1B] underline">{s.numero}</button></td>
-              <td className={td}><p className="font-semibold">{s.ot}</p><p className="text-[11px] text-slate-500">{s.cliente ?? ''}</p></td>
+              <td className={td}><span className="font-semibold">{s.ot}</span></td><td className={td}><Cut max="max-w-48">{s.cliente ?? '—'}</Cut></td>
               <td className={td}>{l.bodega}</td>
-              <td className={td}><p className="font-semibold">{l.lote}</p><p className="font-mono text-[11px] text-slate-500">{l.producto}</p><p className="max-w-72 text-slate-700">{l.glosa ?? '—'}</p></td>
+              <td className={td}><span className="font-semibold">{l.lote}</span></td><td className={`${td} font-mono text-[11px]`}>{l.producto}</td><td className={td}><Cut max="max-w-72">{l.glosa ?? '—'}</Cut></td>
               <td className={tdNum}>{fmtQty(l.en_sf)} <span className="text-slate-400">{l.unidad ?? ''}</span></td>
               <td className={tdNum}>{l.cantidad - l.en_sf > 0 ? fmtQty(l.cantidad - l.en_sf) : '—'}</td>
               <td className={tdNum}>{l.peso_unit === null ? <span className="text-slate-400">Sin peso</span> : fmtPeso(l.en_sf * l.peso_unit)}</td>
-              <td className={td}>{fmtDateTime(s.autorizado_at)}<p className="text-[11px] text-slate-500">{s.autorizador ?? ''}</p></td>
+              <td className={td}>{fmtDateTime(s.autorizado_at)}</td><td className={td}>{s.autorizador ?? '—'}</td>
             </tr>))}
           </Table>
-        : <Table empty={!filas.length} head={<tr><th className={th}>Acta</th><th className={th}>OT</th><th className={th}>Motivo</th><th className={`${th} text-right`}>Lotes</th><th className={`${th} text-right`}>Peso</th><th className={th}>Estado</th><th className={th}>Propuso</th><th className={th}>Decidió</th><th className={th}>Acciones</th></tr>}>
-            {filas.map(s => <tr key={s.id} className="hover:bg-slate-50">
-              <td className={td}><p className="font-bold text-[#1F1D1B]">{s.numero}</p>{s.bloque && <p className="text-[11px] text-slate-500">Bloque {s.bloque}</p>}
-                {s.directo && <span className="rounded bg-blue-50 px-1 text-[10px] font-semibold text-[#1F1D1B]">Directo Jefatura</span>}</td>
-              <td className={td}><p className="font-semibold">{s.ot}</p><p className="text-[11px] text-slate-500">{s.cliente ?? ''}</p></td>
-              <td className={td}><p>{SINC_MOTIVO[s.motivo]}</p><p className="max-w-64 truncate text-[11px] text-slate-500" title={s.observacion}>{s.observacion}</p></td>
+        : <Table empty={!filas.length} head={<tr><th className={th}>Acta</th><th className={th}>Bloque</th><th className={th}>Vía</th><th className={th}>OT</th><th className={th}>Cliente</th><th className={th}>Motivo</th><th className={th}>Lo verificado</th><th className={`${th} text-right`}>Lotes</th><th className={`${th} text-right`}>Peso</th><th className={th}>Estado</th><th className={th}>Propuso</th><th className={th}>Propuesto</th><th className={th}>Decidió</th><th className={th}>Decidido</th><th className={`${th} sticky right-0 bg-white`}>Acciones</th></tr>}>
+            {filas.map(s => <tr key={s.id} className="group hover:bg-slate-50">
+              <td className={td}><span className="font-bold text-[#1F1D1B]">{s.numero}</span></td><td className={td}>{s.bloque || '—'}</td>
+              <td className={td}>{s.directo ? <span className="rounded bg-blue-50 px-1 text-[10px] font-semibold text-[#1F1D1B]">Directo Jefatura</span> : 'Propuesta'}</td>
+              <td className={td}><span className="font-semibold">{s.ot}</span></td><td className={td}><Cut max="max-w-48">{s.cliente ?? '—'}</Cut></td>
+              <td className={td}>{SINC_MOTIVO[s.motivo]}</td><td className={td}><Cut max="max-w-52">{s.observacion}</Cut></td>
               <td className={tdNum}>{fmtN(s.lineas.length)}</td>
               <td className={tdNum}>{fmtPeso(kgDe(s))}</td>
               <td className={td}><span className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold ${SINC_ESTADO[s.estado].cls}`}>{SINC_ESTADO[s.estado].label}</span></td>
-              <td className={td}>{s.proponente ?? '—'}<p className="text-[11px] text-slate-500">{fmtDateTime(s.propuesto_at)}</p></td>
-              <td className={td}>{s.estado === 'REVERTIDA' ? s.revertidor : s.decisor ?? '—'}<p className="text-[11px] text-slate-500">{fmtDateTime(s.estado === 'REVERTIDA' ? s.revertido_at : s.decidido_at)}</p></td>
-              <td className={td}><div className="flex flex-wrap gap-1">
+              <td className={td}>{s.proponente ?? '—'}</td><td className={td}>{fmtDateTime(s.propuesto_at)}</td>
+              <td className={td}>{s.estado === 'REVERTIDA' ? s.revertidor : s.decisor ?? '—'}</td><td className={td}>{fmtDateTime(s.estado === 'REVERTIDA' ? s.revertido_at : s.decidido_at)}</td>
+              <td className={`${td} sticky right-0 bg-white group-hover:bg-slate-50`}><div className="flex gap-1">
                 <button type="button" onClick={() => setActa(s)} className="flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-[#1F1D1B]"><FileText className="h-3.5 w-3.5" aria-hidden /> Acta</button>
                 {s.bloque && <button type="button" onClick={() => setBloque(s.bloque)} className="flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-[#1F1D1B]"><FileText className="h-3.5 w-3.5" aria-hidden /> Acta del bloque</button>}
                 {acciones(s).map(a => <button key={a} type="button" onClick={() => setDec({ s, a })} className={`min-h-8 rounded-lg px-2 text-xs font-semibold ${ACCION[a].cls}`}>{ACCION[a].label}</button>)}

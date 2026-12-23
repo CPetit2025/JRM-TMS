@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { toast } from 'sonner'
 import { Download, Loader2, Scale, Search } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -151,12 +152,12 @@ export function PesosProductos() {
 
         {loading ? <LoadingBlock className="h-40" /> : error ? <ErrorBlock message={error} onRetry={() => void cargar()} /> : (
           <Table empty={!data?.filas.length} head={<tr>
-            <th className={th}>Producto</th><th className={th}>Familia</th><th className={`${th} text-right`}>Sin peso</th>
+            <th className={th}>Código</th><th className={th}>Glosa</th><th className={th}>Unidad</th><th className={th}>Familia</th><th className={`${th} text-right`}>Sin peso</th>
             <th className={`${th} text-right`}>Líneas</th><th className={`${th} text-right`}>OT</th><th className={th}>Estado</th>
-            <th className={`${th} text-right`}>Peso usado</th><th className={th}></th></tr>}>
+            <th className={`${th} text-right`}>Peso usado</th><th className={`${th} text-right`}>Estimado</th><th className={th}>Acción</th></tr>}>
             {(data?.filas || []).map(f => (
               <tr key={f.producto} className="hover:bg-slate-50">
-                <td className={td}><p className="font-semibold text-slate-800">{f.glosa || '—'}</p><p className="font-mono text-[11px] text-slate-500">{f.producto} · {f.unidad}</p></td>
+                <td className={td}><span className="font-mono text-[11px] text-slate-600">{f.producto}</span></td><td className={td}><Cut max="max-w-96" className="font-semibold text-slate-800">{f.glosa || '—'}</Cut></td><td className={td}>{f.unidad || '—'}</td>
                 <td className={td}>{f.familia
                   ? <button type="button" onClick={() => cambiarFamilia(f.familia!)} title="Ver solo esta familia" className="text-left hover:underline">{f.familia}</button>
                   : '—'}</td>
@@ -164,10 +165,10 @@ export function PesosProductos() {
                 <td className={tdNum}>{fmtN(f.lineas)}</td>
                 <td className={tdNum}>{fmtN(f.ots)}</td>
                 <td className={td}><span title={ESTADO[f.estado]?.ayuda} className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-semibold ${ESTADO[f.estado]?.cls || ''}`}>{ESTADO[f.estado]?.label || f.estado}</span></td>
-                <td className={tdNum}>{kg(f.manual ?? f.peso_usado)}{f.estado === 'SIN_PESO' && f.estimado ? <p className="text-[11px] text-amber-700">estimado {kg(f.estimado)}</p> : null}</td>
+                <td className={tdNum}>{kg(f.manual ?? f.peso_usado)}</td><td className={`${tdNum} text-amber-700`}>{f.estado === 'SIN_PESO' && f.estimado ? kg(f.estimado) : '—'}</td>
                 <td className={td}>
                   {puedeEditar && (edit?.producto === f.producto ? (
-                    <div className="flex min-w-56 flex-col gap-1">
+                    <div className="flex min-w-56 flex-col gap-1 whitespace-normal">
                       <input autoFocus inputMode="decimal" value={edit.peso} onChange={e => setEdit({ ...edit, peso: e.target.value })} placeholder="kg por unidad"
                         aria-label={`Peso por unidad de ${f.producto}`} className="min-h-8 rounded border border-slate-300 px-2 text-sm"
                         onKeyDown={e => { if (e.key === 'Enter') void guardar(); if (e.key === 'Escape') setEdit(null) }} />

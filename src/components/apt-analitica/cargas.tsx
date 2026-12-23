@@ -103,7 +103,7 @@ export function CargasTab() {
     </Card>}
 
     <Card title="Historial de importaciones" subtitle={`${imports.filter(i => i.status === 'ACTIVA').length} vigentes · ${imports.length} en total`}>
-      {imports.length === 0 ? <Empty title="Todavía no hay importaciones" /> : <div className="overflow-x-auto"><table className="w-full min-w-[60rem] text-xs">
+      {imports.length === 0 ? <Empty title="Todavía no hay importaciones" /> : <div className="overflow-x-auto"><table className="whitespace-nowrap w-full min-w-[60rem] text-xs">
         <thead><tr className="text-left text-slate-600"><th className="py-1">Archivo</th><th>Tipo</th><th>Período</th><th className="text-right">Filas</th><th className="text-right">Aceptadas</th>
           <th className="text-right">Rechazadas</th><th className="text-right">Revisión</th><th className="text-right">Descartadas</th><th>Estado</th><th>Cargado</th><th></th></tr></thead>
         <tbody>{pg.pageRows.map(i => <tr key={i.id} className={`border-t border-slate-100 ${i.status === 'REVERTIDA' ? 'text-slate-500' : ''}`}>
@@ -150,7 +150,7 @@ function FilePreview({ p, dup, overlaps }: { p: Prepared; dup?: ImportRow; overl
         <span>Encabezado en la fila {s.header.headerRow}</span>
       </div>
       {s.warnings.length > 0 && <ul className="list-disc pl-5 text-[11px] text-amber-900">{s.warnings.slice(0, 6).map(w => <li key={w}>{w}</li>)}{s.warnings.length > 6 && <li>… {s.warnings.length - 6} avisos más</li>}</ul>}
-      <div className="overflow-x-auto rounded border border-slate-200"><table className="w-full text-[11px]">
+      <div className="overflow-x-auto rounded border border-slate-200"><table className="whitespace-nowrap w-full text-[11px]">
         <thead className="bg-slate-50"><tr>{cols.map(c => <th key={c.index} className="whitespace-nowrap px-2 py-1 text-left">
           {c.header}<span className={`block text-[10px] font-normal ${c.canonical ? 'text-emerald-700' : 'text-amber-700'}`}>{c.canonical ? `→ ${c.canonical}` : 'no reconocida (se conserva)'}</span></th>)}</tr></thead>
         <tbody>{s.rows.slice(0, 8).map(r => <tr key={r.row} className={`border-t border-slate-100 ${r.status === 'RECHAZADO' ? 'bg-red-50' : r.status === 'REVISION' ? 'bg-amber-50' : ''}`}>
@@ -186,7 +186,7 @@ function ReviewModal({ imp, onClose }: { imp: ImportRow; onClose: () => void }) 
       <button type="button" disabled={busy || note.trim().length < 5} onClick={() => void act('ACEPTAR', sel.length ? sel : null)} className="min-h-10 rounded-lg bg-[#1F1D1B] px-3 text-sm font-semibold text-white disabled:opacity-50">
         Aceptar {sel.length ? `${sel.length} seleccionadas` : 'todas'}</button></div>}>
     <p className="mb-2 text-xs text-slate-600">Aceptar: la fila entra a los cálculos. Descartar: queda guardada con su motivo y fuera de los cálculos. Nada se elimina.</p>
-    {rows.length === 0 ? <Empty title="No hay filas en revisión cargadas en el análisis" /> : <><div className="max-h-[28rem] overflow-auto rounded border border-slate-200"><table className="w-full text-xs">
+    {rows.length === 0 ? <Empty title="No hay filas en revisión cargadas en el análisis" /> : <><div className="max-h-[28rem] overflow-auto rounded border border-slate-200"><table className="whitespace-nowrap w-full text-xs">
       <thead className="sticky top-0 bg-slate-50"><tr className="text-left"><th className="px-2 py-1"><input type="checkbox" aria-label="Seleccionar todas" checked={sel.length === rows.length} onChange={e => setSel(e.target.checked ? rows.map(r => r.id) : [])} /></th>
         <th>Fila</th><th>Fecha</th><th>Tipo · número</th><th>Producto</th><th className="text-right">Cantidad</th><th>Motivo</th></tr></thead>
       <tbody>{pgRev.pageRows.map(m => <tr key={m.id} className="border-t border-slate-100">

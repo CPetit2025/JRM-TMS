@@ -1,5 +1,6 @@
 'use client'
 import { DataTable } from '@/components/ui/data-table'
+import { Cut } from '@/components/ui/cut'
 
 import { useState } from 'react'
 import Link from 'next/link'
@@ -169,10 +170,11 @@ export default function AptProductosPage() {
             {!t ? <LoadingBlock /> : (
               <div className={`relative transition-opacity ${table.loading ? 'opacity-60' : ''}`}>
                 <div className="max-h-[640px] overflow-auto">
-                  <DataTable className="w-full min-w-[1100px] text-sm">
+                  <DataTable className="whitespace-nowrap w-full min-w-[1100px] text-sm">
                     <thead>
                       <tr>
-                        <SortTh label={vista === 'producto' ? 'Producto / glosa' : vista === 'glosa' ? 'Glosa' : 'Familia'} k="clave" sort={sort} desc={desc} onSort={onSort} align="left" />
+                        <SortTh label={vista === 'producto' ? 'Producto' : vista === 'glosa' ? 'Glosa' : 'Familia'} k="clave" sort={sort} desc={desc} onSort={onSort} align="left" />
+                        {vista === 'producto' ? <th className="sticky top-0 z-10 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">Glosa</th> : <th className="sticky top-0 z-10 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 py-2 text-right text-[11px] font-bold uppercase tracking-wide text-slate-500">Productos</th>}
                         <SortTh label="N° NumRel" k="lotes" sort={sort} desc={desc} onSort={onSort} title="Lotes (NumRel padre) distintos" />
                         <SortTh label="Capas" k="capas" sort={sort} desc={desc} onSort={onSort} title="Filas de ENTRADA" />
                         <SortTh label="TN ingresadas" k="kg_in" sort={sort} desc={desc} onSort={onSort} />
@@ -189,25 +191,23 @@ export default function AptProductosPage() {
                     <tbody className="divide-y divide-slate-100">
                       {rows.map(r => (
                         <tr key={r.clave} onClick={() => select(r.clave)} className="cursor-pointer hover:bg-[#1F1D1B]/[0.03]">
-                          <td className="max-w-[340px] px-3 py-2">
-                            <p className="truncate font-semibold text-[#1F1D1B]" title={r.clave}>{r.clave}</p>
-                            {vista === 'producto' && r.etiqueta && <p className="truncate text-[11px] text-slate-500" title={r.etiqueta}>{r.etiqueta}</p>}
-                            {vista !== 'producto' && <p className="text-[11px] text-slate-400">{fmtInt(r.productos)} producto{r.productos === 1 ? '' : 's'}</p>}
-                          </td>
+                          <td className="px-3 py-2"><Cut max="max-w-[340px]" className="font-semibold text-[#1F1D1B]">{r.clave}</Cut></td>
+                          {vista === 'producto' ? <td className="px-3 py-2 text-xs text-slate-600"><Cut max="max-w-72">{r.etiqueta || '—'}</Cut></td>
+                            : <td className="px-3 py-2 text-right tabular-nums">{fmtInt(r.productos)}</td>}
                           <td className="px-3 py-2 text-right tabular-nums">{fmtInt(r.lotes)}</td>
                           <td className="px-3 py-2 text-right tabular-nums text-slate-500">{fmtInt(r.capas)}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{fmtTn(r.tn_in)}</td>
                           <td className="px-3 py-2 text-right">
-                            <p className={`tabular-nums ${r.tn_saldo > 0.0005 ? 'font-semibold text-slate-900' : 'text-slate-400'}`}>{fmtTn(r.tn_saldo)}</p>
-                            {r.tn_saldo > 0.0005 && <InlineBar value={r.tn_saldo} max={maxSaldo} />}
+                            <div className="flex items-center justify-end gap-2"><span className={`tabular-nums ${r.tn_saldo > 0.0005 ? 'font-semibold text-slate-900' : 'text-slate-400'}`}>{fmtTn(r.tn_saldo)}</span>
+                              <div className="w-12">{r.tn_saldo > 0.0005 && <InlineBar value={r.tn_saldo} max={maxSaldo} />}</div></div>
                           </td>
                           <td className="px-3 py-2 text-center"><DiasBadge dias={r.dias} alert={alert} /></td>
                           <td className="px-3 py-2 text-right tabular-nums text-slate-600">{fmtDias(r.dias_max)}</td>
                           <td className={`px-3 py-2 text-right font-semibold tabular-nums ${TONE_TEXT[diasTone(r.aging_pond, alert)]}`}>{fmtDec1(r.aging_pond)}</td>
                           <td className="px-3 py-2 text-right tabular-nums text-slate-500">{fmtDec1(r.dias_despacho_pond)}</td>
                           <td className="px-3 py-2 text-right">
-                            <p className="tabular-nums">{fmtInt(r.tn_dias)}</p>
-                            {r.tn_dias > 0 && <InlineBar value={r.tn_dias} max={maxTxd} color={APT_COLORS.orange} />}
+                            <div className="flex items-center justify-end gap-2"><span className="tabular-nums">{fmtInt(r.tn_dias)}</span>
+                              <div className="w-12">{r.tn_dias > 0 && <InlineBar value={r.tn_dias} max={maxTxd} color={APT_COLORS.orange} />}</div></div>
                           </td>
                           <td className="px-3 py-2"><EstadoBadge estado={r.estado} /></td>
                           <td className="px-2 py-2">

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { Check, Loader2, Scale } from 'lucide-react'
@@ -84,23 +85,23 @@ export function PesosOtModal({ ot, cliente, onClose, onGuardado }: {
         {error && <ErrorBlock message={error} onRetry={() => void cargar()} />}
         {data && !data.puede_editar && <p className="text-xs text-slate-500">Solo consulta: registrar pesos requiere el permiso de carga del ERP (apt-carga), Administrador o Jefe de Distribución.</p>}
         {data && <Table empty={!productos.length} head={<tr>
-          <th className={th}>Producto</th><th className={th}>Familia</th><th className={th}>Unidad</th>
+          <th className={th}>Código</th><th className={th}>Glosa</th><th className={th}>Documentos</th><th className={th}>Familia</th><th className={th}>Unidad</th>
           <th className={`${th} text-right`}>Cant. contratada</th><th className={`${th} text-right`}>Líneas</th><th className={th}>Peso por unidad (kg)</th></tr>}>
           {productos.map(p => {
             const f = fila(p)
             const k = `${p.producto}|${p.unidad}`
             return <tr key={k} className={f.estado === 'guardado' ? 'bg-emerald-50/60' : 'hover:bg-slate-50'}>
-              <td className={td}><p className="max-w-md font-semibold text-slate-800">{p.glosa || '—'}</p>
-                <p className="font-mono text-[11px] text-slate-500">{p.producto ?? 'Sin código'}{p.documentos ? ` · ${p.documentos}` : ''}</p></td>
+              <td className={td}><span className="font-mono text-[11px] text-slate-600">{p.producto ?? 'Sin código'}</span></td>
+              <td className={td}><Cut max="max-w-72" className="font-semibold text-slate-800">{p.glosa || '—'}</Cut></td><td className={td}><Cut max="max-w-40">{p.documentos || '—'}</Cut></td>
               <td className={td}>{p.familia || '—'}</td>
               <td className={td}>{p.unidad}</td>
               <td className={tdNum}>{fmtQty(p.cantidad)}</td>
               <td className={tdNum}>{fmtN(p.lineas)}</td>
-              <td className={`${td} min-w-72`}>
+              <td className={`${td} min-w-72 whitespace-normal`}>
                 {f.estado === 'guardado'
                   ? <p className="flex items-center gap-1 font-semibold text-emerald-700"><Check className="h-4 w-4" /> {f.peso} kg/und · {fmtN(f.lineas ?? 0)} líneas actualizadas</p>
                   : !p.producto || !p.por_unidad
-                    ? <p className="text-[11px] text-slate-500">{!p.producto ? 'Línea sin código de producto: corríjala en el ERP.' : `Unidad ${p.unidad}: el peso por unidad solo se completa en ${UNIDAD_PIEZA}. Corrija el peso en el ERP.`}</p>
+                    ? <Cut max="max-w-72" className="text-[11px] text-slate-500">{!p.producto ? 'Línea sin código de producto: corríjala en el ERP.' : `Unidad ${p.unidad}: el peso por unidad solo se completa en ${UNIDAD_PIEZA}. Corrija el peso en el ERP.`}</Cut>
                     : data.puede_editar
                       ? <form className="flex flex-col gap-1" onSubmit={e => { e.preventDefault(); void guardar(p) }}>
                           <div className="flex gap-1">

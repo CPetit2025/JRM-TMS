@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, Upload, XCircle } from 'lucide-react'
 import { ChartCard, ErrorBlock, LoadingBlock } from '@/components/apt/ui'
 import { Table, td, tdNum, th } from '@/components/inventario/parts'
@@ -230,14 +231,14 @@ export default function InventarioDatosPage() {
               {parsed.parts.map((p, i) => <tr key={i}>
                 <td className={`${td} font-bold`}>{INV_SIDE_LABEL[p.side]}</td><td className={td}>{p.fileName} · {p.sheetName}</td><td className={tdNum}>{fmtN(p.rows.length)}</td>
                 <td className={td}>{p.side === 'STOCK' ? <label className="text-xs">Corte <input type="date" value={cutoff} onChange={e => setCutoff(e.target.value)} className="ml-1 min-h-9 rounded border border-slate-300 px-2" /></label> : `${fmtDate(p.desde)} – ${fmtDate(p.hasta)}`}</td>
-                <td className={tdNum}>{fmtPeso(p.kg)}</td><td className={`${td} max-w-96 text-[11px] text-slate-600`}>{p.bodegas.join(' · ')}</td>
-                <td className={`${td} text-xs`}>{results[i] ? <span className={`flex items-start gap-1 ${results[i].ok ? 'text-emerald-700' : 'text-red-700'}`}>
+                <td className={tdNum}>{fmtPeso(p.kg)}</td><td className={`${td} text-slate-600`}><Cut max="max-w-80">{p.bodegas.join(' · ')}</Cut></td>
+                <td className={`${td} whitespace-normal text-xs`}>{results[i] ? <span className={`flex items-start gap-1 ${results[i].ok ? 'text-emerald-700' : 'text-red-700'}`}>
                   {results[i].ok ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />}{results[i].text}</span> : <span className="text-slate-400">Pendiente</span>}</td>
               </tr>)}
               {erp?.files.map((f, i) => <tr key={`erp${i}`} className="bg-sky-50/60">
                 <td className={`${td} font-bold`}>ERP</td><td className={td}>{f.fileName} · {f.sheetName}</td><td className={tdNum}>{fmtN(f.rows.length)}</td>
                 <td className={td} colSpan={3}>{ERP_KIND_LABEL[f.kind]}: se carga en <Link href="/apt/erp" className="font-semibold underline">ERP: OT, guías y stock</Link> (no es una foto del inventario)</td>
-                <td className={`${td} text-xs`}>{erpDone[i] ? <span className={`flex items-start gap-1 ${erpDone[i].ok ? 'text-emerald-700' : 'text-red-700'}`}>
+                <td className={`${td} whitespace-normal text-xs`}>{erpDone[i] ? <span className={`flex items-start gap-1 ${erpDone[i].ok ? 'text-emerald-700' : 'text-red-700'}`}>
                   {erpDone[i].ok ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />}{erpDone[i].text}</span> : <span className="text-slate-400">Pendiente</span>}</td>
               </tr>)}
             </Table>
@@ -262,7 +263,7 @@ export default function InventarioDatosPage() {
             : <tr key={d.fecha}><td className={`${td} font-semibold`}>{fmtDate(d.fecha)}</td>
             <td className={td}>{BASE_LABEL[d.base_fuente]} ({fmtDate(d.base_fecha)})</td>
             <td className={tdNum}>{fmtN(d.resumen.guias)}</td><td className={tdNum}>{fmtN(d.resumen.traspasos)}</td><td className={tdNum}>{fmtN(d.resumen.ingresos)}</td><td className={tdNum}>{fmtN(d.resumen.ajustes)}</td>
-            <td className={`${td} text-[11px]`}>{(d.resumen.bodegas || []).join(' · ')}</td><td className={td}>{fmtDateTime(d.created_at)}</td></tr>)}
+            <td className={td}><Cut max="max-w-md">{(d.resumen.bodegas || []).join(' · ') || '—'}</Cut></td><td className={td}>{fmtDateTime(d.created_at)}</td></tr>)}
         </Table>
       </ChartCard>}
       <VinculacionPanel canLoad={canLoad} reloadKey={linked} />
@@ -283,7 +284,7 @@ export default function InventarioDatosPage() {
               <td className={td}>{fmtDateTime(c.applied_at ?? c.created_at)}</td><td className={td}>{INV_SIDE_LABEL[c.side]}</td><td className={`${td} max-w-72 truncate`} title={c.file_name}>{c.file_name}</td>
               <td className={td}>{c.status}</td><td className={td}>{c.side === 'STOCK' ? `Corte ${fmtDate(c.cutoff)}` : `${fmtDate(c.desde)} – ${fmtDate(c.hasta)}`}</td>
               <td className={tdNum}>{fmtN(c.filas)}</td><td className={tdNum}>{c.reemplazadas === null ? '—' : fmtN(c.reemplazadas)}</td>
-              <td className={`${td} text-[11px] text-slate-500`}>{Object.entries(c.excluidas ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ') || '—'}</td>
+              <td className={`${td} text-slate-500`}><Cut max="max-w-80">{Object.entries(c.excluidas ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ') || '—'}</Cut></td>
             </tr>)}
           </Table>
         </ChartCard>

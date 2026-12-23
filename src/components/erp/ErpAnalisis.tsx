@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { AlertTriangle, ChevronDown, ChevronRight, Download, Info, Search } from 'lucide-react'
 import { ChartCard, ErrorBlock, LoadingBlock } from '@/components/apt/ui'
 import { Table, td, tdNum, th } from '@/components/inventario/parts'
@@ -33,7 +34,7 @@ const TIPO_CONTROL = { ERROR: 'bg-red-100 text-red-800', REVISAR: 'bg-amber-100 
 // Cantidad con datos ausentes: sin valor, nunca 0. Los totales del resumen y por OT excluyen por completo las filas
 // incompletas (todas las sumas y porcentajes usan solo filas válidas) y se marcan «parcial» con cuántas excluyen
 const Qty = ({ v, parcial }: { v: number | null | undefined; parcial?: number }) => <>{v == null ? <span className="text-amber-700" title="Cantidad ausente en el Actualizable">s/d</span> : fmtQty(v)}
-  {!!parcial && v != null && <span className="block text-[10px] font-semibold text-amber-700" title={`Excluye ${parcial} fila(s) con cantidades ausentes de todas las sumas y porcentajes`}>parcial</span>}</>
+  {!!parcial && v != null && <span className="ml-1 text-[10px] font-semibold text-amber-700" title={`Excluye ${parcial} fila(s) con cantidades ausentes de todas las sumas y porcentajes`}>parcial</span>}</>
 const EXPORT_PAGE = 5000
 
 const label = (k: string) => k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
@@ -46,7 +47,7 @@ export function RowsTable({ rows, max = 50 }: { rows: Array<Record<string, unkno
   const keys = [...new Set(rows.flatMap(r => Object.keys(r)))]
   return (
     <Table head={<tr>{keys.map(k => <th key={k} className={th}>{label(k)}</th>)}</tr>}>
-      {rows.slice(0, max).map((r, i) => <tr key={i}>{keys.map(k => <td key={k} className={typeof r[k] === 'number' ? tdNum : td}>{cell(r[k])}</td>)}</tr>)}
+      {rows.slice(0, max).map((r, i) => <tr key={i}>{keys.map(k => <td key={k} className={typeof r[k] === 'number' ? tdNum : td}><Cut max="max-w-96">{cell(r[k])}</Cut></td>)}</tr>)}
     </Table>
   )
 }
@@ -195,14 +196,14 @@ export function AnalisisSection() {
           <Table empty={!d.resumen.length} head={<tr><th className={th}>Unidad</th><th className={th}>Tipo de documento</th><th className={`${th} text-right`}>Documentos</th>
             <th className={`${th} text-right`}>Contratado</th><th className={`${th} text-right`}>Despachado</th><th className={`${th} text-right`}>Pendiente</th><th className={`${th} text-right`}>Avance</th>
             <th className={`${th} text-right`}>Stock coincidente</th><th className={`${th} text-right`}>Faltante</th><th className={`${th} text-right`}>Cobertura</th>
-            <th className={`${th} text-right`}>Con pend. / con stock</th><th className={`${th} text-right`}>Sobredesp.</th><th className={`${th} text-right`}>Vcto. superado</th></tr>}>
+            <th className={`${th} text-right`}>Con pendiente</th><th className={`${th} text-right`}>Pend. con stock</th><th className={`${th} text-right`}>Sobredesp.</th><th className={`${th} text-right`}>Vcto. superado</th></tr>}>
             {d.resumen.map(r => <tr key={`${r.unidad}|${r.tipo_documento}`} className="cursor-pointer hover:bg-slate-50"
               onClick={() => { const n = { ...applied, unidad: r.unidad, tipo_documento: r.tipo_documento ?? undefined }; setForm(n); apply(n) }}>
               <td className={`${td} font-semibold`}>{r.unidad}</td><td className={td}>{r.tipo_documento ?? '—'}</td><td className={tdNum}>{fmtN(r.documentos)}</td>
               <td className={tdNum}><Qty v={r.contratado} parcial={r.incompletas} /></td><td className={tdNum}><Qty v={r.despachado} parcial={r.incompletas} /></td>
               <td className={tdNum}><Qty v={r.pendiente} parcial={r.incompletas} /></td><td className={tdNum}>{ratio(r.avance)}</td>
               <td className={tdNum}>{r.stock_coincidente == null && r.validas > 0 ? '—' : <Qty v={r.stock_coincidente} parcial={r.incompletas} />}</td><td className={tdNum}><Qty v={r.faltante} parcial={r.incompletas} /></td><td className={tdNum}>{ratio(r.cobertura)}</td>
-              <td className={tdNum}>{fmtN(r.con_pendiente)} / {fmtN(r.pendiente_con_stock)}</td><td className={tdNum}>{fmtN(r.sobredespacho)}</td><td className={tdNum}>{fmtN(r.vencidas)}</td>
+              <td className={tdNum}>{fmtN(r.con_pendiente)}</td><td className={tdNum}>{fmtN(r.pendiente_con_stock)}</td><td className={tdNum}>{fmtN(r.sobredespacho)}</td><td className={tdNum}>{fmtN(r.vencidas)}</td>
             </tr>)}
           </Table>
         </ChartCard>
@@ -220,33 +221,30 @@ export function AnalisisSection() {
               <th className={`${th} text-right`}>Contratado</th><th className={`${th} text-right`}>Despachado</th><th className={`${th} text-right`}>Pendiente</th>
               <th className={`${th} text-right`}>Stock coincidente</th><th className={`${th} text-right`}>Faltante</th><th className={`${th} text-right`}>Cobertura</th><th className={`${th} text-right`}>Vcto. superado</th></tr>}>
               {(d.filas as ErpAnalisisOt[]).map(r => <tr key={`${r.ot}|${r.tipo_documento}|${r.unidad}`}>
-                <td className={`${td} font-bold text-[#1F1D1B]`}>{r.ot}</td><td className={td}>{r.tipo_documento ?? '—'}</td><td className={td}>{r.unidad}</td><td className={`${td} max-w-56`}>{r.cliente ?? '—'}</td>
+                <td className={`${td} font-bold text-[#1F1D1B]`}>{r.ot}</td><td className={td}>{r.tipo_documento ?? '—'}</td><td className={td}>{r.unidad}</td><td className={td}><Cut max="max-w-56">{r.cliente ?? '—'}</Cut></td>
                 <td className={tdNum}><Qty v={r.contratado} parcial={r.incompletas} /></td><td className={tdNum}><Qty v={r.despachado} parcial={r.incompletas} /></td>
                 <td className={tdNum}><Qty v={r.pendiente} parcial={r.incompletas} /></td>
                 <td className={tdNum}>{r.stock == null && r.validas > 0 ? '—' : <Qty v={r.stock} parcial={r.incompletas} />}</td><td className={tdNum}><Qty v={r.faltante} parcial={r.incompletas} /></td><td className={tdNum}>{ratio(r.cobertura)}</td><td className={tdNum}>{fmtN(r.vencidas)}</td>
               </tr>)}
             </Table>
-            : <Table paginate={false} empty={!d.filas.length} head={<tr><th className={th}>Documento</th><th className={th}>SKU · producto</th><th className={th}>Unidad</th>
-              <th className={`${th} text-right`}>Contratado</th><th className={`${th} text-right`}>Despachado</th><th className={`${th} text-right`}>Pendiente</th>
-              <th className={`${th} text-right`}>Stock coincidente</th><th className={`${th} text-right`}>Faltante</th><th className={`${th} text-right`}>Cobertura</th><th className={th}>Cruce</th><th className={th}>Fecha_Vcto</th></tr>}>
+            : <Table paginate={false} empty={!d.filas.length} head={<tr><th className={th}>Documento</th><th className={th}>Tipo</th><th className={`${th} text-right`}>Líneas</th><th className={th}>SKU</th><th className={th}>Producto</th><th className={th}>Cliente</th><th className={th}>Unidad</th>
+              <th className={`${th} text-right`}>Contratado</th><th className={`${th} text-right`}>Despachado</th><th className={`${th} text-right`}>Pendiente</th><th className={th}>Datos ausentes</th>
+              <th className={`${th} text-right`}>Stock coincidente</th><th className={th}>Bodegas</th><th className={`${th} text-right`}>Faltante</th><th className={`${th} text-right`}>Cobertura</th><th className={th}>Cruce</th><th className={th}>Fecha_Vcto</th><th className={th}>Vencido</th><th className={th}>Vigencia</th></tr>}>
               {(d.filas as ErpAnalisisDoc[]).map(r => { const key = `${r.documento}|${r.cod_producto}|${r.unidad}`
                 return <Fragment key={key}>
                   <tr className="cursor-pointer hover:bg-slate-50" onClick={() => setOpen(open === key ? null : key)}>
-                    <td className={td}><span className="inline-flex items-center gap-1 font-semibold text-[#1F1D1B]">{open === key ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}{r.documento}</span>
-                      <span className="block text-[11px] text-slate-500">{r.tipo_documento}{r.lineas > 1 ? ` · ${r.lineas} líneas` : ''}</span></td>
-                    <td className={`${td} max-w-72`}>{r.cod_producto}<span className="block text-[11px] text-slate-500">{r.producto}</span>{r.cliente && <span className="block text-[11px] text-slate-400">{r.cliente}</span>}</td>
+                    <td className={td}><span className="inline-flex items-center gap-1 font-semibold text-[#1F1D1B]">{open === key ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}{r.documento}</span></td><td className={td}><Cut max="max-w-44">{r.tipo_documento ?? '—'}</Cut></td><td className={tdNum}>{fmtN(r.lineas)}</td>
+                    <td className={td}>{r.cod_producto}</td><td className={td}><Cut max="max-w-56">{r.producto}</Cut></td><td className={td}><Cut max="max-w-40">{r.cliente ?? '—'}</Cut></td>
                     <td className={td}>{r.unidad}</td>
                     <td className={tdNum}><Qty v={r.contratado} /></td><td className={tdNum}><Qty v={r.despachado} /></td>
-                    <td className={`${tdNum} ${(r.pendiente ?? 0) < 0 ? 'text-red-700' : ''}`}><Qty v={r.pendiente} />{r.incompleto && <span className="block text-[10px] font-semibold text-amber-700"
-                      title="Indicadores afectados sin calcular">incompleto: falta {r.cantidades_ausentes.join(', ')}</span>}</td>
-                    <td className={tdNum}>{r.stock == null ? <span className="text-slate-400" title="Sin coincidencia de stock">—</span> : fmtQty(r.stock)}{r.bodegas && <span className="block text-[10px] text-slate-500">{r.bodegas}</span>}</td>
+                    <td className={`${tdNum} ${(r.pendiente ?? 0) < 0 ? 'text-red-700' : ''}`}><Qty v={r.pendiente} /></td><td className={`${td} text-amber-700`} title="Indicadores afectados sin calcular"><Cut max="max-w-36">{r.incompleto ? r.cantidades_ausentes.join(', ') : '—'}</Cut></td>
+                    <td className={tdNum}>{r.stock == null ? <span className="text-slate-400" title="Sin coincidencia de stock">—</span> : fmtQty(r.stock)}</td><td className={td}><Cut max="max-w-40">{r.bodegas || '—'}</Cut></td>
                     <td className={tdNum}>{r.incompleto && r.pendiente == null ? <Qty v={null} /> : fmtQty(r.faltante)}</td>
                     <td className={tdNum}>{r.incompleto && r.pendiente == null ? <Qty v={null} /> : ratio(r.cobertura)}</td>
                     <td className={td}><span title={CRUCE[r.cruce].hint} className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${CRUCE[r.cruce].tone}`}>{CRUCE[r.cruce].label}</span></td>
-                    <td className={td}>{fmtDate(r.fecha_vcto)}{r.vencida && <span className="block text-[10px] font-semibold text-amber-800">vencimiento superado</span>}
-                      {r.vigencia && <span className="block text-[10px] text-slate-500">Vigencia ERP: {r.vigencia}</span>}</td>
+                    <td className={td}>{fmtDate(r.fecha_vcto)}</td><td className={td}>{r.vencida ? <span className="font-semibold text-amber-800">Sí</span> : 'No'}</td><td className={td}>{r.vigencia || '—'}</td>
                   </tr>
-                  {open === key && <tr><td colSpan={11} className="bg-slate-50 p-3"><DocDetalle doc={r} /></td></tr>}
+                  {open === key && <tr><td colSpan={19} className="whitespace-normal bg-slate-50 p-3"><DocDetalle doc={r} /></td></tr>}
                 </Fragment> })}
             </Table>}
           <TablePagination compact total={d.total} page={Math.floor(offset / pageSize) + 1} pageSize={pageSize} itemLabel="filas"
@@ -303,11 +301,11 @@ export function CalidadSection() {
         <Table head={<tr><th className={th}>Código</th><th className={th}>Archivo</th><th className={th}>Control</th><th className={th}>Tipo</th><th className={`${th} text-right`}>Casos</th></tr>}>
           {controles.map((c: ErpControl) => <Fragment key={c.codigo}>
             <tr className={`hover:bg-slate-50 ${c.ejemplos?.length ? 'cursor-pointer' : ''}`} onClick={() => c.ejemplos?.length && setOpen(open === c.codigo ? null : c.codigo)}>
-              <td className={`${td} font-semibold`}>{c.codigo}</td><td className={td}>{c.origen}</td><td className={`${td} max-w-xl`}>{c.titulo}</td>
+              <td className={`${td} font-semibold`}>{c.codigo}</td><td className={td}>{c.origen}</td><td className={td}><Cut max="max-w-3xl">{c.titulo}</Cut></td>
               <td className={td}><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${c.cantidad > 0 ? TIPO_CONTROL[c.tipo] : 'bg-emerald-50 text-emerald-700'}`}>{c.cantidad > 0 ? c.tipo : 'OK'}</span></td>
               <td className={tdNum}>{fmtN(c.cantidad)}{c.codigo === 'X02' ? ' h' : ''}</td>
             </tr>
-            {open === c.codigo && <tr><td colSpan={5} className="bg-slate-50 p-3"><RowsTable rows={c.ejemplos} /></td></tr>}
+            {open === c.codigo && <tr><td colSpan={5} className="whitespace-normal bg-slate-50 p-3"><RowsTable rows={c.ejemplos} /></td></tr>}
           </Fragment>)}
         </Table>
       </ChartCard>
@@ -349,9 +347,9 @@ export function ReglasSection() {
       <ChartCard title={v ? `Reglas vigentes: versión ${v.version} (${v.origen === 'HEREDADA' ? 'heredada, sin aprobación comercial' : 'aprobada'})` : 'Reglas vigentes'}
         subtitle={<>{v?.nota} Cada carga y cada día derivado registran la versión aplicada. Cortes comparados: Actualizable {fmtDateTime(d.cortes.CONTRATOS?.corte)} · Stock {fmtDateTime(d.cortes.STOCK?.corte)}.</>}
         actions={<button type="button" onClick={exportXlsx} className={btn}><Download className="h-4 w-4" />Excel</button>}>
-        <Table head={<tr><th className={th}>Regla</th><th className={th}>Comportamiento actual</th><th className={th}>Se aplica en</th></tr>}>
-          {(v?.reglas ?? []).map(r => <tr key={r.codigo}><td className={`${td} font-semibold`}>{r.titulo}<span className="block text-[10px] text-slate-400">{r.codigo}</span></td>
-            <td className={`${td} max-w-xl`}>{r.detalle}</td><td className={td}>{r.aplica_en.join(' · ')}</td></tr>)}
+        <Table head={<tr><th className={th}>Código</th><th className={th}>Regla</th><th className={th}>Comportamiento actual</th><th className={th}>Se aplica en</th></tr>}>
+          {(v?.reglas ?? []).map(r => <tr key={r.codigo}><td className={td}>{r.codigo}</td><td className={`${td} whitespace-normal font-semibold`}>{r.titulo}</td>
+            <td className={`${td} max-w-xl whitespace-normal`}>{r.detalle}</td><td className={`${td} whitespace-normal`}>{r.aplica_en.join(' · ')}</td></tr>)}
         </Table>
       </ChartCard>
 
@@ -414,14 +412,14 @@ export function DiccionarioSection() {
   return (
     <ChartCard title="Diccionario de indicadores" subtitle={`Meta y responsable: ${ERP_META.toLowerCase()}. «Reglas v1 heredadas» indica que el indicador depende de reglas aún sin aprobación comercial.`}
       actions={<button type="button" onClick={exportXlsx} className={btn}><Download className="h-4 w-4" />Excel</button>}>
-      <Table head={<tr><th className={th}>Indicador</th><th className={th}>Base</th><th className={th}>Fórmula</th><th className={th}>Granularidad</th><th className={th}>Dónde</th></tr>}>
+      <Table head={<tr><th className={th}>Indicador</th><th className={th}>Para qué sirve</th><th className={th}>Base</th><th className={th}>Fórmula</th><th className={th}>Granularidad</th><th className={th}>Dónde</th></tr>}>
         {ERP_INDICADORES.map(i => <Fragment key={i.nombre}>
           <tr className="cursor-pointer hover:bg-slate-50" onClick={() => setOpen(open === i.nombre ? null : i.nombre)}>
-            <td className={`${td} font-semibold text-[#1F1D1B]`}>{i.nombre}<span className="block text-[11px] font-normal text-slate-500">{i.proposito}</span></td>
+            <td className={`${td} font-semibold text-[#1F1D1B]`}>{i.nombre}</td><td className={`${td} max-w-xs whitespace-normal text-slate-600`}>{i.proposito}</td>
             <td className={td}><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${i.base === 'Reglas v1 heredadas' ? 'bg-amber-100 text-amber-800' : i.base === 'Cruce exacto' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>{i.base}</span></td>
-            <td className={`${td} max-w-md`}>{i.formula}</td><td className={`${td} max-w-xs`}>{i.granularidad}</td><td className={td}>{i.donde}</td>
+            <td className={`${td} max-w-md whitespace-normal`}>{i.formula}</td><td className={`${td} max-w-xs whitespace-normal`}>{i.granularidad}</td><td className={`${td} whitespace-normal`}>{i.donde}</td>
           </tr>
-          {open === i.nombre && <tr><td colSpan={5} className="bg-slate-50 p-3">
+          {open === i.nombre && <tr><td colSpan={6} className="whitespace-normal bg-slate-50 p-3">
             <dl className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
               {([['Origen', i.origen], ['Filtros', i.filtros], ['Nulos y ceros', i.nulos], ['Exclusiones', i.exclusiones], ['Limitaciones', i.limitaciones], ['Meta', ERP_META], ['Responsable', ERP_RESPONSABLE]] as const)
                 .map(([k, val]) => <div key={k}><dt className="font-bold text-slate-600">{k}</dt><dd className="text-slate-800">{val}</dd></div>)}
@@ -451,12 +449,12 @@ export function CargasLogSection() {
           un proceso de extracción y envío desde la red del ERP, que aún no existe ni se ha probado.</p>
       </div>
       <ChartCard title="Vigencia de los datos" subtitle={`Versión de reglas vigente: ${d.regla_vigente ?? '—'}`}>
-        <Table head={<tr><th className={th}>Archivo</th><th className={th}>Corte del ERP</th><th className={th}>Procesado en el TMS</th><th className={`${th} text-right`}>Filas</th><th className={th}>Reglas</th></tr>}>
+        <Table head={<tr><th className={th}>Origen</th><th className={th}>Archivo</th><th className={th}>Corte del ERP</th><th className={th}>Procesado en el TMS</th><th className={`${th} text-right`}>Filas</th><th className={th}>Reglas</th></tr>}>
           {(['CONTRATOS', 'STOCK'] as const).map(k => { const a = d.activas[k]
-            return <tr key={k}><td className={td}><b>{k === 'CONTRATOS' ? 'Actualizable' : 'Stock'}</b>{a && <span className="block max-w-80 truncate text-[11px] text-slate-500" title={a.archivo}>{a.archivo}</span>}</td>
+            return <tr key={k}><td className={td}><b>{k === 'CONTRATOS' ? 'Actualizable' : 'Stock'}</b></td><td className={td}><Cut max="max-w-md">{a?.archivo ?? '—'}</Cut></td>
               <td className={td}>{a ? fmtDateTime(a.corte_erp) : 'Sin cargar'}</td><td className={td}>{a ? fmtDateTime(a.procesado_tms) : '—'}</td>
               <td className={tdNum}>{a ? fmtN(a.filas) : '—'}</td><td className={td}>{a?.version_reglas ? `v${a.version_reglas}` : '—'}</td></tr> })}
-          <tr><td className={td}><b>Movimientos del día</b></td><td className={td}>{d.ultimo_dia_derivado ? `Día ${fmtDate(d.ultimo_dia_derivado.fecha)}` : '—'}</td>
+          <tr><td className={td}><b>Movimientos del día</b></td><td className={td}>—</td><td className={td}>{d.ultimo_dia_derivado ? `Día ${fmtDate(d.ultimo_dia_derivado.fecha)}` : '—'}</td>
             <td className={td}>{d.ultimo_dia_derivado ? fmtDateTime(d.ultimo_dia_derivado.generado) : '—'}</td><td className={tdNum}>—</td>
             <td className={td}>{d.ultimo_dia_derivado?.version_reglas ? `v${d.ultimo_dia_derivado.version_reglas}` : '—'}</td></tr>
         </Table>
@@ -471,7 +469,7 @@ export function CargasLogSection() {
             <td className={tdNum}>{r.filas_cargadas == null ? '—' : fmtN(r.filas_cargadas)}{r.filas_esperadas != null && <span className="text-slate-400"> / {fmtN(r.filas_esperadas)}</span>}</td>
             <td className={td}>{r.fin ? `${Math.max(1, Math.round((new Date(r.fin).getTime() - new Date(r.inicio).getTime()) / 1000))} s` : '—'}</td>
             <td className={td}>{r.usuario ?? '—'}</td><td className={td}>{r.version_reglas ? `v${r.version_reglas}` : '—'}</td>
-            <td className={`${td} max-w-sm text-red-700`}>{r.error ?? (typeof r.detalle?.omitida === 'string' ? <span className="text-slate-500">{r.detalle.omitida}</span> : '')}</td>
+            <td className={`${td} text-red-700`}><Cut max="max-w-sm" className={r.error ? '' : 'text-slate-500'}>{r.error ?? (typeof r.detalle?.omitida === 'string' ? r.detalle.omitida : '—')}</Cut></td>
           </tr>)}
         </Table>
       </ChartCard>

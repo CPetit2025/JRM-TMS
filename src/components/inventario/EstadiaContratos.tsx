@@ -84,7 +84,7 @@ export function EstadiaContratos() {
           subtitle={`${fmtN(rows.length)} registros · ${tn.format(totalKg / 1000)} TN · APT 647 · 540 · ST · stock al ${fmtDate(r.data.corte)}`}
           info="Solo el stock que sigue en bodega. Estadía: promedio de días desde el ingreso, ponderado por kg de cada ingreso que queda; un traspaso entre bodegas del APT no reinicia la antigüedad. «≥»: parte del stock viene de un saldo inicial inferido y su fecha exacta no se conoce (es un mínimo). % mayor a 60 días: kg con más de 60 días ÷ stock total.">
           <div className="max-h-[70vh] overflow-auto rounded-lg border border-slate-200">
-            <table className="w-full min-w-[760px] text-left text-xs">
+            <table className="whitespace-nowrap w-full min-w-[760px] text-left text-xs">
               <thead><tr>
                 <th className={th}>Contrato</th><th className={th}>OT</th><th className={th}>Cliente</th><th className={th}>Bodega</th>
                 <SortTh label="Stock (TN)" k="stock_kg" sort={sort.k} desc={sort.desc} onSort={onSort} />

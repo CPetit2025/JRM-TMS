@@ -1,11 +1,12 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Cut } from '@/components/ui/cut'
 import { ResponsiveContainer, Sankey, Tooltip } from 'recharts'
 import { ChartCard, ErrorBlock, LoadingBlock } from '@/components/apt/ui'
 import { DiasPill, PeriodBar, Table, td, tdNum, th } from '@/components/inventario/parts'
 import { useInvQuery } from '@/components/inventario/useInvQuery'
-import { ProductoCell, aptAlmacen, useAmbito } from '@/components/inventario/ambito'
+import { aptAlmacen, useAmbito } from '@/components/inventario/ambito'
 import { invApi } from '@/lib/inventario/api'
 import { CLASE_COLOR, CLASE_LABEL, KIND_COLOR, fmtN, fmtPeso, fmtQty } from '@/lib/inventario/format'
 import type { InvClase, InvFlow, InvKind } from '@/lib/inventario/types'
@@ -127,9 +128,9 @@ export default function InventarioFlujoPage() {
           </ChartCard>
         </div>
         <ChartCard title="Reasignaciones de lote" subtitle="Stock de una bodega que pasa a otra con el lote de un contrato (las 300 más recientes)">
-          <Table empty={!d.reasignaciones.length} head={<tr><th className={th}>Fecha</th><th className={th}>Documento</th><th className={th}>Origen → destino</th><th className={th}>Producto</th><th className={th}>Lote origen</th><th className={th}>Lote destino</th><th className={`${th} text-right`}>Cantidad</th></tr>}>
-            {d.reasignaciones.map((r, i) => <tr key={i}><td className={td}>{fmtDate(r.fecha)}</td><td className={td}>{r.numero}</td><td className={td}>{r.origen} → {r.destino}</td>
-              <td className={td}><ProductoCell producto={r.producto} glosa={r.glosa} /></td><td className={td}>{r.lote_origen ?? 'Sin lote'}</td><td className={`${td} font-semibold`}>{r.lote_destino ?? 'Sin lote'}</td><td className={tdNum}>{fmtQty(r.qty)}</td></tr>)}
+          <Table empty={!d.reasignaciones.length} head={<tr><th className={th}>Fecha</th><th className={th}>Documento</th><th className={th}>Origen</th><th className={th}>Destino</th><th className={th}>Producto</th><th className={th}>Glosa</th><th className={th}>Lote origen</th><th className={th}>Lote destino</th><th className={`${th} text-right`}>Cantidad</th></tr>}>
+            {d.reasignaciones.map((r, i) => <tr key={i}><td className={td}>{fmtDate(r.fecha)}</td><td className={td}>{r.numero}</td><td className={td}>{r.origen}</td><td className={td}>{r.destino}</td>
+              <td className={`${td} font-mono text-[11px] text-slate-600`}>{r.producto}</td><td className={td}><Cut max="max-w-72">{r.glosa ?? '—'}</Cut></td><td className={td}>{r.lote_origen ?? 'Sin lote'}</td><td className={`${td} font-semibold`}>{r.lote_destino ?? 'Sin lote'}</td><td className={tdNum}>{fmtQty(r.qty)}</td></tr>)}
           </Table>
         </ChartCard>
       </>}
