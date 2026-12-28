@@ -22,6 +22,8 @@ export type TripStop = {
   stop_odometer?: number | null
   // Por parada: OT (u OC/OS/RQ sin OT) y cliente o proveedor
   ot_code?: string | null
+  /** Lo confirmado por Despacho («16613-E002») o «Contenido por confirmar» */
+  content?: string | null
   reference?: string | null
   party_name?: string | null
   party_label?: string | null

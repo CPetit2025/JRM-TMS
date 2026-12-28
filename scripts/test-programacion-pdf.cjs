@@ -6,14 +6,14 @@ const js = ts.transpileModule(fs.readFileSync(path.join(root, 'src/lib/tracking-
 new Function('module', 'exports', 'require', js)(m, m.exports, require)
 const { programacionPdf, direccionCorta } = m.exports
 const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'public/logo-jrm-sia.png')).toString('base64')
-const base = { id: '1', day: '2026-12-28', scheduled: true, request_number: 'RT-006212', reference: 'OT 16613', family: 'S(0) · E(0)', party: 'SAN MIGUEL INDUSTRIAS PET S.A - SMI', service: 'Entrega', origin: 'Planta Chilca',
+const base = { id: '1', day: '2026-12-28', scheduled: true, request_number: 'RT-006212', reference: 'OT 16613', family: '', party: 'SAN MIGUEL INDUSTRIAS PET S.A - SMI', service: 'Entrega', origin: 'Planta Chilca',
   destination: 'AV. MATERIALES NRO. 2354 LIMA, CERCADO DE LIMA, LIMA, LIMA.', district: 'CERCADO DE LIMA', attention: '28/12/2026, 11:00', departure: '08:00', route: '10324', plate: 'BDK791', driver: 'IVAN ABAD SALAZAR HUARCAYA', status: 'Programado' }
 const pocos = [base, { ...base, request_number: 'RT-006214', attention: '28/12/2026, 12:00', reference: 'OT 16611', route: '10322', plate: 'BDJ943', driver: 'OMAR ALEXANDER RONCO SALAZAR' }, { ...base, request_number: 'RT-006220', reference: 'OT 16611', route: '10323', plate: 'BCW838/ARB976', driver: 'JESUS MANUEL ROJAS SICHA' }]
 const muchos = Array.from({ length: 75 }, (_, i) => ({ ...base, day: `2026-12-${28 + Math.floor(i / 30)}`, request_number: `RT-${7000 + i}`, reference: i % 4 ? base.reference : 'OS SRE0026', family: i % 4 ? base.family : '',
   destination: i % 5 ? base.destination : 'FUNDO EL TRIGAL SECTOR BAJO CHILCA ZONA QUEBRADA PARCA, LOTE 6 MANZANA J, REFERENCIA PUERTA 3, CHILCA - CAÑETE - LIMA',
   ...(i % 7 ? {} : { scheduled: false, route: '', departure: '', plate: '', driver: '', status: 'Solicitado', attention: '28/12/2026 · sin hora' }), ...(i % 11 ? {} : { status: 'En revisión documental' }) }))
 // Los textos más largos de cada columna, a la vez: los datos cortos (solicitud, ruta, placa, estado) no se recortan nunca
-const extremo = [{ ...base, request_number: 'RT-006999', reference: 'OS SRE0026', family: '' }, { ...base, family: 'S(12) · E(3)', party: 'SOUTHERN PERU COPPER CORPORATION SUCURSAL DEL PERU', service: 'Recojo por cliente', district: 'CARMEN DE LA LEGUA - REYNOSO',
+const extremo = [{ ...base, request_number: 'RT-006999', reference: 'OS SRE0026', family: '' }, { ...base, family: 'Madre + S001 + S002 + E014', party: 'SOUTHERN PERU COPPER CORPORATION SUCURSAL DEL PERU', service: 'Recojo por cliente', district: 'CARMEN DE LA LEGUA - REYNOSO',
   origin: 'Jr. Los Yunques Nro. 5201, Dpto. 1, Zona Industrial Infantas (Piso 1, alt. Cdra. 52 de Alfredo Mendiola), Los Olivos', plate: 'BCW838/ARB976', driver: 'GERMAN ALEJANDRO LOPEZ GONZALES', status: 'En revisión documental',
   destination: 'Lote 6, Sector Pampas de Lurín (Unidad Catastral N° 11018, Zona Industrial), Lurín, Lima, Perú (altura del Km. 40 de la Panamericana Sur).' }]
 ;(async () => {

@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/client'
 import { TrackingCalendar } from '@/components/tracking/TrackingCalendar'
 import { RouteDay } from '@/components/tracking/RouteDay'
 import { DispatchTrackingDashboard } from '@/components/tracking/DispatchTrackingDashboard'
+import { ConfirmarContenido } from '@/components/despacho/ContenidoDespacho'
+import type { RequestContent } from '@/lib/request-content'
 import { ActiveViewers, viewerOrigin, type Viewer, type PresenceEvent } from '@/components/tracking/ActiveViewers'
 import type { PortalRow } from '@/lib/tracking-portal'
 import { limaDay, monthDays, type PortalRequest } from '@/lib/tracking-calendar'
@@ -14,7 +16,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 
 // Planificación y Seguimiento de Transporte para los usuarios del TMS: el mismo portal que se comparte con los
 // clientes (calendario y ruta del día), de toda la sede, sin código: la sesión del TMS ya identifica a la persona.
-type View = { rows: PortalRow[]; requests: PortalRequest[]; limited?: boolean; label?: string | null; viewer_id?: string; viewers?: Viewer[]; active_count?: number; presence_events?: PresenceEvent[] }
+type View = { rows: PortalRow[]; requests: PortalRequest[]; content?: Record<string, RequestContent>; limited?: boolean; label?: string | null; viewer_id?: string; viewers?: Viewer[]; active_count?: number; presence_events?: PresenceEvent[] }
 const SITE_KEY = 'jrm:seguimiento:sede'
 
 export default function SeguimientoPage() {
@@ -26,6 +28,7 @@ export default function SeguimientoPage() {
   const [error, setError] = useState('')
   const [updatedAt, setUpdatedAt] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
+  const [contentId, setContentId] = useState<string | null>(null)
   const [tab, setTab] = useState<'dispatches' | 'calendar' | 'route'>('calendar')
   const [month, setMonth] = useState(() => limaDay(new Date().toISOString()).slice(0, 7))
   const [routeDay, setRouteDay] = useState(() => limaDay(new Date().toISOString()))
@@ -63,7 +66,10 @@ export default function SeguimientoPage() {
       if (!alive) return
       if (e || r?.error) { setError(r?.error || e?.message || 'No se pudo actualizar el seguimiento'); return }
       if (r.viewer_id) viewer.current = { site, id: r.viewer_id }
-      setData(r); setUpdatedAt(new Date().toISOString()); setError('')
+      // El contenido confirmado reemplaza a los componentes sueltos: trae a qué garantía pertenece cada error
+      const content = (r.content || {}) as Record<string, RequestContent>
+      const full = <T extends object>(row: T, id: string) => content[id] ? { ...row, content: content[id], components: content[id].components } : row
+      setData({ ...r, requests: (r.requests || []).map((x: PortalRequest) => full(x, x.id)), rows: (r.rows || []).map((x: PortalRow) => full(x, x.request_id)) }); setUpdatedAt(new Date().toISOString()); setError('')
       const events = (r.presence_events || []) as PresenceEvent[], scope = `${site}:${r.viewer_id || ''}`
       if (!r.viewer_id) return
       const previous = observedPresence.current
@@ -139,9 +145,10 @@ export default function SeguimientoPage() {
           {tab === 'dispatches' && canSeeDispatchDashboard
             ? <DispatchTrackingDashboard site={site} rows={(data.rows || []).map((row: PortalRow) => ({ ...row, sequence_order: row.sequence_order ?? undefined }))} anchor={routeDay} onAnchor={changeRouteDay} refreshKey={version} onRefresh={() => setVersion(v => v + 1)} />
             : tab === 'calendar'
-              ? <TrackingCalendar month={month} onMonth={setMonth} requests={data.requests || []} rows={data.rows || []} access={{ site }} />
+              ? <TrackingCalendar month={month} onMonth={setMonth} requests={data.requests || []} rows={data.rows || []} access={{ site }} onContent={r => setContentId(r.id)} />
               : <RouteDay rows={data.rows || []} day={routeDay} onDay={changeRouteDay} access={{ site }} refreshedAt={updatedAt} error={error} onRefresh={() => setVersion(v => v + 1)} />}
         </>}
+      <ConfirmarContenido requestId={contentId} onClose={() => setContentId(null)} onSaved={() => setVersion(v => v + 1)} />
     </div>
   )
 }

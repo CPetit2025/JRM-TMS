@@ -22,6 +22,7 @@ import { DispatchExecutionActions } from '@/components/transport/DispatchExecuti
 import { DispatchCrewUnloading } from '@/components/despacho/DispatchCrewUnloading'
 import { DispatchFreightStages } from '@/components/despacho/DispatchFreightStages'
 import { EvidenceGallery } from '@/components/evidence/EvidenceGallery'
+import { ConfirmarContenido, ContentBadge, useRequestContent } from '@/components/despacho/ContenidoDespacho'
 import { RouteShareModal } from '@/components/despacho/RouteShareModal'
 import { RouteForkliftInfo } from '@/components/despacho/RouteForkliftInfo'
 import { RouteCrewDetails } from '@/components/despacho/RouteCrewDetails'
@@ -127,6 +128,7 @@ export default function TorreControlPage() {
   const [responsibles, setResponsibles] = useState<Array<{ user_id: string, full_name: string }>>([])
 
   const [portalOpen, setPortalOpen] = useState(false)
+  const [contentId, setContentId] = useState<string | null>(null)
   const [shareRoutes, setShareRoutes] = useState<string[]>([])
 
   useEffect(() => {
@@ -233,6 +235,8 @@ export default function TorreControlPage() {
       hour: '2-digit', minute: '2-digit'
     })
   }
+
+  const content = useRequestContent([...new Set(rows.slice(0, 300).map(r => r.request_id).filter(Boolean))])
 
   // Derived state for KPIs and Filters
   const { filteredDispatches, kpis } = useMemo(() => {
@@ -356,6 +360,7 @@ export default function TorreControlPage() {
                           <span className="font-black text-slate-800">
                             {req.transport_requests.request_number}
                           </span>
+                          <ContentBadge item={content.items[req.transport_request_id]} canConfirm={content.canConfirm} onOpen={setContentId} />
                           <span className="text-[10px] bg-slate-50 text-slate-500 px-2.5 py-1 rounded-md font-bold uppercase tracking-wide border border-slate-200">
                             {req.status}
                           </span>
@@ -559,7 +564,7 @@ export default function TorreControlPage() {
       </FilterToolbar>
 
       {shareRoutes.length > 0 && <RouteShareModal ids={shareRoutes} onClose={() => setShareRoutes([])} />}
-      <DeliveryTable showCrewDetails renderDetail={(shown, { close, select }) => {
+      <DeliveryTable showCrewDetails renderContent={row => <ContentBadge iconOnly item={content.items[row.request_id]} canConfirm={content.canConfirm} onOpen={setContentId} />} renderDetail={(shown, { close, select }) => {
         // Fila vigente tras cada actualización; las acciones abren sus flujos actuales y nunca cierran otros procesos
         const row = rows.find(r => r.dispatch_id === shown.dispatch_id && r.request_id === shown.request_id) || shown
         const documentsHref = ['documentario', 'packing-list', 'planificacion'].some(module => canRead(module)) ? `/despacho/documentos?despacho=${row.dispatch_id}&vista=${row.state === 'PROGRAMADO' ? 'salida' : 'historial'}&desde=${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(row.scheduled_departure))}` : undefined
@@ -591,6 +596,7 @@ export default function TorreControlPage() {
         {selectedDispatch && <div className="mb-4"><ServiceClosure dispatchId={selectedDispatch.id} openEconomic={liquidate?.id === selectedDispatch.id && liquidate.what === 'economica'} openDocumentary={liquidate?.id === selectedDispatch.id && liquidate.what === 'documentaria'} onChanged={() => void fetchDispatches()} /></div>}
         {selectedDispatch && routeFile(selectedDispatch, () => setSelectedDispatch(null))}
       </Modal>
+      <ConfirmarContenido requestId={contentId} onClose={() => setContentId(null)} onSaved={content.reload} />
     </div>
   )
 }

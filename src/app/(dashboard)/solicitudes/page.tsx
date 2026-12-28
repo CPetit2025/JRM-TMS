@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { InlineStatusBar } from '@/components/ui/inline-status-bar'
 import { FilterToolbar, FilterField, filterControl } from '@/components/ui/filter-toolbar'
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
+import { AvisoContenido, ConfirmarContenido, ContentBadge, useRequestContent } from '@/components/despacho/ContenidoDespacho'
 import { useWmsRelease, WmsReleaseBadge } from '@/components/despacho/WmsRelease'
 
 import { DEFAULT_LEAD_TIME_SETTINGS, evaluateLeadTime, settingsForRequest, limaDateTimeToIso, limaInputParts, formatLeadTimeStatus, type DeliveryZone, type TransportLeadTimeSettings } from '@/lib/transport-lead-time'
@@ -133,7 +134,7 @@ const MATCH_LABEL: Record<number, string> = { 3: 'mismo destino', 2: 'mismo clie
 interface ComponentOption {
   contract_id: string
   code: string
-  component_type: 'CONTRATO' | 'OT_INDEPENDIENTE' | 'SUBCONTRATO' | 'ERROR'
+  component_type: 'CONTRATO' | 'OT_INDEPENDIENTE' | 'SUBCONTRATO' | 'ERROR' | 'GARANTIA'
   status: string
   total_weight_kg: number | null
   total_volume_m3: number | null
@@ -299,6 +300,8 @@ export default function SolicitudesPage() {
   })
   useEffect(() => { activeRequestRoot.current = newRequest.contract_id }, [newRequest.contract_id])
   const [editingRequestId, setEditingRequestId] = useState<string | null>(null)
+  const [contentId, setContentId] = useState<string | null>(null)
+  const content = useRequestContent([...new Set([...visibleRequests.filter(r => r.contract_id).map(r => r.id), ...(selectedRequestDetails?.contract_id ? [selectedRequestDetails.id] : [])])])
   // Costos de descarga estimados (montacargas, grúa, estiba, otros): suman al costo que se valida con la partida
   // source: TARIFA (monto del tarifario) · MANUAL (sin tarifa, monto referencial con motivo) · '' (sin tarifa, por cotizar)
   const [unloading, setUnloading] = useState<{ concept: string; estimated_pen: string; description: string; source?: '' | 'TARIFA' | 'MANUAL'; manual_reason?: string }[]>([])
@@ -1105,7 +1108,7 @@ export default function SolicitudesPage() {
                   <td className={`${cell} col-span-2`}>{label('Punto de atención')}<div title={addresses.map(place => `${place.label}: ${place.address}`).join(' → ')} className="text-slate-700">
                     <p className="truncate leading-5">{addresses.map((place, index) => <span key={place.label}>{index > 0 && <span className="text-slate-400"> → </span>}{districtOf(place.address, place.label === 'Entrega' ? req.delivery_district : req.pickup_district)}</span>)}</p>
                   </div></td>
-                  <td className={cell}>{label('Estado')}<span className="flex items-center gap-1 whitespace-nowrap">{getStatusBadge(req.status)}<WmsReleaseBadge iconOnly item={wms.items[req.id]} canOverride={wms.canOverride} onChanged={wms.reload} /></span></td>
+                  <td className={cell}>{label('Estado')}<span className="flex items-center gap-1 whitespace-nowrap">{getStatusBadge(req.status)}<WmsReleaseBadge iconOnly item={wms.items[req.id]} canOverride={wms.canOverride} onChanged={wms.reload} /><ContentBadge iconOnly item={content.items[req.id]} canConfirm={content.canConfirm} onOpen={setContentId} /></span></td>
                   <td className={cell}>{label('Acciones')}<div className="flex flex-wrap items-center gap-1.5 lg:flex-nowrap">
                     <button type="button" onClick={() => void openRequestDetails(req)} title="Ver detalle" aria-label={`Ver detalle de ${req.request_number}`} className="inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-jrm-navy hover:border-slate-300 hover:bg-slate-50 lg:min-h-0 lg:h-8"><Eye aria-hidden className="h-3.5 w-3.5" /><span className="lg:hidden 2xl:inline">Ver detalle</span></button>
                     <TableActions compact label={`Más acciones de ${req.request_number}`} actions={actions} />
@@ -1216,6 +1219,7 @@ export default function SolicitudesPage() {
                     }} />
                 : <button type="button" disabled={isSubmitting} onClick={() => setCreatingOt(true)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
                     <Plus className="h-3.5 w-3.5" />¿No existe la OT? Regístrala aquí (con su cliente)</button>)}
+              {newRequest.contract_id && newRequest.request_type === 'DESPACHO' && <div className="mt-3"><AvisoContenido requestId={editingRequestId} /></div>}
               {newRequest.contract_id && <InlineComponentCreator key={newRequest.contract_id}
                 rootId={newRequest.contract_id} rootCode={contracts.find(c => c.id === newRequest.contract_id)?.code || ''}
                 disabled={isSubmitting} create={async (kind, suffix) => {
@@ -1253,7 +1257,7 @@ export default function SolicitudesPage() {
             <div className="rounded-lg border border-slate-200 p-4 space-y-3">
               <div>
                 <h3 className="font-semibold text-slate-800">Componentes incluidos en la solicitud</h3>
-                <p className="text-xs text-slate-500">Selecciona la OT madre, los subcontratos y los errores incluidos en este servicio. No requieren partida propia para vincularlos.</p>
+                <p className="text-xs text-slate-500">Déjalo en la OT madre si aún no sabes qué se despachará. No requieren partida propia para vincularlos.</p>
               </div>
               {componentsLoading ? <p className="text-sm text-slate-500 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Cargando componentes...</p> :
                 componentOptions.map(option => {
@@ -1270,7 +1274,7 @@ export default function SolicitudesPage() {
                         setDestinationAcknowledged(false)
                       }} />
                       <span className="flex-1 text-sm">
-                        <strong>{option.code}</strong> · {option.component_type === 'SUBCONTRATO' ? 'Subcontrato' : option.component_type === 'ERROR' ? 'Error' : 'OT Madre'} · {option.status === 'ACTIVO' ? 'Activo' : option.status}
+                        <strong>{option.code}</strong> · {option.component_type === 'SUBCONTRATO' ? 'Subcontrato' : option.component_type === 'ERROR' ? 'Error' : option.component_type === 'GARANTIA' ? 'Garantía' : 'OT Madre'} · {option.status === 'ACTIVO' ? 'Activo' : option.status}
                         <span className="block text-xs text-slate-500">
                           {option.destination_address || 'Destino heredado de la OT madre'}
                         </span>
@@ -1526,7 +1530,7 @@ export default function SolicitudesPage() {
           {selectedRequestDetails.request_type === 'DESPACHO' && selectedRequestDetails.attention_mode !== 'RECOJO_CLIENTE' && <div className="rounded-lg border border-slate-200 p-4"><h3 className="font-semibold text-slate-900">Anticipación de entrega</h3><p className="mt-2">{!selectedRequestDetails.required_at ? 'Sin evaluación: registro histórico sin fecha y hora precisas.' : !leadTimeLoaded ? 'Configuración no disponible.' : formatLeadTimeStatus(requestLeadTime(selectedRequestDetails).status)}</p>{leadTimeLoaded && selectedRequestDetails.required_at && requestLeadTime(selectedRequestDetails).minimumAt && <p className="mt-1 text-xs text-slate-500">Zona: {selectedRequestDetails.delivery_zone || 'Sin zona'} · Plazo: {requestLeadTime(selectedRequestDetails).hours} horas · Primera atención permitida: {firstAllowed(requestLeadTime(selectedRequestDetails).minimumAt)}</p>}</div>}
           <div className="rounded-lg border border-slate-200 p-4"><h3 className="font-semibold text-slate-900">Glosa / Detalle de carga</h3><p className="mt-2 whitespace-pre-wrap break-words">{selectedRequestDetails.cargo_description || 'Sin glosa registrada'}</p>{selectedRequestDetails.purchase_order && <p className="mt-2 text-xs">Orden de compra: {selectedRequestDetails.purchase_order}</p>}{selectedRequestDetails.budget_observation && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-800">Observación: {selectedRequestDetails.budget_observation}</p>}</div>
           <div>
-            <h3 className="font-semibold text-slate-900 mb-2">Componentes incluidos</h3>
+            <h3 className="font-semibold text-slate-900 mb-2 flex flex-wrap items-center gap-2">Contenido del despacho<ContentBadge item={content.items[selectedRequestDetails.id]} canConfirm={content.canConfirm} onOpen={setContentId} /></h3>
             {detailsLoading ? <p className="text-slate-500">Cargando detalle...</p> :
               selectedRequestDetails.transport_request_components?.length ?
                 <div className="divide-y rounded-lg border border-slate-200">
@@ -1619,6 +1623,7 @@ export default function SolicitudesPage() {
         </form>
       </Modal>
       {linkRequest && <LinkPartyModal request={linkRequest} onClose={() => setLinkRequest(null)} onLinked={() => void fetchRequests()} />}
+      <ConfirmarContenido requestId={contentId} onClose={() => setContentId(null)} onSaved={() => { content.reload(); setSelectedRequestDetails(null); void fetchRequests() }} />
     </div>
   )
 }

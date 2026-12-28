@@ -1,5 +1,6 @@
 import type { DeliveryRow } from '@/lib/delivery'
 import { requiresSupplier } from '@/lib/suppliers'
+import { contentKind, namedComponents, type ContentComponent, type ContentKind, type RequestContent } from '@/lib/request-content'
 
 // Portal público de seguimiento: clasificación de cada servicio por su origen (OT madre, subcontrato, error u
 // orden sin OT: OS, OC, RQ) y apertura de guías / Packing List con URL firmada (/api/tracking/documento).
@@ -7,20 +8,25 @@ import { requiresSupplier } from '@/lib/suppliers'
 export type PortalDocument = { id: string; type: 'GUIA_REMISION' | 'PACKING_LIST'; number: string | null; name: string | null }
 export type PortalRow = DeliveryRow & {
   dispatch_status?: string; ot_type?: string | null; parent_ot?: string | null; sequence_order?: number | null
-  components?: { id: string; code: string; type: string | null }[]
+  components?: ContentComponent[]
+  /** Solo en el TMS: el enlace del cliente no lo recibe. */
+  content?: RequestContent
   supplier_name?: string | null; request_type?: string | null; attention_mode?: string | null
   documents?: PortalDocument[]; signed_photos?: number; packing_photos?: number
 }
-export type PortalOrigin = 'OT' | 'SUB' | 'ERR' | 'OS' | 'OC' | 'RQ' | 'SIN'
+export type PortalOrigin = 'OT' | 'SUB' | 'ERR' | 'GAR' | 'PEND' | 'OS' | 'OC' | 'RQ' | 'SIN'
 type Source = {
   ot_code?: string | null; ot_type?: string | null; reference_type?: string | null
   reference_number?: string | null; purchase_order?: string | null
+  parent_ot?: string | null; components?: ContentComponent[]; content?: RequestContent
 }
 
 export const PORTAL_ORIGINS: { key: PortalOrigin; label: string; chip: string; bar: string }[] = [
   { key: 'OT', label: 'OT', chip: 'bg-blue-50 text-blue-800 border-blue-200', bar: 'border-l-blue-600' },
   { key: 'SUB', label: 'Subcontrato', chip: 'bg-violet-50 text-violet-800 border-violet-200', bar: 'border-l-violet-600' },
   { key: 'ERR', label: 'Error', chip: 'bg-rose-50 text-rose-800 border-rose-200', bar: 'border-l-rose-600' },
+  { key: 'GAR', label: 'Garantía', chip: 'bg-orange-50 text-orange-800 border-orange-200', bar: 'border-l-orange-500' },
+  { key: 'PEND', label: 'Por confirmar', chip: 'bg-yellow-50 text-yellow-900 border-yellow-400 border-dashed', bar: 'border-l-yellow-400' },
   { key: 'OS', label: 'OS', chip: 'bg-teal-50 text-teal-800 border-teal-200', bar: 'border-l-teal-600' },
   { key: 'OC', label: 'OC', chip: 'bg-amber-50 text-amber-900 border-amber-200', bar: 'border-l-amber-500' },
   { key: 'RQ', label: 'RQ', chip: 'bg-cyan-50 text-cyan-800 border-cyan-200', bar: 'border-l-cyan-600' },
@@ -32,22 +38,30 @@ const hasOt = (s: Source) => !!s.ot_code && s.ot_code !== 'Sin OT vinculada'
 // «RQ-7781» ya trae el prefijo: no repetirlo («RQ RQ-7781»)
 const ref = (type: string, number: string) => number.toUpperCase().startsWith(type) ? number : `${type} ${number}`
 
-/** Tipo de OT: el sufijo del código manda (15304-E001 es error, 15304-S001 subcontrato) aunque el registro diga otra cosa. */
-export function otKind(code: string | null | undefined, type: string | null | undefined): 'CONTRATO' | 'SUBCONTRATO' | 'ERROR' {
-  if (/-E\d+$/i.test(code || '')) return 'ERROR'
-  if (/-S\d+$/i.test(code || '')) return 'SUBCONTRATO'
-  return type === 'ERROR' || type === 'SUBCONTRATO' ? type : 'CONTRATO'
-}
+/** Tipo de OT según su código. */
+export const otKind = contentKind
+const KIND_ORIGIN: Record<ContentKind, PortalOrigin> = { CONTRATO: 'OT', SUBCONTRATO: 'SUB', ERROR: 'ERR', GARANTIA: 'GAR' }
 
-export function portalOrigin(s: Source): PortalOrigin {
-  if (hasOt(s)) { const kind = otKind(s.ot_code, s.ot_type); return kind === 'SUBCONTRATO' ? 'SUB' : kind === 'ERROR' ? 'ERR' : 'OT' }
-  if (s.reference_type === 'OS' || s.reference_type === 'OC' || s.reference_type === 'RQ') return s.reference_type
-  return s.purchase_order ? 'OC' : 'SIN'
+/** Todo lo que lleva el servicio, sin repetir y en orden: madre, subcontrato, error, garantía. Una sola etiqueta si falta confirmar. */
+export function portalOrigins(s: Source): PortalOrigin[] {
+  if (hasOt(s)) {
+    if (s.content?.state === 'POR_CONFIRMAR') return ['PEND']
+    const parts = namedComponents(s.components), found = new Set((parts.length ? parts : [{ code: s.ot_code, type: s.ot_type }]).map(c => KIND_ORIGIN[contentKind(c.code, c.type)]))
+    return (['OT', 'SUB', 'ERR', 'GAR'] as const).filter(k => found.has(k))
+  }
+  if (s.reference_type === 'OS' || s.reference_type === 'OC' || s.reference_type === 'RQ') return [s.reference_type]
+  return [s.purchase_order ? 'OC' : 'SIN']
 }
+/** Origen principal (color del calendario). */
+export const portalOrigin = (s: Source): PortalOrigin => portalOrigins(s)[0]
 
 /** Texto corto de la referencia principal: «OT 15304-S001», «OS 4500123», «OC 778». */
 export function portalReference(s: Source): string {
-  if (hasOt(s)) return `OT ${s.ot_code}`
+  if (hasOt(s)) {
+    // Un solo contenido: su código real («OT 16613-E002»); varios o por confirmar: la OT madre
+    const parts = s.content?.state === 'POR_CONFIRMAR' ? [] : namedComponents(s.components)
+    return `OT ${parts.length === 1 ? parts[0].code : (parts.length > 1 && s.parent_ot) || s.ot_code}`
+  }
   if (s.reference_type && s.reference_number) return ref(s.reference_type, s.reference_number)
   if (s.purchase_order) return ref('OC', s.purchase_order)
   return 'Sin referencia'

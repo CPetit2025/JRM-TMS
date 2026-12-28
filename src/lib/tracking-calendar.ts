@@ -1,3 +1,4 @@
+import type { ContentComponent, RequestContent } from '@/lib/request-content'
 export type PortalRequest = {
  id: string; request_number: string; ot_code: string | null; created_at: string; required_date: string;
  required_at: string | null; request_type: string; attention_mode: string | null; delivery_zone: string | null;
@@ -6,11 +7,13 @@ export type PortalRequest = {
  ot_type?: string | null; parent_ot?: string | null; client_name?: string | null; supplier_name?: string | null
  reference_type?: string | null; reference_number?: string | null; purchase_order?: string | null
  pickup_district?: string | null; delivery_district?: string | null
- components?: { id: string; code: string; type: string | null }[]
+ components?: ContentComponent[]
+ /** Solo en el TMS: el enlace del cliente no lo recibe. */
+ content?: RequestContent
 }
 /** Counts only distinct variants included in this request, never the whole OT family. */
 export function requestFamily(request: Partial<Pick<PortalRequest, 'ot_code' | 'parent_ot' | 'ot_type' | 'components'>>) {
- const mother = request.parent_ot || (request.ot_code === 'Sin OT vinculada' ? null : request.ot_code?.replace(/-[SE]\d+$/i, '')) || null
+ const mother = request.parent_ot || (request.ot_code === 'Sin OT vinculada' ? null : request.ot_code?.replace(/-[SEG]\d+$/i, '')) || null
  const variants = new Map<string, {code:string;type:string|null}>()
  for (const item of request.components || []) variants.set(item.id || item.code, item)
  if (!variants.size && request.ot_code) variants.set(request.ot_code,{code:request.ot_code,type:request.ot_type || null})

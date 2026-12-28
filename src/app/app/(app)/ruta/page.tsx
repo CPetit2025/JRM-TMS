@@ -327,6 +327,7 @@ export default function RutaActivaPage() {
                   )}
 
                   <p className={`text-lg font-black leading-tight ${isActive ? 'text-blue-900' : 'text-[#1F1D1B]'}`}>{req.ot_code ? `OT ${req.ot_code}` : req.reference || 'Sin OT'}</p>
+                  {req.content && req.content !== req.ot_code && <p className={`mt-0.5 text-sm font-semibold ${req.content === 'Contenido por confirmar' ? 'text-amber-700' : 'text-slate-800'}`}>{req.content === 'Contenido por confirmar' ? req.content : `Lleva: ${req.content}`}</p>}
                   <p className="mt-0.5 text-sm font-semibold text-slate-800">{req.party_name || `${req.party_label || 'Cliente'} sin registrar`}<span className="ml-1 text-xs font-normal text-slate-500">· {req.party_label || 'Cliente'}</span></p>
                   <h3 className={`mt-1 text-xs font-semibold ${isActive ? 'text-blue-800' : 'text-slate-500'}`}>Solicitud {ot.request_number}</h3>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">{ot.delivery_address || ot.pickup_address}</p>

@@ -79,7 +79,8 @@ export const NAV_SECTIONS: NavSection[] = [
   { id: 'operacion', title: 'Operación', icon: Truck, groups: [{ items: [
     // 6 entradas (informe del 22-dic-2026): cada etapa del viaje en una sola opción, con sus pantallas como pestañas.
     // Las pantallas unidas conservan su dirección y su permiso.
-    { href: '/despacho', label: 'Programación y Ruteo', icon: PackageCheck, show: any('despacho'), keywords: 'despacho programacion ruta viaje unidad' },
+    { href: '/despacho', label: 'Programación y Ruteo', tab: 'Programación', icon: PackageCheck, show: any('despacho'), keywords: 'despacho programacion ruta viaje unidad',
+      subpages: [{ href: '/despacho/contenido', label: 'Contenido por confirmar', show: any('despacho', 'contenido-confirmar'), keywords: 'contenido confirmar ot madre subcontrato error garantia que se despacha' }] },
     { href: '/despacho/tercerizaciones', label: 'Tercerizaciones · Compras', icon: FileText, show: any('despacho', 'compras-tercerizaciones', 'compras-aprobar', 'control-presupuestal', 'cierre-economico'), keywords: 'compras tercerizacion transporte cotizacion proveedor servicios' },
     { href: '/torre-control', label: 'Torre de Control', tab: 'Viajes', icon: Radar, show: any('monitoreo', 'despacho', 'torre-control'), keywords: 'torre control vista',
       subpages: [{ href: '/monitoreo', label: 'Mapa GPS', show: any('monitoreo'), keywords: 'monitoreo gps mapa seguimiento' },

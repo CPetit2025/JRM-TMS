@@ -2,9 +2,10 @@
 import { useMemo } from 'react'
 import { ChevronLeft, ChevronRight, RefreshCw, Truck } from 'lucide-react'
 import { limaDay } from '@/lib/tracking-calendar'
-import { portalExtraRefs, portalOrigin, portalParty, portalReference, portalStatus, type PortalAccess, type PortalRow } from '@/lib/tracking-portal'
+import { portalExtraRefs, portalOrigins, portalParty, portalReference, portalStatus, type PortalAccess, type PortalRow } from '@/lib/tracking-portal'
+import { contentShort } from '@/lib/request-content'
 import { Cut } from '@/components/ui/cut'
-import { OriginBadge, PortalDocButtons, StatusPill } from '@/components/tracking/PortalBits'
+import { OriginBadges, PortalDocButtons, StatusPill } from '@/components/tracking/PortalBits'
 
 // Ruta establecida del día en el portal público: cada ruta con su unidad, conductor y paradas autorizadas, y por
 // parada la guía de remisión, el Packing List y (una vez validada) la guía firmada en destino.
@@ -15,7 +16,7 @@ type Props = {
 }
 const DISPATCH_LABEL: Record<string, string> = { PROGRAMADO: 'Programada', EN_CURSO: 'En ruta', 'EN RUTA': 'En ruta', ENTREGADO: 'Entregada', LIQUIDADO: 'Cerrada', CERRADO: 'Cerrada', CANCELADO: 'Cancelada' }
 const dispatchLabel = (s: PortalRow) => DISPATCH_LABEL[s.dispatch_status || ''] || (s.dispatch_status || '').replaceAll('_', ' ') || '—'
-const COLUMNS = ['Ruta', 'Salida', 'Parada', 'Estado', 'Guía', 'Packing List', 'Tipo', 'Referencia', 'Empresa', 'Relación', 'Origen', 'Destino', 'Placa', 'Conductor', 'Transporte', 'N.º de guía', 'Solicitud', 'Otras referencias', 'Estado de la ruta']
+const COLUMNS = ['Ruta', 'Salida', 'Parada', 'Estado', 'Guía', 'Packing List', 'Tipo', 'Referencia', 'Contenido', 'Empresa', 'Relación', 'Origen', 'Destino', 'Placa', 'Conductor', 'Transporte', 'N.º de guía', 'Solicitud', 'Otras referencias', 'Estado de la ruta']
 const time = (value: string) => new Date(value).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false })
 const shift = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 
@@ -68,8 +69,9 @@ export function RouteDay({ rows, day, onDay, access, refreshedAt, error, onRefre
               <td className="px-3 py-2"><StatusPill tone={portalStatus(s)} /></td>
               <td className="px-3 py-2"><PortalDocButtons row={s} access={access} only="GUIA" emptyText="Pendiente" /></td>
               <td className="px-3 py-2"><PortalDocButtons row={s} access={access} only="PACKING" emptyText="Pendiente" /></td>
-              <td className="px-3 py-2"><OriginBadge origin={portalOrigin(s)} /></td>
+              <td className="px-3 py-2"><OriginBadges origins={portalOrigins(s)} /></td>
               <td className="px-3 py-2 font-semibold text-slate-900">{portalReference(s)}</td>
+              <td className="px-3 py-2">{contentShort(s.components, s.content?.state) || '—'}</td>
               <td className="px-3 py-2"><Cut className="font-medium text-slate-800">{party.name || '—'}</Cut></td>
               <td className="px-3 py-2 text-slate-600">{party.label}</td>
               <td className="px-3 py-2"><Cut max="max-w-56">{s.pickup_address || '—'}</Cut></td>
@@ -103,11 +105,11 @@ export function RouteDay({ rows, day, onDay, access, refreshedAt, error, onRefre
         </header>
         <ol className="divide-y">
           {route.map((s, i) => {
-            const origin = portalOrigin(s), extra = portalExtraRefs(s)
+            const extra = portalExtraRefs(s)
             return <li key={s.request_id} className="grid gap-3 px-4 py-3 lg:grid-cols-[2rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_10rem_minmax(0,1.4fr)] lg:items-center">
               <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">{s.sequence_order ?? i + 1}</span>
               <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-1.5"><OriginBadge origin={origin} /><span className="font-semibold text-slate-900">{portalReference(s)}</span></p>
+                <p className="flex flex-wrap items-center gap-1.5"><OriginBadges origins={portalOrigins(s)} /><span className="font-semibold text-slate-900">{portalReference(s)}</span></p>
                 <p className="text-xs text-slate-500">{s.request_number}{extra.length ? ` · ${extra.join(' · ')}` : ''}</p>
               </div>
               {(() => { const p = portalParty(s); return <p className="min-w-0 text-sm"><span className="block text-[11px] text-slate-500">{p.label}</span><span className="block truncate font-medium text-slate-800" title={p.name || undefined}>{p.name || '—'}</span></p> })()}

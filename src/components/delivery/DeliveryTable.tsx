@@ -46,10 +46,10 @@ function guideStatus(row: DeliveryRow): { label: string; tone: StatusTone; title
 const hasOt = (row: DeliveryRow) => !!row.ot_code && row.ot_code !== 'Sin OT vinculada'
 const conformityTone = (c: DeliveryRow['conformity']) => c === 'VALIDADA' ? 'text-emerald-700' : c === 'OBSERVADA' || c === 'RECHAZADA' ? 'text-red-700' : c === 'NO_APLICA' || c === 'HISTORICA' ? 'text-slate-600' : 'text-amber-800'
 
-export function DeliveryTable({ rows, loading, error, refreshedAt, onRefresh, onEvidence, onDispatch, onProvider, onAddService, onShareRoutes, onCancelRoute, cancelableRoutes = [], showCrewDetails = false, renderManualClose, renderDetail }: {
+export function DeliveryTable({ rows, loading, error, refreshedAt, onRefresh, onEvidence, onDispatch, onProvider, onAddService, onShareRoutes, onCancelRoute, cancelableRoutes = [], showCrewDetails = false, renderContent, renderManualClose, renderDetail }: {
   rows: DeliveryRow[]; loading?: boolean; error?: string | null; refreshedAt?: string | null
   onRefresh: () => void; onEvidence?: (row: DeliveryRow) => void; onDispatch?: (row: DeliveryRow) => void; onProvider?: (row: DeliveryRow) => void; onAddService?: (row: DeliveryRow) => void
-  showCrewDetails?: boolean; renderManualClose?: (row: DeliveryRow, closeDetail: () => void) => ReactNode
+  showCrewDetails?: boolean; /** Insignia junto a la OT (solo TMS) */ renderContent?: (row: DeliveryRow) => ReactNode; renderManualClose?: (row: DeliveryRow, closeDetail: () => void) => ReactNode
   /** Detalle propio de la pantalla (Torre de Control); sin él se usa el detalle simple (portal público). */
   renderDetail?: (row: DeliveryRow, controls: { close: () => void; select: (row: DeliveryRow) => void }) => ReactNode
   onShareRoutes?: (ids: string[]) => void; onCancelRoute?: (id: string) => void; cancelableRoutes?: string[]
@@ -126,7 +126,7 @@ export function DeliveryTable({ rows, loading, error, refreshedAt, onRefresh, on
             {onShareRoutes && <td><input type="checkbox" aria-label={`Seleccionar ruta ${row.dispatch_number} · ${row.request_number}`} checked={selected.includes(row.dispatch_id)} onChange={e => toggleRoute(row.dispatch_id, e.target.checked)} /></td>}
             <td className="whitespace-nowrap text-slate-700" title={deliveryTime(row.scheduled_departure)}>{cellDateTime(row.scheduled_departure)}</td>
             <td><ServiceTypeBadge kind={deliveryServiceKind(row)} /></td>
-            <td className="whitespace-nowrap font-bold text-jrm-navy" title={`Solicitud ${row.request_number} · Despacho ${row.dispatch_number}`}>{hasOt(row) ? `OT ${row.ot_code}` : referenceLabel(row) || 'Sin OT'}</td>
+            <td className="whitespace-nowrap font-bold text-jrm-navy" title={`Solicitud ${row.request_number} · Despacho ${row.dispatch_number}`}>{hasOt(row) ? `OT ${row.ot_code}` : referenceLabel(row) || 'Sin OT'}{renderContent && <span className="ml-1.5 inline-flex align-middle">{renderContent(row)}</span>}</td>
             <td className="whitespace-nowrap font-semibold tabular-nums text-jrm-navy">{row.dispatch_number || 'Sin número'}</td>
             <td className="whitespace-nowrap font-bold" title={`${row.driver_name || (row.modalidad === 'RECOJO_CLIENTE' ? 'Unidad del cliente' : 'Sin conductor')}${row.modalidad === 'TERCERO' ? ` · Tercero${row.carrier_name ? ` (${row.carrier_name})` : ''}` : ''}`}>{row.plate || 'Sin placa'}{row.modalidad === 'TERCERO' && <span className="ml-1 text-[11px] font-semibold text-violet-700">T</span>}</td>
             <td className="max-w-36">{(() => { const party = partyName(row, row.client_name, row.supplier_name); return <p className="truncate font-semibold text-slate-800" title={party ? `${requiresSupplier(row) ? 'Proveedor' : 'Cliente'}: ${party}` : undefined}>{party || (requiresSupplier(row) ? 'Proveedor sin vincular' : 'Cliente sin vincular')}</p> })()}</td>

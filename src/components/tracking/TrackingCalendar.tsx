@@ -1,22 +1,23 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { CalendarRange, Eye, FileDown, Mail, X } from 'lucide-react'
+import { CalendarRange, Eye, FileDown, Mail, PackageSearch, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { Modal } from '@/components/ui/modal'
 import { limaDay, monthDays, portalTime, portalAllowedTime, requestAnticipation, requestFamily, type PortalRequest } from '@/lib/tracking-calendar'
-import { PORTAL_ORIGINS, originStyle, portalExtraRefs, portalOrigin, portalParty, portalReference, portalStatus, type PortalAccess, type PortalOrigin, type PortalRow } from '@/lib/tracking-portal'
-import { OriginBadge, PortalDocButtons, StatusPill } from '@/components/tracking/PortalBits'
+import { contentShort, namedComponents } from '@/lib/request-content'
+import { PORTAL_ORIGINS, originStyle, portalExtraRefs, portalOrigins, portalParty, portalReference, portalStatus, type PortalAccess, type PortalOrigin, type PortalRow } from '@/lib/tracking-portal'
+import { OriginBadge, OriginBadges, PortalDocButtons, StatusPill } from '@/components/tracking/PortalBits'
 import { ProgramacionEnvio, descargarProgramacion } from '@/components/tracking/ProgramacionEnvio'
 import type { ProgRow } from '@/lib/tracking-programacion-pdf'
 
-// Calendario del portal público: cada servicio se marca por su origen (OT, subcontrato, error, OS, OC, RQ) en su
+// Calendario del portal público: cada servicio se marca por lo que despacha (OT, subcontrato, error, garantía, OS, OC, RQ) en su
 // fecha de salida programada o, si aún no tiene ruta, en la fecha de atención solicitada. Hoy (despacho actual) y
 // mañana (despacho del día siguiente) se resaltan. Debajo, el registro de solicitudes desde la más reciente.
 
-type Props = { month: string; onMonth: (month: string) => void; requests: PortalRequest[]; rows: PortalRow[]; access: PortalAccess }
-type CalEvent = { id: string; day: string; origin: PortalOrigin; ref: string; family: string; code: string; label: string; bg: string; text: string }
+type Props = { month: string; onMonth: (month: string) => void; requests: PortalRequest[]; rows: PortalRow[]; access: PortalAccess; /** Solo TMS: botón para confirmar el contenido */ onContent?: (request: PortalRequest) => void }
+type CalEvent = { id: string; day: string; origins: PortalOrigin[]; ref: string; family: string; code: string; label: string; bg: string; text: string }
 
 const attentionDay = (r: PortalRequest) => r.required_at ? limaDay(r.required_at) : r.required_date?.slice(0, 10)
 const addDays = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
@@ -26,9 +27,12 @@ const dayLabel = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.
 const hourLima = (value: string) => new Date(value).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false })
 const routeTime = (value: string) => new Date(value).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 
+/** Etiquetas, código y contenido de una solicitud. «Madre» sola no se repite bajo el código. */
+const content = (r: PortalRequest | PortalRow) => { const text = contentShort(r.components, r.content?.state); return { origins: portalOrigins(r), ref: portalReference(r), family: text.includes(' + ') || r.content?.state === 'POR_CONFIRMAR' ? text : '' } }
+
 export { OriginBadge }
 
-export function TrackingCalendar({ month, onMonth, requests, rows, access }: Props) {
+export function TrackingCalendar({ month, onMonth, requests, rows, access, onContent }: Props) {
   const [detail, setDetail] = useState<PortalRequest | null>(null)
   const [selected, setSelected] = useState('')
   const [basis, setBasis] = useState<'scheduled' | 'registered' | 'attention'>('scheduled')
@@ -50,15 +54,17 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
     return m
   }, [rows])
   const events = useMemo<CalEvent[]>(() => [
-    ...rows.map(r => { const family = requestFamily(requestOf.get(r.request_id) || r); return { id: `${r.dispatch_id}-${r.request_id}`, day: limaDay(r.scheduled_departure), origin: portalOrigin(r), ref: family.mother ? `OT ${family.mother}` : portalReference(r), family: family.mother ? family.summary : '', code: r.request_number, ...portalStatus(r) } }),
-    ...requests.filter(r => !stopOf.has(r.id)).map(r => ({ id: r.id, day: attentionDay(r) || '', origin: portalOrigin(r), ref: requestFamily(r).mother ? `OT ${requestFamily(r).mother}` : portalReference(r), family: requestFamily(r).mother ? requestFamily(r).summary : '', code: r.request_number, ...portalStatus(null, r.status) })),
+    ...rows.map(r => ({ id: `${r.dispatch_id}-${r.request_id}`, day: limaDay(r.scheduled_departure), ...content(requestOf.get(r.request_id) || r), code: r.request_number, ...portalStatus(r) })),
+    ...requests.filter(r => !stopOf.has(r.id)).map(r => ({ id: r.id, day: attentionDay(r) || '', ...content(r), code: r.request_number, ...portalStatus(null, r.status) })),
   ], [requests, rows, stopOf, requestOf])
   const counts = useMemo(() => {
     const c = new Map<PortalOrigin, number>()
-    events.filter(e => e.day.startsWith(month)).forEach(e => c.set(e.origin, (c.get(e.origin) || 0) + 1))
+    events.filter(e => e.day.startsWith(month)).forEach(e => e.origins.forEach(o => c.set(o, (c.get(o) || 0) + 1)))
     return c
   }, [events, month])
-  const shown = events.filter(e => !hidden.includes(e.origin))
+  // Un servicio con varios contenidos se oculta solo si todos sus tipos están ocultos
+  const visible = (origins: PortalOrigin[]) => origins.some(o => !hidden.includes(o))
+  const shown = events.filter(e => visible(e.origins))
   const toggle = (key: PortalOrigin) => setHidden(h => h.includes(key) ? h.filter(k => k !== key) : [...h, key])
 
   const anchor = selected || (today.startsWith(month) ? today : `${month}-01`)
@@ -68,14 +74,14 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
   const activeDays = selected ? [selected] : view === 'month' ? null : visibleDays
   // Fecha programada = la misma del calendario: salida de la ruta o, sin ruta, la atención solicitada.
   const scheduledDay = (r: PortalRequest) => { const stop = stopOf.get(r.id); return stop ? limaDay(stop.scheduled_departure) : attentionDay(r) || '' }
-  const filtered = requests.filter(r => !hidden.includes(portalOrigin(r))
+  const filtered = requests.filter(r => visible(portalOrigins(r))
     && (!activeDays || activeDays.includes(basis === 'registered' ? limaDay(r.created_at) : basis === 'attention' ? attentionDay(r) || '' : scheduledDay(r)))
     && [r.request_number, r.ot_code, r.parent_ot, r.reference_number, r.purchase_order, r.client_name, r.supplier_name, r.delivery_address, district(r), stopOf.get(r.id)?.plate, stopOf.get(r.id)?.driver_name, stopOf.get(r.id)?.dispatch_number, requestFamily(r).codes.join(' ')].join(' ').toLowerCase().includes(search.toLowerCase()))
   const progRow = (r: PortalRequest): ProgRow => {
-    const stop = stopOf.get(r.id), family = requestFamily(r)
+    const stop = stopOf.get(r.id)
     return {
       id: r.id, day: scheduledDay(r), scheduled: Boolean(stop), request_number: r.request_number,
-      reference: family.mother ? `OT ${family.mother}` : portalReference(r), family: family.mother ? family.summary : '',
+      reference: portalReference(r), family: content(r).family,
       party: portalParty(r).name || '', service: serviceLabel(r),
       origin: r.pickup_address?.toUpperCase().includes((r.pickup_district || '').toUpperCase()) ? r.pickup_address : [r.pickup_address, r.pickup_district].filter(Boolean).join(' · '), destination: r.delivery_address || '', district: district(r),
       attention: r.required_at ? portalTime(r.required_at) : `${r.required_date ? dayLabel(r.required_date.slice(0, 10)) : '—'} · sin hora`,
@@ -96,7 +102,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
   const pickNextWeek = () => {
     const dow = new Date(`${today}T12:00:00Z`).getUTCDay()
     const monday = addDays(today, ((8 - dow) % 7) || 7), sunday = addDays(monday, 6)
-    const list = requests.filter(r => !hidden.includes(portalOrigin(r)) && r.status !== 'CANCELADA' && r.status !== 'ANULADA')
+    const list = requests.filter(r => visible(portalOrigins(r)) && r.status !== 'CANCELADA' && r.status !== 'ANULADA')
       .filter(r => { const d = scheduledDay(r); return d >= monday && d <= sunday })
     setPicked(m => { const n = new Map(m); list.forEach(r => n.set(r.id, progRow(r))); return n })
     const crosses = !monday.startsWith(month) || !sunday.startsWith(month)
@@ -127,7 +133,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
 
     <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="font-bold text-[#1F1D1B]">Calendario de transporte</h2><p className="text-xs text-slate-500">OT madre · S: subcontratos incluidos · E: errores incluidos · horario de Lima</p></div>
+        <div><h2 className="font-bold text-[#1F1D1B]">Calendario de transporte</h2><p className="text-xs text-slate-500">Cada servicio con el código y el tipo de lo que se despacha · horario de Lima</p></div>
         <div className="flex flex-wrap gap-1.5 text-sm">
           <input aria-label="Mes consultado" type="month" value={month} onChange={e => { if (e.target.value) { onMonth(e.target.value); setSelected('') } }} className="h-9 rounded-lg border px-2" />
           <select aria-label="Vista del calendario" value={view} onChange={e => setView(e.target.value as typeof view)} className="h-9 rounded-lg border px-2"><option value="month">Mes</option><option value="week">Semana</option><option value="day">Día</option></select>
@@ -161,8 +167,8 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
             className={`flex min-h-[4.75rem] flex-col rounded-md border p-1 text-left ${day === selected ? 'border-[#1F1D1B] bg-slate-100' : mark ? mark.ring : 'border-slate-200'} ${day.startsWith(month) ? '' : 'opacity-45'}`}>
             <span className="flex items-center justify-between gap-1"><span className="text-xs font-semibold">{Number(day.slice(-2))}</span>{mark && <span className={`truncate rounded px-1 text-[9px] font-bold uppercase ${mark.tagCls}`}>{mark.tag}</span>}</span>
             <span className="mt-0.5 space-y-0.5">
-              {list.slice(0, perCell).map(e => <span key={e.id} title={`${e.ref} · ${e.family} · ${e.code} · ${e.label}`} className={`block rounded border-l-[3px] px-1 py-px text-[10px] leading-4 ${originStyle(e.origin).bar} ${e.bg} ${e.text}`}>
-                <b className="block text-[11px]">{e.ref.replace(/^OT /, '')}</b><span className="block">{e.family}</span><span className="block font-medium">{e.label}</span>
+              {list.slice(0, perCell).map(e => <span key={e.id} title={[e.ref, e.family, e.code, e.label].filter(Boolean).join(' · ')} className={`block rounded border-l-[3px] px-1 py-px text-[10px] leading-4 ${originStyle(e.origins[0]).bar} ${e.bg} ${e.text}`}>
+                <b className="block text-[11px]">{e.ref.replace(/^OT /, '')}</b>{e.family && <span className="block">{e.family}</span>}<span className="block font-medium">{e.label}</span>
               </span>)}
               {list.length > perCell && <span className="block text-[10px] font-semibold text-blue-700">+{list.length - perCell} más</span>}
             </span>
@@ -174,7 +180,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
           const mark = dayMark(day)
           return <div key={day} className={`rounded-lg border p-2 ${mark ? mark.ring : ''}`}>
             <button onClick={() => setSelected(day === selected ? '' : day)} className="mb-1 flex items-center gap-2 text-sm font-semibold text-[#1F1D1B]">{new Date(`${day}T12:00:00-05:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })}{mark && <span className={`rounded px-1 text-[10px] uppercase ${mark.tagCls}`}>{mark.tag}</span>}</button>
-            {dayEvents(day).map(e => <div key={e.id} className={`mb-1 rounded border-l-4 px-2 py-1 text-xs ${originStyle(e.origin).bar} ${e.bg} ${e.text}`}>{e.ref} · {e.family} · {e.code} · {e.label}</div>)}
+            {dayEvents(day).map(e => <div key={e.id} className={`mb-1 rounded border-l-4 px-2 py-1 text-xs ${originStyle(e.origins[0]).bar} ${e.bg} ${e.text}`}>{[e.ref, e.family, e.code, e.label].filter(Boolean).join(' · ')}</div>)}
           </div>
         })}
         {!visibleDays.some(day => dayEvents(day).length) && <p className="text-sm text-slate-500">No hay servicios en este período.</p>}
@@ -201,15 +207,15 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
         </span>
       </div>}
       <div className="overflow-x-auto"><DataTable dense className="w-full min-w-[1320px] whitespace-nowrap text-left text-xs">
-        <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="w-8 px-3 py-2"><input type="checkbox" aria-label="Seleccionar las solicitudes mostradas" checked={allShownPicked} onChange={togglePickAll} disabled={!filtered.length} /></th>{['Registro', 'Solicitud', 'OT / OC / OS / RQ', 'Cliente / Proveedor', 'Servicio', 'Distrito', 'Atención solicitada', 'Fecha programada', 'Estado', 'Ruta', 'Unidad', 'Conductor', 'Componentes', 'Origen', 'Destino', 'Acciones'].map(h => <th key={h} className={`px-3 py-2 ${h === 'Acciones' ? 'sticky right-0 z-10 bg-slate-50' : ''}`}>{h}</th>)}</tr></thead>
+        <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="w-8 px-3 py-2"><input type="checkbox" aria-label="Seleccionar las solicitudes mostradas" checked={allShownPicked} onChange={togglePickAll} disabled={!filtered.length} /></th>{['Registro', 'Solicitud', 'OT / OC / OS / RQ', 'Cliente / Proveedor', 'Servicio', 'Distrito', 'Atención solicitada', 'Fecha programada', 'Estado', 'Ruta', 'Unidad', 'Conductor', 'Contenido', 'Origen', 'Destino', 'Acciones'].map(h => <th key={h} className={`px-3 py-2 ${h === 'Acciones' ? 'sticky right-0 z-10 bg-slate-50' : ''}`}>{h}</th>)}</tr></thead>
         <tbody className="divide-y">
           {filtered.map(r => {
-            const stop = stopOf.get(r.id), family = requestFamily(r)
+            const stop = stopOf.get(r.id)
             return <tr key={r.id} className={`group ${picked.has(r.id) ? 'bg-blue-50/60' : 'hover:bg-slate-50'}`}>
               <td className="px-3 py-2"><input type="checkbox" aria-label={`Seleccionar ${r.request_number}`} checked={picked.has(r.id)} onChange={() => togglePick(r)} /></td>
               <td className="whitespace-nowrap px-3 py-2">{portalTime(r.created_at)}</td>
               <td className="px-3 py-2">{r.request_number}</td>
-              <td className="px-3 py-2"><span className="flex items-center gap-1.5"><OriginBadge origin={portalOrigin(r)} /><span className="font-semibold text-slate-800">{family.mother ? `OT ${family.mother}` : portalReference(r)}</span></span></td>
+              <td className="px-3 py-2"><span className="flex items-center gap-1.5"><OriginBadges origins={portalOrigins(r)} /><span className="font-semibold text-slate-800">{portalReference(r)}</span></span></td>
               <td className="px-3 py-2">{(() => { const p = portalParty(r); return p.name
                 ? <Cut max="max-w-44" title={`${p.label}: ${p.name}`}>{p.name}</Cut>
                 : <span className="text-slate-400">—</span> })()}</td>
@@ -221,7 +227,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
               <td className="px-3 py-2 font-medium text-slate-700">{stop?.dispatch_number || '—'}</td>
               <td className="px-3 py-2">{stop ? (stop.plate && stop.plate !== 'EXTERNO' ? stop.plate : 'Por asignar') : '—'}</td>
               <td className="px-3 py-2">{stop ? <Cut max="max-w-40">{stop.driver_name || 'Por asignar'}</Cut> : '—'}</td>
-              <td className="px-3 py-2">{family.mother && family.summary ? <Cut max="max-w-40" title={family.codes.join(' · ')}>{family.summary}</Cut> : '—'}</td>
+              <td className="px-3 py-2">{contentShort(r.components, r.content?.state) ? <Cut max="max-w-40" title={namedComponents(r.components).map(c => c.code).join(' · ')}>{contentShort(r.components, r.content?.state)}</Cut> : '—'}</td>
               <td className="px-3 py-2"><Cut max="max-w-44">{r.pickup_address || '—'}</Cut></td>
               <td className="px-3 py-2"><Cut max="max-w-44">{r.delivery_address || '—'}</Cut></td>
               <td className={`sticky right-0 px-3 py-2 text-right group-hover:bg-slate-50 ${picked.has(r.id) ? 'bg-blue-50' : 'bg-white'}`}><button onClick={() => setDetail(r)} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-[#1F1D1B] hover:bg-white"><Eye className="h-3.5 w-3.5" />Ver detalle</button></td>
@@ -236,10 +242,11 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
 
     <Modal isOpen={Boolean(detail)} onClose={() => setDetail(null)} title={`Detalle · ${detail?.request_number || ''}`} maxWidth="max-w-3xl">
       {detail && <div className="space-y-4 text-sm">
-        <div className="flex flex-wrap items-center gap-2"><OriginBadge origin={portalOrigin(detail)} /><strong className="text-base text-[#1F1D1B]">{requestFamily(detail).mother ? `OT ${requestFamily(detail).mother}` : portalReference(detail)}</strong><span className="text-xs text-slate-500">{requestFamily(detail).summary}</span><StatusPill tone={portalStatus(detailStop, detail.status)} /></div>
+        <div className="flex flex-wrap items-center gap-2"><OriginBadges origins={portalOrigins(detail)} /><strong className="text-base text-[#1F1D1B]">{portalReference(detail)}</strong><StatusPill tone={portalStatus(detailStop, detail.status)} /></div>
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           {[
-            ['Solicitud', detail.request_number], ['Componentes incluidos', requestFamily(detail).codes.join(' · ') || 'OT madre'], [portalParty(detail).label, portalParty(detail).name || '—'],
+            ['Solicitud', detail.request_number], ['Contenido', detail.content?.state === 'POR_CONFIRMAR' ? 'Por confirmar por Despacho' : namedComponents(detail.components).map(c => c.code).join(' · ') || 'OT madre'],
+            ...(detail.content?.state === 'CONFIRMADO' ? [['Confirmado por', `${detail.content.confirmed_by} · ${portalTime(detail.content.confirmed_at)}`]] : []), [portalParty(detail).label, portalParty(detail).name || '—'],
             ...(detail.parent_ot ? [['OT madre', detail.parent_ot]] : []),
             ...(portalExtraRefs(detail).length ? [['Otras referencias', portalExtraRefs(detail).join(' · ')]] : []),
             ['Servicio', `${serviceLabel(detail)} · ${detail.delivery_zone || 'Sin zona'}`], ['Registro', portalTime(detail.created_at)],
@@ -249,6 +256,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access }: Pro
             ...(detailStop ? [['Ruta', `${detailStop.dispatch_number} · salida ${routeTime(detailStop.scheduled_departure)}`], ['Unidad', `${detailStop.plate || '—'} · ${detailStop.driver_name || 'Conductor por asignar'}`]] : []),
           ].map(([k, v]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="font-medium text-slate-900">{v}</dd></div>)}
         </dl>
+        {onContent && detail.content && detail.content.state !== 'NO_APLICA' && <button type="button" onClick={() => { const r = detail; setDetail(null); onContent(r) }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white"><PackageSearch className="h-4 w-4" />{detail.content.state === 'CONFIRMADO' ? 'Ver o cambiar contenido' : 'Confirmar contenido'}</button>}
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Documentos</p>
           {detailStop ? <PortalDocButtons row={detailStop} access={access} /> : <p className="text-xs text-slate-500">Disponibles cuando el servicio tenga ruta programada.</p>}

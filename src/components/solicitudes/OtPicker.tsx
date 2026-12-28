@@ -24,6 +24,7 @@ const norm = (s: string | null | undefined) => (s || '').normalize('NFD').replac
 function TypeBadge({ type }: { type: string }) {
   if (type === 'SUBCONTRATO') return <span className="inline-flex items-center gap-1 rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800"><Layers className="h-3 w-3" />Sub</span>
   if (type === 'ERROR') return <span className="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-800"><FileWarning className="h-3 w-3" />Error</span>
+  if (type === 'GARANTIA') return <span className="inline-flex items-center gap-1 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold text-orange-800"><FileWarning className="h-3 w-3" />Garantía</span>
   if (type === 'OT_INDEPENDIENTE') return <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">OT indep.</span>
   return <span className="inline-flex items-center gap-1 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800"><Briefcase className="h-3 w-3" />Madre</span>
 }

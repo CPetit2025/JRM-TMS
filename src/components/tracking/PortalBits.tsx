@@ -9,6 +9,11 @@ export function OriginBadge({ origin }: { origin: PortalOrigin }) {
   return <span className={`inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${s.chip}`}>{s.label}</span>
 }
 
+/** Todas las etiquetas del servicio: «OT», «Error»… */
+export function OriginBadges({ origins }: { origins: PortalOrigin[] }) {
+  return <span className="inline-flex items-center gap-1">{origins.map(o => <OriginBadge key={o} origin={o} />)}</span>
+}
+
 /** Estado con fondo de color que sube y baja de intensidad (se detiene si el usuario pide reducir movimiento). */
 export function StatusPill({ tone }: { tone: PortalTone }) {
   // Luz de estado: punto sólido con halo intermitente en los estados activos (programado, en ruta, cierre operativo).

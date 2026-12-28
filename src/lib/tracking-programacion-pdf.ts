@@ -8,7 +8,7 @@ export type ProgRow = {
   scheduled: boolean         // true: ya tiene ruta; false: por programar (se usa la atención solicitada)
   request_number: string
   reference: string          // OT 16516 · OC … · OS …
-  family: string             // S(1) · E(0)
+  family: string             // Madre + S001, Por confirmar o vacío (un solo contenido: va en la referencia)
   party: string              // cliente o proveedor
   service: string            // Entrega, Recojo, Punto a punto…
   origin: string
@@ -59,7 +59,7 @@ type Col = { h: string; v: (r: ProgRow) => string; /** Se puede angostar hasta e
 const COLUMNAS: Col[] = [
   { h: 'Solicitud', v: r => r.request_number, bold: true, c: () => NAVY },
   { h: 'OT / Ref.', v: r => r.reference, bold: true },
-  { h: 'S / E', v: r => r.family.replace(/^S\((\d+)\) · E\((\d+)\)$/, '$1 / $2') },
+  { h: 'Contenido', v: r => r.family, min: 16 },
   { h: 'Cliente / Proveedor', v: r => r.party, min: 32 },
   { h: 'Servicio', v: r => r.service },
   { h: 'Origen', v: r => r.origin, min: 20 },
@@ -88,8 +88,8 @@ export async function programacionPdf(rows: ProgRow[], opts: { title?: string; n
     doc.text(t, x, y, { align: o.align ?? 'left', baseline: 'middle' })
   }
   const ancho = (t: string, size: number, bold = false) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); return doc.getTextWidth(t) }
-  // Subcontratos y errores: solo ocupa columna si algún servicio los tiene
-  const COLS = COLUMNAS.filter(c => c.h !== 'S / E' || sorted.some(r => /[1-9]/.test(r.family)))
+  // Contenido: solo ocupa columna si algún servicio lleva varios o falta confirmar
+  const COLS = COLUMNAS.filter(c => c.h !== 'Contenido' || sorted.some(r => r.family))
   const limpio = (t: string) => t.replace(/\s+/g, ' ').trim() || '—'
 
   // ── Anchos: cada columna según su contenido; si no entra, letra más chica y luego se angostan las de texto largo ──
@@ -200,7 +200,7 @@ export async function programacionPdf(rows: ProgRow[], opts: { title?: string; n
     color(NAVY, 'setFillColor'); doc.rect(M, M + lh + 2, ANCHO, 1.2, 'F')
     color(RED, 'setFillColor'); doc.rect(M, M + lh + 3.2, ANCHO, 0.6, 'F')
     color(LINE, 'setDrawColor'); doc.setLineWidth(0.2); doc.line(M, H - M - 3, W - M, H - M - 3)
-    txt('Agrupado por fecha programada: salida de la ruta o, sin ruta, la atención solicitada. Atención: fecha y hora pedidas.' + (COLS.some(c => c.h === 'S / E') ? ' S / E: subcontratos y errores de la OT.' : '') + ' Horario de Lima.', M, H - M, { size: 6.5, c: MUTED })
+    txt('Agrupado por fecha programada: salida de la ruta o, sin ruta, la atención solicitada. Atención: fecha y hora pedidas.' + (COLS.some(c => c.h === 'Contenido') ? ' Contenido: lo que se despacha de la OT (S subcontrato, E error, G garantía).' : '') + ' Horario de Lima.', M, H - M, { size: 6.5, c: MUTED })
     txt(`JRM TMS · Página ${i} de ${paginas}`, W - M, H - M, { size: 6.5, c: MUTED, align: 'right' })
   }
   return doc.output('blob')
