@@ -39,7 +39,7 @@ export function useRequestContent(requests: string[]) {
 export function ContentBadge({ item, canConfirm, onOpen, iconOnly }: { item?: RequestContent; canConfirm?: boolean; onOpen?: (id: string) => void; iconOnly?: boolean }) {
   if (!item || (item.state !== 'POR_CONFIRMAR' && item.state !== 'CONFIRMADO')) return null
   const pending = item.state === 'POR_CONFIRMAR', text = contentShort(item.components, item.state)
-  const title = pending ? `Contenido por confirmar: ${canConfirm ? 'pulse para indicar qué se despacha' : 'lo confirma Despacho antes del picking y la salida'}` : `Contenido confirmado por ${item.confirmed_by}: ${namedComponents(item.components).map(c => c.code).join(' · ')}`
+  const title = pending ? `Contenido por confirmar: ${canConfirm ? 'pulse para indicar qué se despacha' : 'lo confirma Despacho; el almacén recibe la solicitud después'}` : `Contenido confirmado por ${item.confirmed_by}: ${namedComponents(item.components).map(c => c.code).join(' · ')}`
   const cls = `inline-flex h-5 shrink-0 items-center justify-center gap-1 rounded-full text-[11px] font-semibold ring-1 ${iconOnly ? 'w-5' : 'px-2'} ${pending ? 'bg-yellow-50 text-yellow-900 ring-yellow-400' : 'bg-emerald-50 text-emerald-800 ring-emerald-200'}`
   const body = <>{pending ? <PackageSearch aria-hidden className="h-3 w-3" /> : <PackageCheck aria-hidden className="h-3 w-3" />}{!iconOnly && text}</>
   return pending && canConfirm && onOpen
@@ -211,5 +211,5 @@ export function AvisoContenido({ requestId }: { requestId: string | null }) {
   const item = requestId ? content.items[requestId] : undefined
   return item?.state === 'CONFIRMADO'
     ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">Contenido confirmado por {item.confirmed_by}: <b>{contentShort(item.components)}</b>. Si lo cambia aquí, Despacho tendrá que confirmarlo de nuevo.</p>
-    : <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">Elija solo la OT madre: de ella sale la partida. <b>Despacho confirma después</b> si sale la madre, un subcontrato, un error o una garantía.</p>
+    : <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">Elija solo la OT madre: de ella sale la partida. <b>Despacho confirma después</b> si sale la madre, un subcontrato, un error o una garantía, y recién ahí la recibe el almacén.</p>
 }

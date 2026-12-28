@@ -50,7 +50,7 @@ export default function ContenidoPage() {
   const head = ['Solicitud', 'OT madre', 'Cliente', 'Distrito', 'Atención', 'Ruta', 'Unidad', 'Salida', 'Almacén', ...(scope === 'CONFIRMADOS' ? ['Contenido', 'Confirmado por', 'Fecha'] : ['Registró']), 'Acciones']
 
   return <div className="space-y-4">
-    <PageHeader title="Contenido por confirmar" description="Transporte registra la OT madre. Despacho confirma si sale la madre, un subcontrato, un error o una garantía, antes del picking." />
+    <PageHeader title="Contenido por confirmar" description="Transporte registra la OT madre. Despacho confirma si sale la madre, un subcontrato, un error o una garantía. El almacén recibe la solicitud después de confirmar." />
     {current && !current.active && scope === 'PENDIENTES' && <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">La confirmación obligatoria aún no está activada. Mientras tanto puede confirmar las solicitudes de «Anteriores».</p>}
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
