@@ -56,7 +56,7 @@ export default function ContenidoPage() {
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <div role="tablist" className="flex flex-wrap gap-1">{TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={scope === key} onClick={() => setScope(key)}
           className={`h-9 rounded-lg px-3 text-sm font-semibold ${scope === key ? 'bg-[#1F1D1B] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{label}{board?.scope === key ? ` (${board.rows.length})` : ''}</button>)}</div>
-        <input type="search" aria-label="Buscar" value={search} onChange={e => setSearch(e.target.value)} placeholder="Solicitud, OT, cliente, ruta o placa" className="ml-auto h-9 w-64 rounded-lg border border-slate-300 px-2.5 text-sm" />
+        <input type="search" aria-label="Buscar" value={search} onChange={e => setSearch(e.target.value)} placeholder="Solicitud, OT, cliente, ruta o placa" className="ml-auto h-9 w-52 rounded-lg border border-slate-300 px-2.5 text-sm" />
         <button type="button" onClick={() => void load(scope)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 text-sm"><RefreshCw className="h-4 w-4" />Actualizar</button>
       </div>
       {error && <p role="alert" className="m-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}

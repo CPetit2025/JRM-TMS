@@ -101,7 +101,7 @@ BEGIN
   IF NOT FOUND THEN RETURN 'La solicitud no existe'; END IF;
   IF r.kind <> 'DESPACHO' OR r.contract_id IS NULL THEN RETURN 'Solo las entregas con OT llevan contenido por confirmar'; END IF;
   IF r.status NOT IN ('PENDIENTE', 'PENDIENTE DE APROBACIÓN', 'OBSERVADA', 'APROBADA', 'APROBADO', 'REPROGRAMADA', 'ASIGNADA') THEN
-    RETURN format('La solicitud está %s: su contenido ya no se cambia', lower(r.status));
+    RETURN format('La solicitud está %s: su contenido ya no se cambia', replace(lower(r.status), 'transito', 'tránsito'));
   END IF;
   IF r.status = 'ASIGNADA' THEN
     SELECT d.dispatch_number, d.status INTO v_dispatch FROM public.dispatch_requests dr JOIN public.dispatches d ON d.id = dr.dispatch_id

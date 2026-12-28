@@ -30,6 +30,8 @@ const routeTime = (value: string) => new Date(value).toLocaleString('es-PE', { t
 /** Etiquetas, código y contenido de una solicitud. «Madre» sola no se repite bajo el código. */
 const content = (r: PortalRequest | PortalRow) => { const text = contentShort(r.components, r.content?.state); return { origins: portalOrigins(r), ref: portalReference(r), family: text.includes(' + ') || r.content?.state === 'POR_CONFIRMAR' ? text : '' } }
 
+const CONTENT_OPEN = ['PENDIENTE DE APROBACIÓN', 'PENDIENTE', 'REPROGRAMADA', 'APROBADA', 'OBSERVADA', 'ASIGNADA']
+
 export { OriginBadge }
 
 export function TrackingCalendar({ month, onMonth, requests, rows, access, onContent }: Props) {
@@ -256,7 +258,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access, onCon
             ...(detailStop ? [['Ruta', `${detailStop.dispatch_number} · salida ${routeTime(detailStop.scheduled_departure)}`], ['Unidad', `${detailStop.plate || '—'} · ${detailStop.driver_name || 'Conductor por asignar'}`]] : []),
           ].map(([k, v]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="font-medium text-slate-900">{v}</dd></div>)}
         </dl>
-        {onContent && detail.content && detail.content.state !== 'NO_APLICA' && <button type="button" onClick={() => { const r = detail; setDetail(null); onContent(r) }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white"><PackageSearch className="h-4 w-4" />{detail.content.state === 'CONFIRMADO' ? 'Ver o cambiar contenido' : 'Confirmar contenido'}</button>}
+        {onContent && detail.content && detail.content.state !== 'NO_APLICA' && <button type="button" onClick={() => { const r = detail; setDetail(null); onContent(r) }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white"><PackageSearch className="h-4 w-4" />{!CONTENT_OPEN.includes(detail.status) ? 'Ver contenido' : detail.content.state === 'CONFIRMADO' ? 'Ver o cambiar contenido' : 'Confirmar contenido'}</button>}
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Documentos</p>
           {detailStop ? <PortalDocButtons row={detailStop} access={access} /> : <p className="text-xs text-slate-500">Disponibles cuando el servicio tenga ruta programada.</p>}

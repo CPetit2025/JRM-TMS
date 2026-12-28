@@ -72,7 +72,7 @@ function Dialog({ requestId, onClose, onSaved }: { requestId: string; onClose: (
       setData(d)
       const current = d.options.filter(o => o.selected)
       // La OT madre viene puesta desde la solicitud sin que nadie lo decida: se pide marcarla, salvo que ya se confirmó o empezó el picking
-      const undecided = d.content.state !== 'CONFIRMADO' && !d.picking && current.every(o => contentKind(o.code, o.type) === 'CONTRATO')
+      const undecided = d.can_confirm && !d.locked && d.content.state !== 'CONFIRMADO' && !d.picking && current.every(o => contentKind(o.code, o.type) === 'CONTRATO')
       setPicked(new Set(undecided ? [] : current.map(o => o.id)))
     })
     return () => { alive = false }
@@ -82,12 +82,12 @@ function Dialog({ requestId, onClose, onSaved }: { requestId: string; onClose: (
   const errorOf = useMemo(() => new Map(options.filter(o => o.garantia_id).map(o => [o.garantia_id!, o])), [options])
   // El Error de una garantía va con ella: solo se lista aparte si se marcó sin la garantía
   const rows = options.filter(o => !(o.garantia_id && options.some(g => g.id === o.garantia_id)))
-  const list = rows.filter(o => contentKind(o.code, o.type) === 'CONTRATO' || picked.has(o.id) || o.code.toUpperCase().includes(query.trim().toUpperCase()))
+  const readOnly = !data || !data.can_confirm || Boolean(data.locked)
+  const list = rows.filter(o => readOnly ? picked.has(o.id) : contentKind(o.code, o.type) === 'CONTRATO' || picked.has(o.id) || o.code.toUpperCase().includes(query.trim().toUpperCase()))
   const before = new Set(options.filter(o => o.selected).map(o => o.id))
   const finalIds = rows.filter(o => picked.has(o.id)).flatMap(o => [o.id, ...(errorOf.has(o.id) ? [errorOf.get(o.id)!.id] : [])])
   const changed = finalIds.length !== before.size || finalIds.some(id => !before.has(id))
   const confirmed = data?.content.state === 'CONFIRMADO'
-  const readOnly = !data || !data.can_confirm || Boolean(data.locked)
   const needsReason = Boolean(data?.picking && changed)
   const destinations = new Set(rows.filter(o => picked.has(o.id) && o.destination).map(o => o.destination))
   const toggle = (id: string) => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
@@ -128,8 +128,8 @@ function Dialog({ requestId, onClose, onSaved }: { requestId: string; onClose: (
 
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-semibold text-slate-900">¿Qué se despacha?</h3>
-            {rows.length > 8 && <label className="relative"><span className="sr-only">Buscar código</span><Search aria-hidden className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+            <h3 className="font-semibold text-slate-900">{readOnly ? 'Contenido registrado' : '¿Qué se despacha?'}</h3>
+            {!readOnly && rows.length > 8 && <label className="relative"><span className="sr-only">Buscar código</span><Search aria-hidden className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
               <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar: S003, E014…" className="h-9 w-48 rounded-lg border border-slate-300 pl-8 pr-2 text-sm" /></label>}
           </div>
           {groups.map(([kind, title]) => {
@@ -147,7 +147,8 @@ function Dialog({ requestId, onClose, onSaved }: { requestId: string; onClose: (
               </div>
             </fieldset>
           })}
-          {query && list.length === 1 && <p className="text-xs text-slate-500">Ningún código coincide con la búsqueda.</p>}
+          {readOnly && !list.length && <p className="text-slate-500">Sin componentes registrados.</p>}
+          {!readOnly && query && list.length === 1 && <p className="text-xs text-slate-500">Ningún código coincide con la búsqueda.</p>}
           {destinations.size > 1 && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Lo marcado tiene destinos distintos en Contratos. Todo irá al destino de la solicitud.</p>}
         </div>
 
