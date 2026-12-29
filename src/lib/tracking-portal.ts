@@ -1,6 +1,6 @@
 import type { DeliveryRow } from '@/lib/delivery'
 import { requiresSupplier } from '@/lib/suppliers'
-import { contentKind, namedComponents, type ContentComponent, type ContentKind, type RequestContent } from '@/lib/request-content'
+import { contentKind, contentShort, namedComponents, type ContentComponent, type ContentKind, type RequestContent } from '@/lib/request-content'
 
 // Portal público de seguimiento: clasificación de cada servicio por su origen (OT madre, subcontrato, error u
 // orden sin OT: OS, OC, RQ) y apertura de guías / Packing List con URL firmada (/api/tracking/documento).
@@ -65,6 +65,15 @@ export function portalReference(s: Source): string {
   if (s.reference_type && s.reference_number) return ref(s.reference_type, s.reference_number)
   if (s.purchase_order) return ref('OC', s.purchase_order)
   return 'Sin referencia'
+}
+
+/** Código en una sola línea para el calendario: «OT 16581 + E002» (la OT con su error) u «OT 16581-S001 + E014» (sin la OT). */
+export function calendarReference(s: Source): string {
+  const reference = portalReference(s)
+  const parts = hasOt(s) && s.content?.state !== 'POR_CONFIRMAR' ? contentShort(s.components).split(' + ') : []
+  if (parts.length < 2) return reference
+  const extra = parts.filter(p => p !== 'Madre')
+  return extra.length < parts.length ? [reference, ...extra].join(' + ') : `${reference}-${extra.join(' + ')}`
 }
 
 /** Referencias secundarias (orden del cliente u OC del proveedor) cuando la principal es la OT. */

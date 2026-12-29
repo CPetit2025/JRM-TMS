@@ -29,3 +29,14 @@ assert.equal(contentShort([c('16528','CONTRATO'),c('16528-S001','SUBCONTRATO')])
 assert.equal(contentShort([c('16528-G01','GARANTIA'),c('16528-E015','ERROR','16528-G01')]),'G01')
 assert.equal(contentShort([c('16528','CONTRATO')],'POR_CONFIRMAR'),'Por confirmar');assert.equal(contentShort([]),'')
 console.log('PASS: contenido del despacho por código, garantía con su error una sola vez y por confirmar')
+
+// Calendario en una línea: el código sin la palabra «Madre». tracking-portal usa el alias @/, por eso se compila aquí.
+const {createRequire}=await import('node:module');const {readFileSync}=await import('node:fs')
+const ts=createRequire(import.meta.url)('typescript'),content=await import('../src/lib/request-content.ts'),portal={exports:{}}
+new Function('module','exports','require',ts.transpileModule(readFileSync(new URL('../src/lib/tracking-portal.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(portal,portal.exports,id=>id==='@/lib/request-content'?content:{})
+const line=(ot_code,components,state)=>portal.exports.calendarReference({ot_code,parent_ot:'16581',components,content:state&&{state}})
+const madre=c('16581','CONTRATO'),e2=c('16581-E002','ERROR'),s1=c('16581-S001','SUBCONTRATO')
+assert.equal(line('16581',[madre,e2]),'OT 16581 + E002');assert.equal(line('16581',[madre]),'OT 16581');assert.equal(line('16581',[e2]),'OT 16581-E002')
+assert.equal(line('16581',[s1,e2]),'OT 16581-S001 + E002');assert.equal(line('16581',[madre,e2],'POR_CONFIRMAR'),'OT 16581')
+assert.equal(portal.exports.calendarReference({reference_type:'OC',reference_number:'58424'}),'OC 58424')
+console.log('PASS: código del calendario en una línea y sin la palabra «Madre»')

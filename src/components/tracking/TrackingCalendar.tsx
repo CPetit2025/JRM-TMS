@@ -7,7 +7,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { Modal } from '@/components/ui/modal'
 import { limaDay, monthDays, portalTime, portalAllowedTime, requestAnticipation, requestFamily, type PortalRequest } from '@/lib/tracking-calendar'
 import { contentShort, namedComponents } from '@/lib/request-content'
-import { PORTAL_ORIGINS, originStyle, portalExtraRefs, portalOrigins, portalParty, portalReference, portalStatus, type PortalAccess, type PortalOrigin, type PortalRow } from '@/lib/tracking-portal'
+import { PORTAL_ORIGINS, calendarReference, originStyle, portalExtraRefs, portalOrigins, portalParty, portalReference, portalStatus, type PortalAccess, type PortalOrigin, type PortalRow, type PortalTone } from '@/lib/tracking-portal'
 import { OriginBadge, OriginBadges, PortalDocButtons, StatusPill } from '@/components/tracking/PortalBits'
 import { ProgramacionEnvio, descargarProgramacion } from '@/components/tracking/ProgramacionEnvio'
 import type { ProgRow } from '@/lib/tracking-programacion-pdf'
@@ -17,7 +17,7 @@ import type { ProgRow } from '@/lib/tracking-programacion-pdf'
 // mañana (despacho del día siguiente) se resaltan. Debajo, el registro de solicitudes desde la más reciente.
 
 type Props = { month: string; onMonth: (month: string) => void; requests: PortalRequest[]; rows: PortalRow[]; access: PortalAccess; /** Solo TMS: botón para confirmar el contenido */ onContent?: (request: PortalRequest) => void }
-type CalEvent = { id: string; day: string; origins: PortalOrigin[]; ref: string; family: string; code: string; label: string; bg: string; text: string }
+type CalEvent = { id: string; day: string; origins: PortalOrigin[]; ref: string; code: string; label: string; bg: string; text: string }
 
 const attentionDay = (r: PortalRequest) => r.required_at ? limaDay(r.required_at) : r.required_date?.slice(0, 10)
 const addDays = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
@@ -29,6 +29,9 @@ const routeTime = (value: string) => new Date(value).toLocaleString('es-PE', { t
 
 /** Etiquetas, código y contenido de una solicitud. «Madre» sola no se repite bajo el código. */
 const content = (r: PortalRequest | PortalRow) => { const text = contentShort(r.components, r.content?.state); return { origins: portalOrigins(r), ref: portalReference(r), family: text.includes(' + ') || r.content?.state === 'POR_CONFIRMAR' ? text : '' } }
+
+/** Lo que muestra el calendario: una sola línea por servicio. «Por confirmar» reemplaza a «Solicitado», que es lo que falta hacer. */
+const calendarEntry = (r: PortalRequest | PortalRow, status: PortalTone) => ({ origins: portalOrigins(r), ref: calendarReference(r), code: r.request_number, ...status, label: r.content?.state === 'POR_CONFIRMAR' && status.label === 'Solicitado' ? 'Por confirmar' : status.label })
 
 const CONTENT_OPEN = ['PENDIENTE DE APROBACIÓN', 'PENDIENTE', 'REPROGRAMADA', 'APROBADA', 'OBSERVADA', 'ASIGNADA']
 
@@ -56,8 +59,8 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access, onCon
     return m
   }, [rows])
   const events = useMemo<CalEvent[]>(() => [
-    ...rows.map(r => ({ id: `${r.dispatch_id}-${r.request_id}`, day: limaDay(r.scheduled_departure), ...content(requestOf.get(r.request_id) || r), code: r.request_number, ...portalStatus(r) })),
-    ...requests.filter(r => !stopOf.has(r.id)).map(r => ({ id: r.id, day: attentionDay(r) || '', ...content(r), code: r.request_number, ...portalStatus(null, r.status) })),
+    ...rows.map(r => ({ id: `${r.dispatch_id}-${r.request_id}`, day: limaDay(r.scheduled_departure), ...calendarEntry(requestOf.get(r.request_id) || r, portalStatus(r)) })),
+    ...requests.filter(r => !stopOf.has(r.id)).map(r => ({ id: r.id, day: attentionDay(r) || '', ...calendarEntry(r, portalStatus(null, r.status)) })),
   ], [requests, rows, stopOf, requestOf])
   const counts = useMemo(() => {
     const c = new Map<PortalOrigin, number>()
@@ -120,7 +123,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access, onCon
     if (!day.startsWith(month)) onMonth(day.slice(0, 7)); setSelected(day)
   }
   const dayEvents = (day: string) => shown.filter(e => e.day === day)
-  const perCell = view === 'month' ? 2 : 12
+  const perCell = view === 'month' ? 4 : 12
   const dayMark = (day: string) => day === today ? { ring: 'border-blue-500 bg-blue-50 ring-1 ring-blue-500', tag: 'Hoy · despacho', tagCls: 'bg-blue-600 text-white' }
     : day === tomorrow ? { ring: 'border-amber-400 bg-amber-50 ring-1 ring-amber-400', tag: 'Mañana', tagCls: 'bg-amber-500 text-white' } : null
   const detailStop = detail ? stopOf.get(detail.id) : undefined
@@ -166,11 +169,11 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access, onCon
         {visibleDays.map(day => {
           const list = dayEvents(day), mark = dayMark(day)
           return <button key={day} onClick={() => setSelected(day === selected ? '' : day)}
-            className={`flex min-h-[4.75rem] flex-col rounded-md border p-1 text-left ${day === selected ? 'border-[#1F1D1B] bg-slate-100' : mark ? mark.ring : 'border-slate-200'} ${day.startsWith(month) ? '' : 'opacity-45'}`}>
-            <span className="flex items-center justify-between gap-1"><span className="text-xs font-semibold">{Number(day.slice(-2))}</span>{mark && <span className={`truncate rounded px-1 text-[9px] font-bold uppercase ${mark.tagCls}`}>{mark.tag}</span>}</span>
-            <span className="mt-0.5 space-y-0.5">
-              {list.slice(0, perCell).map(e => <span key={e.id} title={[e.ref, e.family, e.code, e.label].filter(Boolean).join(' · ')} className={`block rounded border-l-[3px] px-1 py-px text-[10px] leading-4 ${originStyle(e.origins[0]).bar} ${e.bg} ${e.text}`}>
-                <b className="block text-[11px]">{e.ref.replace(/^OT /, '')}</b>{e.family && <span className="block">{e.family}</span>}<span className="block font-medium">{e.label}</span>
+            className={`flex min-h-[4.75rem] min-w-0 flex-col rounded-md border p-1 text-left ${day === selected ? 'border-[#1F1D1B] bg-slate-100' : mark ? mark.ring : 'border-slate-200'} ${day.startsWith(month) ? '' : 'opacity-45'}`}>
+            <span className="flex w-full items-center justify-between gap-1"><span className="text-xs font-semibold">{Number(day.slice(-2))}</span>{mark && <span className={`truncate rounded px-1 text-[9px] font-bold uppercase ${mark.tagCls}`}>{mark.tag}</span>}</span>
+            <span className="mt-0.5 w-full space-y-0.5">
+              {list.slice(0, perCell).map(e => <span key={e.id} title={[e.ref, e.code, e.label].join(' · ')} className={`block truncate rounded border-l-[3px] px-1 py-px text-[10px] leading-4 ${originStyle(e.origins[0]).bar} ${e.bg} ${e.text}`}>
+                <b className="text-[11px]">{e.ref.replace(/^OT /, '')}</b><span className="font-medium"> · {e.label}</span>
               </span>)}
               {list.length > perCell && <span className="block text-[10px] font-semibold text-blue-700">+{list.length - perCell} más</span>}
             </span>
@@ -182,7 +185,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access, onCon
           const mark = dayMark(day)
           return <div key={day} className={`rounded-lg border p-2 ${mark ? mark.ring : ''}`}>
             <button onClick={() => setSelected(day === selected ? '' : day)} className="mb-1 flex items-center gap-2 text-sm font-semibold text-[#1F1D1B]">{new Date(`${day}T12:00:00-05:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })}{mark && <span className={`rounded px-1 text-[10px] uppercase ${mark.tagCls}`}>{mark.tag}</span>}</button>
-            {dayEvents(day).map(e => <div key={e.id} className={`mb-1 rounded border-l-4 px-2 py-1 text-xs ${originStyle(e.origins[0]).bar} ${e.bg} ${e.text}`}>{[e.ref, e.family, e.code, e.label].filter(Boolean).join(' · ')}</div>)}
+            {dayEvents(day).map(e => <div key={e.id} title={[e.ref, e.code, e.label].join(' · ')} className={`mb-1 truncate rounded border-l-4 px-2 py-1 text-xs ${originStyle(e.origins[0]).bar} ${e.bg} ${e.text}`}><b>{e.ref}</b> · {e.code} · {e.label}</div>)}
           </div>
         })}
         {!visibleDays.some(day => dayEvents(day).length) && <p className="text-sm text-slate-500">No hay servicios en este período.</p>}
