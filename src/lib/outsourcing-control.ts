@@ -1,4 +1,5 @@
 import type { OutsourcingService } from './outsourcing'
+import type { ShipmentKind } from './shipment-change'
 
 // Estado REAL de cada servicio tercerizado: cruza la gestión de Compras con la ruta que lo atendió.
 // El punto de control es antes de la salida: proveedor y costo aprobados. Después solo se verifica (cierre económico).
@@ -15,6 +16,8 @@ export type ControlRoute = {
   scheduled_at: string | null; registered_at: string | null; departed_at?: string | null; stops: number
   resources: { service: string; provider: string | null; status: string; amount: number | null; unit?: string | null; final?: boolean }[]
   purchase?: RoutePurchase | null
+  /** Cambio de la forma de envío: el transporte pedido no se ejecutó. */
+  shipment?: { kind: ShipmentKind; label: string; reason: string; cost: number } | null
 }
 /** Confirmación de Compras registrada al programar la ruta, o la urgencia con su motivo. */
 export type RoutePurchase = { confirmed_by_name: string | null; confirmed_at: string | null; evidence: string | null; note: string | null; exception_reason: string | null }
@@ -36,6 +39,7 @@ export const CONTROL = {
   AL_CIERRE: { label: 'Por hora, se liquida al cierre', tone: 'bg-sky-50 text-sky-800 ring-sky-200' },
   EN_RUTA: { label: 'Se registra en la ruta', tone: 'bg-slate-100 text-slate-700 ring-slate-200' },
   SIN_REGISTRO: { label: 'Sin registro en la ruta', tone: 'bg-amber-50 text-amber-800 ring-amber-200' },
+  OTRO_MEDIO: { label: 'No ejecutada: otro envío', tone: 'bg-violet-50 text-violet-800 ring-violet-200' },
   OBSERVADA: { label: 'Observada por Compras', tone: 'bg-orange-50 text-orange-800 ring-orange-200' },
   CANCELADA: { label: 'Cancelada', tone: 'bg-slate-100 text-slate-500 ring-slate-200' },
 } as const
@@ -57,7 +61,11 @@ export function controlRow(entry: QueueEntry, route: ControlRoute | undefined, n
   const support = entry.service !== 'FLETE'
   const confirmed = !support && !!r?.purchase?.evidence || Number(entry.quantity) > 0 && Number(entry.remaining) <= 0 && ['CONFIRMADA', 'FINALIZADA'].includes(entry.state)
   const executed = !!r && EXECUTED.includes(String(r.status))
-  const control: ControlState = entry.state === 'CANCELADA' ? 'CANCELADA'
+  // Otro medio de envío: el transporte pedido no se usó, y los apoyos solo cuentan si la ruta los registró
+  const shipment = r?.shipment && r.shipment.kind !== 'NO_ENVIADO' ? r.shipment : null, unitless = !!shipment && shipment.kind !== 'UNIDAD_JRM'
+  const control: ControlState = shipment && !support ? 'OTRO_MEDIO'
+    : entry.state === 'CANCELADA' ? 'CANCELADA'
+    : unitless && support && !resource ? 'NO_USADO'
     : r && confirmed ? executed ? 'EJECUTADA' : 'CONFIRMADA'
     : r && voided ? 'NO_USADO'
     : r && entry.service === 'FLETE' && r.modalidad !== 'TERCERO' ? 'PROPIA'
@@ -71,6 +79,8 @@ export function controlRow(entry: QueueEntry, route: ControlRoute | undefined, n
     : entry.required_at && Date.parse(entry.required_at) < now ? 'VENCIDA'
     : Number(entry.assigned) > 0 || entry.stage > 1 ? 'EN_COTIZACION'
     : entry.stage === 0 ? 'BORRADOR' : 'POR_COTIZAR'
+  if (shipment && !support) return { ...entry, control, route: r, executedAt: executed ? r!.departed_at || r!.scheduled_at : null, provider: shipment.label,
+    amount: unitless ? Number(shipment.cost) : null, amountKind: unitless ? 'Costo del envío' : '' }
   return {
     ...entry, control, route: r, executedAt: executed ? r!.departed_at || r!.scheduled_at : null,
     provider: entry.suppliers || (entry.service === 'FLETE' ? r?.modalidad === 'TERCERO' ? r.carrier : null : resource?.provider || null),

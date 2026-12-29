@@ -38,4 +38,18 @@ assert.deepEqual(form.requirementGaps(spec).map(i=>i.field),['delivery_contact',
 const tall={...ok,packages:[{...spec.packages[0],height_m:'70'}]}
 assert.match(form.requirementGaps(tall)[0].message,/70 m\) no entra/)
 assert.ok(form.requirementWarnings({...ok,required_at:'2026-12-20T08:00'},now)[0].includes('ya pasó'))
+// Cambio de la forma de envío: el transporte pedido no se ejecutó
+const envio={kind:'PERSONAL',label:'Personal JRM · Ana Ruiz',reason:'x',cost:0},otro=controlRow(e,{...r,plate:'EXTERNO',shipment:envio},now)
+assert.equal(otro.control,'OTRO_MEDIO');assert.equal(otro.provider,'Personal JRM · Ana Ruiz');assert.equal(otro.amount,0)
+assert.equal(st({state:'CANCELADA'},{shipment:envio}),'OTRO_MEDIO');assert.equal(st({state:'CANCELADA'},{dispatch_id:null,shipment:{...envio,kind:'NO_ENVIADO'}}),'CANCELADA')
+assert.equal(st({service:'MONTACARGAS'},{shipment:envio}),'NO_USADO');assert.equal(st({service:'MONTACARGAS'},{shipment:envio,resources:[fk]}),'AL_CIERRE')
+assert.equal(controlRow(e,{...r,modalidad:'PROPIA',shipment:{...envio,kind:'UNIDAD_JRM'}},now).amount,null)
+const sc=load('src/lib/shipment-change.ts'),P={...sc.EMPTY_SHIPMENT,kind:'PERSONAL',reason:'El tercero no llegó',name:'Ana Ruiz',document:'12345678',phone:'987 654 321',role:'Montaje',at:'2026-12-20T10:00'}
+assert.equal(sc.shipmentGap(P,false,now),'');assert.match(sc.shipmentGap({...P,document:'1'},false,now),/DNI/);assert.match(sc.shipmentGap({...P,cost:'20'},false,now),/comprobante/)
+assert.match(sc.shipmentGap({...P,at:'2027-12-20T10:00'},false,now),/futura/);assert.match(sc.shipmentGap({...P,cost:'1.234'},true,now),/decimales/)
+const N={...P,kind:'ENCOMIENDA',name:'Agencia',tracking:'G-1',cost:'35,50'};assert.equal(sc.shipmentGap(N,true,now),'');assert.match(sc.shipmentGap(N,false,now),/comprobante/);assert.match(sc.shipmentGap({...N,cost:''},true,now),/costo/)
+assert.equal(sc.shipmentPayload(N,'ruta/a').cost,35.5);assert.equal(sc.shipmentPayload(P,null).shipped_at,'2026-12-20T10:00:00-05:00')
+assert.match(sc.shipmentGap({...sc.EMPTY_SHIPMENT,kind:'NO_ENVIADO',reason:'El cliente lo pospuso'},false,now),/reprograma/)
+const U={plate:'EXTERNO',modalidad:'TERCERO',driver_name:'Encomienda · Agencia'};assert.equal(sc.shipmentUnit(U),'Encomienda');assert.equal(sc.shipmentCarrier(U),'Agencia')
+assert.equal(sc.shipmentUnit({...U,modalidad:'RECOJO_CLIENTE'}),'');assert.equal(sc.shipmentUnit({...U,plate:'ABC123'}),'')
 console.log('ok control de tercerizaciones')

@@ -33,6 +33,7 @@ import { DispatchDetailModal } from '@/components/despacho/detalle/DispatchDetai
 import { EconomicClosurePanel } from '@/components/despacho/EconomicClosurePanel'
 import { DispatchDocumentarySettlement } from '@/components/documentos/DispatchDocumentarySettlement'
 import { closureStage, ServiceClosure, type ClosureChecks } from '@/components/despacho/ServiceClosure'
+import { shipmentUnit } from '@/lib/shipment-change'
 import { SuspendDispatchDialog } from '@/components/despacho/FalseFreight'
 import { canAddRouteService } from '@/lib/route-assignment'
 
@@ -297,7 +298,7 @@ export default function TorreControlPage() {
                   <div className="p-1.5 bg-white rounded shadow-sm border border-slate-100">
                     <Truck className="w-4 h-4 text-[#1F1D1B]" />
                   </div>
-                  <p className="font-bold text-slate-800 text-lg">{dispatch.vehicle_plate}</p>
+                  <p className="font-bold text-slate-800 text-lg">{shipmentUnit({ plate: dispatch.vehicle_plate, modalidad: dispatch.modalidad, driver_name: dispatch.driver_name }) || dispatch.vehicle_plate}</p>
                 </div>
               </div>
               <div className="flex-1 min-w-[150px]">

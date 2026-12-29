@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import { CalendarRange, Eye, FileDown, Mail, PackageSearch, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { shipmentCarrier, shipmentUnit } from '@/lib/shipment-change'
 import { Cut } from '@/components/ui/cut'
 import { DataTable } from '@/components/ui/data-table'
 import { Modal } from '@/components/ui/modal'
@@ -91,8 +92,8 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access, onCon
       origin: r.pickup_address?.toUpperCase().includes((r.pickup_district || '').toUpperCase()) ? r.pickup_address : [r.pickup_address, r.pickup_district].filter(Boolean).join(' · '), destination: r.delivery_address || '', district: district(r),
       attention: r.required_at ? portalTime(r.required_at) : `${r.required_date ? dayLabel(r.required_date.slice(0, 10)) : '—'} · sin hora`,
       departure: stop ? hourLima(stop.scheduled_departure) : '', route: stop?.dispatch_number || '',
-      plate: !stop ? '' : stop.plate && stop.plate !== 'EXTERNO' ? stop.plate : stop.modalidad === 'RECOJO_CLIENTE' ? 'Del cliente' : 'Por asignar',
-      driver: !stop ? '' : stop.driver_name || (stop.modalidad === 'RECOJO_CLIENTE' ? 'Del cliente' : 'Por asignar'),
+      plate: !stop ? '' : stop.plate && stop.plate !== 'EXTERNO' ? stop.plate : stop.modalidad === 'RECOJO_CLIENTE' ? 'Del cliente' : shipmentUnit(stop) || 'Por asignar',
+      driver: !stop ? '' : shipmentCarrier(stop) || (stop.modalidad === 'RECOJO_CLIENTE' ? 'Del cliente' : 'Por asignar'),
       status: portalStatus(stop, r.status).label,
     }
   }
@@ -230,8 +231,8 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access, onCon
               <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">{stop ? dayLabel(limaDay(stop.scheduled_departure)) : <span className="text-xs font-normal text-slate-500">Por programar</span>}</td>
               <td className="px-3 py-2"><StatusPill tone={portalStatus(stop, r.status)} /></td>
               <td className="px-3 py-2 font-medium text-slate-700">{stop?.dispatch_number || '—'}</td>
-              <td className="px-3 py-2">{stop ? (stop.plate && stop.plate !== 'EXTERNO' ? stop.plate : 'Por asignar') : '—'}</td>
-              <td className="px-3 py-2">{stop ? <Cut max="max-w-40">{stop.driver_name || 'Por asignar'}</Cut> : '—'}</td>
+              <td className="px-3 py-2">{stop ? (stop.plate && stop.plate !== 'EXTERNO' ? stop.plate : shipmentUnit(stop) || 'Por asignar') : '—'}</td>
+              <td className="px-3 py-2">{stop ? <Cut max="max-w-40">{shipmentCarrier(stop) || 'Por asignar'}</Cut> : '—'}</td>
               <td className="px-3 py-2">{contentShort(r.components, r.content?.state) ? <Cut max="max-w-40" title={namedComponents(r.components).map(c => c.code).join(' · ')}>{contentShort(r.components, r.content?.state)}</Cut> : '—'}</td>
               <td className="px-3 py-2"><Cut max="max-w-44">{r.pickup_address || '—'}</Cut></td>
               <td className="px-3 py-2"><Cut max="max-w-44">{r.delivery_address || '—'}</Cut></td>
@@ -258,7 +259,7 @@ export function TrackingCalendar({ month, onMonth, requests, rows, access, onCon
             ['Origen', [detail.pickup_address, detail.pickup_district].filter(Boolean).join(' · ')], ['Destino', [detail.delivery_address, detail.delivery_district].filter(Boolean).join(' · ')],
             ['Entrega solicitada', detail.required_at ? portalTime(detail.required_at) : `${detail.required_date?.slice(0, 10) || '—'} · sin hora`],
             ['Anticipación', `${requestAnticipation(detail).label}${requestAnticipation(detail).earliest ? ` · primera fecha ${portalAllowedTime(requestAnticipation(detail).earliest)}` : ''}`],
-            ...(detailStop ? [['Ruta', `${detailStop.dispatch_number} · salida ${routeTime(detailStop.scheduled_departure)}`], ['Unidad', `${detailStop.plate || '—'} · ${detailStop.driver_name || 'Conductor por asignar'}`]] : []),
+            ...(detailStop ? [['Ruta', `${detailStop.dispatch_number} · salida ${routeTime(detailStop.scheduled_departure)}`], ['Unidad', shipmentUnit(detailStop) ? detailStop.driver_name : `${detailStop.plate || '—'} · ${detailStop.driver_name || 'Conductor por asignar'}`]] : []),
           ].map(([k, v]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="font-medium text-slate-900">{v}</dd></div>)}
         </dl>
         {onContent && detail.content && detail.content.state !== 'NO_APLICA' && <button type="button" onClick={() => { const r = detail; setDetail(null); onContent(r) }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1F1D1B] px-3 text-xs font-semibold text-white"><PackageSearch className="h-4 w-4" />{!CONTENT_OPEN.includes(detail.status) ? 'Ver contenido' : detail.content.state === 'CONFIRMADO' ? 'Ver o cambiar contenido' : 'Confirmar contenido'}</button>}

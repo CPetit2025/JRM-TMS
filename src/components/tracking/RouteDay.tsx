@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, RefreshCw, Truck } from 'lucide-react'
 import { limaDay } from '@/lib/tracking-calendar'
 import { portalExtraRefs, portalOrigins, portalParty, portalReference, portalStatus, type PortalAccess, type PortalRow } from '@/lib/tracking-portal'
 import { contentShort } from '@/lib/request-content'
+import { shipmentCarrier, shipmentUnit } from '@/lib/shipment-change'
 import { Cut } from '@/components/ui/cut'
 import { OriginBadges, PortalDocButtons, StatusPill } from '@/components/tracking/PortalBits'
 
@@ -76,9 +77,9 @@ export function RouteDay({ rows, day, onDay, access, refreshedAt, error, onRefre
               <td className="px-3 py-2 text-slate-600">{party.label}</td>
               <td className="px-3 py-2"><Cut max="max-w-56">{s.pickup_address || '—'}</Cut></td>
               <td className="px-3 py-2"><Cut max="max-w-64">{s.delivery_address || '—'}</Cut></td>
-              <td className="px-3 py-2 font-semibold">{pickup ? '—' : s.plate || 'Por asignar'}</td>
-              <td className="px-3 py-2"><Cut>{pickup ? '—' : s.driver_name || 'Por asignar'}</Cut></td>
-              <td className="px-3 py-2"><Cut>{pickup ? 'Recojo por el cliente' : s.modalidad === 'TERCERO' ? s.carrier_name || 'Tercero' : 'Flota propia'}</Cut></td>
+              <td className="px-3 py-2 font-semibold">{pickup ? '—' : shipmentUnit(s) || s.plate || 'Por asignar'}</td>
+              <td className="px-3 py-2"><Cut>{pickup ? '—' : shipmentCarrier(s) || 'Por asignar'}</Cut></td>
+              <td className="px-3 py-2"><Cut>{pickup ? 'Recojo por el cliente' : s.modalidad === 'TERCERO' ? s.carrier_name || shipmentUnit(s) || 'Tercero' : 'Flota propia'}</Cut></td>
               <td className="px-3 py-2">{s.guide_number || '—'}</td>
               <td className="px-3 py-2 text-slate-600">{s.request_number}</td>
               <td className="px-3 py-2"><Cut>{extra || '—'}</Cut></td>
@@ -98,7 +99,7 @@ export function RouteDay({ rows, day, onDay, access, refreshedAt, error, onRefre
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#1F1D1B] text-white"><Truck className="h-5 w-5" /></span>
             <div className="min-w-0">
               <p className="font-bold text-[#1F1D1B]">Ruta {head.dispatch_number} · salida {time(head.scheduled_departure)}</p>
-              <p className="truncate text-xs text-slate-600">{head.modalidad === 'RECOJO_CLIENTE' ? 'Recojo por el cliente' : <>Placa <b>{head.plate || 'por asignar'}</b> · {head.driver_name || 'Conductor por asignar'}{head.modalidad === 'TERCERO' && head.carrier_name ? ` · ${head.carrier_name}` : ''}</>}</p>
+              <p className="truncate text-xs text-slate-600">{head.modalidad === 'RECOJO_CLIENTE' ? 'Recojo por el cliente' : shipmentUnit(head) ? head.driver_name : <>Placa <b>{head.plate || 'por asignar'}</b> · {head.driver_name || 'Conductor por asignar'}{head.modalidad === 'TERCERO' && head.carrier_name ? ` · ${head.carrier_name}` : ''}</>}</p>
             </div>
           </div>
           <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">{dispatchLabel(head)} · {route.length} parada(s)</span>

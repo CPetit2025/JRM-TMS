@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { InlineStatusBar } from '@/components/ui/inline-status-bar'
 import { FilterToolbar, FilterField, filterControl } from '@/components/ui/filter-toolbar'
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
+import { CambiarEnvio } from '@/components/despacho/CambiarEnvio'
 import { AvisoContenido, ConfirmarContenido, ContentBadge, useRequestContent } from '@/components/despacho/ContenidoDespacho'
 import { useWmsRelease, WmsReleaseBadge } from '@/components/despacho/WmsRelease'
 
@@ -301,6 +302,7 @@ export default function SolicitudesPage() {
   useEffect(() => { activeRequestRoot.current = newRequest.contract_id }, [newRequest.contract_id])
   const [editingRequestId, setEditingRequestId] = useState<string | null>(null)
   const [contentId, setContentId] = useState<string | null>(null)
+  const [shipmentId, setShipmentId] = useState<string | null>(null)
   const content = useRequestContent([...new Set([...visibleRequests.filter(r => r.contract_id).map(r => r.id), ...(selectedRequestDetails?.contract_id ? [selectedRequestDetails.id] : [])])])
   // Costos de descarga estimados (montacargas, grúa, estiba, otros): suman al costo que se valida con la partida
   // source: TARIFA (monto del tarifario) · MANUAL (sin tarifa, monto referencial con motivo) · '' (sin tarifa, por cotizar)
@@ -1092,6 +1094,7 @@ export default function SolicitudesPage() {
                   ...(editable && canWrite('solicitudes') && req.status !== 'ASIGNADA' && canEditRequest(req) ? [{ id: 'edit', label: 'Editar solicitud', icon: <Edit2 className="h-4 w-4" />, onSelect: () => { void openEditModal(req) } }] : []),
                   ...(canWrite('solicitudes') ? [{ id: 'duplicate', label: 'Duplicar como nueva', icon: <Copy className="h-4 w-4" />, onSelect: () => { if (contracts.length === 0) fetchContracts(); void openEditModal(req, true) } }] : []),
                   ...(editable && canReschedule ? [{ id: 'reschedule', label: 'Reprogramar', icon: <CalendarClock className="h-4 w-4" />, onSelect: () => { setSelectedRequestId(req.id); setNewRescheduleDate(req.required_at ? limaInputParts(req.required_at).date : req.required_date.split('T')[0] || ''); setNewRescheduleTime(req.required_at ? limaInputParts(req.required_at).time : ''); setRescheduleZone(req.delivery_zone || 'LIMA'); void fetchLeadTimeSettings(); setIsRescheduleModalOpen(true) } }] : []),
+                  ...(canWrite('cambio-envio') && ['APROBADA', 'REPROGRAMADA', 'ASIGNADA', 'EN TRANSITO', 'EN_TRANSITO', 'EN_DESTINO', 'ENTREGADA', 'FINALIZADA'].includes(req.status) && req.attention_mode !== 'RECOJO_CLIENTE' ? [{ id: 'shipment', label: ['APROBADA', 'REPROGRAMADA', 'ASIGNADA'].includes(req.status) ? 'Cambiar forma de envío' : 'Ver forma de envío', icon: <Truck className="h-4 w-4" />, onSelect: () => setShipmentId(req.id) }] : []),
                   ...(editable && canEditRequest(req) ? [{ id: 'cancel', label: 'Cancelar servicio', icon: <Ban className="h-4 w-4" />, tone: 'danger' as const, onSelect: () => { void handleCancelRequest(req.id) } }] : []),
                 ]
                 return <tr key={req.id} className="grid grid-cols-2 hover:bg-slate-50/70 lg:table-row">
@@ -1623,6 +1626,7 @@ export default function SolicitudesPage() {
         </form>
       </Modal>
       {linkRequest && <LinkPartyModal request={linkRequest} onClose={() => setLinkRequest(null)} onLinked={() => void fetchRequests()} />}
+      <CambiarEnvio requestId={shipmentId} onClose={() => setShipmentId(null)} onSaved={() => void fetchRequests()} />
       <ConfirmarContenido requestId={contentId} onClose={() => setContentId(null)} onSaved={() => { content.reload(); setSelectedRequestDetails(null); void fetchRequests() }} />
     </div>
   )

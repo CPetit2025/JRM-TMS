@@ -1,4 +1,5 @@
 'use client'
+import { shipmentCarrier, shipmentUnit } from '@/lib/shipment-change'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, Box, CalendarDays, FileText, Truck, User, Users } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -11,8 +12,8 @@ import { partyName, referenceLabel, requiresSupplier } from '@/lib/suppliers'
 import { detailTime, milestones, pendingItems, type DispatchDetail, type Milestone } from '@/lib/dispatch-detail'
 import { Callout, CellGrid, DetailCard, MilestoneList, MilestoneStepper, PendingList, Place, ServiceChip } from './DetailParts'
 
-export const modalityLabel = (row: Pick<DeliveryRow, 'modalidad' | 'carrier_name'>) =>
-  row.modalidad === 'TERCERO' ? `Tercero${row.carrier_name ? ` · ${row.carrier_name}` : ''}` : row.modalidad === 'RECOJO_CLIENTE' ? 'Recojo por cliente' : 'Transporte propio'
+export const modalityLabel = (row: Pick<DeliveryRow, 'modalidad' | 'carrier_name' | 'plate' | 'driver_name'>) =>
+  shipmentUnit(row) ? `${shipmentUnit(row)} (sin unidad)` : row.modalidad === 'TERCERO' ? `Tercero${row.carrier_name ? ` · ${row.carrier_name}` : ''}` : row.modalidad === 'RECOJO_CLIENTE' ? 'Recojo por cliente' : 'Transporte propio'
 const docsLabel = (state?: string) => !state || state === 'NO_REQUERIDO' ? 'No requeridos' : state === 'LISTO' ? 'Listos' : state === 'REEMISION' ? 'Por reemitir' : 'Pendientes'
 const DOT = { success: 'bg-emerald-500 text-emerald-700', warning: 'bg-orange-500 text-orange-600', danger: 'bg-rose-500 text-rose-700', neutral: 'bg-slate-400 text-slate-600' }
 export const StateDot = ({ tone, children }: { tone: keyof typeof DOT; children: React.ReactNode }) =>
@@ -67,8 +68,8 @@ export function ResumenTab({ row, detail }: { row: DeliveryRow; detail: Dispatch
       </DetailCard>
       <DetailCard title="Unidad y tripulación" icon={<Users />}>
         <CellGrid cols="grid-cols-1 sm:grid-cols-2" items={[
-          ['Unidad', <span key="u" className="flex items-center gap-2 font-semibold"><Truck aria-hidden className="h-5 w-5 text-jrm-navy" />{row.plate || 'Sin placa'}</span>],
-          ['Conductor', <span key="c" className="flex items-start gap-2"><User aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-jrm-navy" /><span>{row.driver_name || driver?.name || (row.modalidad === 'RECOJO_CLIENTE' ? 'Unidad del cliente' : 'Sin conductor')}{driver?.document_number && <span className="block text-xs text-slate-500">DNI {driver.document_number}</span>}</span></span>],
+          ['Unidad', <span key="u" className="flex items-center gap-2 font-semibold"><Truck aria-hidden className="h-5 w-5 text-jrm-navy" />{shipmentUnit(row) || row.plate || 'Sin placa'}</span>],
+          ['Conductor', <span key="c" className="flex items-start gap-2"><User aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-jrm-navy" /><span>{shipmentCarrier(row) || driver?.name || (row.modalidad === 'RECOJO_CLIENTE' ? 'Unidad del cliente' : 'Sin conductor')}{driver?.document_number && <span className="block text-xs text-slate-500">DNI {driver.document_number}</span>}</span></span>],
           ['Modalidad de transporte', <span key="m" className="flex items-center gap-2"><FileText aria-hidden className="h-4 w-4 text-jrm-navy" />{modalityLabel(row)}</span>],
           ['Auxiliares', <span key="a" className="flex items-start gap-2"><Users aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-jrm-navy" />{crew === undefined ? 'Cargando…' : crew === null ? 'No disponible' : crew.length ? crew.map(p => p.name).join(', ') : 'No registrados'}</span>],
         ]} />

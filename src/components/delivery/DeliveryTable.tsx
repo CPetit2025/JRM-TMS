@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import { Modal } from '@/components/ui/modal'
 import { conformityLabels, deliveryServiceKind, deliveryStatus, deliveryTime, documentNumberLabel, filterDeliveries, numeroGuia, type DeliveryRow } from '@/lib/delivery'
 import { ServiceTypeBadge } from '@/components/ui/service-type-badge'
+import { shipmentCarrier, shipmentUnit } from '@/lib/shipment-change'
 import { SERVICE_KINDS, type ServiceKind } from '@/lib/request-service'
 import { canAddRouteService } from '@/lib/route-assignment'
 import { compareCells, type SortDirection } from '@/components/ui/table-sort'
@@ -128,7 +129,7 @@ export function DeliveryTable({ rows, loading, error, refreshedAt, onRefresh, on
             <td><ServiceTypeBadge kind={deliveryServiceKind(row)} /></td>
             <td className="whitespace-nowrap font-bold text-jrm-navy" title={`Solicitud ${row.request_number} · Despacho ${row.dispatch_number}`}>{hasOt(row) ? `OT ${row.ot_code}` : referenceLabel(row) || 'Sin OT'}{renderContent && <span className="ml-1.5 inline-flex align-middle">{renderContent(row)}</span>}</td>
             <td className="whitespace-nowrap font-semibold tabular-nums text-jrm-navy">{row.dispatch_number || 'Sin número'}</td>
-            <td className="whitespace-nowrap font-bold" title={`${row.driver_name || (row.modalidad === 'RECOJO_CLIENTE' ? 'Unidad del cliente' : 'Sin conductor')}${row.modalidad === 'TERCERO' ? ` · Tercero${row.carrier_name ? ` (${row.carrier_name})` : ''}` : ''}`}>{row.plate || 'Sin placa'}{row.modalidad === 'TERCERO' && <span className="ml-1 text-[11px] font-semibold text-violet-700">T</span>}</td>
+            <td className="whitespace-nowrap font-bold" title={`${row.driver_name || (row.modalidad === 'RECOJO_CLIENTE' ? 'Unidad del cliente' : 'Sin conductor')}${row.modalidad === 'TERCERO' ? ` · Tercero${row.carrier_name ? ` (${row.carrier_name})` : ''}` : ''}`}>{shipmentUnit(row) || row.plate || 'Sin placa'}{row.modalidad === 'TERCERO' && !shipmentUnit(row) && <span className="ml-1 text-[11px] font-semibold text-violet-700">T</span>}</td>
             <td className="max-w-36">{(() => { const party = partyName(row, row.client_name, row.supplier_name); return <p className="truncate font-semibold text-slate-800" title={party ? `${requiresSupplier(row) ? 'Proveedor' : 'Cliente'}: ${party}` : undefined}>{party || (requiresSupplier(row) ? 'Proveedor sin vincular' : 'Cliente sin vincular')}</p> })()}</td>
             <td className="max-w-32"><p className="truncate text-slate-700" title={`${pickup ? 'Origen' : 'Destino'}: ${point}`}>{districtOf(point)}</p></td>
             <td className="whitespace-nowrap">{(n => <span title={n.title} className={n.pending ? 'text-xs font-semibold text-amber-700' : 'font-semibold text-slate-800'}>{n.text}</span>)(documentNumberLabel(row.guide_number, row.note_number))}</td>
@@ -170,8 +171,8 @@ export function DeliveryTable({ rows, loading, error, refreshedAt, onRefresh, on
                 ['Origen', history.pickup_address || '—'], ['Destino', history.delivery_address || '—'],
               ]],
               ['Unidad y conductor', [
-                ['Unidad', history.plate || 'Sin placa'], ['Conductor', history.driver_name || 'Sin conductor'],
-                ['Proveedor / modalidad', history.carrier_name || (history.modalidad === 'RECOJO_CLIENTE' ? 'Recojo por cliente' : history.modalidad === 'TERCERO' ? 'Tercero' : 'Transporte propio')],
+                ['Unidad', shipmentUnit(history) || history.plate || 'Sin placa'], [shipmentUnit(history) ? 'Llevado por' : 'Conductor', shipmentCarrier(history) || 'Sin conductor'],
+                ['Proveedor / modalidad', history.carrier_name || (history.modalidad === 'RECOJO_CLIENTE' ? 'Recojo por cliente' : shipmentUnit(history) ? 'Sin unidad de transporte' : history.modalidad === 'TERCERO' ? 'Tercero' : 'Transporte propio')],
                 ...(history.modalidad !== 'TERCERO' && history.modalidad !== 'RECOJO_CLIENTE' ? [['GPS', history.gps_at ? `${refreshedAt && Date.parse(refreshedAt) - Date.parse(history.gps_at) > 180000 ? 'Desactualizado · ' : ''}${deliveryTime(history.gps_at)}` : 'Sin señal registrada']] : []),
               ]],
               ['Documentos y conformidad', [

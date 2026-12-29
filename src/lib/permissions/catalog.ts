@@ -41,6 +41,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     { id: 'compras-aprobar', label: 'Compras: aprobar adjudicaciones' },
     { id: 'despacho-aprobacion', label: 'Aprobar solicitudes de transporte' },
     { id: 'contenido-confirmar', label: 'Confirmar qué se despacha de la OT (madre, subcontrato, error o garantía)', mode: 'toggle' },
+    { id: 'cambio-envio', label: 'Cambiar la forma de envío (personal JRM, encomienda, unidad JRM o no enviado)', mode: 'toggle' },
     { id: 'documentario', label: 'Documentos de Despacho (Asistente Documentario)' },
     { id: 'cierre-economico', label: 'Cierre económico (aprobar costos finales y reabrir)' },
     { id: 'control-presupuestal', label: 'Control presupuestal por OT (consulta)' },

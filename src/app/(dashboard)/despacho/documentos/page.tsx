@@ -22,6 +22,7 @@ import { documentPhaseMatches, type DocumentPhase } from '@/lib/document-flow'
 import { conformityLabels, documentNumberLabel, numeroGuia, type DeliveryRow } from '@/lib/delivery'
 import { PACKING_ACCEPT, packingMime } from '@/lib/packing-list'
 import { DOCS_BUCKET, errorMessage, fmtDate, receiptUrl } from '@/lib/caja'
+import { shipmentUnit } from '@/lib/shipment-change'
 import { districtOf } from '@/lib/address'
 import { DocumentNumberLinks } from '@/components/despacho/DocumentNumberLinks'
 import { referenceLabel } from '@/lib/suppliers'
@@ -381,7 +382,7 @@ function DocumentRow({ item, stop, kind, info, delivery, canEdit, packingOnly, o
     <td className={cell}>{label('Salida')}<span className={`whitespace-nowrap text-xs ${urgent ? 'font-semibold text-amber-800' : 'text-slate-700'}`} title={urgent ? 'Sale en menos de 2 horas' : fullDateTime(item.scheduled_departure)}>{cellDateTime(item.scheduled_departure)}</span></td>
     <td className={cell}>{label('Servicio')}<ServiceTypeBadge kind={kind} /></td>
     <td className={cell}>{label('OT')}<span className="whitespace-nowrap font-bold text-jrm-navy" title={stop ? `Solicitud ${stop.request_number} · Despacho ${item.dispatch_number}` : undefined}>{stop?.ot_code ? `OT ${stop.ot_code}` : referenceLabel(info) || 'Sin OT'}</span></td>
-    <td className={cell}>{label('Placa')}<span className="whitespace-nowrap text-xs font-bold uppercase text-slate-800" title={driver}>{item.is_pickup ? 'Cliente' : item.vehicle_plate || 'Sin placa'}</span></td>
+    <td className={cell}>{label('Placa')}<span className="whitespace-nowrap text-xs font-bold uppercase text-slate-800" title={driver}>{item.is_pickup ? 'Cliente' : shipmentUnit({ plate: item.vehicle_plate, modalidad: item.modalidad, driver_name: item.driver_name }) || item.vehicle_plate || 'Sin placa'}</span></td>
     <td className={cell}>{label('Empresa')}{(() => { const supplierRow = kind === 'RECOJO' || kind === 'PUNTO_A_PUNTO', party = supplierRow ? info?.supplier_name || stop?.client : stop?.client; return <p className="truncate font-medium text-slate-800 lg:max-w-40 xl:max-w-48 2xl:max-w-64" title={party ? `${supplierRow ? 'Proveedor' : 'Cliente'}: ${party}` : undefined}>{party || (supplierRow ? 'Proveedor sin vincular' : 'Sin cliente registrado')}</p> })()}</td>
     <td className={cell}>{label(kind === 'RECOJO' ? 'Origen' : 'Destino')}<p className="truncate text-slate-700 lg:max-w-32 xl:max-w-40" title={point || undefined}>{point ? districtOf(point) : 'Sin dirección'}</p></td>
     <td className={cell}>{label('GR / Nota')}{(n => <span title={n.title} className={`whitespace-nowrap ${n.pending ? 'text-xs font-semibold text-amber-700' : 'text-sm font-semibold text-slate-800'}`}>{n.text}</span>)(stopNumbers(item, stop, delivery))}</td>

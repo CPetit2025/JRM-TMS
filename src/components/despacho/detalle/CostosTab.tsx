@@ -1,4 +1,5 @@
 'use client'
+import { shipmentCarrier, shipmentUnit } from '@/lib/shipment-change'
 import { CircleDollarSign, Download, FileText, Fuel, Info, Paperclip, Pencil, Plus, Receipt, Truck, Wrench } from 'lucide-react'
 import { money } from '@/lib/caja'
 import type { DeliveryRow } from '@/lib/delivery'
@@ -36,7 +37,7 @@ export function CostosTab({ row, costs, files, urls, servicesCount, onEconomic }
     <div className="min-w-0 space-y-4 sm:space-y-5">
       <ServiceStrip row={row} icon={<Truck />} />
       <DetailCard title="1. Flete y transporte" icon={<Truck />} actions={onEconomic && <button type="button" onClick={onEconomic} className={linkBtn}><Pencil className="h-4 w-4" aria-hidden />Editar</button>}>
-        <CellGrid cols="grid-cols-1 sm:grid-cols-3" items={[['Proveedor / modalidad', modalityLabel(row)], ['Unidad', row.plate || 'Sin placa'], ['Conductor', row.driver_name || 'Sin conductor']]} />
+        <CellGrid cols="grid-cols-1 sm:grid-cols-3" items={[['Proveedor / modalidad', modalityLabel(row)], ['Unidad', shipmentUnit(row) || row.plate || 'Sin placa'], ['Conductor', shipmentCarrier(row) || 'Sin conductor']]} />
         {freight && isZeroClosed(freight) ? <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">Sin flete: operación interna con flota propia (no se valoriza).</p>
         : freight ? <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
           {c.freightScope === 'RUTA' && <p className="mb-2 text-xs font-semibold text-amber-800">Flete de la ruta completa ({d.requests.length} servicios): no se reparte por solicitud y no se suma al costo de {row.request_number}.</p>}
