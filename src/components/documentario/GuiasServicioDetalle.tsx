@@ -86,7 +86,7 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
             {g.incidencias_abiertas > 0 && <span className="inline-flex items-center gap-1 text-[#A85A1E]"><TriangleAlert aria-hidden className="h-3.5 w-3.5" />{g.incidencias_abiertas} incidencia(s)</span>}
             <span className="ml-auto flex flex-wrap items-center gap-1.5">
               {quitar === g.guia_key ? <>
-                <span className="font-semibold text-[#8C1D18]" id={`quitar-${g.guia_key}`}>¿Quitar {g.guia} del servicio?</span>
+                <span className="font-semibold text-[#8C1D18]" id={`quitar-${g.guia_key}`}>¿Quitar {g.guia} del servicio?{ev.estado !== 'SIN_EVIDENCIA' && ev.estado !== 'NO_APLICA' && ' La entrega también dejará de mostrar este número; las fotos se conservan.'}</span>
                 <button type="button" disabled={quitando} onClick={() => void desasignar(g)} aria-describedby={`quitar-${g.guia_key}`} className={`${boton} border-[#B3261E] text-[#8C1D18]`}>{quitando && <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />}Sí, quitar</button>
                 <button type="button" disabled={quitando} onClick={() => setQuitar(null)} className={boton}>No</button>
               </> : <>
@@ -100,7 +100,7 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
                 {canWrite && !g.externa && <button type="button" onClick={() => onIncidencia(g)} className={boton}><Plus aria-hidden className="h-3.5 w-3.5" />Incidencia</button>}
                 {g.retorno_archivo && <button type="button" onClick={() => void verCargo(g.retorno_archivo!)} className={boton}><FileText aria-hidden className="h-3.5 w-3.5" />Ver cargo</button>}
                 {!g.externa && <button type="button" onClick={() => onEditar(g)} className={boton} aria-label={`${canWrite ? 'Editar' : 'Ver'} la guía ${g.guia}`}><Pencil aria-hidden className="h-3.5 w-3.5" />{canWrite ? 'Editar' : 'Ver'}</button>}
-                {canWrite && !g.externa && <button type="button" onClick={() => setQuitar(g.guia_key)} className={boton} aria-label={`Quitar la guía ${g.guia} del servicio`}><Unlink aria-hidden className="h-3.5 w-3.5" />Quitar</button>}
+                {canWrite && (!g.externa || g.externa === 'OTRO_SERVICIO') && <button type="button" onClick={() => setQuitar(g.guia_key)} className={boton} aria-label={`Quitar la guía ${g.guia} del servicio`}><Unlink aria-hidden className="h-3.5 w-3.5" />Quitar</button>}
               </>}
             </span>
             {canWrite && !ev.subir.permitido && ev.subir.motivo && ev.estado !== 'VALIDADA' && ev.estado !== 'NO_APLICA' &&

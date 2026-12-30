@@ -2,6 +2,7 @@
 // carga del cargo de retorno a Storage y exportación rápida a Excel. El contrato está en guias-types.ts y en
 // docs/onprem/guias-documentarias.md (no se cambia aquí).
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { avisarGuiasOcupadas, type GuiaOcupada } from '@/components/documentario/GuiaDuplicada'
 import { DOCS_BUCKET, errorMessage } from '@/lib/caja'
 import { descargarReporteCorporativo, type ColumnaReporte, type ValorCelda } from '@/lib/excel/reporte-corporativo'
 import {
@@ -213,12 +214,13 @@ export const documentosHref = (dispatchId: string, status: string | null, fecha:
   `/despacho/documentos?despacho=${dispatchId}&vista=${status === 'PROGRAMADO' ? 'salida' : 'historial'}${fecha ? `&desde=${fecha.slice(0, 10)}` : ''}`
 
 /** Asigna guías a un servicio (guias_doc_asignar). Devuelve los errores por guía que informe la base. Se aceptan
- *  errores como [{guia, error}] o como texto. */
+ *  errores como [{guia, error}] o como texto. Las que ya están en otro servicio traen «detalle» y abren la alerta. */
 export async function asignarGuias(supabase: SupabaseClient, requestId: string, guias: string[], tipo: string | null = null) {
   const { data, error } = await supabase.rpc('guias_doc_asignar', { p_request: requestId, p_guias: guias, p_tipo: tipo })
   if (error) throw new Error(errorMessage(error))
-  const r = (data ?? {}) as { success?: boolean; error?: string; asignadas?: number | unknown[]; errores?: (string | { guia?: string; error?: string; mensaje?: string })[] }
-  const errores = (r.errores ?? []).map(e => typeof e === 'string' ? e : [e.guia, e.error ?? e.mensaje].filter(Boolean).join(': '))
+  const r = (data ?? {}) as { success?: boolean; error?: string; asignadas?: number | unknown[]; errores?: (string | { guia?: string; error?: string; mensaje?: string; detalle?: GuiaOcupada })[] }
+  const errores = (r.errores ?? []).map(e => typeof e === 'string' ? e : e.detalle ? e.error ?? '' : [e.guia, e.error ?? e.mensaje].filter(Boolean).join(': '))
+  avisarGuiasOcupadas((r.errores ?? []).flatMap(e => typeof e === 'object' && e.detalle ? [e.detalle] : []))
   if (r.success === false && !errores.length) throw new Error(r.error || 'No se pudo asignar la guía')
   const asignadas = typeof r.asignadas === 'number' ? r.asignadas : Array.isArray(r.asignadas) ? r.asignadas.length : Math.max(0, guias.length - errores.length)
   return { asignadas, errores }

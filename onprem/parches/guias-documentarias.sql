@@ -465,8 +465,7 @@ BEGIN
     UPDATE onprem_datos.guia_doc SET dispatch_id = v_r.did, updated_at = now()
     WHERE guia_key = v_r.guia_key AND dispatch_id IS NULL AND request_id = v_r.request_id;
     IF v_r.por IS NOT NULL AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = v_r.por)
-       AND NOT EXISTS (SELECT 1 FROM public.dispatch_document_references x
-                       WHERE public.guia_doc_key(x.document_number) = v_r.guia_key AND x.request_id <> v_r.request_id) THEN
+       AND public.guia_ocupada(v_r.guia_key, v_r.request_id) IS NULL THEN
       INSERT INTO public.dispatch_document_references (dispatch_id, request_id, doc_type, document_number, created_by)
       VALUES (v_r.did, v_r.request_id, CASE v_r.tipo WHEN 'ND' THEN 'NOTA_DESPACHO' ELSE 'GUIA_REMISION' END, v_r.guia_key, v_r.por)
       ON CONFLICT (dispatch_id, request_id, doc_type, document_number) DO NOTHING;
@@ -1260,7 +1259,7 @@ CREATE OR REPLACE FUNCTION public.guias_doc_asignar(p_request uuid, p_guias text
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   sv record; v_raw text; v_key text; v_tipo text; v_ptipo text := upper(btrim(coalesce(p_tipo, ''))); g onprem_datos.guia_doc;
-  v_ok int := 0; v_err jsonb := '[]'; v_otro text; v_fecha date; v_refs text[] := '{}'; v_existe boolean; v_n int;
+  v_ok int := 0; v_err jsonb := '[]'; v_otro jsonb; v_fecha date; v_refs text[] := '{}'; v_existe boolean; v_n int;
 BEGIN
   IF NOT public.guia_doc_puede(true) THEN RETURN jsonb_build_object('success', false, 'error', 'Sin permiso para Documentario'); END IF;
   v_ptipo := CASE v_ptipo WHEN '' THEN NULL WHEN 'GUIA_REMISION' THEN 'GR' WHEN 'NOTA_DESPACHO' THEN 'ND' ELSE v_ptipo END;
@@ -1278,19 +1277,13 @@ BEGIN
     v_tipo := CASE WHEN v_key LIKE 'ND99-%' THEN 'ND' ELSE 'GR' END;
     IF v_ptipo IS NOT NULL AND v_ptipo <> v_tipo THEN
       v_err := v_err || jsonb_build_object('guia', v_raw, 'error', 'La serie no corresponde al tipo ' || v_ptipo); CONTINUE; END IF;
+    PERFORM pg_advisory_xact_lock(hashtextextended('guia:' || v_key, 0));
     SELECT * INTO g FROM onprem_datos.guia_doc WHERE guia_key = v_key FOR UPDATE;
     v_existe := FOUND;
-    -- Ya asignada a otro servicio (en guia_doc o en las referencias del TMS)
-    v_otro := NULL;
-    IF v_existe AND g.request_id IS NOT NULL AND g.request_id <> p_request THEN
-      SELECT t.request_number INTO v_otro FROM public.transport_requests t WHERE t.id = g.request_id;
-      v_otro := coalesce(v_otro, g.request_id::text);
-    ELSIF NOT v_existe OR g.request_id IS NULL THEN
-      SELECT t.request_number INTO v_otro FROM public.dispatch_document_references r JOIN public.transport_requests t ON t.id = r.request_id
-      WHERE public.guia_doc_key(r.document_number) = v_key AND r.request_id <> p_request LIMIT 1;
-    END IF;
+    -- Ya registrada en otro servicio: entrega del conductor, Documentos o esta pantalla (zz-guias-sin-duplicar.sql)
+    v_otro := public.guia_ocupada(v_key, p_request, 'JRM');
     IF v_otro IS NOT NULL THEN
-      v_err := v_err || jsonb_build_object('guia', v_key, 'error', 'Ya está asignada al servicio ' || v_otro); CONTINUE; END IF;
+      v_err := v_err || jsonb_build_object('guia', v_key, 'error', public.guia_ocupada_texto(v_otro), 'detalle', v_otro); CONTINUE; END IF;
 
     IF NOT v_existe THEN
       SELECT e.fecha INTO v_fecha FROM public.erp_guia_fechas e JOIN public.erp_imports i ON i.id = e.import_id AND i.kind = 'CONTRATOS' AND i.status = 'ACTIVA'
@@ -1337,22 +1330,43 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.guias_doc_desasignar(p_request uuid, p_guia_key text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE v_key text := coalesce(public.guia_doc_norm(p_guia_key), public.guia_doc_key(p_guia_key)); g onprem_datos.guia_doc; v_refs int;
+DECLARE v_key text := public.guia_num_key(p_guia_key); g onprem_datos.guia_doc; v_asignada boolean; v_refs int; v_entregas int := 0; s record;
 BEGIN
   IF NOT public.guia_doc_puede(true) THEN RETURN jsonb_build_object('success', false, 'error', 'Sin permiso para Documentario'); END IF;
   SELECT * INTO g FROM onprem_datos.guia_doc WHERE guia_key = v_key AND request_id = p_request FOR UPDATE;
-  IF NOT FOUND OR NOT public.guia_doc_sede_ok(g.dispatch_id) THEN
+  v_asignada := FOUND;
+  -- También se quita del número que registró la entrega: si no, la guía quedaría en dos servicios al asignarla a otro.
+  -- Las fotos y la conformidad se conservan; el número anterior queda en el evento del despacho.
+  FOR s IN SELECT x.id, x.dispatch_id FROM public.delivery_submissions x WHERE x.request_id = p_request
+             AND EXISTS (SELECT 1 FROM regexp_split_to_table(coalesce(x.guide_number, ''), '[,;/]+|\s+') n WHERE public.guia_num_key(n) = v_key) FOR UPDATE LOOP
+    IF NOT public.guia_doc_sede_ok(s.dispatch_id) THEN RETURN jsonb_build_object('success', false, 'error', 'Servicio de otra sede'); END IF;
+    IF EXISTS (SELECT 1 FROM public.dispatch_final_closures c WHERE c.dispatch_id = s.dispatch_id) THEN
+      RETURN jsonb_build_object('success', false, 'error', 'El servicio tiene cierre final: reábralo en Torre de Control para cambiar su guía'); END IF;
+    v_entregas := v_entregas + 1;
+  END LOOP;
+  IF (NOT v_asignada AND v_entregas = 0) OR (v_asignada AND NOT public.guia_doc_sede_ok(g.dispatch_id)) THEN
     RETURN jsonb_build_object('success', false, 'error', 'La guía no está asignada a este servicio'); END IF;
-  UPDATE onprem_datos.guia_doc SET request_id = NULL, dispatch_id = NULL,
-    editados = ARRAY(SELECT DISTINCT unnest(editados || ARRAY['request_id']) ORDER BY 1), updated_at = now(), updated_by = auth.uid()
-  WHERE guia_key = v_key;
-  DELETE FROM public.dispatch_document_references WHERE request_id = p_request AND public.guia_doc_key(document_number) = v_key;
+  IF v_asignada THEN
+    UPDATE onprem_datos.guia_doc SET request_id = NULL, dispatch_id = NULL,
+      editados = ARRAY(SELECT DISTINCT unnest(editados || ARRAY['request_id']) ORDER BY 1), updated_at = now(), updated_by = auth.uid()
+    WHERE guia_key = v_key;
+  END IF;
+  DELETE FROM public.dispatch_document_references WHERE request_id = p_request AND public.guia_num_key(document_number) = v_key;
   GET DIAGNOSTICS v_refs = ROW_COUNT;
+  IF v_entregas > 0 THEN
+    INSERT INTO public.dispatch_events (dispatch_id, event_type, description, created_by)
+    SELECT DISTINCT x.dispatch_id, 'GUIA_ENTREGA_NUMERO_RETIRADO', 'Guías y retorno · solicitud ' || p_request || ' · la entrega registraba ' || v_key, auth.uid()
+    FROM public.delivery_submissions x WHERE x.request_id = p_request AND EXISTS (SELECT 1 FROM regexp_split_to_table(coalesce(x.guide_number, ''), '[,;/]+|\s+') n WHERE public.guia_num_key(n) = v_key);
+    UPDATE public.delivery_submissions x SET guide_number = (
+        SELECT nullif(string_agg(n, ', '), '') FROM regexp_split_to_table(x.guide_number, '[,;/]+|\s+') n
+        WHERE n <> '' AND public.guia_num_key(n) IS DISTINCT FROM v_key)
+    WHERE x.request_id = p_request AND EXISTS (SELECT 1 FROM regexp_split_to_table(coalesce(x.guide_number, ''), '[,;/]+|\s+') n WHERE public.guia_num_key(n) = v_key);
+  END IF;
   IF v_refs > 0 AND g.dispatch_id IS NOT NULL THEN
     INSERT INTO public.dispatch_events (dispatch_id, event_type, description, created_by)
     VALUES (g.dispatch_id, 'NUMEROS_DOCUMENTARIOS_DESVINCULADOS', 'Guías y retorno · solicitud ' || p_request || ' · ' || v_key, auth.uid());
   END IF;
-  PERFORM public.guia_doc_evento(v_key, 'DESASIGNADA', jsonb_build_object('request_id', p_request, 'dispatch_id', g.dispatch_id, 'referencias', v_refs));
+  PERFORM public.guia_doc_evento(v_key, 'DESASIGNADA', jsonb_build_object('request_id', p_request, 'dispatch_id', g.dispatch_id, 'referencias', v_refs, 'entregas', v_entregas));
   RETURN jsonb_build_object('success', true);
 END $$;
 

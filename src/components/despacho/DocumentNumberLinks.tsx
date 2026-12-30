@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ExternalLink, Link2, Loader2, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { avisarGuiaDuplicada } from '@/components/documentario/GuiaDuplicada'
 import { errorMessage } from '@/lib/caja'
 import { DataTable } from '@/components/ui/data-table'
 
@@ -55,7 +56,7 @@ export function DocumentNumberLinks({ dispatchId, services, canEdit: canEditProp
       toast.success(`${normalized.length} número(s) vinculado(s)`)
       setEditing(null); setNumbers([''])
       await fetchReferences(); await onChanged()
-    } catch (error) { toast.error(errorMessage(error)) }
+    } catch (error) { if (!avisarGuiaDuplicada(error)) toast.error(errorMessage(error)) }
     finally { setSaving(false) }
   }
   const service = services.find(row => row.request_id === editing)

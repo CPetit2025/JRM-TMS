@@ -131,6 +131,17 @@ export async function correctQueuedOdometer(operationId: string, km: number): Pr
   localStorage.setItem(actionQueueKey, JSON.stringify(actions))
 }
 
+/** Cambia el número de una guía en cola que ya está registrada en otro servicio (misma operación y fotos). */
+export async function correctQueuedGuide(operationId: string, guide: string): Promise<void> {
+  if (runningActions) await runningActions.catch(() => 0)
+  const actions = readActionQueue()
+  const target = actions.find(action => action.id === operationId && action.type === 'delivery_submit_driver')
+  if (!target) return // ya se envió
+  target.payload = { ...target.payload, guide }
+  target.status = 'pending'; target.last_error = undefined; target.last_code = undefined
+  localStorage.setItem(actionQueueKey, JSON.stringify(actions))
+}
+
 export function syncOfflineActions(): Promise<number> {
   if (runningActions) return runningActions
   runningActions = (async () => {

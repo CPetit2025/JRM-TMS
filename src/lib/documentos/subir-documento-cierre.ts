@@ -7,6 +7,7 @@
 // En unidades propias la base puede pedir el odómetro en el cliente: se lanza OdometroRequeridoError y la pantalla lo
 // pide y reintenta con `odometer` (dispatch_office_odometer antes de cargar).
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { avisarGuiaDuplicada } from '@/components/documentario/GuiaDuplicada'
 import { DOCS_BUCKET, errorMessage } from '@/lib/caja'
 import { packingMime } from '@/lib/packing-list'
 
@@ -66,5 +67,5 @@ export async function subirDocumentoCierre(supabase: SupabaseClient, p: {
       p_number: kind === 'PACKING' ? null : number, p_files: paths, p_file_names: files.map(f => f.name), p_operation: evidence ? crypto.randomUUID() : null })
     if (error) throw pideOdometro(error) ? new OdometroRequeridoError(errorMessage(error)) : error
     if (!(data as { success?: boolean } | null)?.success) throw new Error('No se pudo registrar el documento')
-  } catch (e) { if (paths.length) await supabase.storage.from(bucket).remove(paths); throw e }
+  } catch (e) { if (paths.length) await supabase.storage.from(bucket).remove(paths); avisarGuiaDuplicada(e); throw e }
 }

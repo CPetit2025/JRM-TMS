@@ -1,5 +1,6 @@
 "use client"
 import { allPages } from '@/lib/analytics/model'
+import { avisarGuiaDuplicada } from '@/components/documentario/GuiaDuplicada'
 import { TransportWorkflow, TorreControlButton } from '@/components/transport/TransportWorkflow'
 import { ReferenceServiceRegistry } from '@/components/transport/ReferenceServiceRegistry'
 import { DataTable } from '@/components/ui/data-table'
@@ -414,7 +415,7 @@ export default function ContractServicesPage() {
       resetForm()
       fetchData()
     } catch (error: unknown) {
-      toast.error('Error: ' + errorMessage(error))
+      if (!avisarGuiaDuplicada(error)) toast.error('Error: ' + errorMessage(error))
     } finally {
       setIsSubmitting(false)
     }
