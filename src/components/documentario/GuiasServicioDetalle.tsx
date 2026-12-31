@@ -7,7 +7,7 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { createClient } from '@/lib/supabase/client'
 import type { GuiaEvidencia, ServicioDoc, ServicioGuia } from '@/lib/documentario/guias-types'
 import {
-  DOC_ESTADO_LABEL, DOC_ESTADO_TONO, EVIDENCIA_LABEL, EVIDENCIA_TONO, EXTERNA_LABEL, asignarGuias, diasTexto, documentosHref, fechaPe, fmtTn, puntoRetorno, retornoChip,
+  DOC_ESTADO_LABEL, DOC_ESTADO_TONO, EVIDENCIA_LABEL, EVIDENCIA_TONO, EXTERNA_LABEL, asignarGuias, diasTexto, guiasAdmitidas, documentosHref, fechaPe, fmtTn, puntoRetorno, retornoChip,
   rpcEscritura, separarGuias, tn, urlCargo, urlEvidencia,
 } from '@/lib/documentario/guias-ui'
 import { pendientesHref } from '@/lib/documentario/pendientes'
@@ -28,6 +28,7 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
   const [quitar, setQuitar] = useState<string | null>(null)
   const [quitando, setQuitando] = useState(false)
   const [enviando, setEnviando] = useState(false)
+  const recojo = s.tipo_servicio === 'RECOJO', admite = guiasAdmitidas(s.tipo_servicio)
   const sinProgramar = s.doc_estado === 'SIN_PROGRAMAR' || !s.dispatch_id
 
   const asignar = async (guias: string[], clave: string) => {
@@ -100,7 +101,7 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
                 {canWrite && !g.externa && <button type="button" onClick={() => onIncidencia(g)} className={boton}><Plus aria-hidden className="h-3.5 w-3.5" />Incidencia</button>}
                 {g.retorno_archivo && <button type="button" onClick={() => void verCargo(g.retorno_archivo!)} className={boton}><FileText aria-hidden className="h-3.5 w-3.5" />Ver cargo</button>}
                 {!g.externa && <button type="button" onClick={() => onEditar(g)} className={boton} aria-label={`${canWrite ? 'Editar' : 'Ver'} la guía ${g.guia}`}><Pencil aria-hidden className="h-3.5 w-3.5" />{canWrite ? 'Editar' : 'Ver'}</button>}
-                {canWrite && (!g.externa || g.externa === 'OTRO_SERVICIO') && <button type="button" onClick={() => setQuitar(g.guia_key)} className={boton} aria-label={`Quitar la guía ${g.guia} del servicio`}><Unlink aria-hidden className="h-3.5 w-3.5" />Quitar</button>}
+                {canWrite && <button type="button" onClick={() => setQuitar(g.guia_key)} className={boton} aria-label={`Quitar la guía ${g.guia} del servicio`}><Unlink aria-hidden className="h-3.5 w-3.5" />Quitar</button>}
               </>}
             </span>
             {canWrite && !ev.subir.permitido && ev.subir.motivo && ev.estado !== 'VALIDADA' && ev.estado !== 'NO_APLICA' &&
@@ -110,14 +111,15 @@ export function GuiasServicioDetalle({ servicio: s, canWrite, onChanged, onRetor
 
       {canWrite && <div className="space-y-2 pt-1">
         <h3 className="text-sm font-bold text-[#1F1D1B]">Asignar guía</h3>
-        {sinProgramar && <p className="flex items-center gap-1.5 rounded-md bg-[#E3ECF5] px-3 py-1.5 text-[#1F4A73]"><Info aria-hidden className="h-3.5 w-3.5" />Servicio sin programar: la guía se guarda y se vinculará a la ruta cuando se programe.</p>}
+        {sinProgramar && <p className="flex items-center gap-1.5 rounded-md bg-[#E3ECF5] px-3 py-1.5 text-[#1F4A73]"><Info aria-hidden className="h-3.5 w-3.5" />{recojo ? 'Servicio sin programar: la guía del proveedor se registra cuando tenga ruta.' : 'Servicio sin programar: la guía se guarda y se vinculará a la ruta cuando se programe.'}</p>}
         <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); void asignar(separarGuias(texto), 'texto') }}>
           <label className="min-w-56 flex-1 text-[13px] text-[#5E5954]">Número(s) de guía <span className="text-[#8A847E]">(separe varias con coma o espacio)</span>
-            <input value={texto} onChange={e => setTexto(e.target.value)} placeholder="T001-7088, ND99-312" className="mt-1 block h-10 w-full rounded-md border border-[#C9C4BE] bg-white px-3 text-sm text-[#1F1D1B] focus:outline-none focus:ring-2 focus:ring-[#2F6FA8]" /></label>
+            <input value={texto} onChange={e => setTexto(e.target.value)} placeholder={admite.ejemplo} className="mt-1 block h-10 w-full rounded-md border border-[#C9C4BE] bg-white px-3 text-sm text-[#1F1D1B] focus:outline-none focus:ring-2 focus:ring-[#2F6FA8]" /></label>
           <button type="submit" disabled={!!asignando || !texto.trim()} className="inline-flex h-10 items-center gap-1.5 rounded-md bg-jrm-navy px-3 text-sm font-semibold text-white hover:bg-jrm-navy-dark disabled:opacity-50">
             {asignando === 'texto' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Link2 aria-hidden className="h-4 w-4" />}Asignar</button>
         </form>
-        {s.sugeridas.length > 0 && <div>
+        {admite.ayuda && <p className="text-[#6B655F]">{admite.ayuda}</p>}
+        {!recojo && s.sugeridas.length > 0 && <div>
           <p className="mb-1 text-[#5E5954]">Sugeridas del ERP (misma OT, sin servicio):</p>
           <ul className="flex flex-wrap gap-1.5" aria-label="Guías sugeridas">{s.sugeridas.map(g => <li key={g.guia_key}>
             <button type="button" disabled={!!asignando} onClick={() => void asignar([g.guia], g.guia_key)} aria-label={`Asignar la guía sugerida ${g.guia}`}

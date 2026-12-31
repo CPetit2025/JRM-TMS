@@ -225,6 +225,11 @@ export async function asignarGuias(supabase: SupabaseClient, requestId: string, 
   const asignadas = typeof r.asignadas === 'number' ? r.asignadas : Array.isArray(r.asignadas) ? r.asignadas.length : Math.max(0, guias.length - errores.length)
   return { asignadas, errores }
 }
+/** Qué guías admite cada servicio (misma regla que guias_doc_asignar): en un recojo, la del proveedor con su serie. */
+export const guiasAdmitidas = (tipo: string | null) => tipo === 'RECOJO'
+  ? { ejemplo: 'EG07-5397, T002-145', ayuda: 'Guía del proveedor, con su propia serie. JRM no controla el retorno de su cargo.' }
+  : tipo === 'TRASLADO' ? { ejemplo: 'T001-7088, EG07-5397', ayuda: 'Guía de JRM (T001 o ND99) o del proveedor, con su propia serie.' }
+  : { ejemplo: 'T001-7088, ND99-312', ayuda: '' }
 /** Separa los números escritos por coma, punto y coma, espacio o salto de línea. */
 export const separarGuias = (texto: string) => [...new Set(texto.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean))]
 
